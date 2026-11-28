@@ -2,7 +2,7 @@
 
 Obsidian Mod Manager — a planned local-first Windows desktop application for supported offline single-player games, with optional Nexus Mods integration.
 
-**Status: pre-alpha planning. No working application, security certification, CI pass or release binary has been verified.** The prior Python specification and V3.0 launch claims were premature. The proposed implementation is C# / .NET 10 LTS / WPF. Review the blueprint before implementation.
+**Status: pre-alpha planning. No working application, security certification, CI pass or release binary has been verified.** The prior Python specification and V3.0 launch claims were premature. The proposed implementation is C# / .NET 10 LTS / WPF. V3.3 Smart Automation & Stability scope: seven themes, smart installation, Obsidian Shield, diagnostics and recovery. Review the blueprint before implementation.
 
 - [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md)
 - [Phase-by-phase Codex prompts](docs/CODEX_PHASES.md)
@@ -21,3 +21,5 @@ No source solution exists on the planning baseline. The legacy build_exe.bat is 
 ## License and references
 
 GPL-3.0-or-later (preserves the existing license grant); see LICENSE and NOTICE.md. [UE MM](https://github.com/KintaroModding/uemodmanager) is a technical reference, not a claim of affiliation. No upstream application code was incorporated in this documentation phase.
+
+Additional specifications: [Smart Mod Engine](docs/SMART_MOD_ENGINE.md), [Threat model](docs/THREAT_MODEL.md), [Compatibility](docs/GAME_COMPATIBILITY.md), [Test plan](docs/TEST_PLAN.md), [Progress](docs/PROGRESS.md).

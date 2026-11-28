@@ -1,4 +1,2 @@
-# Progress ledger
-- Phase 00 — Planning documentation: proposed in this branch; owner review pending.
-- Phases 01–13 — NOT STARTED.
-- No build, runtime test, security audit, game compatibility test or Nexus registration has been performed.
+# V3.3 progress ledger
+Phase 00: documentation prepared for review; HOLD pending owner review/merge. Earlier V1 planning PR merged. Phases 01–19 NOT STARTED. No application build, security tests, live game tests or Nexus registration verified.
