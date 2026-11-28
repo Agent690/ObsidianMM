@@ -1,15 +1,15 @@
-# Security Policy
+# Security policy
 
-## Scope
-**ObsidianMM** is strictly for **offline, single-player PC games** (Unreal Engine 4/5 and Capcom RE Engine). Never use mod managers or injectors with online multiplayer or anti-cheat protected titles.
+## Scope and status
+ObsidianMM is intended for supported offline single-player game modding. It is currently a planning-stage project; the controls below are requirements, not implemented protections. Do not use it to evade anti-cheat or modify online multiplayer sessions.
 
-## Built-In Security Protections (v3.0)
-- **Zip-Slip & Symlink Prevention:** Canonicalizes every archive member with `Path.resolve()` and rejects `../`, absolute paths, and symlinks.
-- **Zip-Bomb Guard:** Enforces a strict 2 GiB total extraction limit.
-- **Executable Blocking:** Rejects `.exe`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.scr`, `.com`, and `.msi` payloads inside mod archives.
-- **SHA-256 Integrity Manifest:** Stores SHA-256 hashes for every installed mod file.
-- **Proxy DLL Conflict Guard:** Scans game binary directories for overlapping loader DLLs (`version.dll`, `dwmapi.dll`, `dsound.dll`, `dinput8.dll`).
-- **Offline-Only:** Zero telemetry, zero external network calls, and zero hardcoded secrets.
+## Required controls
+- Default to no network activity; explicit Nexus or other provider actions may use HTTPS. No telemetry or credential uploads. Respect the provider's authorization and download restrictions.
+- Treat all archive contents, mod metadata, NXM links and game profiles as untrusted. Validate Windows canonical paths, reject traversal, links/reparse points, alternate data streams, reserved names and case-insensitive collisions. Enforce streamed extraction budgets and disk-space limits.
+- Do not execute installers or archive scripts. Block executable installers and unsupported file types. Supported game-loaded DLL/Lua frameworks are separate high-risk capabilities requiring explicit review, provenance and consent; a checksum cannot establish safety.
+- Use least privilege, protected game/save roots, persistent transaction journals, verified backups, file ownership and drift detection. Stop if the game is running or a file is locked. Preserve unmanaged files.
+- Store secrets with Windows user-scoped protection; redact logs and exported reports. Never commit tokens.
+- Security, failure-injection and Windows fixture tests must pass before a release. Publish dependency notices, SBOM and checksums; sign release artifacts when a trusted signing key exists.
 
-## Reporting a Vulnerability
-Use GitHub **Private Vulnerability Reporting** under the **Security** tab of `Agent690/ObsidianMM`.
+## Reporting
+Use the repository's Security tab/private vulnerability reporting if enabled. If unavailable, contact the maintainer privately; do not post exploit details or credentials publicly.
