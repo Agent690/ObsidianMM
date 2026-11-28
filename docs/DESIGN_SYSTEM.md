@@ -10,3 +10,16 @@ Overview, Games, My Mods, Nexus Mods, Downloads, Frameworks, Profiles, Backups, 
 
 ## Acceptance
 Use responsive layouts at 1280x720, 1920x1080, 2560x1440 and 100/125/150/200% scaling; collapse right rail before clipping. Keyboard access, visible focus, accessible names and text/icons in addition to color. Target WCAG 2.2 AA contrast for text/controls; measure actual composited backgrounds. No indefinite GPU redraw when idle. Report real integrity status as unknown/unchecked/verified/drifted, not a guarantee of safety. UI screenshots use synthetic data visibly identified; no fake live metrics.
+
+## V3.3 premium collection
+Stable palette IDs; columns: canvas, panel, primary accent, secondary accent (not necessarily text).
+| ID | Name | Canvas | Panel | Accent | Secondary |
+|---|---|---|---|---|---|
+| cyan | Obsidian Cyan (default) | #0B1117 | #141C24 | #1CE8EA | #EAF7F7 |
+| neon | Neon Protocol | #080B10 | #17212B | #FCEE09 | #00E5FF |
+| crimson | Crimson Shadow | #080808 | #1C1C1C | #D62839 | #E5E5E5 |
+| phantom | Phantom Blood | #080608 | #1A1014 | #FF2438 | #870D20 |
+| imperial | Imperial Gold | #0B0906 | #211C13 | #D4AF37 | #FFE4A0 |
+| titanium | Titanium Platinum | #090C10 | #181D24 | #BFC7D2 | #F1F3F5 |
+| celestial | Celestial Dynasty | #0C0907 | #211A14 | #C6A15B | #B91C1C |
+Use shared templates and DynamicResource semantic brushes; atomic palette replacement, live preview/apply/cancel/reset, persisted global and optional per-game preference, adjustable glow and reduced effects. Text colors must be contrast-tested independently of accents. No licensed game art without permission. Sidebar 220–260 DIP, top 56–64, right rail 280–340 collapsible; adapt before clipping. Simple/Advanced/Expert are progressive disclosure, not separate apps. Ctrl+K command palette, global search, quick game switch, details pane, saved filters, density, context menus, task history and notification center. Security settings inside Settings; Mod Doctor inside Diagnostics. Never expose unsupported actions. All destructive actions show exact consequences; mandatory safety controls locked. 

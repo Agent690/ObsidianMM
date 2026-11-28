@@ -13,3 +13,6 @@ ObsidianMM is intended for supported offline single-player game modding. It is c
 
 ## Reporting
 Use the repository's Security tab/private vulnerability reporting if enabled. If unavailable, contact the maintainer privately; do not post exploit details or credentials publicly.
+
+## V3.3 normative extension
+See docs/THREAT_MODEL.md and docs/TEST_PLAN.md for mandatory Obsidian Shield policies, scanner failure handling, security profiles and release gates. These are unimplemented requirements. No automatic updates without authenticated signatures and user approval.
