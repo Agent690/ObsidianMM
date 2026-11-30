@@ -1,4 +1,5 @@
 using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Classification;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 
@@ -131,6 +132,37 @@ public class MyModsViewModelTests
     [InlineData(5 * 1024 * 1024, "5 MB")]
     public void Sizes_are_human_readable(long bytes, string expected) =>
         Assert.Equal(expected, MyModsViewModel.FormatSize(bytes).Replace(',', '.'));
+
+    [Fact]
+    public async Task Report_explains_what_the_archive_is_and_where_files_would_go()
+    {
+        var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 2) });
+
+        await vm.CheckAsync(@"C:\Cool.zip");
+
+        Assert.Equal(ClassificationStatus.Ready, vm.ClassificationStatus);
+        Assert.Equal("PAK mod", vm.KindText);
+        Assert.Contains("later phase", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(new[] { @"→ b1\Content\Paks\~mods\file0.pak", @"→ b1\Content\Paks\~mods\file1.pak" }, vm.Targets);
+        Assert.Contains(vm.Notes, n => n.Contains("_P", StringComparison.Ordinal)); // missing _P suffix warning
+        Assert.False(vm.HasConflicts); // no game selected, so no conflict scan
+    }
+
+    [Fact]
+    public async Task Unrecognised_archive_says_nothing_will_be_installed()
+    {
+        var odd = Result(ScanVerdict.NotChecked, fileCount: 0) with
+        {
+            Files = [new StagedFile(@"Mod\Engine.ini", 10, new string('c', 64), FileRisk.Data)],
+        };
+        var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => odd });
+
+        await vm.CheckAsync(@"C:\Odd.zip");
+
+        Assert.Equal(ClassificationStatus.Unknown, vm.ClassificationStatus);
+        Assert.Contains("Nothing will be installed", vm.StatusText, StringComparison.Ordinal);
+        Assert.Empty(vm.Targets);
+    }
 
     [Fact]
     public void My_Mods_page_hosts_the_archive_check()

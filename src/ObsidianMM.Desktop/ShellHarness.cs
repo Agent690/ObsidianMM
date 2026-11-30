@@ -120,15 +120,28 @@ internal sealed class ShellHarness : IDisposable
         var scratch = Path.Combine(Path.GetTempPath(), "ObsidianMM-selfcheck-archives-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var (clean, malicious) = CheckFixtures.CreateArchives(scratch);
+            var archives = CheckFixtures.CreateArchives(scratch);
             Shell.NavigateTo(PageKey.MyMods);
-            Await(() => Shell.MyMods.CheckAsync(clean));
-            if (Shell.MyMods.HasError || Shell.MyMods.Files.Count != 3 || Shell.MyMods.Excluded.Count != 1)
+            Await(() => Shell.MyMods.CheckAsync(archives.ScriptMod));
+            if (Shell.MyMods.HasError || Shell.MyMods.Files.Count != 3 || Shell.MyMods.Excluded.Count != 1
+                || Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.Unsupported)
             {
                 throw new InvalidOperationException($"Archive check gave an unexpected result: {Shell.MyMods.ErrorText}");
             }
 
-            Await(() => Shell.MyMods.CheckAsync(malicious));
+            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
+            if (Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.Ready || Shell.MyMods.Targets.Count != 3)
+            {
+                throw new InvalidOperationException("A complete IoStore fixture was not classified as ready.");
+            }
+
+            Await(() => Shell.MyMods.CheckAsync(archives.Options));
+            if (Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.NeedsChoice || Shell.MyMods.Options.Count != 2)
+            {
+                throw new InvalidOperationException("An archive with alternatives was not offered as a choice.");
+            }
+
+            Await(() => Shell.MyMods.CheckAsync(archives.Traversal));
             if (!Shell.MyMods.HasError)
             {
                 throw new InvalidOperationException("A path-traversal archive was not refused.");
@@ -204,13 +217,17 @@ internal sealed class ShellHarness : IDisposable
         var fixtures = Path.Combine(Path.GetTempPath(), "ObsidianMM-shots-archives-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var (clean, malicious) = CheckFixtures.CreateArchives(fixtures);
+            var archives = CheckFixtures.CreateArchives(fixtures);
             Shell.NavigateTo(PageKey.MyMods);
             written.Add(Save(directory, "mymods-1-empty.png", 1.0));
-            Await(() => Shell.MyMods.CheckAsync(clean));
-            written.Add(Save(directory, "mymods-2-archive-report.png", 1.0));
-            Await(() => Shell.MyMods.CheckAsync(malicious));
+            Await(() => Shell.MyMods.CheckAsync(archives.ScriptMod));
+            written.Add(Save(directory, "mymods-2-script-mod-unsupported.png", 1.0));
+            Await(() => Shell.MyMods.CheckAsync(archives.Traversal));
             written.Add(Save(directory, "mymods-3-archive-refused.png", 1.0));
+            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
+            written.Add(Save(directory, "mymods-4-iostore-ready-with-conflict.png", 1.0));
+            Await(() => Shell.MyMods.CheckAsync(archives.Options));
+            written.Add(Save(directory, "mymods-5-options.png", 1.0));
         }
         finally
         {

@@ -8,6 +8,12 @@ using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
+/// <summary>The game the user is working with: the first confirmed install whose folder is present.</summary>
+public interface IActiveGame
+{
+    KnownInstallation? ActiveInstallation { get; }
+}
+
 /// <summary>Asks the user for a folder. Abstracted so view models stay testable.</summary>
 public interface IFolderPicker
 {
@@ -67,7 +73,7 @@ public sealed class CandidateItem(GamesViewModel owner, GameCandidate candidate)
 /// Games page: targeted scan of Steam and Epic, manual folder selection, and explicit confirmation.
 /// Scans are read-only; nothing is stored until the user adds or confirms a game.
 /// </summary>
-public sealed class GamesViewModel : ObservableObject
+public sealed class GamesViewModel : ObservableObject, IActiveGame
 {
     private readonly IGameRepository _repository;
     private readonly GameScanner _scanner;
@@ -154,6 +160,8 @@ public sealed class GamesViewModel : ObservableObject
 
     /// <summary>The first game whose folder is present; shown in the shell's game context bar.</summary>
     public string? ActiveGameName => Installed.FirstOrDefault(i => i.Status == InstallationStatus.Present)?.Name;
+
+    public KnownInstallation? ActiveInstallation => Installed.FirstOrDefault(i => i.Status == InstallationStatus.Present)?.Installation;
 
     public async Task ScanAsync()
     {

@@ -4,6 +4,9 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Classification;
+using ObsidianMM.Deployment;
+using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
@@ -27,6 +30,12 @@ public sealed class MyModsViewModel : ObservableObject
 
     private readonly IArchiveStager _stager;
     private readonly IFilePicker _picker;
+    private readonly IPackageClassifier _classifier;
+    private readonly IActiveGame _activeGame;
+    private readonly ConflictScanner? _conflicts;
+    private string _kindText = string.Empty;
+    private string _statusText = string.Empty;
+    private ClassificationStatus? _classificationStatus;
     private CancellationTokenSource? _cts;
     private bool _isBusy;
     private bool _hasReport;
@@ -37,12 +46,17 @@ public sealed class MyModsViewModel : ObservableObject
     private string _errorText = string.Empty;
     private string _codeWarning = string.Empty;
 
-    public MyModsViewModel(IArchiveStager stager, IFilePicker picker)
+    public MyModsViewModel(IArchiveStager stager, IFilePicker picker, IPackageClassifier classifier, IActiveGame activeGame, ConflictScanner? conflicts = null)
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
+        ArgumentNullException.ThrowIfNull(classifier);
+        ArgumentNullException.ThrowIfNull(activeGame);
         _stager = stager;
         _picker = picker;
+        _classifier = classifier;
+        _activeGame = activeGame;
+        _conflicts = conflicts;
 
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
@@ -55,6 +69,51 @@ public sealed class MyModsViewModel : ObservableObject
     public ObservableCollection<ArchiveFileRow> Files { get; } = [];
 
     public ObservableCollection<ExcludedEntry> Excluded { get; } = [];
+
+    /// <summary>"→ b1\Content\Paks\~mods\X_P.pak" lines: where each file would be installed.</summary>
+    public ObservableCollection<string> Targets { get; } = [];
+
+    public ObservableCollection<string> Options { get; } = [];
+
+    public ObservableCollection<string> Notes { get; } = [];
+
+    public ObservableCollection<string> ConflictLines { get; } = [];
+
+    public string KindText
+    {
+        get => _kindText;
+        private set => SetProperty(ref _kindText, value);
+    }
+
+    public string StatusText
+    {
+        get => _statusText;
+        private set => SetProperty(ref _statusText, value);
+    }
+
+    public ClassificationStatus? ClassificationStatus
+    {
+        get => _classificationStatus;
+        private set
+        {
+            if (SetProperty(ref _classificationStatus, value))
+            {
+                OnPropertyChanged(nameof(HasClassification));
+            }
+        }
+    }
+
+    public bool HasClassification => ClassificationStatus is not null;
+
+    public bool HasTargets => Targets.Count > 0;
+
+    public bool HasOptions => Options.Count > 0;
+
+    public bool HasNotes => Notes.Count > 0;
+
+    public bool HasConflicts => ConflictLines.Count > 0;
+
+    public string ConflictNote => ConflictScanner.InternalConflictsNote;
 
     public string Explanation =>
         "Mod installation is not available yet. You can check an archive: ObsidianMM unpacks it into a private temporary folder "
@@ -163,6 +222,7 @@ public sealed class MyModsViewModel : ObservableObject
             try
             {
                 ShowResult(result);
+                ShowClassification(result);
             }
             finally
             {
@@ -244,6 +304,68 @@ public sealed class MyModsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasFiles));
     }
 
+    private void ShowClassification(StagingResult staging)
+    {
+        var installation = _activeGame.ActiveInstallation;
+        var profile = (installation is null ? null : GameProfiles.Find(installation.AdapterId)) ?? GameProfiles.BlackMythWukong;
+        var c = _classifier.Classify(staging, profile);
+
+        KindText = c.Kind switch
+        {
+            PackageKind.PakMod => "PAK mod",
+            PackageKind.IoStoreMod => "IoStore mod (.pak + .utoc + .ucas)",
+            PackageKind.ScriptMod => "Script mod (UE4SS)",
+            PackageKind.Framework => "Framework or native code",
+            _ => "Unrecognised layout",
+        };
+
+        StatusText = c.Status switch
+        {
+            Core.Classification.ClassificationStatus.Ready => $"Recognised for {profile.DisplayName}. Installation arrives in a later phase.",
+            Core.Classification.ClassificationStatus.NeedsChoice => c.VariantsAreExclusive
+                ? "This archive offers alternatives. You will choose one when installing."
+                : "This archive has several parts. You will choose which to install.",
+            Core.Classification.ClassificationStatus.Unsupported => "Recognised, but not supported yet. It will not be installed.",
+            _ => "Not recognised. Nothing will be installed, and nothing is guessed.",
+        };
+
+        foreach (var file in c.Files.Take(MaxRowsShown))
+        {
+            Targets.Add("→ " + file.TargetRelativePath);
+        }
+
+        foreach (var variant in c.Variants)
+        {
+            Options.Add(string.Create(CultureInfo.CurrentCulture, $"{variant.Name} · {variant.Files.Count} file(s)"));
+        }
+
+        foreach (var note in c.Problems.Concat(c.Requirements.Select(r => $"Requires {r.Name}: {r.Reason}")).Concat(c.Warnings))
+        {
+            Notes.Add(note);
+        }
+
+        if (_conflicts is not null && installation is not null)
+        {
+            var files = c.Files.Count > 0 ? c.Files : c.Variants.SelectMany(v => v.Files).ToList();
+            var found = _conflicts.Scan(new InstallationTarget(installation.Id, installation.RootPath), profile.ModsRelativePath, files);
+            foreach (var conflict in found)
+            {
+                ConflictLines.Add((conflict.Blocks ? "Blocks install: " : "Shared: ") + conflict.TargetRelativePath + " — " + conflict.Detail);
+            }
+        }
+
+        ClassificationStatus = c.Status;
+        RaiseClassificationLists();
+    }
+
+    private void RaiseClassificationLists()
+    {
+        OnPropertyChanged(nameof(HasTargets));
+        OnPropertyChanged(nameof(HasOptions));
+        OnPropertyChanged(nameof(HasNotes));
+        OnPropertyChanged(nameof(HasConflicts));
+    }
+
     private void Reset()
     {
         Files.Clear();
@@ -252,6 +374,14 @@ public sealed class MyModsViewModel : ObservableObject
         CodeWarning = string.Empty;
         ScanText = string.Empty;
         Verdict = null;
+        Targets.Clear();
+        Options.Clear();
+        Notes.Clear();
+        ConflictLines.Clear();
+        KindText = string.Empty;
+        StatusText = string.Empty;
+        ClassificationStatus = null;
+        RaiseClassificationLists();
         IsTruncated = false;
         OnPropertyChanged(nameof(IsTruncated));
         OnPropertyChanged(nameof(HasExcluded));

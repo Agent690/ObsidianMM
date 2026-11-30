@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
@@ -10,6 +11,7 @@ using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
+using ObsidianMM.Games.Classification;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Deployment;
@@ -81,6 +83,8 @@ internal static class CompositionRoot
             Path.Combine(environment.Paths.StateRoot, "locks"),
             sp.GetRequiredService<IGameRunningProbe>()));
         services.AddSingleton<StartupStatus>();
+        services.AddSingleton<IPackageClassifier, UnrealPackageClassifier>();
+        services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
 
         services.AddSingleton<TaskCenterViewModel>();
         services.AddSingleton<AppearanceViewModel>();
@@ -88,6 +92,7 @@ internal static class CompositionRoot
             sp.GetRequiredService<IGameRepository>(),
             sp.GetRequiredService<GameScanner>(),
             sp.GetRequiredService<IFolderPicker>()));
+        services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
         services.AddSingleton(sp =>
         {
