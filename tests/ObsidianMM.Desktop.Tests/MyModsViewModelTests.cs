@@ -143,7 +143,7 @@ public class MyModsViewModelTests
 
         Assert.Equal(ClassificationStatus.Ready, vm.ClassificationStatus);
         Assert.Equal("PAK mod", vm.KindText);
-        Assert.Contains("later phase", vm.StatusText, StringComparison.Ordinal);
+        Assert.StartsWith("Recognised for Black Myth: Wukong", vm.StatusText, StringComparison.Ordinal);
         Assert.Equal(new[] { @"→ b1\Content\Paks\~mods\file0.pak", @"→ b1\Content\Paks\~mods\file1.pak" }, vm.Targets);
         Assert.Contains(vm.Notes, n => n.Contains("_P", StringComparison.Ordinal)); // missing _P suffix warning
         Assert.False(vm.HasConflicts); // no game selected, so no conflict scan

@@ -441,9 +441,9 @@ public sealed partial class MyModsViewModel
         catch (Exception ex) when (ex is DeploymentRefusedException or DeploymentFailedException or InvalidOperationException or IOException)
         {
             _installer.Release(preview);
+            RefreshPreview(); // the old approval is void; show the plan as it stands now
             InstallResultText = ex.Message + (ex is DeploymentFailedException { RolledBack: true } ? " The game folder was put back exactly as before." : string.Empty);
             DecisionText = "Not installed.";
-            RefreshPreview();
         }
         finally
         {
