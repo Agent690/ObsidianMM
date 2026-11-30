@@ -9,7 +9,32 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 - `build_exe.bat` renamed to `build.bat` (it builds and tests; it never produced an exe). `.gitignore` is now .NET-only.
 - CI actions moved off deprecated Node.js 20 (checkout v5, setup-dotnet v5, upload-artifact v6).
 
-### Phase 05 — Game detection (in review)
+### Phase 12 — Nexus Mods (live check pending)
+- Opt-in connection with your personal API key, checked with Nexus Mods and stored with DPAPI. Requests identify ObsidianMM as the API Acceptable Use Policy requires, respect rate limits and never follow redirects.
+- Strict nxm:// link parsing, an opt-in per-user link handler and single-instance hand-off.
+- HTTPS-only downloads from Nexus CDN hosts, with resume and size limits, into the library; finished downloads go to My Mods for checking.
+- Tested with simulated Nexus responses only.
+
+### Phase 11 — Wukong verification (real-game smoke test pending)
+- Per-PC verification check: backs up `~mods`, writes and removes a probe file through the deployment pipeline, and proves nothing else changed. The result is bound to the game build.
+- Full local workflow tested on a copy of the Wukong folder layout. Owner smoke-test guide added.
+
+### Phase 10 — Lifecycle
+- Enable, disable, uninstall, reinstall, repair (changed files backed up first), bulk actions with per-mod results, Vanilla Mode and undo. Schema v2.
+
+### Phase 09 — Installation
+- Safe Install, Smart Auto (opt-in, scoped rules) and Advanced Manual; mandatory blockers in every mode; exact plan approval bound to plan, archive, game build and settings; dry run for unverified games.
+
+### Phase 08 — Classification
+- PAK and IoStore recognition, options, refusal of code mods, conflict scan and dependency checks.
+
+### Phase 07 — Deployment engine
+- Journaled transactions with verified copies, backups, file ownership, link checks, game-running and stale-plan refusal, and crash recovery tested at every fault point.
+
+### Phase 06 — Archives
+- ZIP, 7z and RAR staging with path, size, count and ratio limits; blocked file types; Microsoft Defender scan; nothing is executed.
+
+### Phase 05 — Game detection
 - Black Myth: Wukong detection via Steam (registry, `libraryfolders.vdf`, `appmanifest_2358720.acf`), Epic manifests and manual folder selection.
 - Install validation (required files, no links or junctions, subfolder root suggestion); bounded KeyValues parser.
 - Moved, missing and ambiguous installs are reported and never resolved without confirmation.
