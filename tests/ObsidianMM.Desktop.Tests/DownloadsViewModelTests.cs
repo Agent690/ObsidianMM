@@ -59,6 +59,17 @@ public class DownloadsViewModelTests
         Assert.Contains("100%", row.Detail, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(500L, "500 B")]
+    [InlineData(20_480L, "20 KB")]
+    [InlineData(5_242_880L, "5.0 MB")]
+    [InlineData(3_221_225_472L, "3.00 GB")]
+    public void Sizes_use_readable_units(long bytes, string expected)
+    {
+        using var culture = new CultureScope("en-US");
+        Assert.Equal(expected, DownloadQueueRow.SizeText(bytes));
+    }
+
     [Fact]
     public void Adding_and_removing_a_watched_folder()
     {
@@ -136,5 +147,14 @@ public class DownloadsViewModelTests
         public void Dismiss(long id)
         {
         }
+    }
+
+    private sealed class CultureScope : IDisposable
+    {
+        private readonly System.Globalization.CultureInfo _previous = System.Globalization.CultureInfo.CurrentCulture;
+
+        public CultureScope(string name) => System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(name);
+
+        public void Dispose() => System.Globalization.CultureInfo.CurrentCulture = _previous;
     }
 }

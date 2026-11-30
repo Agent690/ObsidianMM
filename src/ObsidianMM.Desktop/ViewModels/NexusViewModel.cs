@@ -45,7 +45,20 @@ public sealed class NexusViewModel : ObservableObject
         RecheckCommand = new AsyncRelayCommand(RecheckAsync, () => !IsBusy && IsConnected);
         DisconnectCommand = new RelayCommand(Disconnect, () => !IsBusy && IsConnected);
         DownloadLinkCommand = new AsyncRelayCommand(() => HandleLinkAsync(LinkInput), () => !IsBusy && LinkInput.Length > 0);
-        _queue.Completed += (_, done) => DownloadText = "Downloaded " + done.FileName + " (" + done.ModName + "). Find it on the Downloads page.";
+        // The queue reports from its worker thread; update the page on the thread that created it.
+        var context = SynchronizationContext.Current;
+        _queue.Completed += (_, done) =>
+        {
+            var text = "Downloaded " + done.FileName + " (" + done.ModName + "). Find it on the Downloads page.";
+            if (context is null)
+            {
+                DownloadText = text;
+            }
+            else
+            {
+                context.Post(_ => DownloadText = text, null);
+            }
+        };
         OpenDownloadsCommand = new RelayCommand(() => ShowDownloads?.Invoke(this, EventArgs.Empty));
         CheckInMyModsCommand = new RelayCommand(() => ArchiveReady?.Invoke(this, _readyPath!), () => _readyPath is not null && !IsBusy);
         OpenInBrowserCommand = new RelayCommand(() => _browser?.Open(_fallback!), () => _fallback is not null && _browser is not null);

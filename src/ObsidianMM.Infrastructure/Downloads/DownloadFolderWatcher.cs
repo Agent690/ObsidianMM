@@ -31,6 +31,10 @@ public sealed class DownloadFolderWatcher : IDownloadFolderScanner, IDisposable
     private readonly SemaphoreSlim _scan = new(1, 1);
     private Timer? _timer;
     private volatile bool _dirty;
+    private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
+
+    /// <summary>A full rescan happens at least this often even without any watcher event (events can be lost).</summary>
+    public static readonly TimeSpan FullRescanInterval = TimeSpan.FromSeconds(30);
 
     public DownloadFolderWatcher(IWatchedFolderStore store, IContentLibrary library, StoragePaths paths, TimeProvider? time = null, TimeSpan? minimumAge = null)
     {
@@ -107,6 +111,7 @@ public sealed class DownloadFolderWatcher : IDownloadFolderScanner, IDisposable
         try
         {
             OverflowPending = false;
+            _lastScan = _time.GetUtcNow();
             int scanned = 0, imported = 0, duplicates = 0, unstable = 0, skipped = 0;
             var now = _time.GetUtcNow();
             foreach (var folder in _store.ListFolders())
@@ -251,10 +256,10 @@ public sealed class DownloadFolderWatcher : IDownloadFolderScanner, IDisposable
         }
     }
 
-    private async Task TickAsync()
+    internal async Task TickAsync()
     {
         // Events are hints: rescan when something changed, and every 30 seconds anyway (bounded, cheap).
-        if (!_dirty && _time.GetUtcNow().Second % 30 != 0)
+        if (!_dirty && _time.GetUtcNow() - _lastScan < FullRescanInterval)
         {
             return;
         }

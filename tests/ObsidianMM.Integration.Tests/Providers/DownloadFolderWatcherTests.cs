@@ -203,4 +203,29 @@ public sealed class DownloadFolderWatcherTests : StorageFixture
         var done = await Task.WhenAny(found.Task, Task.Delay(TimeSpan.FromSeconds(10)));
         Assert.Same(found.Task, done);
     }
+
+    [Fact]
+    public async Task Folders_are_rescanned_periodically_even_without_events()
+    {
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        using var watcher = new DownloadFolderWatcher(_store, _library, Paths, clock, TimeSpan.Zero);
+        await watcher.ReconcileAsync(); // nothing yet; marks the time of the last scan
+        Write("Late.zip", "PK late");
+
+        clock.Now += TimeSpan.FromSeconds(10);
+        await watcher.TickAsync(); // no event and too soon: no scan
+        clock.Now += DownloadFolderWatcher.FullRescanInterval;
+        await watcher.TickAsync(); // periodic scan: first sighting
+        clock.Now += DownloadFolderWatcher.FullRescanInterval;
+        await watcher.TickAsync(); // still dirty from the unstable file: second sighting, imported
+
+        Assert.Single(_store.ListFound(10));
+    }
+
+    private sealed class ManualClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 }
