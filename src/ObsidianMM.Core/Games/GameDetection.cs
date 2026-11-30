@@ -17,6 +17,9 @@ public sealed record GameProfile(
 {
     /// <summary>Process names (without .exe) that mean the game is running. Deployment refuses while any is running.</summary>
     public IReadOnlyList<string> ProcessNames { get; init; } = [];
+
+    /// <summary>The game's Nexus Mods domain (as in nexusmods.com/&lt;domain&gt;/mods), or null if Nexus is not supported.</summary>
+    public string? NexusDomain { get; init; }
 }
 
 public enum DetectionSource
