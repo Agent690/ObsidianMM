@@ -17,6 +17,7 @@ public static class Schema
         new Migration(3, "Per-installation verification checks", V3),
         new Migration(4, "Download job details", V4),
         new Migration(5, "Download queue states and watched folders", V5),
+        new Migration(6, "Mod updates: version switch history and download versions", V6),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -365,5 +366,31 @@ public static class Schema
             found_utc       TEXT NOT NULL,
             dismissed_utc   TEXT
         );
+        """;
+
+    /// <summary>
+    /// Phase 14: downloads remember the provider's version label, and undo history gains "switch" (changing which version
+    /// of a mod is active, also used for rollback). LifecycleHistory is rebuilt because SQLite cannot change a CHECK.
+    /// </summary>
+    private const string V6 = """
+        ALTER TABLE DownloadJobs ADD COLUMN version_label TEXT;
+
+        CREATE TABLE LifecycleHistory_v6 (
+            id              INTEGER PRIMARY KEY,
+            installation_id INTEGER NOT NULL REFERENCES Installations(id),
+            kind            TEXT NOT NULL CHECK (kind IN ('install','enable','disable','uninstall','vanilla_on','vanilla_off','switch')),
+            payload         TEXT NOT NULL,
+            created_utc     TEXT NOT NULL,
+            undone_utc      TEXT
+        );
+
+        INSERT INTO LifecycleHistory_v6 (id, installation_id, kind, payload, created_utc, undone_utc)
+        SELECT id, installation_id, kind, payload, created_utc, undone_utc FROM LifecycleHistory;
+
+        DROP TABLE LifecycleHistory;
+        ALTER TABLE LifecycleHistory_v6 RENAME TO LifecycleHistory;
+        CREATE INDEX IX_LifecycleHistory_Installation ON LifecycleHistory(installation_id, id);
+        CREATE INDEX IX_ProviderLinks_Version ON ProviderLinks(mod_version_id);
+        CREATE INDEX IX_CompatibilityEvidence_Version ON CompatibilityEvidence(mod_version_id, installation_id);
         """;
 }

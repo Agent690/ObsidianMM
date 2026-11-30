@@ -59,7 +59,8 @@ public sealed class GameVerificationService(
     {
         var profile = Profile(installation);
         var buildId = buildReader.ReadBuildId(profile, installation.RootPath) ?? installation.BuildId;
-        return GameVerificationRules.Evaluate(profile, store.GetActive(installation.Id), Fingerprint(profile, installation.RootPath, buildId));
+        var fingerprint = Fingerprint(profile, installation.RootPath, buildId);
+        return GameVerificationRules.Evaluate(profile, store.GetActive(installation.Id), fingerprint) with { CurrentFingerprint = fingerprint };
     }
 
     /// <summary>

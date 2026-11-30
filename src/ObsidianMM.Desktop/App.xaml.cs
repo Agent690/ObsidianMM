@@ -101,6 +101,8 @@ public partial class App
 
         var shell = _services.GetRequiredService<ShellViewModel>();
         _services.GetRequiredService<DownloadFolderWatcher>().Start();
+        _ = shell.MyMods.MaybeCheckAutomaticallyAsync(); // Only if the user turned automatic update checks on.
+
         _instance = new SingleInstance();
         _instance.Listen(link => Dispatcher.InvokeAsync(() => OpenNxm(shell, link)));
         if (nxm is not null)

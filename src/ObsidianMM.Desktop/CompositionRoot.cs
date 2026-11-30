@@ -12,9 +12,11 @@ using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Nexus;
 using ObsidianMM.Desktop.Themes;
+using ObsidianMM.Desktop.Updates;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
@@ -145,7 +147,7 @@ internal static class CompositionRoot
             sp.GetRequiredService<INexus>(),
             sp.GetRequiredService<IDownloadQueue>(),
             environment.ManageProtocol ? new WindowsNxmProtocolRegistration(Environment.ProcessPath ?? "ObsidianMM.exe") : null,
-            new ShellUrlOpener()));
+            sp.GetRequiredService<IUrlOpener>()));
         services.AddSingleton<IGameBuildReader, SteamBuildReader>();
         services.AddSingleton<IGameVerificationStore>(sp => new SqliteGameVerificationStore(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IGameVerification>(sp => new GameVerificationService(
@@ -157,6 +159,22 @@ internal static class CompositionRoot
             sp.GetRequiredService<IGameBuildReader>(),
             sp.GetRequiredService<StoragePaths>(),
             GameProfiles.Find));
+        services.AddSingleton(sp => new SqliteUpdateStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IProviderLinkStore>(sp => sp.GetRequiredService<SqliteUpdateStore>());
+        services.AddSingleton<ICompatibilityStore>(sp => sp.GetRequiredService<SqliteUpdateStore>());
+        services.AddSingleton<IUpdateSettingsStore>(sp => sp.GetRequiredService<SqliteUpdateStore>());
+        services.AddSingleton(sp => new NexusUpdateChecker(
+            sp.GetRequiredService<NexusApiClient>(),
+            sp.GetRequiredService<ISecretStore>(),
+            sp.GetRequiredService<IProviderLinkStore>(),
+            sp.GetRequiredService<IUpdateSettingsStore>()));
+        services.AddSingleton<IModUpdates>(sp => new ModUpdates(
+            sp.GetRequiredService<IProviderLinkStore>(),
+            sp.GetRequiredService<ICompatibilityStore>(),
+            sp.GetRequiredService<IUpdateSettingsStore>(),
+            sp.GetRequiredService<NexusUpdateChecker>(),
+            sp.GetRequiredService<IDownloadQueue>()));
+        services.AddSingleton<IUrlOpener, ShellUrlOpener>();
         services.AddSingleton<ILifecycleHistory>(sp => new SqliteLifecycleHistory(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IModLifecycle>(sp => new ModLifecycleService(
             sp.GetRequiredService<IContentLibrary>(),
@@ -164,7 +182,8 @@ internal static class CompositionRoot
             sp.GetRequiredService<DeploymentCoordinator>(),
             sp.GetRequiredService<IModRepository>(),
             sp.GetRequiredService<ILifecycleHistory>(),
-            sp.GetRequiredService<StoragePaths>()));
+            sp.GetRequiredService<StoragePaths>(),
+            sp.GetRequiredService<IProviderLinkStore>()));
         services.AddSingleton<IInstallService>(sp => new InstallService(
             sp.GetRequiredService<IContentLibrary>(),
             sp.GetRequiredService<IArchiveStager>(),
@@ -174,7 +193,8 @@ internal static class CompositionRoot
             sp.GetRequiredService<IModRepository>(),
             sp.GetRequiredService<IInstallSettingsStore>(),
             sp.GetRequiredService<StoragePaths>(),
-            sp.GetRequiredService<ILifecycleHistory>()));
+            sp.GetRequiredService<ILifecycleHistory>(),
+            sp.GetRequiredService<IProviderLinkStore>()));
 
         services.AddSingleton<TaskCenterViewModel>();
         services.AddSingleton<AppearanceViewModel>();

@@ -35,7 +35,7 @@ public sealed class SqliteDownloadJobStore(ObsidianDatabase database, TimeProvid
         return new DownloadJob(id, provider, redactedSource, fileName, DownloadState.Pending, bytesTotal, 0, null, null, now) { TargetKey = targetKey };
     }
 
-    public void Update(long id, DownloadState state, long bytesDone, string? archiveSha256 = null, string? error = null, int? attempts = null, string? fileName = null, long? bytesTotal = null)
+    public void Update(long id, DownloadState state, long bytesDone, string? archiveSha256 = null, string? error = null, int? attempts = null, string? fileName = null, long? bytesTotal = null, string? versionLabel = null)
     {
         using var connection = database.Open();
         using var command = connection.CreateCommand();
@@ -43,6 +43,7 @@ public sealed class SqliteDownloadJobStore(ObsidianDatabase database, TimeProvid
             UPDATE DownloadJobs
                SET state = $s, bytes_done = $d, archive_sha256 = COALESCE($a, archive_sha256), error = $e,
                    attempts = COALESCE($n, attempts), file_name = COALESCE($f, file_name), bytes_total = COALESCE($t, bytes_total),
+                   version_label = COALESCE($v, version_label),
                    updated_utc = $now
              WHERE id = $id;
             """;
@@ -54,6 +55,7 @@ public sealed class SqliteDownloadJobStore(ObsidianDatabase database, TimeProvid
         command.Parameters.AddWithValue("$n", (object?)attempts ?? DBNull.Value);
         command.Parameters.AddWithValue("$f", (object?)fileName ?? DBNull.Value);
         command.Parameters.AddWithValue("$t", (object?)bytesTotal ?? DBNull.Value);
+        command.Parameters.AddWithValue("$v", (object?)versionLabel ?? DBNull.Value);
         command.Parameters.AddWithValue("$now", Format(_time.GetUtcNow()));
         command.ExecuteNonQuery();
     }

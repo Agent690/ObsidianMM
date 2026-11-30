@@ -6,6 +6,7 @@ using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Updates;
 
 namespace ObsidianMM.Deployment;
 
@@ -36,7 +37,16 @@ public sealed record InstallPreview(
     InstallApproval? Approval,
     InstallSettings Settings)
 {
-    public bool IsDryRunOnly => Registration is null || Plan is null || !Decision.Allowed;
+    public bool IsDryRunOnly => Registration is null || (Plan is null && !RegistersOnly) || !Decision.Allowed;
+
+    /// <summary>
+    /// Set when the archive is a newer file of a mod that is already installed (an update). The new version is then only
+    /// registered (disabled); switching to it is a separate, previewed lifecycle step that can be switched back.
+    /// </summary>
+    public LinkedVersion? UpdateOf { get; init; }
+
+    /// <summary>True for updates: approving registers the new version without changing the game folder.</summary>
+    public bool RegistersOnly { get; init; }
 }
 
 /// <summary>The install pipeline as the UI sees it. See <see cref="InstallService"/>.</summary>
@@ -69,7 +79,8 @@ public sealed class InstallService(
     IModRepository mods,
     IInstallSettingsStore settingsStore,
     StoragePaths paths,
-    ILifecycleHistory? history = null) : IInstallService
+    ILifecycleHistory? history = null,
+    IProviderLinkStore? links = null) : IInstallService
 {
     public async Task<InstallSession> PrepareAsync(string sourcePath, InstallTargetGame game, CancellationToken cancellationToken)
     {
@@ -115,9 +126,29 @@ public sealed class InstallService(
         var selected = files.Where(f => !excluded.Contains(f.TargetRelativePath)).ToList();
         var excludedCount = files.Count - selected.Count;
 
-        var found = selected.Count == 0
+        IReadOnlyList<Conflict> found = selected.Count == 0
             ? []
             : conflicts.Scan(session.Game.Target, session.Game.Profile.ModsRelativePath, selected);
+
+        // An update: a different file of a mod that is installed from the same provider mod.
+        var source = links?.ForArchive(session.Archive.Sha256);
+        var updateOf = source is { } src
+            ? links!.ListLinked(session.Game.InstallationId)
+                .Where(l => l.Source.Provider == src.File.Provider && l.Source.GameDomain == src.File.GameDomain
+                    && l.Source.ModId == src.File.ModId && l.Source.FileId != src.File.FileId)
+                .OrderByDescending(l => l.Enabled).ThenByDescending(l => l.ModVersionId)
+                .FirstOrDefault()
+            : null;
+        if (updateOf is not null)
+        {
+            // Files of the installed version are released when switching versions, so they are not conflicts here.
+            var replaced = mods.GetFiles(updateOf.ModVersionId).Select(f => f.TargetRelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            found = found.Where(c => !replaced.Contains(c.TargetRelativePath)).ToList();
+            if (updateOf.Pinned)
+            {
+                extraBlockers.Add($"{updateOf.ModName} is pinned to version {updateOf.VersionLabel ?? "(unknown)"}. Unpin it to add another version.");
+            }
+        }
 
         var decision = InstallPolicy.Evaluate(new InstallContext(
             session.Game.Profile,
@@ -133,6 +164,21 @@ public sealed class InstallService(
         if (extraBlockers.Count > 0)
         {
             decision = decision with { Allowed = false, RequiresConfirmation = false, AutoApproved = false, Blockers = [.. extraBlockers, .. decision.Blockers] };
+        }
+        else if (updateOf is not null && decision.Allowed)
+        {
+            // Updates always need a click: Smart Auto never registers a new version on its own.
+            decision = decision with
+            {
+                RequiresConfirmation = true,
+                AutoApproved = false,
+                ReviewItems = [$"Update for {updateOf.ModName}: {updateOf.VersionLabel ?? "installed version"} → {source!.Value.VersionLabel ?? "new version"}.", .. decision.ReviewItems],
+            };
+        }
+
+        if (updateOf is not null && selected.Count > 0)
+        {
+            return PreviewUpdate(session, selected, decision, settings, updateOf);
         }
 
         if (selected.Count == 0)
@@ -212,6 +258,17 @@ public sealed class InstallService(
         }
 
         var registration = preview.Registration!;
+        if (preview.RegistersOnly)
+        {
+            // Update: register the new version (disabled). The game folder is not touched.
+            mods.MarkInstalled(preview.Session.Game.InstallationId, registration.ModVersionId);
+            mods.SetEnabled(preview.Session.Game.InstallationId, registration.ModVersionId, false);
+            LinkSource(preview.Session.Archive.Sha256, registration.ModVersionId);
+            history?.Record(preview.Session.Game.InstallationId, HistoryKind.Install, [registration.ModVersionId]);
+            stager.Discard(preview.Session.Staging);
+            return new DeploymentResult(0, 0, 0, 0);
+        }
+
         DeploymentResult result;
         try
         {
@@ -229,6 +286,7 @@ public sealed class InstallService(
         }
 
         mods.MarkInstalled(preview.Session.Game.InstallationId, registration.ModVersionId);
+        LinkSource(preview.Session.Archive.Sha256, registration.ModVersionId);
         history?.Record(preview.Session.Game.InstallationId, HistoryKind.Install, [registration.ModVersionId]);
         stager.Discard(preview.Session.Staging);
         return result;
@@ -252,6 +310,36 @@ public sealed class InstallService(
         }
 
         stager.Discard(session.Staging);
+    }
+
+    private InstallPreview PreviewUpdate(InstallSession session, List<TargetFile> selected, InstallDecision decision, InstallSettings settings, LinkedVersion updateOf)
+    {
+        RegisteredVersion? registration = null;
+        if (decision.Allowed)
+        {
+            try
+            {
+                registration = mods.RegisterPending(session.Game.InstallationId, updateOf.ModName, session.Archive, session.OriginalFileName, selected, updateOf.ModId);
+            }
+            catch (InvalidOperationException ex)
+            {
+                decision = decision with { Allowed = false, RequiresConfirmation = false, Blockers = [.. decision.Blockers, ex.Message] };
+            }
+        }
+
+        // The approval covers exactly this archive and file list; nothing is deployed until the version switch.
+        var fileList = string.Join("\n", selected.OrderBy(f => f.TargetRelativePath, StringComparer.Ordinal).Select(f => f.TargetRelativePath + "|" + f.Sha256));
+        var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("register\n" + session.Archive.Sha256 + "\n" + fileList)));
+        var approval = registration is null ? null : new InstallApproval(hash, session.Archive.Sha256, session.Game.BuildId, settings.PolicyRevision);
+        return new InstallPreview(session, selected, null, decision, registration, approval, settings) { UpdateOf = updateOf, RegistersOnly = true };
+    }
+
+    private void LinkSource(string archiveSha256, long modVersionId)
+    {
+        if (links?.ForArchive(archiveSha256) is { } source)
+        {
+            links.Link(modVersionId, source.File, source.VersionLabel);
+        }
     }
 
     internal static string ModName(string fileName)

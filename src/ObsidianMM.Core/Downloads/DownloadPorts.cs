@@ -48,7 +48,7 @@ public interface IDownloadJobStore
 {
     DownloadJob Create(string provider, string redactedSource, string fileName, long? bytesTotal, string? targetKey = null);
 
-    void Update(long id, DownloadState state, long bytesDone, string? archiveSha256 = null, string? error = null, int? attempts = null, string? fileName = null, long? bytesTotal = null);
+    void Update(long id, DownloadState state, long bytesDone, string? archiveSha256 = null, string? error = null, int? attempts = null, string? fileName = null, long? bytesTotal = null, string? versionLabel = null);
 
     DownloadJob? Get(long id);
 

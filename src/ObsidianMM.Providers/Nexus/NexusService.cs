@@ -155,7 +155,7 @@ public sealed class NexusService(
                 throw new NexusApiException("Nexus Mods did not return a download location for this file.");
             }
 
-            jobs.Update(id, DownloadState.Running, done, fileName: fileName, bytesTotal: file.SizeBytes);
+            jobs.Update(id, DownloadState.Running, done, fileName: fileName, bytesTotal: file.SizeBytes, versionLabel: file.Version);
             var tracker = new Progress<long>(bytes =>
             {
                 done = bytes;
