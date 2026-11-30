@@ -9,6 +9,7 @@ using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 
@@ -304,6 +305,18 @@ internal sealed class ShellHarness : IDisposable
             }
 
             written.Add(Save(directory, "mymods-11-enabled-after-verification.png", 1.0));
+
+            // Versions and compatibility: the fixture mod linked to a fixture Nexus file, then confirmed on this build.
+            var fixtureVersion = Shell.MyMods.InstalledMods[0].Mod.ModVersionId;
+            _services.GetRequiredService<IProviderLinkStore>().Link(fixtureVersion, new ProviderFileRef(ProviderFileRef.Nexus, "blackmythwukong", 1, 1), "1.0");
+            Shell.MyMods.RefreshInstalled();
+            Shell.MyMods.InstalledMods[0].WorksCommand.Execute(null);
+            if (!Shell.MyMods.InstalledMods[0].HasPage || Shell.MyMods.InstalledMods[0].CompatibilityText?.Contains("confirmed it works", StringComparison.Ordinal) != true)
+            {
+                throw new InvalidOperationException("The version and compatibility details did not show: " + Shell.MyMods.InstalledMods[0].CompatibilityText);
+            }
+
+            written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
             Resize(1280, 720);
 
             // Downloads page: a watched fixture folder with one finished archive, found by two bounded scans.
