@@ -418,7 +418,7 @@ Branch: `feature/phase-11-wukong`. Status: **HOLD — waiting for the owner's re
 - **docs/SMOKE_TEST_WUKONG.md:** the owner procedure for the real game: what can change, steps, what to report, and how to undo.
 
 ### Results (CI, windows-latest)
-- Run 46458142704 (head of branch):
+- Run 46459199619 (head of branch):
   - Build: 0 warnings / 0 errors; format passed.
   - Tests: **551 passed / 0 failed / 0 skipped** (Integration.Tests 320, Core.Tests 134, Desktop.Tests 97).
   - Self-check exit code 0.
