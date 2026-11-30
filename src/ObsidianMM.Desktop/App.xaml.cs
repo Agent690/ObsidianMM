@@ -109,6 +109,8 @@ public partial class App
     }
 }
 
+internal sealed record ArchiveFixtures(string ScriptMod, string Traversal, string PakMod, string Options);
+
 /// <summary>Synthetic, clearly fake game folders used only by the CI screenshot run.</summary>
 internal static class CheckFixtures
 {
@@ -120,6 +122,8 @@ internal static class CheckFixtures
         Directory.CreateDirectory(Path.Combine(game, "b1", "Binaries", "Win64"));
         Directory.CreateDirectory(Path.Combine(game, "b1", "Content", "Paks"));
         File.WriteAllText(Path.Combine(game, "b1", "Binaries", "Win64", "b1-Win64-Shipping.exe"), "fixture, not a real game");
+        Directory.CreateDirectory(Path.Combine(game, "b1", "Content", "Paks", "~mods"));
+        File.WriteAllText(Path.Combine(game, "b1", "Content", "Paks", "~mods", "ExampleMod_P.pak"), "placed by hand earlier");
 
         var escaped = steam.Replace("\\", "\\\\", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(apps, "libraryfolders.vdf"), $$"""
@@ -140,29 +144,46 @@ internal static class CheckFixtures
         return [new SteamDetector(new FixedSteamRootLocator(steam))];
     }
 
-    /// <summary>Two synthetic archives: a clean one with data, code and a blocked installer, and one with a path-traversal entry.</summary>
-    public static (string Clean, string Malicious) CreateArchives(string scratchRoot)
+    /// <summary>Synthetic archives for checks and screenshots. None contain real mod content.</summary>
+    public static ArchiveFixtures CreateArchives(string scratchRoot)
     {
         var dir = Path.Combine(scratchRoot, "FixtureArchives");
         Directory.CreateDirectory(dir);
 
-        var clean = Path.Combine(dir, "ExampleMod-fixture.zip");
-        using (var zip = System.IO.Compression.ZipFile.Open(clean, System.IO.Compression.ZipArchiveMode.Create))
+        var script = Zip(dir, "ScriptMod-fixture.zip",
+            ("ExampleMod/b1/Content/Paks/~mods/ExampleMod_P.pak", new string('p', 20_000)),
+            ("ExampleMod/Readme.txt", "Synthetic fixture archive used by ObsidianMM CI."),
+            ("ExampleMod/ue4ss/Mods/Example/main.lua", "-- fixture"),
+            ("ExampleMod/Setup.exe", "not a real program"));
+
+        var traversal = Zip(dir, "Traversal-fixture.zip",
+            ("Mod/ok.pak", "x"),
+            ("../../Windows/evil.dll", "x"));
+
+        var pak = Zip(dir, "PakMod-fixture.zip",
+            ("PakMod/b1/Content/Paks/~mods/ExampleMod_P.pak", new string('q', 30_000)),
+            ("PakMod/b1/Content/Paks/~mods/ExampleMod_P.utoc", "toc"),
+            ("PakMod/b1/Content/Paks/~mods/ExampleMod_P.ucas", "cas"),
+            ("PakMod/Readme.txt", "Synthetic fixture."),
+            ("PakMod/preview.png", "not really a png"));
+
+        var options = Zip(dir, "Options-fixture.zip",
+            ("Option A - Dark/Cloak_P.pak", "dark"),
+            ("Option B - Light/Cloak_P.pak", "light"));
+
+        return new ArchiveFixtures(script, traversal, pak, options);
+    }
+
+    private static string Zip(string dir, string name, params (string Entry, string Content)[] entries)
+    {
+        var path = Path.Combine(dir, name);
+        using var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
+        foreach (var (entry, content) in entries)
         {
-            Add(zip, "ExampleMod/b1/Content/Paks/~mods/ExampleMod_P.pak", new string('p', 20_000));
-            Add(zip, "ExampleMod/Readme.txt", "Synthetic fixture archive used by ObsidianMM CI.");
-            Add(zip, "ExampleMod/ue4ss/Mods/Example/main.lua", "-- fixture");
-            Add(zip, "ExampleMod/Setup.exe", "not a real program");
+            Add(zip, entry, content);
         }
 
-        var malicious = Path.Combine(dir, "Traversal-fixture.zip");
-        using (var zip = System.IO.Compression.ZipFile.Open(malicious, System.IO.Compression.ZipArchiveMode.Create))
-        {
-            Add(zip, "Mod/ok.pak", "x");
-            Add(zip, "../../Windows/evil.dll", "x");
-        }
-
-        return (clean, malicious);
+        return path;
     }
 
     private static void Add(System.IO.Compression.ZipArchive zip, string name, string content)

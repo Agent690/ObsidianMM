@@ -4,6 +4,7 @@ using ObsidianMM.Core.Games;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
+using ObsidianMM.Games.Classification;
 
 namespace ObsidianMM.Desktop.Tests;
 
@@ -92,6 +93,11 @@ internal sealed class FakeStager : IArchiveStager
     public int ReconcileAbandoned() => 0;
 }
 
+internal sealed class NoActiveGame : IActiveGame
+{
+    public KnownInstallation? ActiveInstallation => null;
+}
+
 internal sealed class FakeFilePicker(string? result = null) : IFilePicker
 {
     public string? PickFile(string title, string filter) => result;
@@ -99,8 +105,8 @@ internal sealed class FakeFilePicker(string? result = null) : IFilePicker
 
 internal static class TestShell
 {
-    public static MyModsViewModel CreateMyMods(IArchiveStager? stager = null, IFilePicker? picker = null) =>
-        new(stager ?? new FakeStager(), picker ?? new FakeFilePicker());
+    public static MyModsViewModel CreateMyMods(IArchiveStager? stager = null, IFilePicker? picker = null, IActiveGame? activeGame = null) =>
+        new(stager ?? new FakeStager(), picker ?? new FakeFilePicker(), new UnrealPackageClassifier(), activeGame ?? new NoActiveGame());
 
     public static GamesViewModel CreateGames(IGameRepository? repository = null, GameScanner? scanner = null, IFolderPicker? picker = null) =>
         new(repository ?? new InMemoryGameRepository(), scanner ?? new GameScanner([]), picker ?? new FakeFolderPicker());
