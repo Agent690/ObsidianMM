@@ -81,9 +81,12 @@ internal sealed class FakeStager : IArchiveStager
 
     public List<StagingResult> Discarded { get; } = [];
 
+    public System.Collections.Concurrent.ConcurrentQueue<string> Staged { get; } = new();
+
     public Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        Staged.Enqueue(sourcePath);
         return Task.FromResult(OnStage?.Invoke(sourcePath)
             ?? new StagingResult("id", "C:\\staging\\id", ArchiveFormat.Zip, [], [], ScanReport.NotChecked("test")));
     }

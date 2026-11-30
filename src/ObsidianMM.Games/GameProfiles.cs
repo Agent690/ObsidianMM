@@ -23,9 +23,13 @@ public static class GameProfiles
         IsVerified: false)
     {
         ProcessNames = ["b1-Win64-Shipping", "b1"],
+        NexusDomain = "blackmythwukong",
     };
 
     public static IReadOnlyList<GameProfile> All { get; } = [BlackMythWukong];
+
+    public static GameProfile? FindByNexusDomain(string domain) =>
+        All.FirstOrDefault(p => string.Equals(p.NexusDomain, domain, StringComparison.OrdinalIgnoreCase));
 
     public static GameProfile? Find(string adapterId) =>
         All.FirstOrDefault(p => string.Equals(p.AdapterId, adapterId, StringComparison.Ordinal));

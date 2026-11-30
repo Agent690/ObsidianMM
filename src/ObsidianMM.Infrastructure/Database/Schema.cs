@@ -15,6 +15,7 @@ public static class Schema
         new Migration(1, "Initial V3.3 schema", V1),
         new Migration(2, "Lifecycle history for undo", V2),
         new Migration(3, "Per-installation verification checks", V3),
+        new Migration(4, "Download job details", V4),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -306,5 +307,12 @@ public static class Schema
         );
 
         CREATE INDEX IX_GameVerifications_Installation ON GameVerifications(installation_id, id);
+        """;
+
+    /// <summary>Phase 12: what a download produced (library archive hash), its file name, and a redacted error.</summary>
+    private const string V4 = """
+        ALTER TABLE DownloadJobs ADD COLUMN file_name TEXT NOT NULL DEFAULT '';
+        ALTER TABLE DownloadJobs ADD COLUMN archive_sha256 TEXT CHECK (archive_sha256 IS NULL OR length(archive_sha256) = 64);
+        ALTER TABLE DownloadJobs ADD COLUMN error TEXT;
         """;
 }

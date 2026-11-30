@@ -247,6 +247,24 @@
     <Setter Property="FontSize" Value="15" />
   </Style>
 
+  <Style x:Key="InputTextBox" TargetType="TextBox">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="8,6" />
+  </Style>
+
+  <Style x:Key="InputPasswordBox" TargetType="PasswordBox">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="8,6" />
+  </Style>
+
   <!-- Dark, thin scroll bars for every ScrollViewer (implicit style). Thumb uses theme tokens. -->
   <Style x:Key="ScrollThumb" TargetType="Thumb">
     <Setter Property="Template">

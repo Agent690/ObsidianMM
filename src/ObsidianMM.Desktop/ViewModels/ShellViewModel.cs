@@ -18,7 +18,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
 
-    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods)
+    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -42,9 +42,20 @@ public sealed class ShellViewModel : ObservableObject
                 PageKey.Settings => appearance,
                 PageKey.Games => games,
                 PageKey.MyMods => myMods,
+                PageKey.NexusMods => nexus,
                 _ => null,
             })));
         _currentPage = Pages[0];
+        Nexus = nexus;
+        if (nexus is not null)
+        {
+            // A finished download goes to My Mods for the normal check, preview and approval.
+            nexus.ArchiveReady += async (_, path) =>
+            {
+                NavigateTo(PageKey.MyMods);
+                await myMods.CheckAsync(path).ConfigureAwait(true);
+            };
+        }
 
         NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
         ToggleRightRailCommand = new RelayCommand(ToggleRightRail);
@@ -67,6 +78,8 @@ public sealed class ShellViewModel : ObservableObject
     public GamesViewModel Games { get; }
 
     public MyModsViewModel MyMods { get; }
+
+    public NexusViewModel? Nexus { get; }
 
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
