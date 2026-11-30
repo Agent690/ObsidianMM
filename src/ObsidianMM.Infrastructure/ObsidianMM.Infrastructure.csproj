@@ -5,6 +5,10 @@
     <RootNamespace>ObsidianMM.Infrastructure</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
     <ProjectReference Include="..\ObsidianMM.Application\ObsidianMM.Application.csproj" />
   </ItemGroup>

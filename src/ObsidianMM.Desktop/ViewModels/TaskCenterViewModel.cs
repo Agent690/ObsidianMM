@@ -1,20 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ObsidianMM.Core.Tasks;
 
 namespace ObsidianMM.Desktop.ViewModels;
-
-/// <summary>States from docs/SMART_MOD_ENGINE.md (persistent queue).</summary>
-public enum TaskState
-{
-    Pending,
-    Running,
-    Waiting,
-    Failed,
-    Cancelled,
-    Completed,
-    RecoveryBlocked,
-}
 
 public sealed class TaskItemViewModel(string title, TaskState state) : ObservableObject
 {
