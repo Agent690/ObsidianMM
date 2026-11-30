@@ -276,6 +276,33 @@ internal sealed class ShellHarness : IDisposable
 
             written.Add(Save(directory, "mymods-8-installed-enable-blocked.png", 1.0));
             Shell.MyMods.CancelPendingCommand.Execute(null);
+
+            // Verification check on the throwaway fixture game (never a real game here): preview, approve, run.
+            Shell.MyMods.PreviewVerificationCommand.Execute(null);
+            written.Add(Save(directory, "mymods-9-verification-preview.png", 1.0));
+            Shell.MyMods.VerificationApproved = true;
+            Await(() => Shell.MyMods.RunVerificationCommand.ExecuteAsync(null));
+            if (!Shell.MyMods.IsVerifiedByCheck)
+            {
+                throw new InvalidOperationException("The verification check failed on the fixture game: " + string.Join(" | ", Shell.MyMods.VerificationSteps));
+            }
+
+            written.Add(Save(directory, "mymods-10-verification-passed.png", 1.0));
+
+            // With the fixture game verified, enabling the fixture mod is a real, applied plan.
+            Await(() => Shell.MyMods.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
+            if (!Shell.MyMods.CanApplyPending)
+            {
+                throw new InvalidOperationException("Enabling on the verified fixture game was still blocked.");
+            }
+
+            Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
+            if (!Shell.MyMods.InstalledMods[0].IsEnabled)
+            {
+                throw new InvalidOperationException("Enabling the fixture mod did not apply: " + string.Join(" | ", Shell.MyMods.ResultLines));
+            }
+
+            written.Add(Save(directory, "mymods-11-enabled-after-verification.png", 1.0));
             Resize(1280, 720);
         }
         finally

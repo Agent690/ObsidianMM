@@ -556,7 +556,7 @@ public sealed class ModLifecycleService(
             || restores.Any(r => r.WasEnabled);
         if (changesGame && !game.Profile.IsVerified)
         {
-            blockers.Add($"{game.Profile.DisplayName} support has not been verified on a real install yet, so ObsidianMM will not change its game folder.");
+            blockers.Add($"{game.Profile.DisplayName} has not been verified on this PC and game build yet (run the verification check on My Mods), so ObsidianMM will not change its game folder.");
         }
 
         if (changes.FirstOrDefault(c => c.Refusal is not null && c.Refusal.StartsWith(RecoveryPrefix, StringComparison.Ordinal)) is { } recovery)
@@ -583,7 +583,7 @@ public sealed class ModLifecycleService(
     {
         if (!game.Profile.IsVerified)
         {
-            throw new InvalidOperationException($"{game.Profile.DisplayName} support has not been verified on a real install yet.");
+            throw new InvalidOperationException($"{game.Profile.DisplayName} has not been verified on this PC and game build yet.");
         }
     }
 
