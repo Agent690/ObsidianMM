@@ -89,6 +89,11 @@ public sealed partial class MyModsViewModel
 
     public bool IsDryRunOnly => _preview?.IsDryRunOnly ?? true;
 
+    /// <summary>The Install button is only shown for a preview that can actually run.</summary>
+    public bool CanInstall => HasPreview && !IsDryRunOnly;
+
+    public bool HasPlanLines => PlanLines.Count > 0;
+
     public string DecisionText
     {
         get => _decisionText;
@@ -232,6 +237,8 @@ public sealed partial class MyModsViewModel
 
     private void RaiseInstallCommands()
     {
+        OnPropertyChanged(nameof(CanInstall));
+        OnPropertyChanged(nameof(HasPlanLines));
         OnPropertyChanged(nameof(CanPreviewInstall));
         PreviewInstallCommand.NotifyCanExecuteChanged();
         InstallCommand.NotifyCanExecuteChanged();
@@ -408,6 +415,8 @@ public sealed partial class MyModsViewModel
         OnPropertyChanged(nameof(HasBlockers));
         OnPropertyChanged(nameof(HasReviewItems));
         OnPropertyChanged(nameof(IsDryRunOnly));
+        OnPropertyChanged(nameof(CanInstall));
+        OnPropertyChanged(nameof(HasPlanLines));
         OnPropertyChanged(nameof(ShowFileChoices));
         OnPropertyChanged(nameof(InstallButtonText));
         RaiseInstallCommands();

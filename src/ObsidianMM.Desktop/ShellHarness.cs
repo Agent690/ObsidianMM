@@ -245,8 +245,20 @@ internal sealed class ShellHarness : IDisposable
             // Tall layout so the whole report, including the install panel below the fold, is visible in one image.
             Resize(1280, 1500);
             written.Add(Save(directory, "mymods-6-install-preview-dry-run.png", 1.0));
-            Resize(1280, 720);
             Shell.MyMods.DiscardPreview();
+
+            // Options archive with one option chosen: no collision, so the dry run shows the exact plan.
+            Await(() => Shell.MyMods.CheckAsync(archives.Options));
+            Await(Shell.MyMods.PreviewInstallAsync);
+            Shell.MyMods.VariantChoices[^1].IsSelected = true;
+            if (!Shell.MyMods.IsDryRunOnly || Shell.MyMods.PlanLines.Count != 1 || Shell.MyMods.CanInstall)
+            {
+                throw new InvalidOperationException("Dry-run preview of a chosen option did not show exactly one planned file.");
+            }
+
+            written.Add(Save(directory, "mymods-7-install-dry-run-plan.png", 1.0));
+            Shell.MyMods.DiscardPreview();
+            Resize(1280, 720);
         }
         finally
         {

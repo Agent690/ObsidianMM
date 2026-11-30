@@ -57,6 +57,7 @@ public class InstallFlowTests
         Assert.False(vm.IsDryRunOnly);
         Assert.Equal(@"Add  b1\Content\Paks\~mods\Cool_P.pak", Assert.Single(vm.PlanLines));
         Assert.True(vm.InstallCommand.CanExecute(null));
+        Assert.True(vm.CanInstall);
         Assert.Empty(installer.Installed); // nothing happens without the click
 
         await vm.InstallCommand.ExecuteAsync(null);
@@ -80,6 +81,7 @@ public class InstallFlowTests
         Assert.Single(vm.PlanLines); // the exact plan is still visible
         Assert.StartsWith("Dry run only", vm.DecisionText, StringComparison.Ordinal);
         Assert.False(vm.InstallCommand.CanExecute(null));
+        Assert.False(vm.CanInstall); // the Install button is hidden, not just disabled
         await vm.InstallCommand.ExecuteAsync(null);
         Assert.Empty(installer.Installed);
     }
