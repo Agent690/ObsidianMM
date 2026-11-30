@@ -5,6 +5,7 @@ using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Updates;
 
 namespace ObsidianMM.Deployment;
 
@@ -47,6 +48,9 @@ public sealed record LifecyclePlan(
     bool? VanillaAfter,
     IReadOnlyList<UninstalledSnapshot> Restores)
 {
+    /// <summary>A version switch: [disable old, enable new]. If enabling the new version fails, the old one is restored.</summary>
+    public bool IsSwitch { get; init; }
+
     public bool CanApply => Blockers.Count == 0 && (Changes.Any(c => c.CanApply) || Restores.Count > 0 || VanillaAfter is not null);
 }
 
@@ -75,6 +79,9 @@ public interface IModLifecycle
 
     Task<LifecyclePlan> PlanUndoAsync(LifecycleGame game, CancellationToken cancellationToken);
 
+    /// <summary>Switches which version of a mod is active (update or rollback). The previous version stays registered.</summary>
+    Task<LifecyclePlan> PlanSwitchAsync(LifecycleGame game, long fromVersionId, long toVersionId, CancellationToken cancellationToken);
+
     void Discard(LifecyclePlan plan);
 
     Task<LifecycleResult> ApplyAsync(LifecyclePlan plan, CancellationToken cancellationToken);
@@ -92,7 +99,8 @@ public sealed class ModLifecycleService(
     DeploymentCoordinator coordinator,
     IModRepository mods,
     ILifecycleHistory history,
-    StoragePaths paths) : IModLifecycle
+    StoragePaths paths,
+    IProviderLinkStore? links = null) : IModLifecycle
 {
     public IReadOnlyList<InstalledMod> ListInstalled(LifecycleGame game)
     {
@@ -216,8 +224,57 @@ public sealed class ModLifecycleService(
             HistoryKind.Disable => Seal(game, "Undo disable", await All(LifecycleAction.Enable).ConfigureAwait(false), null, entry.Id, null, []),
             HistoryKind.VanillaOn => Seal(game, "Undo Vanilla Mode", await All(LifecycleAction.Enable).ConfigureAwait(false), null, entry.Id, false, []),
             HistoryKind.VanillaOff => Seal(game, "Undo leaving Vanilla Mode", await All(LifecycleAction.Disable).ConfigureAwait(false), null, entry.Id, true, []),
+            HistoryKind.Switch when entry.ModVersionIds.Count == 2 =>
+                (await PlanSwitchAsync(game, entry.ModVersionIds[1], entry.ModVersionIds[0], cancellationToken).ConfigureAwait(false))
+                    with { Title = "Undo version switch (roll back)", Records = null, UndoesEntryId = entry.Id },
             _ => Seal(game, "Undo uninstall", [], null, entry.Id, null, entry.Snapshots),
         };
+    }
+
+    public async Task<LifecyclePlan> PlanSwitchAsync(LifecycleGame game, long fromVersionId, long toVersionId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        var installed = mods.ListInstalled(game.InstallationId);
+        var from = installed.FirstOrDefault(m => m.ModVersionId == fromVersionId);
+        var to = installed.FirstOrDefault(m => m.ModVersionId == toVersionId);
+        if (from is null || to is null || from.ModId != to.ModId || fromVersionId == toVersionId)
+        {
+            return Blocked(game, "Switch version", "Both versions must belong to the same installed mod.");
+        }
+
+        var title = $"Switch {from.Name} from {from.VersionLabel ?? "this version"} to {to.VersionLabel ?? "the other version"}";
+        if (from.Pinned)
+        {
+            return Blocked(game, title, $"{from.Name} {from.VersionLabel} is pinned. Unpin it to switch versions.");
+        }
+
+        if (!from.Enabled || to.Enabled)
+        {
+            return Blocked(game, title, "Switch from the enabled version to a disabled one.");
+        }
+
+        var disable = await PlanChangeAsync(game, from, LifecycleAction.Disable, cancellationToken).ConfigureAwait(false);
+
+        // The new version's exact plan can only be made once the old files are gone; it is rebuilt and re-checked then.
+        ModChange enable;
+        try
+        {
+            var (staging, files) = await StageAsync(to.ModVersionId, mods.GetFiles(to.ModVersionId), cancellationToken).ConfigureAwait(false);
+            var notes = files.Select(f => "Add  " + f.RelativePath).Append("If this version cannot be enabled, the previous version is put back.").ToList();
+            enable = new ModChange(to, LifecycleAction.Enable, null, staging, null, null, notes) { Files = files };
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            enable = Refused(to, LifecycleAction.Enable, Describe(ex));
+        }
+
+        var plan = Seal(game, title, [disable, enable], HistoryKind.Switch, null, null, []);
+        if (!disable.CanApply || !enable.CanApply)
+        {
+            plan = plan with { Blockers = [.. plan.Blockers, "Both steps must be possible to switch versions."] };
+        }
+
+        return plan with { IsSwitch = true };
     }
 
     /// <summary>Gives a plan up without applying it: removes its temporary staging copies.</summary>
@@ -280,6 +337,14 @@ public sealed class ModLifecycleService(
                 {
                     outcomes.Add(new ModOutcome(change.Mod.Name, false, Describe(ex)));
                     stopped = StopsRun(ex);
+                    if (plan.IsSwitch && change.Action == LifecycleAction.Enable && succeeded.Count == 1)
+                    {
+                        outcomes.Add(await RollBackSwitchAsync(game, plan.Changes[0].Mod, cancellationToken).ConfigureAwait(false));
+                    }
+                    else if (plan.IsSwitch)
+                    {
+                        stopped = true; // Never enable the new version while the old one could not be disabled.
+                    }
                 }
             }
 
@@ -309,7 +374,7 @@ public sealed class ModLifecycleService(
             Discard(plan);
         }
 
-        if (plan.Records is { } kind && succeeded.Count > 0)
+        if (plan.Records is { } kind && succeeded.Count > 0 && (!plan.IsSwitch || succeeded.Count == 2))
         {
             history.Record(game.InstallationId, kind, succeeded, snapshots);
         }
@@ -392,6 +457,11 @@ public sealed class ModLifecycleService(
         var registration = mods.RegisterPending(game.InstallationId, snapshot.ModName, snapshot.Archive, snapshot.OriginalFileName, files);
         mods.MarkInstalled(game.InstallationId, registration.ModVersionId);
         mods.SetEnabled(game.InstallationId, registration.ModVersionId, false);
+        if (snapshot.Source is { } source)
+        {
+            links?.Link(registration.ModVersionId, source, snapshot.VersionLabel);
+        }
+
         if (!snapshot.WasEnabled)
         {
             return (registration.ModVersionId, "Registered again (disabled, as before).");
@@ -425,11 +495,25 @@ public sealed class ModLifecycleService(
         }
     }
 
+    private async Task<ModOutcome> RollBackSwitchAsync(LifecycleGame game, InstalledMod previous, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await DeployFromLibraryAsync(game, previous.ModVersionId, mods.GetFiles(previous.ModVersionId), cancellationToken).ConfigureAwait(false);
+            mods.SetEnabled(game.InstallationId, previous.ModVersionId, true);
+            return new ModOutcome(previous.Name, true, "Rolled back: the previous version was put back.");
+        }
+        catch (Exception ex) when (IsExpected(ex))
+        {
+            return new ModOutcome(previous.Name, false, "Rolling back also failed, so this mod is now disabled. " + Describe(ex));
+        }
+    }
+
     // ───────────────────────────── Helpers ─────────────────────────────
 
     private ModChange Rebuild(LifecycleGame game, ModChange change)
     {
-        if (change.Plan is null)
+        if (change.Plan is null && !(change.Action == LifecycleAction.Enable && change.Files.Count > 0))
         {
             return change;
         }
@@ -552,7 +636,7 @@ public sealed class ModLifecycleService(
         IReadOnlyList<UninstalledSnapshot> restores)
     {
         var blockers = new List<string>();
-        var changesGame = changes.Any(c => c.CanApply && (c.Plan is { Steps.Count: > 0 } || c.Action is LifecycleAction.Reinstall))
+        var changesGame = changes.Any(c => c.CanApply && (c.Plan is { Steps.Count: > 0 } || c.Action is LifecycleAction.Reinstall || c.Files.Count > 0))
             || restores.Any(r => r.WasEnabled);
         if (changesGame && !game.Profile.IsVerified)
         {

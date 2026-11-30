@@ -7,30 +7,65 @@ using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
-/// <summary>One installed mod in the list, with its own actions.</summary>
+/// <summary>Version, pin, compatibility and update details for one row (Phase 14).</summary>
+public sealed record InstalledRowInfo(
+    string? CompatibilityText,
+    bool CanMarkWorks,
+    UpdateCheckResult? Update,
+    long? SwitchFromVersionId,
+    LinkedVersion? Linked);
+
+/// <summary>One installed mod version in the list, with its own actions.</summary>
 public sealed class InstalledModRow : ObservableObject
 {
     private bool _isSelected;
 
-    public InstalledModRow(InstalledMod mod, Func<LifecycleAction, long, Task> act)
+    public InstalledModRow(InstalledMod mod, Func<LifecycleAction, long, Task> act, InstalledRowInfo? info = null, MyModsViewModel? owner = null)
     {
         Mod = mod;
+        Info = info ?? new InstalledRowInfo(null, false, null, null, null);
         ToggleCommand = new AsyncRelayCommand(() => act(mod.Enabled ? LifecycleAction.Disable : LifecycleAction.Enable, mod.ModVersionId));
         UninstallCommand = new AsyncRelayCommand(() => act(LifecycleAction.Uninstall, mod.ModVersionId));
         ReinstallCommand = new AsyncRelayCommand(() => act(LifecycleAction.Reinstall, mod.ModVersionId));
         RepairCommand = new AsyncRelayCommand(() => act(LifecycleAction.Repair, mod.ModVersionId));
+        PinCommand = new RelayCommand(() => owner?.TogglePin(this), () => owner is not null);
+        WorksCommand = new RelayCommand(() => owner?.MarkWorks(this), () => owner is not null && Info.CanMarkWorks);
+        SwitchCommand = new AsyncRelayCommand(() => owner?.SwitchToAsync(this) ?? Task.CompletedTask, () => owner is not null && Info.SwitchFromVersionId is not null);
+        GetUpdateCommand = new RelayCommand(() => owner?.GetUpdate(this), () => owner is not null && Info.Update?.Status == UpdateStatus.UpdateAvailable);
+        OpenPageCommand = new RelayCommand(() => owner?.OpenPage(this), () => owner is not null && Info.Linked is not null);
     }
 
     public InstalledMod Mod { get; }
 
-    public string Name => Mod.Name;
+    public InstalledRowInfo Info { get; }
+
+    public string Name => Mod.Name + (Mod.VersionLabel is { Length: > 0 } v ? " " + v : string.Empty);
 
     public string Details => string.Create(CultureInfo.CurrentCulture,
-        $"{(Mod.Enabled ? "Enabled" : "Disabled")} · {Mod.FileCount} file(s) · {Mod.OriginalFileName}");
+        $"{(Mod.Enabled ? "Enabled" : "Disabled")}{(Mod.Pinned ? " · Pinned" : string.Empty)} · {Mod.FileCount} file(s) · {Mod.OriginalFileName}");
+
+    public string? CompatibilityText => Info.CompatibilityText;
+
+    public bool HasCompatibilityText => !string.IsNullOrEmpty(Info.CompatibilityText);
+
+    public string? UpdateText => Info.Update?.Message;
+
+    public bool HasUpdateText => Info.Update is { Status: not UpdateStatus.UpToDate };
+
+    public bool HasUpdate => Info.Update?.Status == UpdateStatus.UpdateAvailable;
+
+    public bool CanSwitch => Info.SwitchFromVersionId is not null;
+
+    public bool CanMarkWorks => Info.CanMarkWorks;
+
+    public bool HasPage => Info.Linked is not null;
+
+    public string PinText => Mod.Pinned ? "Unpin" : "Pin";
 
     public bool IsEnabled => Mod.Enabled;
 
@@ -49,6 +84,16 @@ public sealed class InstalledModRow : ObservableObject
     public IAsyncRelayCommand ReinstallCommand { get; }
 
     public IAsyncRelayCommand RepairCommand { get; }
+
+    public IRelayCommand PinCommand { get; }
+
+    public IRelayCommand WorksCommand { get; }
+
+    public IAsyncRelayCommand SwitchCommand { get; }
+
+    public IRelayCommand GetUpdateCommand { get; }
+
+    public IRelayCommand OpenPageCommand { get; }
 }
 
 /// <summary>
@@ -201,9 +246,11 @@ public sealed partial class MyModsViewModel
         var game = CurrentGame();
         if (_lifecycle is not null && game is not null)
         {
-            foreach (var mod in _lifecycle.ListInstalled(game))
+            var installedList = _lifecycle.ListInstalled(game);
+            var infos = BuildRowInfos(game.InstallationId, installedList);
+            foreach (var mod in installedList)
             {
-                var row = new InstalledModRow(mod, PlanOneAsync);
+                var row = new InstalledModRow(mod, PlanOneAsync, infos.GetValueOrDefault(mod.ModVersionId), this);
                 row.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(InstalledModRow.IsSelected))
@@ -235,6 +282,7 @@ public sealed partial class MyModsViewModel
         HistoryKind.Disable => "disable",
         HistoryKind.Uninstall => "uninstall",
         HistoryKind.VanillaOn => "Vanilla Mode",
+        HistoryKind.Switch => "version switch",
         _ => "leaving Vanilla Mode",
     };
 
@@ -425,5 +473,6 @@ public sealed partial class MyModsViewModel
         UndoCommand.NotifyCanExecuteChanged();
         ApplyPendingCommand.NotifyCanExecuteChanged();
         CancelPendingCommand.NotifyCanExecuteChanged();
+        CheckUpdatesCommand?.NotifyCanExecuteChanged();
     }
 }

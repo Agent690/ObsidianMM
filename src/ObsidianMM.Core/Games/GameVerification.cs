@@ -52,6 +52,9 @@ public enum VerificationState
 
 public sealed record VerificationStatus(VerificationState State, GameProfile EffectiveProfile, GameVerificationRecord? Record, string Message)
 {
+    /// <summary>Fingerprint of the game build right now (null if the executable is missing). Compatibility notes are tied to it.</summary>
+    public string? CurrentFingerprint { get; init; }
+
     public bool AllowsChanges => State is VerificationState.ProfileVerified or VerificationState.Verified;
 }
 

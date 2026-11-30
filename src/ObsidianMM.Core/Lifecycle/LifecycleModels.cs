@@ -44,10 +44,19 @@ public enum HistoryKind
     Uninstall,
     VanillaOn,
     VanillaOff,
+
+    /// <summary>One version of a mod was switched for another (update or rollback). Ids: [from, to].</summary>
+    Switch,
 }
 
 /// <summary>Everything needed to register an uninstalled mod again from the library (for undo).</summary>
-public sealed record UninstalledSnapshot(string ModName, StoredArchive Archive, string OriginalFileName, IReadOnlyList<ModFileRecord> Files, bool WasEnabled);
+public sealed record UninstalledSnapshot(string ModName, StoredArchive Archive, string OriginalFileName, IReadOnlyList<ModFileRecord> Files, bool WasEnabled)
+{
+    /// <summary>Where the version came from, so undoing the uninstall restores its update link.</summary>
+    public Updates.ProviderFileRef? Source { get; init; }
+
+    public string? VersionLabel { get; init; }
+}
 
 public sealed record HistoryEntry(
     long Id,

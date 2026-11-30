@@ -18,7 +18,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
-    public RegisteredVersion RegisterPending(long installationId, string modName, StoredArchive archive, string originalFileName, IReadOnlyList<TargetFile> files)
+    public RegisteredVersion RegisterPending(long installationId, string modName, StoredArchive archive, string originalFileName, IReadOnlyList<TargetFile> files, long? existingModId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modName);
         ArgumentNullException.ThrowIfNull(archive);
@@ -45,8 +45,29 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
             """, ("$sha", archive.Sha256), ("$size", archive.SizeBytes), ("$path", archive.RelativePath), ("$name", originalFileName), ("$now", now));
         var archiveId = Id(Scalar(connection, tx, "SELECT id FROM Archives WHERE sha256 = $sha;", ("$sha", archive.Sha256)));
 
-        var modId = Id(Scalar(connection, tx, "INSERT INTO Mods (game_id, name, created_utc) VALUES ($game, $name, $now) RETURNING id;",
-            ("$game", gameId), ("$name", modName), ("$now", now)));
+        long modId;
+        if (existingModId is { } existing)
+        {
+            var owner = Scalar(connection, tx, "SELECT game_id FROM Mods WHERE id = $m;", ("$m", existing));
+            if (owner is null || Id(owner) != gameId)
+            {
+                throw new InvalidOperationException("That mod does not belong to this game.");
+            }
+
+            if (Scalar(connection, tx, "SELECT id FROM ModVersions WHERE mod_id = $m AND archive_id = $a;",
+                ("$m", existing), ("$a", archiveId)) is not null)
+            {
+                throw new InvalidOperationException("This exact archive is already registered for this mod.");
+            }
+
+            modId = existing;
+        }
+        else
+        {
+            modId = Id(Scalar(connection, tx, "INSERT INTO Mods (game_id, name, created_utc) VALUES ($game, $name, $now) RETURNING id;",
+                ("$game", gameId), ("$name", modName), ("$now", now)));
+        }
+
         var versionId = Id(Scalar(connection, tx, "INSERT INTO ModVersions (mod_id, archive_id, created_utc) VALUES ($mod, $archive, $now) RETURNING id;",
             ("$mod", modId), ("$archive", archiveId), ("$now", now)));
 
@@ -124,7 +145,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT m.id, v.id, m.name, a.sha256, a.original_file_name, pm.enabled,
-                   (SELECT COUNT(*) FROM ModFiles f WHERE f.mod_version_id = v.id)
+                   (SELECT COUNT(*) FROM ModFiles f WHERE f.mod_version_id = v.id), v.version_label, v.pinned
               FROM Profiles p
               JOIN ProfileMods pm ON pm.profile_id = p.id
               JOIN ModVersions v ON v.id = pm.mod_version_id
@@ -140,7 +161,11 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         while (reader.Read())
         {
             list.Add(new InstalledMod(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3),
-                reader.GetString(4), reader.GetInt64(5) == 1, reader.GetInt32(6)));
+                reader.GetString(4), reader.GetInt64(5) == 1, reader.GetInt32(6))
+            {
+                VersionLabel = reader.IsDBNull(7) ? null : reader.GetString(7),
+                Pinned = reader.GetInt64(8) == 1,
+            });
         }
 
         return list;
@@ -245,6 +270,31 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
             }
         }
 
+        string? versionLabel = null;
+        Core.Updates.ProviderFileRef? source = null;
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = """
+                SELECT v.version_label, l.provider, l.provider_game_id, l.provider_mod_id, l.provider_file_id
+                  FROM ModVersions v LEFT JOIN ProviderLinks l ON l.mod_version_id = v.id
+                 WHERE v.id = $v;
+                """;
+            command.Parameters.AddWithValue("$v", modVersionId);
+            using var reader = command.ExecuteReader();
+            if (reader.Read())
+            {
+                versionLabel = reader.IsDBNull(0) ? null : reader.GetString(0);
+                if (!reader.IsDBNull(1))
+                {
+                    source = Core.Updates.ProviderFileRef.FromKey(string.Join(':', reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+                }
+            }
+        }
+
+        // The provider link and compatibility notes belong to this registration; the snapshot keeps what undo needs.
+        Execute(connection, tx, "UPDATE ProviderLinks SET mod_version_id = NULL WHERE mod_version_id = $v;", ("$v", modVersionId));
+        Execute(connection, tx, "DELETE FROM CompatibilityEvidence WHERE mod_version_id = $v;", ("$v", modVersionId));
         Execute(connection, tx, """
             DELETE FROM ProfileMods WHERE mod_version_id = $v
                AND profile_id IN (SELECT id FROM Profiles WHERE installation_id = $i);
@@ -255,7 +305,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         }
 
         tx.Commit();
-        return snapshot with { Files = files };
+        return snapshot with { Files = files, Source = source, VersionLabel = versionLabel };
     }
 
     /// <summary>Deletes a version that has no profile entry and owns no files; true if it is gone. Returns false (and changes nothing) otherwise.</summary>

@@ -8,13 +8,23 @@ namespace ObsidianMM.Core.Installation;
 public sealed record RegisteredVersion(long ModId, long ModVersionId, IReadOnlyDictionary<string, long> ModFileIdsByTarget);
 
 /// <summary>A mod version that is installed (or registered and disabled) in an installation.</summary>
-public sealed record InstalledMod(long ModId, long ModVersionId, string Name, string ArchiveSha256, string OriginalFileName, bool Enabled, int FileCount);
+public sealed record InstalledMod(long ModId, long ModVersionId, string Name, string ArchiveSha256, string OriginalFileName, bool Enabled, int FileCount)
+{
+    /// <summary>The provider's version label (for example "1.2.0"), when known.</summary>
+    public string? VersionLabel { get; init; }
+
+    /// <summary>Pinned versions are never offered updates and are not switched away from.</summary>
+    public bool Pinned { get; init; }
+}
 
 /// <summary>Mod registry in the database (Mods, ModVersions, ModFiles, Archives, Profiles, ProfileMods).</summary>
 public interface IModRepository
 {
-    /// <summary>Registers the archive (if new) and a pending mod version with its files. Pending rows have no profile entry.</summary>
-    RegisteredVersion RegisterPending(long installationId, string modName, StoredArchive archive, string originalFileName, IReadOnlyList<TargetFile> files);
+    /// <summary>
+    /// Registers the archive (if new) and a pending mod version with its files. Pending rows have no profile entry.
+    /// With <paramref name="existingModId"/> the version is added to that mod (an update) instead of a new mod.
+    /// </summary>
+    RegisteredVersion RegisterPending(long installationId, string modName, StoredArchive archive, string originalFileName, IReadOnlyList<TargetFile> files, long? existingModId = null);
 
     /// <summary>Adds the version to the installation's default profile as enabled.</summary>
     void MarkInstalled(long installationId, long modVersionId);

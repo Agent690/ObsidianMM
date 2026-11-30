@@ -9,7 +9,15 @@ public sealed record NexusUser(long UserId, string Name, bool IsPremium, bool Is
 
 public sealed record NexusModInfo(long ModId, string GameDomain, string Name, string? Version, string? Author, bool Available, bool ContainsAdultContent);
 
-public sealed record NexusFileInfo(long FileId, string Name, string FileName, string? Version, string? Category, long? SizeBytes);
+public sealed record NexusFileInfo(long FileId, string Name, string FileName, string? Version, string? Category, long? SizeBytes)
+{
+    public DateTimeOffset? UploadedUtc { get; init; }
+}
+
+/// <summary>"This file was replaced by that one", as listed by the mod author on Nexus Mods.</summary>
+public sealed record NexusFileUpdate(long OldFileId, long NewFileId);
+
+public sealed record NexusFileList(IReadOnlyList<NexusFileInfo> Files, IReadOnlyList<NexusFileUpdate> Updates);
 
 public sealed record NexusDownloadLink(string Name, string ShortName, Uri Uri);
 
@@ -67,10 +75,15 @@ public sealed class NexusApiClient(HttpMessageInvoker http, string applicationVe
             Bool(root, "available", fallback: true), Bool(root, "contains_adult_content"));
     }
 
-    public async Task<IReadOnlyList<NexusFileInfo>> GetFilesAsync(string apiKey, string game, long modId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<NexusFileInfo>> GetFilesAsync(string apiKey, string game, long modId, CancellationToken cancellationToken) =>
+        (await GetFileListAsync(apiKey, game, modId, cancellationToken).ConfigureAwait(false)).Files;
+
+    /// <summary>The mod's files and the author's "replaced by" chain (file_updates).</summary>
+    public async Task<NexusFileList> GetFileListAsync(string apiKey, string game, long modId, CancellationToken cancellationToken)
     {
         using var doc = await GetAsync(apiKey, GamePath(game, string.Create(CultureInfo.InvariantCulture, $"mods/{modId}/files.json")), cache: true, cancellationToken).ConfigureAwait(false);
         var list = new List<NexusFileInfo>();
+        var updates = new List<NexusFileUpdate>();
         if (doc.RootElement.ValueKind == JsonValueKind.Object
             && doc.RootElement.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array)
         {
@@ -83,11 +96,25 @@ public sealed class NexusApiClient(HttpMessageInvoker http, string applicationVe
 
                 var size = Long(f, "size_in_bytes") ?? (Long(f, "size_kb") is { } kb ? kb * 1024 : null);
                 list.Add(new NexusFileInfo(id, Text(f, "name") ?? string.Create(CultureInfo.InvariantCulture, $"File {id}"), Text(f, "file_name") ?? string.Empty,
-                    Text(f, "version"), Text(f, "category_name"), size));
+                    Text(f, "version"), Text(f, "category_name"), size)
+                {
+                    UploadedUtc = Long(f, "uploaded_timestamp") is { } ts and > 0 and < 32503680000 ? DateTimeOffset.FromUnixTimeSeconds(ts) : null,
+                });
+            }
+
+            if (doc.RootElement.TryGetProperty("file_updates", out var chain) && chain.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var u in chain.EnumerateArray().Take(5000))
+                {
+                    if (Long(u, "old_file_id") is { } oldId && Long(u, "new_file_id") is { } newId && oldId != newId)
+                    {
+                        updates.Add(new NexusFileUpdate(oldId, newId));
+                    }
+                }
             }
         }
 
-        return list;
+        return new NexusFileList(list, updates);
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Deployment;
+using ObsidianMM.Desktop.Updates;
 using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.ViewModels;
@@ -56,7 +57,9 @@ public sealed partial class MyModsViewModel : ObservableObject
         IInstallService? installer = null,
         IInstallSettingsStore? installSettings = null,
         IModLifecycle? lifecycle = null,
-        IGameVerification? verification = null)
+        IGameVerification? verification = null,
+        IModUpdates? updates = null,
+        IUrlOpener? browser = null)
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
@@ -71,11 +74,14 @@ public sealed partial class MyModsViewModel : ObservableObject
         _installSettings = installSettings;
         _lifecycle = lifecycle;
         _verification = verification;
+        _updates = updates;
+        _browser = browser;
 
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
         InitializeInstall();
         InitializeVerification();
+        InitializeUpdates();
         InitializeLifecycle();
     }
 

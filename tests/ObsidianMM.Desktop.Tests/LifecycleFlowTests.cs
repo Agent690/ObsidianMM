@@ -2,10 +2,13 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
+using ObsidianMM.Desktop.Updates;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
+using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.Tests;
 
@@ -147,6 +150,91 @@ public class LifecycleFlowTests
         Assert.Contains("1 need attention", vm.LifecycleStatus, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Versions_pins_and_updates_show_in_the_list()
+    {
+        var lifecycle = new FakeLifecycle([Mod(1) with { VersionLabel = "1.0" }, Mod(2, enabled: false) with { ModId = 1, VersionLabel = "2.0" }]);
+        var updates = new FakeUpdates();
+        updates.Results.Add(new UpdateCheckResult(updates.Link(1), UpdateStatus.UpdateAvailable, "Update available: 1.0 → 3.0.") { NewFileId = 30, NewVersion = "3.0" });
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new ActiveGame(Game), null, null, null, lifecycle, null, updates);
+
+        await vm.CheckUpdatesCommand.ExecuteAsync(null);
+        var current = vm.InstalledMods.Single(r => r.Mod.ModVersionId == 1);
+        var newer = vm.InstalledMods.Single(r => r.Mod.ModVersionId == 2);
+
+        Assert.Equal("Mod 1 1.0", current.Name);
+        Assert.True(current.HasUpdate);
+        Assert.False(current.CanSwitch);
+        Assert.True(newer.CanSwitch);
+        Assert.StartsWith("1 update(s) available", vm.UpdateStatusText, StringComparison.Ordinal);
+
+        await newer.SwitchCommand.ExecuteAsync(null);
+        Assert.Equal(new long[] { 1, 2 }, lifecycle.Switched);
+
+        current.GetUpdateCommand.Execute(null);
+        Assert.Equal(30, updates.Requested);
+
+        vm.InstalledMods.Single(r => r.Mod.ModVersionId == 1).PinCommand.Execute(null);
+        Assert.Equal((1L, true), updates.Pinned);
+    }
+
+    [Fact]
+    public async Task Automatic_update_checks_are_off_by_default()
+    {
+        var updates = new FakeUpdates();
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new ActiveGame(Game),
+            null, null, null, new FakeLifecycle([Mod(1)]), null, updates);
+
+        await vm.MaybeCheckAutomaticallyAsync();
+        Assert.Equal(0, updates.Checks);
+
+        vm.AutomaticUpdateChecks = true;
+        await vm.MaybeCheckAutomaticallyAsync();
+        Assert.Equal(1, updates.Checks);
+    }
+
+    private sealed class FakeUpdates : IModUpdates
+    {
+        public List<UpdateCheckResult> Results { get; } = [];
+
+        public int Checks { get; private set; }
+
+        public long? Requested { get; private set; }
+
+        public (long, bool)? Pinned { get; private set; }
+
+        public bool AutomaticChecks { get; set; }
+
+        public DateTimeOffset? LastCheckedUtc { get; private set; }
+
+        public LinkedVersion Link(long id) => new(1, id, "Mod 1", true, false, "1.0", new ProviderFileRef("nexus", "blackmythwukong", 9, id));
+
+        public IReadOnlyList<LinkedVersion> Linked(long installationId) => [Link(1)];
+
+        public void SetPinned(long modVersionId, bool pinned) => Pinned = (modVersionId, pinned);
+
+        public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild) => [];
+
+        public void RecordWorks(long modVersionId, long installationId, string? currentBuild)
+        {
+        }
+
+        public Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken)
+        {
+            Checks++;
+            LastCheckedUtc = DateTimeOffset.UtcNow;
+            return Task.FromResult<IReadOnlyList<UpdateCheckResult>>(Results);
+        }
+
+        public EnqueueResult GetUpdate(UpdateCheckResult result)
+        {
+            Requested = result.NewFileId;
+            return new EnqueueResult(EnqueueOutcome.Queued, 1, "Added to the download queue.");
+        }
+
+        public Uri FilesPage(LinkedVersion version) => new("https://www.nexusmods.com/blackmythwukong/mods/9?tab=files");
+    }
+
     private sealed class ActiveGame(KnownInstallation installation) : IActiveGame
     {
         public KnownInstallation? ActiveInstallation => installation;
@@ -194,6 +282,14 @@ public class LifecycleFlowTests
 
         public Task<LifecyclePlan> PlanVanillaAsync(LifecycleGame game, bool on, CancellationToken cancellationToken) =>
             Task.FromResult(new LifecyclePlan(game, on ? "Turn on Vanilla Mode" : "Leave Vanilla Mode", [], [], null, null, on, []));
+
+        public long[]? Switched { get; private set; }
+
+        public Task<LifecyclePlan> PlanSwitchAsync(LifecycleGame game, long fromVersionId, long toVersionId, CancellationToken cancellationToken)
+        {
+            Switched = [fromVersionId, toVersionId];
+            return Task.FromResult(new LifecyclePlan(game, "Switch", [], [], null, null, null, []) { IsSwitch = true });
+        }
 
         public Task<LifecyclePlan> PlanUndoAsync(LifecycleGame game, CancellationToken cancellationToken) =>
             Task.FromResult(new LifecyclePlan(game, "Undo", [], ["There is nothing to undo."], null, null, null, []));

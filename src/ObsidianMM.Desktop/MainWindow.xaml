@@ -493,6 +493,16 @@
               <TextBlock Text="No mods installed in this game yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
                          Visibility="{Binding HasInstalledMods, Converter={StaticResource InverseBoolToVisibility}}" />
 
+              <DockPanel Margin="0,8,0,0" Visibility="{Binding UpdatesAvailable, Converter={StaticResource BoolToVisibility}}">
+                <Button DockPanel.Dock="Left" Content="Check for updates" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,12,0" />
+                <CheckBox IsChecked="{Binding AutomaticUpdateChecks, Mode=TwoWay}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"
+                          FocusVisualStyle="{StaticResource AccentFocusVisual}">
+                  <TextBlock Text="Check automatically once a day (uses your Nexus Mods account; off by default)" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                </CheckBox>
+              </DockPanel>
+              <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                         Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisibility}}" />
+
               <ItemsControl ItemsSource="{Binding InstalledMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:InstalledModRow}">
@@ -501,6 +511,10 @@
                         <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                                   AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                          <Button Content="Switch to this version" Command="{Binding SwitchCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                                  Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Get update" Command="{Binding GetUpdateCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                                  Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
                           <Button Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource SubtleButton}" MinWidth="80" Margin="4,0,0,0" />
                           <Button Content="Repair" Command="{Binding RepairCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
                                   Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
@@ -511,6 +525,17 @@
                         <StackPanel VerticalAlignment="Center">
                           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap"
+                                     Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
+                          <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                     Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
+                          <WrapPanel Margin="0,2,0,0">
+                            <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0" />
+                            <Button Content="It works in game" Command="{Binding WorksCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
+                                    Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Content="Mod page" Command="{Binding OpenPageCommand}" Style="{StaticResource LinkButton}"
+                                    Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
+                          </WrapPanel>
                         </StackPanel>
                       </DockPanel>
                     </Border>
