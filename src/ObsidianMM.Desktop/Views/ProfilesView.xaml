@@ -1,0 +1,115 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
+  <!-- Profiles (Phase 16): setups per game, test profiles, Last Known Good, relationships, export/import. -->
+  <DataTemplate DataType="{x:Type vm:ProfilesViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding StatusText}" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                   AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12" BorderBrush="{DynamicResource WarningBrush}"
+                Visibility="{Binding InTestProfile, Converter={StaticResource BoolToVisibility}}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Go back" Command="{Binding ReturnCommand}" Style="{StaticResource AccentButton}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ReturnText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0" />
+          </DockPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Profiles">
+          <StackPanel>
+            <TextBlock Text="Profiles" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="Each profile remembers which installed mods are enabled. Switching shows a preview on My Mods first and can be undone. A test profile is for trying things out and remembers where you came from; it is not a sandbox." />
+            <ItemsControl ItemsSource="{Binding Profiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Switch to this profile" Command="{Binding SwitchCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                                Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                        <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
+                      </StackPanel>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <DockPanel Margin="0,6,0,0">
+              <Button DockPanel.Dock="Right" Content="New test profile" Command="{Binding CreateTestCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
+              <Button DockPanel.Dock="Right" Content="New profile" Command="{Binding CreateCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
+              <TextBox Style="{StaticResource InputTextBox}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name for a new profile" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Text="A new profile starts as a copy of the current setup. Nothing in the game changes until you switch to it." />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Last Known Good">
+          <StackPanel>
+            <TextBlock Text="Last Known Good" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{Binding LastKnownGoodText}" Margin="0,4,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <StackPanel Orientation="Horizontal">
+              <Button Content="It all works in game: mark as Last Known Good" Command="{Binding MarkGoodCommand}" Style="{StaticResource SubtleButton}" />
+              <Button Content="Restore Last Known Good" Command="{Binding RestoreGoodCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Text="Restoring enables and disables mods to match, with a preview. It only uses mods that are still installed with a verified library copy." />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Mod relationships">
+          <StackPanel>
+            <TextBlock Text="Mod relationships" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="Tell ObsidianMM what a mod needs or conflicts with. Needed mods are enabled first and disabled last; conflicting mods are never enabled together. A requirement that would make a cycle is refused." />
+            <WrapPanel>
+              <ComboBox ItemsSource="{Binding ModChoices}" SelectedItem="{Binding RelationFrom}" MinWidth="200" Margin="0,0,8,6" AutomationProperties.Name="Mod" />
+              <RadioButton GroupName="RelationKind" Content="needs" IsChecked="{Binding RelationNeeds, Mode=TwoWay}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,10,6" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+              <RadioButton GroupName="RelationKind" Content="conflicts with" IsChecked="{Binding RelationConflicts, Mode=TwoWay}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,10,6" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+              <ComboBox ItemsSource="{Binding ModChoices}" SelectedItem="{Binding RelationTo}" MinWidth="200" Margin="0,0,8,6" AutomationProperties.Name="Other mod" />
+              <Button Content="Add" Command="{Binding AddRelationCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,0,6" />
+            </WrapPanel>
+            <ItemsControl ItemsSource="{Binding Relations}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,2">
+                    <Button DockPanel.Dock="Right" Content="Remove" Command="{Binding RemoveCommand}" Style="{StaticResource LinkButton}" />
+                    <TextBlock Text="{Binding Text}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="No relationships recorded." Style="{StaticResource CaptionText}"
+                       Visibility="{Binding HasRelations, Converter={StaticResource InverseBoolToVisibility}}" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Share profiles">
+          <StackPanel>
+            <TextBlock Text="Share a profile" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="Export writes a small file that lists mods, versions, archive hashes, Nexus Mods ids and relationships: no archives and nothing from your PC. Import checks the file strictly, matches mods you already have, lists what is missing, and creates a new profile. Nothing is downloaded, installed or switched." />
+            <Button Content="Import a profile…" Command="{Binding ImportCommand}" Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" />
+            <ItemsControl ItemsSource="{Binding ImportLines}" Margin="0,8,0,0" Visibility="{Binding HasImportLines, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

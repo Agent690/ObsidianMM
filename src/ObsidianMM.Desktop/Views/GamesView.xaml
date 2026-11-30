@@ -1,0 +1,114 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
+  <!-- Games: detected, confirmed and rejected installs. -->
+  <DataTemplate DataType="{x:Type vm:GamesViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal">
+          <Button Content="Scan for games" Style="{StaticResource AccentButton}" MinWidth="140"
+                  Command="{Binding ScanCommand}" AutomationProperties.Name="Scan for games" />
+          <Button Content="Add game folder…" Style="{StaticResource SubtleButton}" Margin="8,0,0,0"
+                  Command="{Binding AddFolderCommand}" AutomationProperties.Name="Add a game folder manually" />
+        </StackPanel>
+        <TextBlock Text="{Binding LastScanText}" Style="{StaticResource CaptionText}" Margin="0,10,0,0" />
+        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                   Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+        <Button Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource SubtleButton}"
+                Content="{Binding SuggestionText}" Command="{Binding UseSuggestionCommand}"
+                Visibility="{Binding HasSuggestion, Converter={StaticResource BoolToVisibility}}" />
+
+        <!-- Confirmed games -->
+        <StackPanel Margin="0,24,0,0" Visibility="{Binding HasInstalled, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="Your games" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                     AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
+          <ItemsControl ItemsSource="{Binding Installed}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:InstalledGameItem}">
+                <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource AccentButton}"
+                            Content="Use new folder" Command="{Binding ConfirmMoveCommand}"
+                            Visibility="{Binding CanConfirmMove, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2">
+                          <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SuccessBrush}" />
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                      <TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                      <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Status}" Value="Moved">
+                    <Setter TargetName="StatusLabel" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Status}" Value="Missing">
+                    <Setter TargetName="StatusLabel" Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- New candidates -->
+        <StackPanel Margin="0,24,0,0" Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="Found on this PC" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                     AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
+          <ItemsControl ItemsSource="{Binding Found}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:CandidateItem}">
+                <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10" BorderBrush="{DynamicResource AccentBrush}">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource AccentButton}"
+                            Content="Add game" Command="{Binding AddCommand}"
+                            AutomationProperties.Name="{Binding RootPath, StringFormat=Add game at {0}}" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}" />
+                      <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                      <TextBlock Text="{Binding SourcesText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Rejected candidates -->
+        <StackPanel Margin="0,24,0,0" Visibility="{Binding HasRejected, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="Found but not usable" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                     AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
+          <ItemsControl ItemsSource="{Binding Rejected}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:CandidateItem}">
+                <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" />
+                    <TextBlock Text="{Binding ProblemsText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <ItemsControl Margin="0,16,0,0" ItemsSource="{Binding Warnings}" Focusable="False"
+                      Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource WarningBrush}" Margin="0,2" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="{Binding SupportedGamesText}" Style="{StaticResource CaptionText}" Margin="0,24,0,0" />
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

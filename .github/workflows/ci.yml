@@ -33,6 +33,9 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
+          # Reuse downloaded NuGet packages between runs; the key is the committed lock files.
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
 
       - name: Show SDK
         run: dotnet --info

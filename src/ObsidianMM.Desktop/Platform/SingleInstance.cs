@@ -3,7 +3,7 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ObsidianMM.Desktop.Nexus;
+namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>
 /// Hands an nxm:// link from a second ObsidianMM process to the one already running, over a named pipe that only the

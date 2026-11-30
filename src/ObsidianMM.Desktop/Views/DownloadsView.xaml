@@ -1,0 +1,92 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
+  <!-- Downloads (Phase 13): persistent queue and watched download folders. -->
+  <DataTemplate DataType="{x:Type vm:DownloadsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding StatusText}" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
+                   Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+
+        <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Download queue">
+          <StackPanel>
+            <TextBlock Text="Queue" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="One download runs at a time. The same file is never downloaded twice. Interrupted downloads keep their progress and continue when you click &quot;Mod Manager Download&quot; again." />
+            <TextBlock Text="Nothing downloaded yet." Style="{StaticResource CaptionText}"
+                       Visibility="{Binding HasQueue, Converter={StaticResource InverseBoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Queue}" AutomationProperties.Name="Downloads">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:DownloadQueueRow}">
+                  <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                                Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Retry" Command="{Binding RetryCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                      <StackPanel VerticalAlignment="Center">
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource CaptionText}" Margin="10,0,0,0" />
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" AutomationProperties.Name="Watched download folders">
+          <StackPanel>
+            <TextBlock Text="Watched folders" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="Optional. Add the folder your browser saves to. When a .zip, .7z or .rar there has finished downloading, ObsidianMM copies it into its library and lists it below. Your file stays where it is, and nothing is installed." />
+            <ItemsControl ItemsSource="{Binding Folders}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,2">
+                    <Button DockPanel.Dock="Right" Content="Stop watching" Style="{StaticResource SubtleButton}"
+                            Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                    <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <Button Content="Add folder…" Command="{Binding AddFolderCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" />
+              <Button Content="Scan now" Command="{Binding ScanNowCommand}" Style="{StaticResource SubtleButton}" />
+            </StackPanel>
+
+            <TextBlock Text="Found archives" Style="{StaticResource SectionTitleText}" Margin="0,14,0,4"
+                       Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Found}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:FoundArchiveRow}">
+                  <DockPanel Margin="0,3">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                              Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
+                      <Button Content="Dismiss" Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                    </StackPanel>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

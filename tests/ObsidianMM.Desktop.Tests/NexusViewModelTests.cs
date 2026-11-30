@@ -1,7 +1,7 @@
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Desktop.Navigation;
-using ObsidianMM.Desktop.Nexus;
+using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Providers.Nexus;
 

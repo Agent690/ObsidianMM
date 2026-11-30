@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ObsidianMM.Desktop.Nexus;
+using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.ViewModels;
