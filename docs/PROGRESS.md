@@ -263,4 +263,61 @@ Branch: `feature/phase-08-classification`. Status: **PASS pending owner review**
 - Mods that need files outside `~mods` (for example Engine.ini tweaks) are deliberately Unknown.
 - No mod manifest format is read yet; dependency checks will be fed by Nexus metadata and user declarations in later phases.
 
-Phases 09–19: NOT STARTED.
+## Phase 09 — Installation
+Branch: `feature/phase-09-installation`. Status: **PASS pending owner review**. Real-game installs stay **blocked** by design: the Black Myth: Wukong profile is unverified, so it gets a dry run only until the owner-approved, backed-up smoke test in Phase 11.
+
+### Implemented
+- **Install modes** (`Core/Installation/InstallPolicy`):
+  - **Safe Install** is the default. Every install shows the exact plan and waits for a click.
+  - **Smart Auto** is opt-in. It skips the click only when all of these hold: a scoped rule is enabled for that installation, the rule covers the package kind (PAK and IoStore mods only), the rule matches the current rules version, the scan completed with no threats, classification is Ready, and there is nothing to review. Otherwise it falls back to asking and says why.
+  - **Advanced Manual** works like Safe Install and also lets the user leave individual files out.
+- **Security profiles:** Balanced is the default. Maximum requires a completed clean scan.
+- **Mandatory blockers** (identical in every mode, cannot be turned off): unverified game profile, threat detected, unknown or unsupported package, any game-loaded code (DLL/ASI/Lua), no files selected, blocking conflicts, Maximum security without a clean scan, and file exclusion outside Advanced Manual.
+- **Review items** need an explicit "I have reviewed this — install": scan unavailable, failed or not run; classifier warnings; identical files shared with another mod; files left out; options chosen.
+- **Approval binding:** an approval covers the plan hash, archive SHA-256, game build and policy revision (rules version, mode and security). `Install` re-checks all of them, re-verifies the library copy, and then the deployment coordinator re-checks the disk, the running game and any pending recovery. Changing settings after a preview voids the approval.
+- **InstallService** (`Deployment/InstallService`): imports into the immutable library, stages from the library copy (not the download), then classifies, applies the chosen options and exclusions, runs the conflict scan, makes the policy decision and builds the exact plan. The mod is registered as pending only if the policy allows the install. Then it deploys and records the mod. Cancel removes pending rows and the staging copy; the library keeps the archive.
+- **Persistence** (`Infrastructure/Installation`):
+  - **Mod registry:** Archives, Mods, ModVersions and ModFiles rows. "Pending" means no profile entry yet; installing adds an enabled entry in a Default profile.
+  - **Discarding pending rows** is idempotent and refuses anything installed or owning files.
+  - **Leftover pending rows** from a crash are removed at startup.
+  - **Install settings** live in the Settings table; damaged values fall back to the safe defaults.
+  - **Smart Auto rules** live in the AutomationRules table, are revocable, and keep a history of revoked rules.
+- **My Mods UI:**
+  - Mode and security selectors and the Smart Auto rule toggle (shown only in Smart Auto).
+  - **Preview install**, with option checkboxes (exclusive options allow one at a time) and file checkboxes (Advanced Manual only).
+  - Blockers, review items, the exact plan, an Install button (hidden for dry runs) and **Discard preview**.
+  - Each change rebuilds the preview and voids the earlier approval.
+
+### Results (CI, windows-latest)
+- Run 46438069068: build error (missing `using` in a test file).
+- Run 46438863299: 2 test failures. A refusal message was overwritten by the preview refresh, and an old status text was still asserted. Both fixed.
+- Run 46441740505 (head of branch):
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **481 passed / 0 failed / 0 skipped** (Integration.Tests 264, Core.Tests 134, Desktop.Tests 83).
+  - Self-check exit code 0.
+- Screenshots reviewed:
+  - The fixture Wukong game shows **dry run only**, with the "not verified" blocker and the blocking unmanaged-file conflict.
+  - A chosen option shows the exact one-line plan, with no Install button.
+
+### Evidence (TEST_PLAN.md)
+- **End-to-end installs** into temporary fixture game folders, using a verified copy of the profile: PAK and IoStore installs, an option choice, Advanced Manual exclusion, and sharing an identical file with another mod.
+- **Gates:**
+  - Unverified profile (dry run only, nothing registered, game folder unchanged)
+  - Unmanaged collision
+  - Script mod
+  - Unknown layout
+  - Threat (archive rejected before planning)
+  - Maximum security without a clean scan
+  - Running game (refused, nothing registered)
+- **Approvals and stale plans:** a forged plan hash, a different game build and changed settings are each refused. A file dropped into the game folder after the preview makes the plan stale.
+- **Automation opt-in, revocation and policy change:** no rule, a rule for another package kind, an incomplete scan (three verdicts), a revoked rule, and a rule outside Smart Auto mode all fall back to asking. Rules cannot cover script or framework packages.
+- **Cleanup:** cancel leaves no Mods, ModVersions, ModFiles or staging, and the library copy stays verified. Orphan cleanup keeps installed mods. Installed versions cannot be discarded.
+- **Policy unit tests:** every mandatory gate is checked in all three modes.
+
+### Not verified / risks
+- No real game has been changed. Real installs need Phase 11: the owner-approved smoke test with backups, which then flips `IsVerified`.
+- Install is not reversible from the UI yet. Uninstall, disable and undo come in Phase 10 (the coordinator already supports uninstall plans).
+- The Smart Auto rule covers PAK and IoStore mods per installation. Narrower scopes (author, source) need provider metadata (Phase 12+).
+- The UI install path has only been tested with fakes and in the CI screenshot harness, not by hand on a desktop.
+
+Phases 10–19: NOT STARTED.

@@ -146,6 +146,11 @@ internal sealed class ShellHarness : IDisposable
             {
                 throw new InvalidOperationException("A path-traversal archive was not refused.");
             }
+
+            if (!Shell.MyMods.InstallAvailable || Shell.MyMods.CanPreviewInstall)
+            {
+                throw new InvalidOperationException("Install preview must be wired but unavailable without a checked archive and an active game.");
+            }
         }
         finally
         {
@@ -228,6 +233,32 @@ internal sealed class ShellHarness : IDisposable
             written.Add(Save(directory, "mymods-4-iostore-ready-with-conflict.png", 1.0));
             Await(() => Shell.MyMods.CheckAsync(archives.Options));
             written.Add(Save(directory, "mymods-5-options.png", 1.0));
+
+            // Install preview against the fixture game. Its Wukong profile is unverified, so this must be a dry run.
+            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
+            Await(Shell.MyMods.PreviewInstallAsync);
+            if (!Shell.MyMods.HasPreview || !Shell.MyMods.IsDryRunOnly || Shell.MyMods.InstallCommand.CanExecute(null))
+            {
+                throw new InvalidOperationException("Install preview for an unverified game was not a dry run: " + Shell.MyMods.DecisionText + " " + Shell.MyMods.InstallResultText);
+            }
+
+            // Tall layout so the whole report, including the install panel below the fold, is visible in one image.
+            Resize(1280, 1500);
+            written.Add(Save(directory, "mymods-6-install-preview-dry-run.png", 1.0));
+            Shell.MyMods.DiscardPreview();
+
+            // Options archive with one option chosen: no collision, so the dry run shows the exact plan.
+            Await(() => Shell.MyMods.CheckAsync(archives.Options));
+            Await(Shell.MyMods.PreviewInstallAsync);
+            Shell.MyMods.VariantChoices[^1].IsSelected = true;
+            if (!Shell.MyMods.IsDryRunOnly || Shell.MyMods.PlanLines.Count != 1 || Shell.MyMods.CanInstall)
+            {
+                throw new InvalidOperationException("Dry-run preview of a chosen option did not show exactly one planned file.");
+            }
+
+            written.Add(Save(directory, "mymods-7-install-dry-run-plan.png", 1.0));
+            Shell.MyMods.DiscardPreview();
+            Resize(1280, 720);
         }
         finally
         {

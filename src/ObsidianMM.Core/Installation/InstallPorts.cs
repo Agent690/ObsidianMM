@@ -1,0 +1,43 @@
+using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Storage;
+
+namespace ObsidianMM.Core.Installation;
+
+/// <summary>A mod version registered for an install, with the database id of each file it will own.</summary>
+public sealed record RegisteredVersion(long ModId, long ModVersionId, IReadOnlyDictionary<string, long> ModFileIdsByTarget);
+
+/// <summary>A mod version that is installed (or registered and disabled) in an installation.</summary>
+public sealed record InstalledMod(long ModId, long ModVersionId, string Name, string ArchiveSha256, string OriginalFileName, bool Enabled, int FileCount);
+
+/// <summary>Mod registry in the database (Mods, ModVersions, ModFiles, Archives, Profiles, ProfileMods).</summary>
+public interface IModRepository
+{
+    /// <summary>Registers the archive (if new) and a pending mod version with its files. Pending rows have no profile entry.</summary>
+    RegisteredVersion RegisterPending(long installationId, string modName, StoredArchive archive, string originalFileName, IReadOnlyList<TargetFile> files);
+
+    /// <summary>Adds the version to the installation's default profile as enabled.</summary>
+    void MarkInstalled(long installationId, long modVersionId);
+
+    /// <summary>Removes a pending registration that was never installed (no-op if already removed). Refuses if it is installed or owns files.</summary>
+    void DiscardPending(long modVersionId);
+
+    /// <summary>Removes pending registrations left by a crash or by closing the app mid-preview. Returns how many.</summary>
+    int CleanupOrphans();
+
+    IReadOnlyList<InstalledMod> ListInstalled(long installationId);
+}
+
+/// <summary>Install mode, security profile and Smart Auto rules.</summary>
+public interface IInstallSettingsStore
+{
+    InstallSettings Load();
+
+    void Save(InstallSettings settings);
+
+    AutomationRule? GetRule(long installationId);
+
+    /// <summary>Creates or replaces the Smart Auto rule for an installation, bound to the current <see cref="InstallPolicy.RulesVersion"/>.</summary>
+    AutomationRule EnableSmartAuto(long installationId, IReadOnlyList<PackageKind> kinds);
+
+    void RevokeSmartAuto(long installationId);
+}
