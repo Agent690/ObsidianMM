@@ -99,4 +99,33 @@ Seven themes on Settings at 1280x720; My Mods at 1280x720 rendered at 100%, 150%
 - Per-game theme preference (optional in DESIGN_SYSTEM.md) is deferred until games exist (Phase 05+).
 - Screen-reader pass (Narrator) not done.
 
-Phases 04–19: NOT STARTED.
+## Phase 04 — Storage
+Branch: `feature/phase-04-storage`. Status: **PASS pending owner review**.
+
+### Implemented
+- **Layout** (`Core/Storage/StoragePaths`): two roots that must not overlap. `%LOCALAPPDATA%\ObsidianMM\State` holds the database, journal, secrets and database backups. `%LOCALAPPDATA%\ObsidianMM\Library` holds archives, temp, staging and backups. Relative, device (`\\?\`) and drive-root paths are rejected, and the overlap check ignores case.
+- **Database** (`Infrastructure/Database`): SQLite (Microsoft.Data.Sqlite 10.0.11, SQLitePCLRaw 2.1.12) with WAL, foreign keys, busy timeout and no pooling. Schema v1 has 24 tables covering every blueprint §4/§12 table, with CHECK constraints on states, COLLATE NOCASE on Windows paths, a lower-case SHA-256 check, and a trigger that makes archive identity immutable. Foreign keys are RESTRICT, so referenced archives cannot be deleted. FileOwners keeps one row per owner of shared files.
+- **Migrations**: forward-only and contiguous. Each migration and its `user_version` bump run in one transaction. Existing databases are backed up (SQLite online backup) before upgrading. A failed migration rolls back to the previous version. A database from a newer build is refused and left byte-for-byte unchanged.
+- **Immutable library** (`FileContentLibrary`): streamed SHA-256 import into a private temp file, then a single move to `archives/<2 hex>/<sha256>.<ext>` and a read-only flag. Identical content is stored once. Imports have an 8 GiB default limit, support cancellation, and refuse links. Unknown extensions are stored as `.bin` (never executed). The user's original file is untouched. `Verify` reports Verified/Missing/Drifted and refuses paths outside the library. `ReconcileTemporaryFiles` removes only `*.partial` in the library's own temp folder.
+- **Private ACLs** (`PrivateDirectory`): the current user and SYSTEM get full control and inheritance is removed. Links and junctions are refused.
+- **DPAPI** (`DpapiSecretStore`): current-user scope with app- and name-specific entropy, so swapping blobs between names fails. Writes are atomic, plain-text buffers are zeroed, names are validated against `[a-z0-9._-]` (they cannot form paths), and size is bounded. Tampered blobs are rejected without an exception.
+- **Task queue** (`SqliteTaskQueue`): idempotent enqueue by key, ordered single claim (`UPDATE … RETURNING`), bounded retries, cancellation only before start, and truncated errors. `ReconcileAfterRestart`: interrupted jobs that change game files become **recovery_blocked** (never retried blindly), jobs over their limit fail, and the rest are requeued.
+- **Startup** (`StorageBootstrapper`): private folders, migration, temp cleanup and task reconciliation; idempotent. *Not yet called by the app*: wiring happens with the first consumer (Phase 05) so this phase adds no side effects to app start.
+- The desktop task panel now uses the shared `Core.Tasks.TaskState`.
+- CI: when dependencies change, the locked restore fails, regenerates the lock files, prints them for review, and the job fails until they are committed.
+
+### Results (CI, windows-latest)
+- Run 46412773673: failed at locked restore as designed (new packages); lock files regenerated and committed.
+- Run 46413080068: build failed with CA1416 (Windows-only call reachable on all platforms in a test lambda); fixed by marking the test class Windows-only.
+- Run 46413410062: build 0 warnings / 0 errors; format passed; **156 tests passed / 0 failed / 0 skipped** (Integration.Tests 73, Core.Tests 47, Desktop.Tests 36); self-check exit code 0. All 38 storage, security and recovery tests ran on Windows (DPAPI, ACL and junction tests executed, not skipped).
+
+### Recovery evidence covered by tests
+Interrupted import leftovers removed on restart with stored archives still verified; uncommitted DB transaction leaves no rows; failed migration rolls back and leaves a usable v1 database plus backup; newer schema refused unchanged; tampered or deleted archive detected; interrupted mutating task blocked for recovery; interrupted non-mutating tasks requeued or failed by attempt limit.
+
+### Not verified / risks
+- A real power-loss test (hard kill during write) was not performed; crashes are simulated by dropping connections and leaving partial files.
+- File-level journal for game-file deployment is Phase 07; this phase only provides the folder and the Transactions/TransactionSteps schema.
+- ACLs protect against other users, not against malware running as the same user (THREAT_MODEL.md residual risk).
+- Archive size limit (8 GiB) and secret size limits are initial values for review.
+
+Phases 05–19: NOT STARTED.
