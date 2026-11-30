@@ -706,4 +706,95 @@ Branch: `feature/phase-14-updates`. Status: **PASS pending owner review**. Built
 - **Only Nexus downloads are linked:** archives added by hand or from watched folders have no Nexus link, so they show no version and get no update checks.
 - **Compatibility is owner-recorded only:** there is no shared or community compatibility data.
 
-Phases 15–19: NOT STARTED.
+## Phase 15 — Frameworks
+Branch: `feature/phase-15-frameworks`. Status: **PASS pending owner review** for what can be shown on fixtures. **No framework has been verified on a real game**: UE4SS and CSharpLoader stay "not verified by ObsidianMM" until the owner confirms them on a recorded Wukong build. Built after the owner asked to continue while the real-world checks for Phases 11–14 are still pending.
+
+### Implemented
+- **Framework profiles** (`Core/Games/Frameworks.cs`, `Games/GameProfiles.cs`). Wukong lists two frameworks, both `IsVerified = false`. Each has an exact layout taken from the official sources:
+  - **UE4SS** (current RE-UE4SS layout): `b1\Binaries\Win64\dwmapi.dll` plus `b1\Binaries\Win64\ue4ss\`, with mods in `ue4ss\Mods`.
+  - **CSharpLoader** (B1CSharpLoader): `b1\Binaries\Win64\version.dll` plus `b1\Binaries\Win64\CSharpLoader\`, with mods in `CSharpLoader\Mods`.
+  - A game with no framework profiles offers none.
+- **Allowed deploy roots** (`DeployRoots`):
+  - Each plan uses the deepest allowed folder that contains all its files: `~mods`, the framework folder next to the executable, or a framework's mods folder.
+  - All existing protections still apply: path containment, link checks, journal, ownership, and refusing to overwrite any file ObsidianMM did not install.
+  - Which framework a mod provides or needs is derived from its file paths, so it cannot drift out of sync.
+- **Strict classification** (`Games/Classification/FrameworkLayouts.cs`):
+  - **Frameworks:** the proxy DLL plus the framework folder containing its signature file, and nothing else.
+  - **UE4SS mods:** folders containing `Scripts\main.lua` or `dlls\main.dll`.
+  - **C# mods:** folders under `CSharpLoader\Mods` that contain a DLL.
+  - **Everything else stops:** mixed archives, files outside the layout, the older UE4SS layout (with an explanation), loose DLL/ASI files, and LogicMods (still unsupported).
+  - A UE4SS mod without `enabled.txt` gets a warning; ObsidianMM never edits `mods.txt`.
+- **Policy** (rules version 2; this voids earlier Smart Auto rules and approvals). Code can be installed only when all of these hold:
+  - the layout is known;
+  - the installation passed the **framework folder check**;
+  - security is not Maximum;
+  - the required framework is installed and enabled;
+  - the user ticks a **separate consent box**. Install is refused without it, and the consent resets for every preview.
+  - Code is always confirmed by hand: Smart Auto never covers it.
+- **Framework folder check:** the Phase 11 verification check is extended (schema **v7**: `GameVerifications.frameworks_checked`).
+  - It also writes and removes a test file in `b1\Binaries\Win64` through the pipeline.
+  - It then proves every existing file there kept its size and timestamp. Game files are not hashed or backed up, because nothing there is replaced.
+  - Older verification records do not allow frameworks until the check is run again.
+- **Dependencies and rollback** (`ModLifecycleService`):
+  - Frameworks are enabled before their mods and disabled after them.
+  - A framework cannot be disabled or uninstalled while a mod that needs it stays enabled.
+  - A mod cannot be enabled while its framework is not.
+  - Vanilla Mode, uninstall, Undo and version switches (Phase 14) all work for frameworks.
+  - Enabling, repairing or reinstalling code needs the folder check. Removing code never does.
+- **Desktop:**
+  - The new **Frameworks page** shows the folder-check state, each framework's layout, what it loads and its install state, which mods need it, its compatibility note, and a link to its official page.
+  - "Install from an archive…" goes through My Mods.
+  - The install preview shows the consent box.
+  - Fixed while here: installing an update (Phase 14, register only) from the UI would have crashed on a null plan.
+
+### Results (CI, windows-latest)
+- Run 46503093501 on 2686bf6. Merging main afterwards brought in docs only.
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **731 passed / 0 failed / 0 skipped** (Integration.Tests 465, Core.Tests 143, Desktop.Tests 123).
+  - Self-check exit code 0.
+- **Screenshots** (synthetic text-file stand-ins, not real frameworks):
+  - `frameworks-1-folder-checked.png`: the fixture game's check passed, including the framework folder.
+  - `frameworks-2-consent-required.png`: the UE4SS fixture preview shows the exact plan into `b1\Binaries\Win64`, the consent box unticked and Install disabled (asserted in the harness).
+  - `frameworks-3-ue4ss-installed.png`: after consent, the Frameworks page shows UE4SS installed and enabled, and "Not yet confirmed on this game build".
+
+### Evidence (TEST_PLAN.md: no execution, unmanaged collision, dependency order, restore, policy gates)
+- **FrameworkTests (17), on a fixture copy of the Wukong layout:**
+  - UE4SS installs next to the executable, and the executable is byte-for-byte unchanged;
+  - without consent, install is refused and nothing changes;
+  - without the folder check, or with Maximum security, the install is a dry run;
+  - a hand-installed `dwmapi.dll` is never replaced;
+  - a Lua mod is blocked until UE4SS is installed and enabled, then goes into `ue4ss\Mods\<name>`; a disabled UE4SS does not count;
+  - the framework cannot be disabled or uninstalled while its mods are enabled;
+  - disabling both removes the mod first, and enabling both puts the framework first;
+  - a mod alone cannot be enabled while its framework is disabled;
+  - Vanilla Mode on and off restores the folder exactly;
+  - uninstalling removes only the framework's own files, and Undo puts them back exactly;
+  - code cannot be enabled again without the folder check, but can always be removed;
+  - CSharpLoader and a C# mod install into their folders, and UE4SS and CSharpLoader can be installed side by side;
+  - the verification check covers the framework folder and leaves the game folder exactly as before;
+  - an older check record does not allow frameworks.
+- **Classifier (16 new):**
+  - recognised: current UE4SS layout (bare or packed with the game path), CSharpLoader, Lua, C++ and C# mods;
+  - warning: a Lua mod without `enabled.txt`;
+  - refused: the older UE4SS layout, a framework bundled with other files, a proxy without its folder, a Lua mod with files outside its folder, a Lua mod with no folder, a C# mod with no DLL, LogicMods, loose native code, and frameworks on a profile that lists none.
+- **Policy (7 new, 9 cases):**
+  - known code is allowed only after the folder check, and always needs a click and consent;
+  - blocked: without the check, under Maximum security, with a missing framework, or in an unknown layout;
+  - plain mods need no consent;
+  - code kinds can never be automated.
+- **UI (7 new):**
+  - the consent gate, reset per preview and carried in the approval;
+  - plain mods ask for no consent;
+  - the Frameworks page lists frameworks, installed state and dependents, handles games without frameworks and no game, and the shell navigation works.
+- The existing verification test now expects the extra "Framework folder" step.
+- **Fixed while testing:** the framework profiles were initialised after the Wukong profile that uses them, which would have left them null. The compiler's null analysis caught it.
+
+### Not verified / risks
+- **No real framework tested:** neither UE4SS nor CSharpLoader has been installed on a real game. Whether a given UE4SS release works with the current Wukong build is unknown. The owner must confirm in game ("It works in game"); a game update voids that note.
+- **Older UE4SS layout refused:** some older Wukong-specific UE4SS packages may use it. Those archives are refused rather than guessed.
+- **`mods.txt`:** UE4SS mods without `enabled.txt` load only if listed there, and ObsidianMM never edits it.
+- **Proxy DLL conflicts:** another tool that uses `dwmapi.dll` or `version.dll` (some trainers or overlays) blocks the install. Its file is never replaced.
+- **Still not supported:** LogicMods (Blueprint) and loose DLL/ASI mods.
+- **Detected by layout only:** frameworks are recognised by their layout and signature file name, not by a publisher signature. The consent box and the Defender scan (where available) are the only checks on what the code does.
+
+Phases 16–19: NOT STARTED.
