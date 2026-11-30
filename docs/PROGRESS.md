@@ -236,4 +236,31 @@ Branch: `feature/phase-07-deployment`. Status: **PASS pending owner review**. No
 - Empty folders created by an undone install are left in place (harmless; not deleted, to avoid removing folders ObsidianMM did not create).
 - Backup retention and cleanup are Phase 17; backups currently accumulate.
 
-Phases 08–19: NOT STARTED.
+## Phase 08 — Classification
+Branch: `feature/phase-08-classification`. Status: **PASS pending owner review**. **HOLD** on real Nexus archives: the classification rules have only seen synthetic layouts.
+
+### Implemented
+- **Classifier** (`Games/Classification/UnrealPackageClassifier`) for Unreal games that load mods from `~mods`, applied in order:
+  1. Documentation (txt, md, pdf, rtf, nfo, html, images) is ignored and never deployed.
+  2. DLL/ASI → **Framework**; Lua or `LogicMods` → **Script mod** requiring UE4SS. Both are **unsupported** until Phase 15.
+  3. Any other unrecognised file (ini, json, bin…) → **Unknown**: stop and list the files. Nothing is guessed.
+  4. `.pak/.utoc/.ucas/.sig` map into the profile's mods folder. Anything after an existing `~mods` folder is kept (`~mods\Sub\X_P.pak`); otherwise files go straight into `~mods`. Paks packed for the main `Paks` folder go into `~mods` with a warning.
+  5. IoStore needs complete `.pak + .utoc + .ucas` sets. A `.sig` without its `.pak` stops, and so do duplicate targets. A missing `_P` suffix only warns.
+  6. Payload in more than one folder becomes **options**. They are exclusive if any two would install the same file name, otherwise combinable. Option names drop the `b1\Content\Paks` suffix.
+  7. An order-independent fingerprint (SHA-256 over path:hash) is kept for later matching.
+- **Results** (`Core/Classification`): `Ready`, `NeedsChoice`, `Unsupported`, `Unknown`. `Resolve()` enforces exactly one option for exclusive choices, refuses unknown option ids, and never resolves unsupported or unknown packages.
+- **Dependencies** (`DependencyChecker`): missing requirements, too-old versions (compared part by part, so "1.2" = "1.2.0"), unparseable versions reported as unknown (never as satisfied), each incompatible pair once, and cycles (including self-requirements) once. Only declared relationships are known.
+- **Conflicts** (`Deployment/ConflictScanner`, read-only): files ObsidianMM did not install (blocks), another mod with different content (blocks), identical shared files (not blocking), and targets outside the mods folder (reported). The note that **internal asset conflicts cannot be detected** is always shown.
+- **My Mods report** now shows: what the archive is, its status, where each file would go, the options, notes and requirements, and conflicts against the active game.
+
+### Results (CI, windows-latest)
+- Run 46433190680: 1 failure. `System.Version` treats "1.2" as older than "1.2.0"; replaced with part-by-part comparison.
+- Run 46433818727: build 0 warnings / 0 errors; format passed; **417 tests passed / 0 failed / 0 skipped** (Integration.Tests 231, Core.Tests 114, Desktop.Tests 72); self-check exit code 0 (now also checks fixture archives end to end: unsupported script mod, ready IoStore set, options choice).
+- Screenshots reviewed: an IoStore fixture is shown as ready with three target paths and a blocking conflict with a hand-placed file in the fixture game; an options fixture is shown as a choice between two alternatives.
+
+### Not verified / risks
+- Rules are based on common Wukong/Unreal mod layouts, not yet tested on real Nexus archives; some valid mods may be classified as Unknown (which stops safely).
+- Mods that need files outside `~mods` (for example Engine.ini tweaks) are deliberately Unknown.
+- No mod manifest format is read yet; dependency checks will be fed by Nexus metadata and user declarations in later phases.
+
+Phases 09–19: NOT STARTED.
