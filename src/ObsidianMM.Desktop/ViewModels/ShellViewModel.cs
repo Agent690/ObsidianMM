@@ -75,6 +75,13 @@ public sealed class ShellViewModel : ObservableObject
         {
             Profiles = profiles;
             profiles.ShowMyMods += (_, _) => NavigateTo(PageKey.MyMods);
+            profiles.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ProfilesViewModel.ActiveProfileName))
+                {
+                    OnPropertyChanged(nameof(ProfileText));
+                }
+            };
         }
 
         if (frameworks is not null)
@@ -125,7 +132,8 @@ public sealed class ShellViewModel : ObservableObject
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
     public string GameContextText => Games.ActiveGameName ?? "No game selected";
 
-    public string ProfileText => "No profile";
+    /// <summary>The active profile of the active game ("Profile: Default"), or "No profile" without a game.</summary>
+    public string ProfileText => Profiles?.ActiveProfileName is { } name ? "Profile: " + name : "No profile";
 
     public string GameStatusText => "Game status unknown";
 

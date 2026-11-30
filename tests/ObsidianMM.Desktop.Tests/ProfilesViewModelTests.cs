@@ -169,6 +169,13 @@ public sealed class ProfilesViewModelTests : IDisposable
         shell.NavigateTo(PageKey.Profiles);
 
         Assert.Same(s.Vm, shell.CurrentPage.Body);
+        Assert.Equal("Profile: Default", shell.ProfileText);
+
+        s.Vm.NewName = "Try";
+        s.Vm.CreateTestCommand.Execute(null);
+        s.Profiles.Activate(2, returnTo: 1);
+        s.Vm.Refresh();
+        Assert.Equal("Profile: Try (test)", shell.ProfileText);
     }
 
     // ───────────────────────────── Fakes ─────────────────────────────

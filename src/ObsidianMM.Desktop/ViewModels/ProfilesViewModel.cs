@@ -80,6 +80,7 @@ public sealed class ProfilesViewModel : ObservableObject
     private string _lastKnownGoodText = string.Empty;
     private string _returnText = string.Empty;
     private long? _returnProfileId;
+    private string? _activeProfileName;
     private ModChoice? _relationFrom;
     private ModChoice? _relationTo;
     private bool _relationConflicts;
@@ -173,6 +174,13 @@ public sealed class ProfilesViewModel : ObservableObject
 
     public bool InTestProfile => _returnProfileId is not null;
 
+    /// <summary>Name of the active profile of the active game, or null without a game.</summary>
+    public string? ActiveProfileName
+    {
+        get => _activeProfileName;
+        private set => SetProperty(ref _activeProfileName, value);
+    }
+
     public ModChoice? RelationFrom
     {
         get => _relationFrom;
@@ -247,6 +255,7 @@ public sealed class ProfilesViewModel : ObservableObject
             }
 
             var active = all.Single(p => p.IsActive);
+            ActiveProfileName = active.Name + (active.IsTest ? " (test)" : string.Empty);
             if (active.IsTest && active.ReturnProfileId is { } back && all.FirstOrDefault(p => p.Id == back) is { } returnTo)
             {
                 _returnProfileId = back;
@@ -274,6 +283,7 @@ public sealed class ProfilesViewModel : ObservableObject
         }
         else
         {
+            ActiveProfileName = null;
             LastKnownGoodText = "Choose a game on the Games page first.";
         }
 
