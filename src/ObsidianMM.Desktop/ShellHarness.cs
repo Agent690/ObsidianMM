@@ -64,6 +64,17 @@ internal sealed class ShellHarness : IDisposable
         Flush();
     }
 
+    /// <summary>Runs an async view-model action on the UI thread and waits for it without blocking the dispatcher.</summary>
+    public void Await(Func<Task> action)
+    {
+        var task = action();
+        var frame = new DispatcherFrame();
+        task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+        Dispatcher.PushFrame(frame);
+        task.GetAwaiter().GetResult();
+        Flush();
+    }
+
     /// <summary>Self-check: render every page, every theme, effects off and on, the palette and the narrow layout.</summary>
     public void RunSelfCheck()
     {
@@ -88,6 +99,22 @@ internal sealed class ShellHarness : IDisposable
         {
             throw new InvalidOperationException("Cancel did not restore the saved appearance.");
         }
+
+        // Games: a scan with no detectors must finish and report honestly, and a bad manual folder must be refused.
+        Shell.NavigateTo(PageKey.Games);
+        Await(Shell.Games.ScanAsync);
+        if (Shell.Games.HasFound || Shell.Games.HasInstalled)
+        {
+            throw new InvalidOperationException("Self-check scan found games although no detectors were configured.");
+        }
+
+        Shell.Games.AddManual(Path.GetTempPath());
+        if (Shell.Games.HasInstalled)
+        {
+            throw new InvalidOperationException("A folder without game files was accepted.");
+        }
+
+        Flush();
 
         Shell.Palette.Open();
         Shell.Palette.Query = "theme";
@@ -138,6 +165,19 @@ internal sealed class ShellHarness : IDisposable
         written.Add(Save(directory, "cyan-command-palette.png", 1.0));
         Shell.Palette.Close();
 
+        // Games page with a synthetic fixture install (clearly labelled "fixture" build): before scan, found, added.
+        Shell.NavigateTo(PageKey.Games);
+        written.Add(Save(directory, "games-1-before-scan.png", 1.0));
+        Await(Shell.Games.ScanAsync);
+        written.Add(Save(directory, "games-2-fixture-found.png", 1.0));
+        if (Shell.Games.Found.Count > 0)
+        {
+            Shell.Games.Found[0].AddCommand.Execute(null);
+        }
+
+        written.Add(Save(directory, "games-3-fixture-added.png", 1.0));
+
+        Shell.NavigateTo(PageKey.Overview);
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
 
