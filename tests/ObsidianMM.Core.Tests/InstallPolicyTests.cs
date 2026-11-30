@@ -166,8 +166,8 @@ public class InstallPolicyTests
         foreach (var mode in Enum.GetValues<InstallMode>())
         {
             var rule = PakRule with { PackageKinds = [PackageKind.PakMod, kind] };
-            var d = InstallPolicy.Evaluate(Context(classification: Classification(kind), code: true, settings: new InstallSettings(mode, SecurityProfile.Balanced), rule: rule)
-                with { CodeAllowed = true });
+            var context = Context(classification: Classification(kind), code: true, settings: new InstallSettings(mode, SecurityProfile.Balanced), rule: rule);
+            var d = InstallPolicy.Evaluate(context with { CodeAllowed = true });
 
             Assert.True(d.Allowed, $"{kind} in {mode}: " + string.Join(" ", d.Blockers));
             Assert.True(d.RequiresConfirmation);
@@ -198,8 +198,8 @@ public class InstallPolicyTests
     [Fact]
     public void A_missing_framework_blocks_its_mods()
     {
-        var d = InstallPolicy.Evaluate(Context(classification: Classification(PackageKind.ScriptMod), code: true)
-            with { CodeAllowed = true, MissingRequirements = ["UE4SS"] });
+        var context = Context(classification: Classification(PackageKind.ScriptMod), code: true);
+        var d = InstallPolicy.Evaluate(context with { CodeAllowed = true, MissingRequirements = ["UE4SS"] });
 
         Assert.False(d.Allowed);
         Assert.Contains("UE4SS must be installed and enabled first.", d.Blockers);
