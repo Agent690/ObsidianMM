@@ -116,8 +116,16 @@ public sealed partial class MyModsViewModel
     public string LifecycleStatus
     {
         get => _lifecycleStatus;
-        private set => SetProperty(ref _lifecycleStatus, value);
+        private set
+        {
+            if (SetProperty(ref _lifecycleStatus, value))
+            {
+                OnPropertyChanged(nameof(HasLifecycleStatus));
+            }
+        }
     }
+
+    public bool HasLifecycleStatus => LifecycleStatus.Length > 0;
 
     public bool IsVanilla
     {

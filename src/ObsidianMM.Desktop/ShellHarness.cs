@@ -5,6 +5,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Storage;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 
@@ -17,11 +20,13 @@ namespace ObsidianMM.Desktop;
 internal sealed class ShellHarness : IDisposable
 {
     private readonly MainWindow _window;
+    private readonly IServiceProvider _services;
     private double _layoutWidth;
     private double _layoutHeight;
 
     public ShellHarness(IServiceProvider services, double width = 1280, double height = 720)
     {
+        _services = services;
         _window = services.GetRequiredService<MainWindow>();
         Shell = services.GetRequiredService<ShellViewModel>();
 
@@ -258,6 +263,19 @@ internal sealed class ShellHarness : IDisposable
 
             written.Add(Save(directory, "mymods-7-install-dry-run-plan.png", 1.0));
             Shell.MyMods.DiscardPreview();
+
+            // Installed-mods list. Screenshot fixture only: a disabled mod is registered straight into this throwaway
+            // database (the unverified fixture game cannot receive a real install). Enabling it must stay blocked.
+            SeedDisabledFixtureMod(archives.Options);
+            Shell.MyMods.RefreshInstalled();
+            Await(() => Shell.MyMods.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
+            if (Shell.MyMods.CanApplyPending || !Shell.MyMods.HasPendingBlockers)
+            {
+                throw new InvalidOperationException("Enabling a mod on an unverified game was not blocked.");
+            }
+
+            written.Add(Save(directory, "mymods-8-installed-enable-blocked.png", 1.0));
+            Shell.MyMods.CancelPendingCommand.Execute(null);
             Resize(1280, 720);
         }
         finally
@@ -270,6 +288,20 @@ internal sealed class ShellHarness : IDisposable
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
 
         return written;
+    }
+
+    private void SeedDisabledFixtureMod(string archivePath)
+    {
+        var installation = _services.GetRequiredService<IActiveGame>().ActiveInstallation
+            ?? throw new InvalidOperationException("The fixture game is not active.");
+        var stored = _services.GetRequiredService<IContentLibrary>().Import(archivePath);
+        var content = System.Text.Encoding.UTF8.GetBytes("light");
+        var file = new TargetFile(@"Option B - Light\Cloak_P.pak", @"b1\Content\Paks\~mods\Cloak_P.pak",
+            Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content)), content.Length);
+        var mods = _services.GetRequiredService<IModRepository>();
+        var registration = mods.RegisterPending(installation.Id, "Cloak (fixture)", stored, Path.GetFileName(archivePath), [file]);
+        mods.MarkInstalled(installation.Id, registration.ModVersionId);
+        mods.SetEnabled(installation.Id, registration.ModVersionId, false);
     }
 
     public void Dispose() => _window.Close();

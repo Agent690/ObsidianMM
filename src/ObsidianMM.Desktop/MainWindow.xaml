@@ -301,7 +301,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
-              <WrapPanel Margin="0,8,0,0">
+              <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
                 <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
                 <Button Content="Disable selected" Command="{Binding DisableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
                 <Button Content="Uninstall selected" Command="{Binding UninstallSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
@@ -309,12 +309,13 @@
                 <Button Content="Repair all" Command="{Binding RepairAllCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
                 <Button Content="{Binding VanillaButtonText}" Command="{Binding VanillaCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"
                         ToolTip="Disables every mod ObsidianMM manages. Files ObsidianMM did not install are never touched." />
-                <Button Content="{Binding UndoText}" Command="{Binding UndoCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"
-                        Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
               </WrapPanel>
+              <Button Content="{Binding UndoText}" Command="{Binding UndoCommand}" Style="{StaticResource SubtleButton}" Margin="0,8,0,0"
+                      HorizontalAlignment="Left" Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
 
               <TextBlock Text="{Binding LifecycleStatus}" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
-                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
+                         Visibility="{Binding HasLifecycleStatus, Converter={StaticResource BoolToVisibility}}" />
 
               <ItemsControl ItemsSource="{Binding IntegrityLines}" Focusable="False" Margin="0,6,0,0"
                             Visibility="{Binding HasIntegrityLines, Converter={StaticResource BoolToVisibility}}">
