@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Pre-alpha. ObsidianMM cannot install mods yet.** The app runs, detects Black Myth: Wukong and lets you choose a theme. Mod installation arrives in later phases, each behind its own tests and review. Nothing in this repository changes game files today.
+> **Pre-alpha, not yet tested on a real game.** ObsidianMM can check, install and manage PAK mods for Black Myth: Wukong, and download from Nexus Mods with your own API key. Every step has been tested only on throwaway copies of the game's folder layout. Your game folder changes only after you run the verification check on your PC and approve each change. The first real-game smoke test is still pending ([guide](docs/SMOKE_TEST_WUKONG.md)).
 
 ## Contents
 
@@ -36,8 +36,11 @@
 | **Themes** | Seven palettes with live preview, glow control and reduced-effects mode. Every theme is contrast-tested to WCAG 2.2 AA |
 | **Storage** | SQLite with safe migrations, immutable SHA-256 mod library, private folders, DPAPI-encrypted secrets, crash-safe task queue |
 | **Game detection** | Black Myth: Wukong via Steam, Epic or a folder you choose. Detects moved and missing installs and never guesses between two |
-| **Mod installation** | Not yet (Phases 06–11) |
-| **Nexus Mods** | Not yet (Phases 12–14) |
+| **Archive checking** | ZIP, 7z and RAR unpacked into a private folder, with safety limits and a Microsoft Defender scan, then classified (PAK/IoStore, options, code mods refused) |
+| **Installing** | Exact plan preview and approval; Safe Install, opt-in Smart Auto and Advanced Manual modes; journaled, crash-safe deployment with backups and file ownership |
+| **Managing mods** | Enable, disable, uninstall, reinstall, repair, bulk actions, Vanilla Mode and undo |
+| **Real game** | Off until the per-PC verification check passes on the current game build; the real-game smoke test is still pending |
+| **Nexus Mods** | Opt-in with your personal API key; "Mod Manager Download" links; resumable downloads into the library (tested only with simulated Nexus responses so far) |
 
 <table>
   <tr>
@@ -61,10 +64,15 @@ Development follows 20 reviewed phases ([full list](docs/CODEX_PHASES.md), [evid
 | 02 | UI shell: ten pages, command palette, task panel | ✅ Merged |
 | 03 | Seven themes, live preview, contrast evidence | ✅ Merged |
 | 04 | Storage: SQLite, immutable library, ACLs, DPAPI, task queue | ✅ Merged |
-| 05 | Game detection: Steam, Epic, manual, moved/missing | 🔍 In review |
-| 06 | Safe archive extraction and malware screening | ⏳ Next |
-| 07–11 | Deployment engine, classification, install modes, lifecycle, first Wukong adapter | Planned |
-| 12–14 | Nexus Mods, downloads, updates | Planned |
+| 05 | Game detection: Steam, Epic, manual, moved/missing | ✅ Merged |
+| 06 | Safe archive extraction and malware screening | ✅ Merged |
+| 07 | Deployment engine: journal, backups, ownership, crash recovery | ✅ Merged |
+| 08 | Classification, conflicts and dependencies | ✅ Merged |
+| 09 | Installation: modes, exact plan approval, dry run | ✅ Merged |
+| 10 | Lifecycle: enable/disable/uninstall/repair, Vanilla Mode, undo | ✅ Merged |
+| 11 | Wukong verification check and full local workflow | ✅ Merged · ⏸ real-game smoke test pending |
+| 12 | Nexus Mods: opt-in account, nxm links, safe downloads | ✅ Merged · ⏸ live check pending |
+| 13–14 | Download manager, updates | Planned |
 | 15–19 | Frameworks, profiles, diagnostics, more games, release | Planned |
 
 ## Getting started
@@ -99,13 +107,13 @@ ObsidianMM/
 │  ├─ ObsidianMM.Core/            Domain models, ports and policies (no WPF, no I/O)
 │  ├─ ObsidianMM.Application/     Use cases that orchestrate Core ports
 │  ├─ ObsidianMM.Infrastructure/  SQLite, library, DPAPI, ACLs, settings
-│  ├─ ObsidianMM.Deployment/      Game-file deployment engine (Phase 07)
+│  ├─ ObsidianMM.Deployment/      Deployment engine, install, lifecycle, verification
 │  ├─ ObsidianMM.Games/           Game profiles, validation, Steam/Epic detection
-│  ├─ ObsidianMM.Providers/       Mod sources: local import, Nexus Mods (later)
+│  ├─ ObsidianMM.Providers/       Nexus Mods API client, nxm links, safe downloader
 │  └─ ObsidianMM.Desktop/         WPF app: views, view models, themes
 ├─ tests/
 │  ├─ ObsidianMM.Core.Tests/
-│  ├─ ObsidianMM.Integration.Tests/   Storage, detection and architecture rules
+│  ├─ ObsidianMM.Integration.Tests/   Storage, archives, deployment, crash recovery, Nexus (mocked)
 │  └─ ObsidianMM.Desktop.Tests/
 ├─ docs/                          Blueprint, design system, threat model, progress
 ├─ tools/setup-dev.ps1            Developer tool installer (used by setup-dev.bat)

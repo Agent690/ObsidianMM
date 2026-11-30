@@ -16,7 +16,7 @@ This test runs ObsidianMM against your real game for the first time. Run it only
 
 ## Steps
 
-1. Build ObsidianMM from the `feature/phase-11-wukong` branch (or `main` once PR #20 is merged) with `build.bat`, then start `ObsidianMM.exe`.
+1. Build ObsidianMM from `main` with `build.bat`, then start `ObsidianMM.exe`.
 2. **Games:** click Scan. Confirm that Black Myth: Wukong is found at the right folder, and note the store and build shown. Add it.
 3. **My Mods:** under **Game verification**, click **Preview the verification check**. Read what it will do. Tick the approval box, then click **Run the check**.
    - Expected result: all seven steps pass.

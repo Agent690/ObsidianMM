@@ -392,7 +392,7 @@ Branch: `feature/phase-10-lifecycle`. Status: **PASS pending owner review**. As 
 - The UI has been checked only through fakes and CI screenshots, not by hand.
 
 ## Phase 11 — Wukong
-Branch: `feature/phase-11-wukong`. Status: **HOLD — waiting for the owner's real-game smoke test** (docs/SMOKE_TEST_WUKONG.md). All code and fixture evidence below PASS on CI. No real game has been touched by this work.
+Branch: `feature/phase-11-wukong`, merged to `main` in PR #20. Status: **HOLD — waiting for the owner's real-game smoke test** (docs/SMOKE_TEST_WUKONG.md). All code and fixture evidence below PASS on CI. No real game has been touched by this work.
 
 ### Implemented
 - **Verification per installation.** The bundled Wukong profile stays `IsVerified = false`, so ObsidianMM never claims support for everyone. An installation becomes verified only after the owner runs the **verification check** on it (`Deployment/GameVerificationService`).
@@ -463,7 +463,7 @@ Until then Phase 11 stays HOLD and no compatibility claim is made.
 - The UI has not been tested by hand.
 
 ## Phase 12 — Nexus
-Branch: `feature/phase-12-nexus`, built on Phase 11 (PR #20, still HOLD). The owner explicitly approved starting Phase 12 while Phase 11 waits for the real-game smoke test.
+Branch: `feature/phase-12-nexus`, merged to `main` in PR #21. The stacked PR #22 merged only into the Phase 11 branch, so this ledger entry was added to `main` separately. The owner explicitly approved starting Phase 12 while Phase 11 waits for the real-game smoke test.
 
 Status: **PASS pending owner review** for everything tested with mocked HTTP. **HOLD** on a live check with the owner's own key; no request has been sent to the real Nexus Mods.
 
