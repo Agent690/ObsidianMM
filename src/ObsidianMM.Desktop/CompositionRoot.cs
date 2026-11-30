@@ -35,7 +35,7 @@ internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirecto
 /// <summary>What startup recovery found, shown in the Diagnostics panel.</summary>
 internal sealed class StartupStatus
 {
-    public string DiagnosticsText { get; private set; } = "Integrity: unchecked. No games or mods are managed yet.";
+    public string DiagnosticsText { get; private set; } = "No interrupted changes found at startup. Use Check files on My Mods to compare installed mods with the game folder.";
 
     public bool NeedsAttention { get; private set; }
 
