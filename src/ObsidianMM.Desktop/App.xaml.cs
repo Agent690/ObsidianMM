@@ -6,6 +6,7 @@ using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Games.Epic;
 using ObsidianMM.Games.Steam;
+using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Settings;
 
@@ -37,7 +38,8 @@ public partial class App
             _services = CompositionRoot.Build(new AppEnvironment(
                 StoragePaths.Create(Path.Combine(_scratchRoot, "State"), Path.Combine(_scratchRoot, "Library")),
                 Path.Combine(_scratchRoot, "Settings"),
-                detectors));
+                detectors,
+                new NoOpScanner("Scanning is off in CI checks.")));
             CompositionRoot.InitializeStorage(_services);
 
             if (selfCheck)
@@ -61,7 +63,8 @@ public partial class App
         _services = CompositionRoot.Build(new AppEnvironment(
             StoragePaths.CreateDefault(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
             JsonAppearanceSettingsStore.DefaultDirectory,
-            [new SteamDetector(new RegistrySteamRootLocator()), new EpicDetector(EpicDetector.DefaultManifestsDirectory)]));
+            [new SteamDetector(new RegistrySteamRootLocator()), new EpicDetector(EpicDetector.DefaultManifestsDirectory)],
+            new DefenderScanner()));
 
         try
         {
@@ -135,6 +138,38 @@ internal static class CheckFixtures
             """);
 
         return [new SteamDetector(new FixedSteamRootLocator(steam))];
+    }
+
+    /// <summary>Two synthetic archives: a clean one with data, code and a blocked installer, and one with a path-traversal entry.</summary>
+    public static (string Clean, string Malicious) CreateArchives(string scratchRoot)
+    {
+        var dir = Path.Combine(scratchRoot, "FixtureArchives");
+        Directory.CreateDirectory(dir);
+
+        var clean = Path.Combine(dir, "ExampleMod-fixture.zip");
+        using (var zip = System.IO.Compression.ZipFile.Open(clean, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            Add(zip, "ExampleMod/b1/Content/Paks/~mods/ExampleMod_P.pak", new string('p', 20_000));
+            Add(zip, "ExampleMod/Readme.txt", "Synthetic fixture archive used by ObsidianMM CI.");
+            Add(zip, "ExampleMod/ue4ss/Mods/Example/main.lua", "-- fixture");
+            Add(zip, "ExampleMod/Setup.exe", "not a real program");
+        }
+
+        var malicious = Path.Combine(dir, "Traversal-fixture.zip");
+        using (var zip = System.IO.Compression.ZipFile.Open(malicious, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            Add(zip, "Mod/ok.pak", "x");
+            Add(zip, "../../Windows/evil.dll", "x");
+        }
+
+        return (clean, malicious);
+    }
+
+    private static void Add(System.IO.Compression.ZipArchive zip, string name, string content)
+    {
+        var entry = zip.CreateEntry(name);
+        using var writer = new StreamWriter(entry.Open());
+        writer.Write(content);
     }
 
     public static void TryDelete(string root)

@@ -47,7 +47,7 @@ public static class PageCatalog
             "Scan for games or add a game folder. Scanning only reads launcher files.",
             5),
         new(PageKey.MyMods, "My Mods", "\uEA37",
-            "Install, enable, disable and uninstall mods.",
+            "Install, enable, disable and uninstall mods. For now you can check what is inside a mod archive.",
             "No mods installed",
             "Mod installation is not available yet. ObsidianMM has not installed, moved or deleted any files.",
             10),

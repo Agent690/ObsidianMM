@@ -7,6 +7,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="SharpCompress" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ObsidianMM.Integration.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />

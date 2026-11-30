@@ -1,4 +1,5 @@
 using ObsidianMM.Core.Appearance;
+using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
@@ -73,11 +74,37 @@ internal sealed class FakeFolderPicker(string? result = null) : IFolderPicker
     public string? PickFolder(string title) => Result;
 }
 
+internal sealed class FakeStager : IArchiveStager
+{
+    public Func<string, StagingResult>? OnStage { get; set; }
+
+    public List<StagingResult> Discarded { get; } = [];
+
+    public Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(OnStage?.Invoke(sourcePath)
+            ?? new StagingResult("id", "C:\\staging\\id", ArchiveFormat.Zip, [], [], ScanReport.NotChecked("test")));
+    }
+
+    public void Discard(StagingResult staging) => Discarded.Add(staging);
+
+    public int ReconcileAbandoned() => 0;
+}
+
+internal sealed class FakeFilePicker(string? result = null) : IFilePicker
+{
+    public string? PickFile(string title, string filter) => result;
+}
+
 internal static class TestShell
 {
+    public static MyModsViewModel CreateMyMods(IArchiveStager? stager = null, IFilePicker? picker = null) =>
+        new(stager ?? new FakeStager(), picker ?? new FakeFilePicker());
+
     public static GamesViewModel CreateGames(IGameRepository? repository = null, GameScanner? scanner = null, IFolderPicker? picker = null) =>
         new(repository ?? new InMemoryGameRepository(), scanner ?? new GameScanner([]), picker ?? new FakeFolderPicker());
 
-    public static ShellViewModel Create(GamesViewModel? games = null) =>
-        new(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()), games ?? CreateGames());
+    public static ShellViewModel Create(GamesViewModel? games = null, MyModsViewModel? myMods = null) =>
+        new(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()), games ?? CreateGames(), myMods ?? CreateMyMods());
 }
