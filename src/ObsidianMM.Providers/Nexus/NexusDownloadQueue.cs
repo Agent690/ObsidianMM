@@ -51,6 +51,8 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
     public const int DefaultMaxQueued = 20;
     public const int DefaultMaxAttempts = 3;
 
+    public static readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(250);
+
     private readonly INexus _nexus;
     private readonly IDownloadJobStore _jobs;
     private readonly IContentLibrary _library;
@@ -312,9 +314,19 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
         long done = job?.BytesDone ?? 0;
         _jobs.Update(item.JobId, DownloadState.Running, done, error: null, attempts: item.Attempts + 1);
         Notify(item.JobId);
+        var lastReport = DateTimeOffset.MinValue;
         var progress = new SyncProgress(bytes =>
         {
             done = bytes;
+
+            // At most four updates a second: progress must not cost a database read per network chunk.
+            var now = _time.GetUtcNow();
+            if (now - lastReport < ProgressInterval)
+            {
+                return;
+            }
+
+            lastReport = now;
             if (_jobs.Get(item.JobId) is { } current)
             {
                 Changed?.Invoke(this, new QueueUpdate(current with { State = DownloadState.Running }, bytes));

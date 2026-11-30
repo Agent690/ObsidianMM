@@ -64,12 +64,18 @@ public sealed class DownloadQueueRow : ObservableObject
     private static string Describe(DownloadJob job, long bytes)
     {
         var size = job.BytesTotal is { } total and > 0
-            ? string.Create(CultureInfo.CurrentCulture, $"{Mb(bytes)} of {Mb(total)} MB ({100.0 * bytes / total:0}%)")
-            : string.Create(CultureInfo.CurrentCulture, $"{Mb(bytes)} MB");
+            ? string.Create(CultureInfo.CurrentCulture, $"{SizeText(bytes)} of {SizeText(total)} ({100.0 * bytes / total:0}%)")
+            : SizeText(bytes);
         return job.Error is { Length: > 0 } error ? size + " · " + error : size;
     }
 
-    private static string Mb(long bytes) => (bytes / (1024.0 * 1024)).ToString("0.0", CultureInfo.CurrentCulture);
+    internal static string SizeText(long bytes) => bytes switch
+    {
+        < 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes} B"),
+        < 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0:0} KB"),
+        < 1024L * 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024):0.0} MB"),
+        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024 * 1024):0.00} GB"),
+    };
 }
 
 /// <summary>An archive found in a watched folder, already copied into the library.</summary>
@@ -80,11 +86,7 @@ public sealed class FoundArchiveRow(FoundArchive archive, string? libraryPath, D
     public string Name => Archive.FileName;
 
     public string Detail => string.Create(CultureInfo.CurrentCulture,
-        $"{Size(Archive.SizeBytes)} · from {Archive.FolderPath} · {Archive.FoundUtc.ToLocalTime():g}");
-
-    private static string Size(long bytes) => bytes < 1024 * 1024
-        ? string.Create(CultureInfo.CurrentCulture, $"{Math.Max(1, bytes / 1024.0):0} KB")
-        : string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024):0.0} MB");
+        $"{DownloadQueueRow.SizeText(Archive.SizeBytes)} · from {Archive.FolderPath} · {Archive.FoundUtc.ToLocalTime():g}");
 
     public bool CanCheck => libraryPath is not null;
 
