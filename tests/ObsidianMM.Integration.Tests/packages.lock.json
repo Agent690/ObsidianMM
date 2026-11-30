@@ -155,6 +155,7 @@
           "Microsoft.Data.Sqlite": "[10.0.11, )",
           "ObsidianMM.Application": "[0.1.0, )",
           "ObsidianMM.Core": "[0.1.0, )",
+          "SharpCompress": "[0.50.11, )",
           "System.Security.Cryptography.ProtectedData": "[10.0.10, )"
         }
       },
@@ -174,6 +175,12 @@
           "SQLitePCLRaw.bundle_e_sqlite3": "2.1.12",
           "SQLitePCLRaw.core": "2.1.12"
         }
+      },
+      "SharpCompress": {
+        "type": "CentralTransitive",
+        "requested": "[0.50.11, )",
+        "resolved": "0.50.11",
+        "contentHash": "OVurDgTt5RPybp3rRPD0yWlGyao6AfyiVWPNlAgnIhgucdMNthbc+ytpt5tYPDSrk1i+N4wZ9AiNZxKN/XPNsg=="
       },
       "System.Security.Cryptography.ProtectedData": {
         "type": "CentralTransitive",
