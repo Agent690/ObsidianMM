@@ -19,7 +19,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailAutoCollapsed;
 
     public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null, DownloadsViewModel? downloads = null,
-        FrameworksViewModel? frameworks = null)
+        FrameworksViewModel? frameworks = null, ProfilesViewModel? profiles = null)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -46,6 +46,7 @@ public sealed class ShellViewModel : ObservableObject
                 PageKey.NexusMods => nexus,
                 PageKey.Downloads => downloads,
                 PageKey.Frameworks => frameworks,
+                PageKey.Profiles => profiles,
                 _ => null,
             })));
         _currentPage = Pages[0];
@@ -68,6 +69,19 @@ public sealed class ShellViewModel : ObservableObject
         if (downloads is not null)
         {
             downloads.ArchiveReady += CheckInMyMods;
+        }
+
+        if (profiles is not null)
+        {
+            Profiles = profiles;
+            profiles.ShowMyMods += (_, _) => NavigateTo(PageKey.MyMods);
+            profiles.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ProfilesViewModel.ActiveProfileName))
+                {
+                    OnPropertyChanged(nameof(ProfileText));
+                }
+            };
         }
 
         if (frameworks is not null)
@@ -109,6 +123,8 @@ public sealed class ShellViewModel : ObservableObject
 
     public FrameworksViewModel? Frameworks { get; }
 
+    public ProfilesViewModel? Profiles { get; }
+
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
     public IRelayCommand ToggleRightRailCommand { get; }
@@ -116,7 +132,8 @@ public sealed class ShellViewModel : ObservableObject
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
     public string GameContextText => Games.ActiveGameName ?? "No game selected";
 
-    public string ProfileText => "No profile";
+    /// <summary>The active profile of the active game ("Profile: Default"), or "No profile" without a game.</summary>
+    public string ProfileText => Profiles?.ActiveProfileName is { } name ? "Profile: " + name : "No profile";
 
     public string GameStatusText => "Game status unknown";
 

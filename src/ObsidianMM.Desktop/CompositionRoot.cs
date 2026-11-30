@@ -10,6 +10,7 @@ using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Profiles;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Core.Updates;
@@ -89,6 +90,7 @@ internal static class CompositionRoot
         services.AddSingleton(_ => new GameScanner(environment.Detectors));
         services.AddSingleton<IFolderPicker, WpfFolderPicker>();
         services.AddSingleton<IFilePicker, WpfFilePicker>();
+        services.AddSingleton<ISaveFilePicker, WpfSaveFilePicker>();
         services.AddSingleton(environment.Scanner);
         services.AddSingleton<IArchiveStager>(sp => new ArchiveStager(sp.GetRequiredService<StoragePaths>(), sp.GetRequiredService<IMalwareScanner>()));
 
@@ -159,6 +161,14 @@ internal static class CompositionRoot
             sp.GetRequiredService<IGameBuildReader>(),
             sp.GetRequiredService<StoragePaths>(),
             GameProfiles.Find));
+        services.AddSingleton(sp => new SqliteProfileStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IProfileStore>(sp => sp.GetRequiredService<SqliteProfileStore>());
+        services.AddSingleton<IModRelationStore>(sp => sp.GetRequiredService<SqliteProfileStore>());
+        services.AddSingleton<IProfileTransfer>(sp => new ProfileTransfer(
+            sp.GetRequiredService<IProfileStore>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<IModRelationStore>(),
+            sp.GetRequiredService<IProviderLinkStore>()));
         services.AddSingleton(sp => new SqliteUpdateStore(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IProviderLinkStore>(sp => sp.GetRequiredService<SqliteUpdateStore>());
         services.AddSingleton<ICompatibilityStore>(sp => sp.GetRequiredService<SqliteUpdateStore>());
@@ -183,7 +193,9 @@ internal static class CompositionRoot
             sp.GetRequiredService<IModRepository>(),
             sp.GetRequiredService<ILifecycleHistory>(),
             sp.GetRequiredService<StoragePaths>(),
-            sp.GetRequiredService<IProviderLinkStore>()));
+            sp.GetRequiredService<IProviderLinkStore>(),
+            sp.GetRequiredService<IModRelationStore>(),
+            sp.GetRequiredService<IProfileStore>()));
         services.AddSingleton<IInstallService>(sp => new InstallService(
             sp.GetRequiredService<IContentLibrary>(),
             sp.GetRequiredService<IArchiveStager>(),
@@ -204,6 +216,16 @@ internal static class CompositionRoot
             sp.GetRequiredService<IFolderPicker>()));
         services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
+        services.AddSingleton(sp => new ProfilesViewModel(
+            sp.GetRequiredService<IActiveGame>(),
+            sp.GetRequiredService<IProfileStore>(),
+            sp.GetRequiredService<IModRelationStore>(),
+            sp.GetRequiredService<IProfileTransfer>(),
+            sp.GetRequiredService<IModLifecycle>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<MyModsViewModel>(),
+            sp.GetRequiredService<IFilePicker>(),
+            sp.GetRequiredService<ISaveFilePicker>()));
         services.AddSingleton(sp => new FrameworksViewModel(
             sp.GetRequiredService<IActiveGame>(),
             sp.GetRequiredService<IModRepository>(),

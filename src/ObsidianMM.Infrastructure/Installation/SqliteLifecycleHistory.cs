@@ -132,6 +132,7 @@ public sealed class SqliteLifecycleHistory(ObsidianDatabase database, TimeProvid
         HistoryKind.VanillaOn => "vanilla_on",
         HistoryKind.VanillaOff => "vanilla_off",
         HistoryKind.Switch => "switch",
+        HistoryKind.Profile => "profile",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
@@ -144,6 +145,7 @@ public sealed class SqliteLifecycleHistory(ObsidianDatabase database, TimeProvid
         "vanilla_on" => HistoryKind.VanillaOn,
         "vanilla_off" => HistoryKind.VanillaOff,
         "switch" => HistoryKind.Switch,
+        "profile" => HistoryKind.Profile,
         _ => null,
     };
 

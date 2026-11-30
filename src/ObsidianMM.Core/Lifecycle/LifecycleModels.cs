@@ -47,6 +47,9 @@ public enum HistoryKind
 
     /// <summary>One version of a mod was switched for another (update or rollback). Ids: [from, to].</summary>
     Switch,
+
+    /// <summary>The active profile was switched. Ids: [from profile, to profile].</summary>
+    Profile,
 }
 
 /// <summary>Everything needed to register an uninstalled mod again from the library (for undo).</summary>
