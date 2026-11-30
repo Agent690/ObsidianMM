@@ -212,5 +212,5 @@ Write-Host 'All tools are installed. Next steps:' -ForegroundColor Green
 Write-Host '  1. Open a NEW terminal so PATH updates apply.'
 Write-Host '  2. gh auth login'
 Write-Host '  3. git clone https://github.com/Agent690/ObsidianMM.git; cd ObsidianMM'
-Write-Host '  4. .\build_exe.bat'
+Write-Host '  4. .\build.bat'
 exit 0

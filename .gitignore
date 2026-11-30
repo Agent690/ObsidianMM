@@ -1,27 +1,39 @@
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-.venv_build/
-venv/
-dist/
-build/
-*.spec
-*.exe
-*.sha256
-*.log
-*.bak
-backups/
-SaveGames/
-.obsidianmm_store/
-.pytest_cache/
-.ruff_cache/
-.DS_Store
-Thumbs.db
-
-# .NET
+# Build output
 bin/
 obj/
-.vs/
-*.user
+artifacts/
 TestResults/
+*.trx
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Local tooling and logs
+*.log
+*.tmp
+*.binlog
+
+# Never commit app data, secrets or game files
+.obsidianmm_store/
+*.secret
+*.db
+*.db-wal
+*.db-shm
+backups/
+SaveGames/
+*.pak
+
+# Release artifacts are produced by CI only
+*.exe
+*.msi
+*.sha256
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

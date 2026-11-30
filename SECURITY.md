@@ -1,7 +1,10 @@
 # Security policy
 
 ## Scope and status
-ObsidianMM is intended for supported offline single-player game modding. It is currently a planning-stage project; the controls below are requirements, not implemented protections. Do not use it to evade anti-cheat or modify online multiplayer sessions.
+ObsidianMM is intended for supported offline single-player game modding. It is **pre-alpha and cannot install mods yet**. Implemented so far: bounded parsing of launcher files, link/junction refusal, private per-user folders, DPAPI-protected secrets, an immutable hashed archive library and crash-safe task recovery (see [docs/PROGRESS.md](docs/PROGRESS.md)). The remaining controls below are requirements for later phases, not working protections. Do not use ObsidianMM to evade anti-cheat or modify online multiplayer sessions.
+
+## Supported versions
+No release has been published. Only the `main` branch is supported.
 
 ## Required controls
 - Default to no network activity; explicit Nexus or other provider actions may use HTTPS. No telemetry or credential uploads. Respect the provider's authorization and download restrictions.
@@ -11,8 +14,8 @@ ObsidianMM is intended for supported offline single-player game modding. It is c
 - Store secrets with Windows user-scoped protection; redact logs and exported reports. Never commit tokens.
 - Security, failure-injection and Windows fixture tests must pass before a release. Publish dependency notices, SBOM and checksums; sign release artifacts when a trusted signing key exists.
 
-## Reporting
-Use the repository's Security tab/private vulnerability reporting if enabled. If unavailable, contact the maintainer privately; do not post exploit details or credentials publicly.
+## Reporting a vulnerability
+Use **Security → Report a vulnerability** (private vulnerability reporting) on GitHub. If that is unavailable, contact the maintainer privately. Do not open a public issue with exploit details, credentials or personal paths.
 
 ## V3.3 normative extension
 See docs/THREAT_MODEL.md and docs/TEST_PLAN.md for mandatory Obsidian Shield policies, scanner failure handling, security profiles and release gates. These are unimplemented requirements. No automatic updates without authenticated signatures and user approval.

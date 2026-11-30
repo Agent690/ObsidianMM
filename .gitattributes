@@ -1,0 +1,17 @@
+# Normalise line endings in the repository; check out with the platform default.
+* text=auto
+
+# Windows scripts must keep CRLF to run correctly from cmd.exe.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binary files
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.db   binary
+
+# Generated files: collapse in diffs and keep out of language statistics.
+packages.lock.json  linguist-generated=true -diff
+docs/**             linguist-documentation=true

@@ -1,0 +1,17 @@
+# ObsidianMM documentation
+
+| Start here | |
+|---|---|
+| [Progress ledger](PROGRESS.md) | What each phase delivered, exact commands, CI results, open risks, PASS/HOLD |
+| [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, architecture, data model, deployment workflow |
+| [Phase roadmap](CODEX_PHASES.md) | Phases 00–19 and their acceptance gates |
+
+| Specifications | |
+|---|---|
+| [Design system](DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, layout and accessibility rules |
+| [Smart Mod Engine](SMART_MOD_ENGINE.md) | Detection, classification, Safe Install / Smart Auto / Manual, task queue |
+| [Threat model](THREAT_MODEL.md) | Obsidian Shield: assets, trust boundaries, mandatory controls |
+| [Test plan](TEST_PLAN.md) | Required tests and release gates |
+| [Game compatibility](GAME_COMPATIBILITY.md) | Supported and candidate games and their evidence |
+
+Screenshots in [`images/`](images) are rendered by CI from synthetic data.
