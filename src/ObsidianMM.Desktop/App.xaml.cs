@@ -11,6 +11,7 @@ using ObsidianMM.Games.Epic;
 using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
+using ObsidianMM.Infrastructure.Downloads;
 using ObsidianMM.Infrastructure.Settings;
 
 namespace ObsidianMM.Desktop;
@@ -99,6 +100,7 @@ public partial class App
         window.Show();
 
         var shell = _services.GetRequiredService<ShellViewModel>();
+        _services.GetRequiredService<DownloadFolderWatcher>().Start();
         _instance = new SingleInstance();
         _instance.Listen(link => Dispatcher.InvokeAsync(() => OpenNxm(shell, link)));
         if (nxm is not null)

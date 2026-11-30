@@ -1,11 +1,8 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ObsidianMM.Core.Downloads;
 using ObsidianMM.Desktop.Nexus;
-using ObsidianMM.Providers.Downloads;
 using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.ViewModels;
@@ -16,36 +13,31 @@ public interface IUrlOpener
     void Open(Uri uri);
 }
 
-public sealed record DownloadRow(string FileName, string State, string Detail);
-
 /// <summary>
 /// Nexus Mods page (Phase 12). Connecting is opt-in with the user's own personal API key; nothing is sent to Nexus Mods
-/// before that. Downloads start only from a link the user clicked or pasted, and finished downloads go to My Mods to be
-/// checked and installed through the normal preview and approval.
+/// before that. Downloads start only from a link the user clicked or pasted and run in the download queue (Phase 13);
+/// finished downloads are checked and installed from My Mods through the normal preview and approval.
 /// </summary>
 public sealed class NexusViewModel : ObservableObject
 {
     private readonly INexus _nexus;
-    private readonly IDownloadJobStore _jobs;
+    private readonly IDownloadQueue _queue;
     private readonly INxmProtocolRegistration? _protocol;
     private readonly IUrlOpener? _browser;
-    private CancellationTokenSource? _cts;
     private string _apiKey = string.Empty;
     private string _linkInput = string.Empty;
     private string _statusText = string.Empty;
     private string _downloadText = string.Empty;
-    private double _progress;
     private bool _isBusy;
-    private bool _isDownloading;
-    private NexusDownloadResult? _lastResult;
+    private string? _readyPath;
     private Uri? _fallback;
 
-    public NexusViewModel(INexus nexus, IDownloadJobStore jobs, INxmProtocolRegistration? protocol = null, IUrlOpener? browser = null)
+    public NexusViewModel(INexus nexus, IDownloadQueue queue, INxmProtocolRegistration? protocol = null, IUrlOpener? browser = null)
     {
         ArgumentNullException.ThrowIfNull(nexus);
-        ArgumentNullException.ThrowIfNull(jobs);
+        ArgumentNullException.ThrowIfNull(queue);
         _nexus = nexus;
-        _jobs = jobs;
+        _queue = queue;
         _protocol = protocol;
         _browser = browser;
 
@@ -53,14 +45,18 @@ public sealed class NexusViewModel : ObservableObject
         RecheckCommand = new AsyncRelayCommand(RecheckAsync, () => !IsBusy && IsConnected);
         DisconnectCommand = new RelayCommand(Disconnect, () => !IsBusy && IsConnected);
         DownloadLinkCommand = new AsyncRelayCommand(() => HandleLinkAsync(LinkInput), () => !IsBusy && LinkInput.Length > 0);
-        CancelDownloadCommand = new RelayCommand(() => _cts?.Cancel(), () => IsDownloading);
-        CheckInMyModsCommand = new RelayCommand(() => ArchiveReady?.Invoke(this, _lastResult!.LibraryPath), () => _lastResult is not null && !IsBusy);
+        _queue.Completed += (_, done) => DownloadText = "Downloaded " + done.FileName + " (" + done.ModName + "). Find it on the Downloads page.";
+        OpenDownloadsCommand = new RelayCommand(() => ShowDownloads?.Invoke(this, EventArgs.Empty));
+        CheckInMyModsCommand = new RelayCommand(() => ArchiveReady?.Invoke(this, _readyPath!), () => _readyPath is not null && !IsBusy);
         OpenInBrowserCommand = new RelayCommand(() => _browser?.Open(_fallback!), () => _fallback is not null && _browser is not null);
         Refresh();
     }
 
-    /// <summary>Raised with the library path of a finished download when the user wants to check it in My Mods.</summary>
+    /// <summary>Raised with the library path of a downloaded file when the user wants to check it in My Mods.</summary>
     public event EventHandler<string>? ArchiveReady;
+
+    /// <summary>Raised when the user wants to see the download queue.</summary>
+    public event EventHandler? ShowDownloads;
 
     public IAsyncRelayCommand ConnectCommand { get; }
 
@@ -70,15 +66,11 @@ public sealed class NexusViewModel : ObservableObject
 
     public IAsyncRelayCommand DownloadLinkCommand { get; }
 
-    public IRelayCommand CancelDownloadCommand { get; }
+    public IRelayCommand OpenDownloadsCommand { get; }
 
     public IRelayCommand CheckInMyModsCommand { get; }
 
     public IRelayCommand OpenInBrowserCommand { get; }
-
-    public ObservableCollection<DownloadRow> RecentDownloads { get; } = [];
-
-    public bool HasRecentDownloads => RecentDownloads.Count > 0;
 
     public bool IsConnected => _nexus.IsConnected;
 
@@ -145,12 +137,6 @@ public sealed class NexusViewModel : ObservableObject
 
     public bool HasDownloadText => DownloadText.Length > 0;
 
-    public double Progress
-    {
-        get => _progress;
-        private set => SetProperty(ref _progress, value);
-    }
-
     public bool IsBusy
     {
         get => _isBusy;
@@ -163,19 +149,7 @@ public sealed class NexusViewModel : ObservableObject
         }
     }
 
-    public bool IsDownloading
-    {
-        get => _isDownloading;
-        private set
-        {
-            if (SetProperty(ref _isDownloading, value))
-            {
-                CancelDownloadCommand.NotifyCanExecuteChanged();
-            }
-        }
-    }
-
-    public bool HasResult => _lastResult is not null;
+    public bool HasResult => _readyPath is not null;
 
     public bool HasFallback => _fallback is not null;
 
@@ -282,73 +256,38 @@ public sealed class NexusViewModel : ObservableObject
     }
 
     /// <summary>Handles a pasted link or one passed in by Windows (nxm://). The text is untrusted and parsed strictly.</summary>
-    public async Task HandleLinkAsync(string text)
+    public Task HandleLinkAsync(string text)
     {
         _fallback = null;
-        OnPropertyChanged(nameof(HasFallback));
+        _readyPath = null;
         if (!NxmLink.TryParse(text, out var link, out var error))
         {
             DownloadText = error;
-            return;
         }
-
-        if (!IsConnected)
+        else if (!IsConnected)
         {
             DownloadText = "Connect your Nexus Mods account first, then click \"Mod Manager Download\" again.";
             _fallback = NexusService.BrowserFallback(link!.GameDomain, link.ModId);
-            OnPropertyChanged(nameof(HasFallback));
-            RaiseCommands();
-            return;
+        }
+        else
+        {
+            var result = _queue.Enqueue(link!);
+            DownloadText = result.Message;
+            _readyPath = result.LibraryPath;
+            if (result.Outcome == EnqueueOutcome.Queued)
+            {
+                LinkInput = string.Empty;
+            }
         }
 
-        IsBusy = true;
-        IsDownloading = true;
-        _lastResult = null;
         OnPropertyChanged(nameof(HasResult));
-        Progress = 0;
-        DownloadText = "Downloading " + link!.Redacted + "…";
-        _cts = new CancellationTokenSource();
-        try
-        {
-            var progress = new Progress<long>(bytes => DownloadText = string.Create(CultureInfo.CurrentCulture, $"Downloading… {bytes / (1024.0 * 1024):0.0} MB"));
-            _lastResult = await Task.Run(() => _nexus.DownloadAsync(link, progress, _cts.Token)).ConfigureAwait(true);
-            DownloadText = "Downloaded " + _lastResult.FileName + " (" + _lastResult.ModName + "). Check it in My Mods before installing.";
-            Progress = 100;
-            LinkInput = string.Empty;
-        }
-        catch (OperationCanceledException)
-        {
-            DownloadText = "Download cancelled. Start it again to resume where it stopped.";
-        }
-        catch (Exception ex) when (ex is NexusApiException or DownloadException or NotSupportedException or IOException or UnauthorizedAccessException)
-        {
-            DownloadText = ex.Message;
-            _fallback = NexusService.BrowserFallback(link.GameDomain, link.ModId);
-        }
-        finally
-        {
-            _cts.Dispose();
-            _cts = null;
-            IsDownloading = false;
-            IsBusy = false;
-            OnPropertyChanged(nameof(HasResult));
-            OnPropertyChanged(nameof(HasFallback));
-            Refresh();
-        }
+        OnPropertyChanged(nameof(HasFallback));
+        RaiseCommands();
+        return Task.CompletedTask;
     }
 
     public void Refresh()
     {
-        RecentDownloads.Clear();
-        foreach (var job in _jobs.ListRecent(10))
-        {
-            RecentDownloads.Add(new DownloadRow(job.FileName.Length == 0 ? job.Source : job.FileName, job.State.ToString(),
-                job.Error ?? (job.BytesTotal is { } total
-                    ? string.Create(CultureInfo.CurrentCulture, $"{job.BytesDone / (1024.0 * 1024):0.0} of {total / (1024.0 * 1024):0.0} MB")
-                    : string.Create(CultureInfo.CurrentCulture, $"{job.BytesDone / (1024.0 * 1024):0.0} MB"))));
-        }
-
-        OnPropertyChanged(nameof(HasRecentDownloads));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(AccountText));
         OnPropertyChanged(nameof(QuotaText));

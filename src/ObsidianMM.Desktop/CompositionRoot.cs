@@ -124,9 +124,26 @@ internal static class CompositionRoot
             sp.GetRequiredService<IDownloadJobStore>(),
             sp.GetRequiredService<StoragePaths>(),
             domain => GameProfiles.FindByNexusDomain(domain) is not null));
-        services.AddSingleton(sp => new NexusViewModel(
+        services.AddSingleton<IDownloadQueue>(sp => new NexusDownloadQueue(
             sp.GetRequiredService<INexus>(),
             sp.GetRequiredService<IDownloadJobStore>(),
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<StoragePaths>()));
+        services.AddSingleton<IWatchedFolderStore>(sp => new SqliteWatchedFolderStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton(sp => new DownloadFolderWatcher(
+            sp.GetRequiredService<IWatchedFolderStore>(),
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<StoragePaths>()));
+        services.AddSingleton<IDownloadFolderScanner>(sp => sp.GetRequiredService<DownloadFolderWatcher>());
+        services.AddSingleton(sp => new DownloadsViewModel(
+            sp.GetRequiredService<IDownloadQueue>(),
+            sp.GetRequiredService<IWatchedFolderStore>(),
+            sp.GetRequiredService<IDownloadFolderScanner>(),
+            sp.GetRequiredService<IFolderPicker>(),
+            action => System.Windows.Application.Current?.Dispatcher.BeginInvoke(action)));
+        services.AddSingleton(sp => new NexusViewModel(
+            sp.GetRequiredService<INexus>(),
+            sp.GetRequiredService<IDownloadQueue>(),
             environment.ManageProtocol ? new WindowsNxmProtocolRegistration(Environment.ProcessPath ?? "ObsidianMM.exe") : null,
             new ShellUrlOpener()));
         services.AddSingleton<IGameBuildReader, SteamBuildReader>();
@@ -203,8 +220,8 @@ internal static class CompositionRoot
         // Install previews register their mod as "pending" until installed or cancelled; drop any a crash left behind.
         services.GetRequiredService<IModRepository>().CleanupOrphans();
 
-        // Downloads cut off by closing the app are kept as resumable partial files.
-        services.GetRequiredService<IDownloadJobStore>().PauseInterrupted();
+        // Downloads cut off by closing the app wait for a fresh link; their partial files are kept for a validated resume.
+        services.GetRequiredService<IDownloadJobStore>().ReconcileAfterRestart();
         return report;
     }
 }

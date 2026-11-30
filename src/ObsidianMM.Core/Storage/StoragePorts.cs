@@ -23,6 +23,9 @@ public interface IContentLibrary
 
     ArchiveIntegrity Verify(StoredArchive archive, CancellationToken cancellationToken = default);
 
+    /// <summary>The stored archive with this SHA-256, if the library has it. Does not re-hash; use <see cref="Verify"/>.</summary>
+    StoredArchive? Find(string sha256);
+
     /// <summary>Removes leftovers from interrupted imports. Only touches the library's own temp folder.</summary>
     int ReconcileTemporaryFiles();
 }

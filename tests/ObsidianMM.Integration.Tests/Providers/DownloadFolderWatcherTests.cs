@@ -1,0 +1,206 @@
+using System.Text;
+using ObsidianMM.Infrastructure.Downloads;
+using ObsidianMM.Infrastructure.Storage;
+using ObsidianMM.Integration.Tests.Storage;
+
+namespace ObsidianMM.Integration.Tests.Providers;
+
+/// <summary>Phase 13: watched download folders (stability, partial files, dedupe, bounded rescans, no changes to user files).</summary>
+public sealed class DownloadFolderWatcherTests : StorageFixture
+{
+    private readonly SqliteWatchedFolderStore _store;
+    private readonly FileContentLibrary _library;
+    private readonly string _downloads;
+
+    public DownloadFolderWatcherTests()
+    {
+        var db = CreateDatabase();
+        db.Migrate();
+        _store = new SqliteWatchedFolderStore(db);
+        _library = new FileContentLibrary(Paths);
+        _downloads = Path.Combine(Root, "Downloads");
+        Directory.CreateDirectory(_downloads);
+        _store.AddFolder(_downloads);
+    }
+
+    private DownloadFolderWatcher Watcher() => new(_store, _library, Paths, minimumAge: TimeSpan.Zero);
+
+    private string Write(string name, string content, bool old = true)
+    {
+        var path = Path.Combine(_downloads, name);
+        File.WriteAllText(path, content);
+        if (old)
+        {
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-5));
+        }
+
+        return path;
+    }
+
+    [Fact]
+    public async Task Finished_archive_is_taken_on_the_second_scan_and_left_in_place()
+    {
+        var path = Write("Cloak.zip", "PK cloak");
+        using var watcher = Watcher();
+
+        var first = await watcher.ReconcileAsync();
+        var second = await watcher.ReconcileAsync();
+
+        Assert.Equal(0, first.Imported);
+        Assert.Equal(1, first.Unstable);
+        Assert.Equal(1, second.Imported);
+        var found = Assert.Single(_store.ListFound(10));
+        Assert.Equal("Cloak.zip", found.FileName);
+        Assert.Equal("PK cloak", File.ReadAllText(path)); // the user's file is untouched
+        Assert.Equal("PK cloak", File.ReadAllText(watcher.LibraryPathFor(found)!));
+    }
+
+    [Fact]
+    public async Task File_still_growing_is_not_taken()
+    {
+        var path = Write("Big.7z", "part one");
+        using var watcher = Watcher();
+        await watcher.ReconcileAsync();
+
+        File.AppendAllText(path, " part two");
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-4));
+        var second = await watcher.ReconcileAsync();
+
+        Assert.Equal(0, second.Imported);
+        Assert.Equal(1, (await watcher.ReconcileAsync()).Imported);
+    }
+
+    [Fact]
+    public async Task File_open_for_writing_is_not_taken()
+    {
+        var path = Write("Locked.rar", "rar");
+        using var watcher = Watcher();
+        await watcher.ReconcileAsync();
+
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+        {
+            Assert.Equal(0, (await watcher.ReconcileAsync()).Imported);
+        }
+
+        Assert.Equal(1, (await watcher.ReconcileAsync()).Imported);
+    }
+
+    [Fact]
+    public async Task Too_new_files_wait_for_the_minimum_age()
+    {
+        Write("Fresh.zip", "fresh", old: false);
+        using var watcher = new DownloadFolderWatcher(_store, _library, Paths, minimumAge: TimeSpan.FromHours(1));
+
+        await watcher.ReconcileAsync();
+
+        Assert.Equal(0, (await watcher.ReconcileAsync()).Imported);
+    }
+
+    [Theory]
+    [InlineData("Cloak.zip.crdownload")]
+    [InlineData("Cloak.zip.part")]
+    [InlineData("Cloak.7z.partial")]
+    [InlineData("Cloak.zip.download")]
+    [InlineData("~Cloak.zip")]
+    [InlineData(".Cloak.zip")]
+    [InlineData("Cloak.exe")]
+    [InlineData("readme.txt")]
+    public async Task Partial_and_non_archive_files_are_ignored(string name)
+    {
+        Write(name, "x");
+        using var watcher = Watcher();
+
+        await watcher.ReconcileAsync();
+        var second = await watcher.ReconcileAsync();
+
+        Assert.Equal(0, second.Imported);
+        Assert.Empty(_store.ListFound(10));
+    }
+
+    [Fact]
+    public async Task Same_content_under_two_names_is_recorded_once()
+    {
+        Write("Cloak.zip", "same bytes");
+        Write("Cloak (1).zip", "same bytes");
+        using var watcher = Watcher();
+
+        await watcher.ReconcileAsync();
+        var second = await watcher.ReconcileAsync();
+
+        Assert.Equal(1, second.Imported);
+        Assert.Equal(1, second.Duplicates);
+        Assert.Single(_store.ListFound(10));
+    }
+
+    [Fact]
+    public async Task Unchanged_files_are_not_hashed_again()
+    {
+        Write("Cloak.zip", "PK");
+        using var watcher = Watcher();
+        await watcher.ReconcileAsync();
+        await watcher.ReconcileAsync();
+
+        var third = await watcher.ReconcileAsync();
+
+        Assert.Equal(0, third.Imported + third.Duplicates + third.Unstable);
+    }
+
+    [Fact]
+    public async Task Scan_is_bounded_per_folder()
+    {
+        for (var i = 0; i < DownloadFolderWatcher.MaxEntriesPerFolder + 25; i++)
+        {
+            File.WriteAllText(Path.Combine(_downloads, $"note{i}.txt"), "x");
+        }
+
+        using var watcher = Watcher();
+        var report = await watcher.ReconcileAsync();
+
+        Assert.Equal(DownloadFolderWatcher.MaxEntriesPerFolder, report.Scanned);
+    }
+
+    [Fact]
+    public async Task Dismissed_archives_are_hidden_and_folders_can_be_removed()
+    {
+        Write("Cloak.zip", "PK");
+        using var watcher = Watcher();
+        await watcher.ReconcileAsync();
+        await watcher.ReconcileAsync();
+
+        _store.Dismiss(_store.ListFound(10)[0].Id);
+        Assert.Empty(_store.ListFound(10));
+
+        _store.RemoveFolder(_store.ListFolders()[0].Id);
+        Write("Other.zip", "other");
+        await watcher.ReconcileAsync();
+        Assert.Equal(0, (await watcher.ReconcileAsync()).Scanned);
+    }
+
+    [Fact]
+    public void Folders_are_deduplicated_and_limited()
+    {
+        Assert.Single(new[] { _store.AddFolder(_downloads + Path.DirectorySeparatorChar), _store.AddFolder(_downloads.ToUpperInvariant()) }.Select(f => f.Id).Distinct());
+
+        for (var i = 1; i < SqliteWatchedFolderStore.MaxFolders; i++)
+        {
+            _store.AddFolder(Path.Combine(Root, "f" + i));
+        }
+
+        Assert.Throws<InvalidOperationException>(() => _store.AddFolder(Path.Combine(Root, "one-too-many")));
+    }
+
+    [Fact]
+    public async Task Watcher_events_trigger_a_scan()
+    {
+        using var watcher = Watcher();
+        var found = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        watcher.Found += (_, _) => found.TrySetResult(true);
+        watcher.Start(TimeSpan.FromMilliseconds(100));
+
+        var path = Path.Combine(_downloads, "Live.zip");
+        await File.WriteAllBytesAsync(path, Encoding.UTF8.GetBytes("PK live"));
+
+        var done = await Task.WhenAny(found.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.Same(found.Task, done);
+    }
+}

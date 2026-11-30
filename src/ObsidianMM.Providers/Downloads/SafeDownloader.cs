@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace ObsidianMM.Providers.Downloads;
 
@@ -8,9 +10,12 @@ public class DownloadException(string message, Exception? inner = null) : Except
 /// <summary>The signed link is no longer valid (expired or already used).</summary>
 public sealed class DownloadLinkExpiredException(string message) : DownloadException(message);
 
+/// <summary>What was recorded about a partial download, so a resume only continues the same file.</summary>
+public sealed record PartialInfo(long? ExpectedSize, string? ETag, DateTimeOffset? LastModified);
+
 /// <summary>
-/// Downloads one file over HTTPS from an allowlisted host into a partial file, resuming with a Range request when a
-/// partial file already exists. Redirects are followed manually (at most 3) and only to allowlisted HTTPS hosts. No
+/// Downloads one file over HTTPS from an allowlisted host into a partial file, resuming with a validated Range request
+/// (If-Range with the recorded ETag or Last-Modified) when a partial file from the same download exists. Redirects are followed manually (at most 3) and only to allowlisted HTTPS hosts. No
 /// credentials or API keys are ever sent. Sizes are enforced while streaming, not just from headers.
 /// </summary>
 public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string> allowedHosts, long maxBytes)
@@ -46,10 +51,13 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
         }
 
         var existing = File.Exists(partialPath) ? new FileInfo(partialPath).Length : 0;
-        if (expectedSize is { } size && existing > size)
+        var recorded = ReadInfo(partialPath);
+        if (existing > 0 && (recorded is null || (expectedSize is { } size && (recorded.ExpectedSize != size || existing > size))))
         {
-            File.Delete(partialPath);
+            // Not provably the same file: start again rather than glue two different files together.
+            Discard(partialPath);
             existing = 0;
+            recorded = null;
         }
 
         if (expectedSize is { } complete && existing == complete && complete > 0)
@@ -70,6 +78,14 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
             if (existing > 0)
             {
                 request.Headers.Range = new RangeHeaderValue(existing, null);
+                if (recorded?.ETag is { } etag && !etag.StartsWith("W/", StringComparison.Ordinal))
+                {
+                    request.Headers.TryAddWithoutValidation("If-Range", etag);
+                }
+                else if (recorded?.LastModified is { } modified)
+                {
+                    request.Headers.IfRange = new RangeConditionHeaderValue(modified);
+                }
             }
 
             HttpResponseMessage response;
@@ -103,13 +119,13 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                     case HttpStatusCode.RequestedRangeNotSatisfiable when expectedSize == existing:
                         return existing;
                     case HttpStatusCode.RequestedRangeNotSatisfiable:
-                        File.Delete(partialPath);
+                        Discard(partialPath);
                         throw new DownloadException("The partial download did not match the server's file and was discarded. Try again.");
                 }
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    throw new DownloadException(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    throw new DownloadException(string.Create(CultureInfo.InvariantCulture,
                         $"The download server returned an error ({status})."));
                 }
 
@@ -129,6 +145,7 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(partialPath))!);
+                WriteInfo(partialPath, new PartialInfo(expectedTotal, response.Headers.ETag?.ToString(), response.Content.Headers.LastModified));
                 var total = existing;
                 await using (var output = new FileStream(partialPath, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
                 await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
@@ -141,7 +158,7 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                         if (total > maxBytes || (expectedTotal is { } limit && total > limit))
                         {
                             await output.DisposeAsync().ConfigureAwait(false);
-                            File.Delete(partialPath);
+                            Discard(partialPath);
                             throw new DownloadException("The server sent more data than expected. The download was discarded.");
                         }
 
@@ -157,8 +174,36 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                     throw new DownloadException("The download ended early. It will resume from where it stopped next time.");
                 }
 
+                File.Delete(InfoPath(partialPath));
                 return total;
             }
         }
     }
+
+    /// <summary>Deletes a partial file and its record.</summary>
+    public static void Discard(string partialPath)
+    {
+        File.Delete(partialPath);
+        File.Delete(InfoPath(partialPath));
+    }
+
+    public static PartialInfo? ReadInfo(string partialPath)
+    {
+        try
+        {
+            var path = InfoPath(partialPath);
+            return File.Exists(path) && new FileInfo(path).Length < 4096
+                ? JsonSerializer.Deserialize<PartialInfo>(File.ReadAllText(path))
+                : null;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void WriteInfo(string partialPath, PartialInfo info) =>
+        File.WriteAllText(InfoPath(partialPath), JsonSerializer.Serialize(info));
+
+    private static string InfoPath(string partialPath) => partialPath + ".json";
 }

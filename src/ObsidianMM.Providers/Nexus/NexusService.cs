@@ -23,7 +23,11 @@ public interface INexus
 
     void Disconnect();
 
-    Task<NexusDownloadResult> DownloadAsync(NxmLink link, IProgress<long>? progress, CancellationToken cancellationToken);
+    /// <summary>
+    /// Downloads into the library. With <paramref name="jobId"/> the caller (the download queue) owns the job's state;
+    /// without it a job is created and its final state recorded here.
+    /// </summary>
+    Task<NexusDownloadResult> DownloadAsync(NxmLink link, long? jobId, IProgress<long>? progress, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -103,7 +107,22 @@ public sealed class NexusService(
     /// Downloads the file a "Mod Manager Download" link points to and imports it into the library.
     /// A partial file from an earlier attempt of the same file is resumed.
     /// </summary>
-    public async Task<NexusDownloadResult> DownloadAsync(NxmLink link, IProgress<long>? progress, CancellationToken cancellationToken)
+    /// <summary>Identity of a Nexus file in the download queue: the same file is never queued twice.</summary>
+    public static string TargetKey(NxmLink link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        return string.Create(CultureInfo.InvariantCulture, $"nexus:{link.GameDomain}:{link.ModId}:{link.FileId}");
+    }
+
+    /// <summary>Where the partial download of a Nexus file is kept between attempts.</summary>
+    public string PartialPath(NxmLink link)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        return Path.Combine(paths.LibraryTempDirectory, "downloads",
+            string.Create(CultureInfo.InvariantCulture, $"nexus-{link.GameDomain}-{link.ModId}-{link.FileId}.part"));
+    }
+
+    public async Task<NexusDownloadResult> DownloadAsync(NxmLink link, long? jobId, IProgress<long>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(link);
         if (!isSupportedGame(link.GameDomain))
@@ -123,9 +142,9 @@ public sealed class NexusService(
             ?? throw new NexusApiException("This file is not listed on the mod's page. It may have been removed.");
         var fileName = SafeFileName(file.FileName, link);
 
-        var job = jobs.Create(Provider, link.Redacted, fileName, file.SizeBytes);
-        var partial = Path.Combine(paths.LibraryTempDirectory, string.Create(CultureInfo.InvariantCulture,
-            $"nexus-{link.GameDomain}-{link.ModId}-{link.FileId}.part"));
+        var ownsJob = jobId is null;
+        var id = jobId ?? jobs.Create(Provider, link.Redacted, fileName, file.SizeBytes, TargetKey(link)).Id;
+        var partial = PartialPath(link);
         long done = File.Exists(partial) ? new FileInfo(partial).Length : 0;
         try
         {
@@ -136,7 +155,7 @@ public sealed class NexusService(
                 throw new NexusApiException("Nexus Mods did not return a download location for this file.");
             }
 
-            jobs.Update(job.Id, DownloadState.Running, done);
+            jobs.Update(id, DownloadState.Running, done, fileName: fileName, bytesTotal: file.SizeBytes);
             var tracker = new Progress<long>(bytes =>
             {
                 done = bytes;
@@ -165,7 +184,7 @@ public sealed class NexusService(
             }
 
             // Import under the real file name so the library keeps the right extension.
-            var named = Path.Combine(paths.LibraryTempDirectory, string.Create(CultureInfo.InvariantCulture, $"nexus-{job.Id}"), fileName);
+            var named = Path.Combine(paths.LibraryTempDirectory, "downloads", string.Create(CultureInfo.InvariantCulture, $"nexus-{id}"), fileName);
             Directory.CreateDirectory(Path.GetDirectoryName(named)!);
             File.Move(partial, named, overwrite: true);
             StoredArchive stored;
@@ -179,18 +198,18 @@ public sealed class NexusService(
                 Directory.Delete(Path.GetDirectoryName(named)!);
             }
 
-            jobs.Update(job.Id, DownloadState.Completed, done, stored.Sha256);
+            jobs.Update(id, DownloadState.Completed, done, stored.Sha256);
             var libraryPath = Path.Combine(paths.LibraryRoot, stored.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-            return new NexusDownloadResult(job.Id, stored, libraryPath, fileName, mod.Name, link);
+            return new NexusDownloadResult(id, stored, libraryPath, fileName, mod.Name, link);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ownsJob)
         {
-            jobs.Update(job.Id, DownloadState.Cancelled, done, error: "Cancelled. Start it again to resume.");
+            jobs.Update(id, DownloadState.Cancelled, done, error: "Cancelled. Start it again to resume.");
             throw;
         }
-        catch (Exception ex) when (ex is NexusApiException or DownloadException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ownsJob && ex is NexusApiException or DownloadException or IOException or UnauthorizedAccessException)
         {
-            jobs.Update(job.Id, ex is DownloadLinkExpiredException ? DownloadState.Failed : DownloadState.Paused, done, error: ex.Message);
+            jobs.Update(id, DownloadState.Waiting, done, error: ex.Message);
             throw;
         }
     }
