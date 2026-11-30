@@ -294,6 +294,7 @@ public sealed partial class MyModsViewModel
         HistoryKind.Uninstall => "uninstall",
         HistoryKind.VanillaOn => "Vanilla Mode",
         HistoryKind.Switch => "version switch",
+        HistoryKind.Profile => "profile switch",
         _ => "leaving Vanilla Mode",
     };
 

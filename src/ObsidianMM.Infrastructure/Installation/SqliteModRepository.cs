@@ -88,18 +88,19 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
     {
         using var connection = database.Open();
         using var tx = connection.BeginTransaction();
-        var profileId = Scalar(connection, tx, "SELECT id FROM Profiles WHERE installation_id = $i AND name = $n;",
-            ("$i", installationId), ("$n", DefaultProfileName));
-        var id = profileId is null
-            ? Id(Scalar(connection, tx, "INSERT INTO Profiles (installation_id, name, created_utc) VALUES ($i, $n, $now) RETURNING id;",
-                ("$i", installationId), ("$n", DefaultProfileName), ("$now", Now())))
-            : Id(profileId);
-
+        var id = EnsureActiveProfile(connection, tx, installationId, Now());
         var order = Id(Scalar(connection, tx, "SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ProfileMods WHERE profile_id = $p;", ("$p", id)));
         Execute(connection, tx, """
             INSERT INTO ProfileMods (profile_id, mod_version_id, enabled, sort_order) VALUES ($p, $v, 1, $o)
             ON CONFLICT (profile_id, mod_version_id) DO UPDATE SET enabled = 1;
             """, ("$p", id), ("$v", modVersionId), ("$o", order));
+
+        // Every other profile gets the new mod too, disabled: it is installed, but those setups did not choose it.
+        Execute(connection, tx, """
+            INSERT INTO ProfileMods (profile_id, mod_version_id, enabled, sort_order)
+            SELECT id, $v, 0, $o FROM Profiles WHERE installation_id = $i AND id <> $p
+            ON CONFLICT (profile_id, mod_version_id) DO NOTHING;
+            """, ("$p", id), ("$v", modVersionId), ("$o", order), ("$i", installationId));
         tx.Commit();
     }
 
@@ -151,11 +152,10 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
               JOIN ModVersions v ON v.id = pm.mod_version_id
               JOIN Mods m ON m.id = v.mod_id
               JOIN Archives a ON a.id = v.archive_id
-             WHERE p.installation_id = $i AND p.name = $n
+             WHERE p.installation_id = $i AND p.is_active = 1
              ORDER BY pm.sort_order, v.id;
             """;
         command.Parameters.AddWithValue("$i", installationId);
-        command.Parameters.AddWithValue("$n", DefaultProfileName);
         using var reader = command.ExecuteReader();
         var list = new List<InstalledMod>();
         while (reader.Read())
@@ -212,12 +212,11 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         command.CommandText = """
             UPDATE ProfileMods SET enabled = $e
              WHERE mod_version_id = $v
-               AND profile_id = (SELECT id FROM Profiles WHERE installation_id = $i AND name = $n);
+               AND profile_id = (SELECT id FROM Profiles WHERE installation_id = $i AND is_active = 1);
             """;
         command.Parameters.AddWithValue("$e", enabled ? 1 : 0);
         command.Parameters.AddWithValue("$v", modVersionId);
         command.Parameters.AddWithValue("$i", installationId);
-        command.Parameters.AddWithValue("$n", DefaultProfileName);
         if (command.ExecuteNonQuery() != 1)
         {
             throw new InvalidOperationException("This mod is not installed in this game.");
@@ -242,10 +241,9 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
                   JOIN ModVersions v ON v.id = pm.mod_version_id
                   JOIN Mods m ON m.id = v.mod_id
                   JOIN Archives a ON a.id = v.archive_id
-                 WHERE p.installation_id = $i AND p.name = $n AND v.id = $v;
+                 WHERE p.installation_id = $i AND p.is_active = 1 AND v.id = $v;
                 """;
             command.Parameters.AddWithValue("$i", installationId);
-            command.Parameters.AddWithValue("$n", DefaultProfileName);
             command.Parameters.AddWithValue("$v", modVersionId);
             using var reader = command.ExecuteReader();
             if (!reader.Read())
@@ -295,6 +293,16 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         // The provider link and compatibility notes belong to this registration; the snapshot keeps what undo needs.
         Execute(connection, tx, "UPDATE ProviderLinks SET mod_version_id = NULL WHERE mod_version_id = $v;", ("$v", modVersionId));
         Execute(connection, tx, "DELETE FROM CompatibilityEvidence WHERE mod_version_id = $v;", ("$v", modVersionId));
+
+        // Declared relationships belong to the mod: keep them on another installed version, or drop them with the last one.
+        Execute(connection, tx, """
+            UPDATE Dependencies SET mod_version_id = (
+                SELECT o.id FROM ModVersions o JOIN ModVersions v ON v.id = $v
+                 WHERE o.mod_id = v.mod_id AND o.id <> $v ORDER BY o.id DESC LIMIT 1)
+             WHERE mod_version_id = $v
+               AND EXISTS (SELECT 1 FROM ModVersions o JOIN ModVersions v ON v.id = $v WHERE o.mod_id = v.mod_id AND o.id <> $v);
+            """, ("$v", modVersionId));
+        Execute(connection, tx, "DELETE FROM Dependencies WHERE mod_version_id = $v;", ("$v", modVersionId));
         Execute(connection, tx, """
             DELETE FROM ProfileMods WHERE mod_version_id = $v
                AND profile_id IN (SELECT id FROM Profiles WHERE installation_id = $i);
@@ -306,6 +314,26 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
 
         tx.Commit();
         return snapshot with { Files = files, Source = source, VersionLabel = versionLabel };
+    }
+
+    /// <summary>The installation's active profile, created as "Default" if the installation has no profile yet.</summary>
+    internal static long EnsureActiveProfile(SqliteConnection connection, SqliteTransaction tx, long installationId, string now)
+    {
+        var active = Scalar(connection, tx, "SELECT id FROM Profiles WHERE installation_id = $i AND is_active = 1;", ("$i", installationId));
+        if (active is not null)
+        {
+            return Id(active);
+        }
+
+        var existing = Scalar(connection, tx, "SELECT id FROM Profiles WHERE installation_id = $i ORDER BY id LIMIT 1;", ("$i", installationId));
+        if (existing is not null)
+        {
+            Execute(connection, tx, "UPDATE Profiles SET is_active = 1 WHERE id = $p;", ("$p", existing));
+            return Id(existing);
+        }
+
+        return Id(Scalar(connection, tx, "INSERT INTO Profiles (installation_id, name, created_utc, is_active) VALUES ($i, $n, $now, 1) RETURNING id;",
+            ("$i", installationId), ("$n", DefaultProfileName), ("$now", now)));
     }
 
     /// <summary>Deletes a version that has no profile entry and owns no files; true if it is gone. Returns false (and changes nothing) otherwise.</summary>
@@ -339,7 +367,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         return true;
     }
 
-    private static object? Scalar(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
+    internal static object? Scalar(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
@@ -353,7 +381,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         return result is DBNull ? null : result;
     }
 
-    private static void Execute(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
+    internal static void Execute(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
@@ -366,7 +394,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         command.ExecuteNonQuery();
     }
 
-    private static long Id(object? value) => Convert.ToInt64(value, CultureInfo.InvariantCulture);
+    internal static long Id(object? value) => Convert.ToInt64(value, CultureInfo.InvariantCulture);
 
     private string Now() => _time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
 }

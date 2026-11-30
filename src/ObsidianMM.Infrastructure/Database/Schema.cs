@@ -19,6 +19,7 @@ public static class Schema
         new Migration(5, "Download queue states and watched folders", V5),
         new Migration(6, "Mod updates: version switch history and download versions", V6),
         new Migration(7, "Frameworks: framework folder check per verification", V7),
+        new Migration(8, "Profiles: active profile, test profiles, Last Known Good members, profile switch history", V8),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -398,5 +399,48 @@ public static class Schema
     // Phase 15: a verification check that also covered the folder next to the game executable allows frameworks.
     private const string V7 = """
         ALTER TABLE GameVerifications ADD COLUMN frameworks_checked INTEGER NOT NULL DEFAULT 0 CHECK (frameworks_checked IN (0,1));
+        """;
+
+    // Phase 16: several profiles per installation. Exactly one is active: its ProfileMods rows are the live state of the
+    // game folder; the others keep their own wanted state. Every installed mod has a row in every profile.
+    private const string V8 = """
+        ALTER TABLE Profiles ADD COLUMN is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0,1));
+        ALTER TABLE Profiles ADD COLUMN return_profile_id INTEGER REFERENCES Profiles(id);
+        UPDATE Profiles SET is_active = 1 WHERE name = 'Default';
+        CREATE UNIQUE INDEX UX_Profiles_Active ON Profiles(installation_id) WHERE is_active = 1;
+
+        INSERT INTO ProfileMods (profile_id, mod_version_id, enabled, sort_order)
+        SELECT p.id, pm.mod_version_id, 0, pm.sort_order
+          FROM Profiles p
+          JOIN Profiles a ON a.installation_id = p.installation_id AND a.is_active = 1 AND a.id <> p.id
+          JOIN ProfileMods pm ON pm.profile_id = a.id
+         WHERE NOT EXISTS (SELECT 1 FROM ProfileMods x WHERE x.profile_id = p.id AND x.mod_version_id = pm.mod_version_id);
+
+        -- No foreign key to ModVersions: a restore point outlives uninstalls and then reports what is missing.
+        CREATE TABLE RestorePointMods (
+            restore_point_id INTEGER NOT NULL REFERENCES RestorePoints(id),
+            mod_version_id   INTEGER NOT NULL,
+            mod_name         TEXT NOT NULL,
+            enabled          INTEGER NOT NULL CHECK (enabled IN (0,1)),
+            archive_sha256   TEXT NOT NULL CHECK (length(archive_sha256) = 64),
+            PRIMARY KEY (restore_point_id, mod_version_id)
+        );
+
+        CREATE TABLE LifecycleHistory_v8 (
+            id              INTEGER PRIMARY KEY,
+            installation_id INTEGER NOT NULL REFERENCES Installations(id),
+            kind            TEXT NOT NULL CHECK (kind IN ('install','enable','disable','uninstall','vanilla_on','vanilla_off','switch','profile')),
+            payload         TEXT NOT NULL,
+            created_utc     TEXT NOT NULL,
+            undone_utc      TEXT
+        );
+
+        INSERT INTO LifecycleHistory_v8 (id, installation_id, kind, payload, created_utc, undone_utc)
+        SELECT id, installation_id, kind, payload, created_utc, undone_utc FROM LifecycleHistory;
+
+        DROP TABLE LifecycleHistory;
+        ALTER TABLE LifecycleHistory_v8 RENAME TO LifecycleHistory;
+        CREATE INDEX IX_LifecycleHistory_Installation ON LifecycleHistory(installation_id, id);
+        CREATE INDEX IX_Dependencies_Version ON Dependencies(mod_version_id);
         """;
 }

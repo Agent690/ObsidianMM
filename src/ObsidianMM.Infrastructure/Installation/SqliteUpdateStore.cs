@@ -96,7 +96,7 @@ public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? t
               JOIN ModVersions v ON v.id = pm.mod_version_id
               JOIN Mods m ON m.id = v.mod_id
               JOIN ProviderLinks l ON l.mod_version_id = v.id
-             WHERE p.installation_id = $i
+             WHERE p.installation_id = $i AND p.is_active = 1
              ORDER BY m.id, v.id;
             """;
         command.Parameters.AddWithValue("$i", installationId);

@@ -240,7 +240,7 @@ public class LifecycleFlowTests
         public KnownInstallation? ActiveInstallation => installation;
     }
 
-    private sealed class FakeLifecycle(InstalledMod[] mods) : IModLifecycle
+    internal sealed class FakeLifecycle(InstalledMod[] mods) : IModLifecycle
     {
         private readonly List<InstalledMod> _mods = [.. mods];
 
@@ -290,6 +290,17 @@ public class LifecycleFlowTests
             Switched = [fromVersionId, toVersionId];
             return Task.FromResult(new LifecyclePlan(game, "Switch", [], [], null, null, null, []) { IsSwitch = true });
         }
+
+        public long? SwitchedToProfile { get; private set; }
+
+        public Task<LifecyclePlan> PlanProfileSwitchAsync(LifecycleGame game, long toProfileId, CancellationToken cancellationToken)
+        {
+            SwitchedToProfile = toProfileId;
+            return Task.FromResult(new LifecyclePlan(game, "Switch profile", [], [], HistoryKind.Profile, null, null, []));
+        }
+
+        public Task<LifecyclePlan> PlanLastKnownGoodAsync(LifecycleGame game, CancellationToken cancellationToken) =>
+            Task.FromResult(new LifecyclePlan(game, "Restore Last Known Good", [], ["None yet."], null, null, null, []));
 
         public Task<LifecyclePlan> PlanUndoAsync(LifecycleGame game, CancellationToken cancellationToken) =>
             Task.FromResult(new LifecyclePlan(game, "Undo", [], ["There is nothing to undo."], null, null, null, []));
