@@ -8,7 +8,6 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Deployment;
-using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
@@ -178,6 +177,7 @@ public sealed partial class MyModsViewModel
             {
                 if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
                 {
+                    RefreshVerification();
                     RefreshInstalled();
                 }
             };
@@ -191,7 +191,7 @@ public sealed partial class MyModsViewModel
         var installation = _activeGame.ActiveInstallation;
         return installation is null
             ? null
-            : new LifecycleGame(installation.Id, installation.RootPath, GameProfiles.Find(installation.AdapterId) ?? GameProfiles.BlackMythWukong);
+            : new LifecycleGame(installation.Id, installation.RootPath, ResolveProfile(installation));
     }
 
     /// <summary>Reloads the installed list, Vanilla Mode state and the undo label for the active game.</summary>

@@ -8,7 +8,7 @@ public sealed class DatabaseTests : StorageFixture
     private static readonly string[] ExpectedTables =
     [
         "Archives", "AutomationRules", "Backups", "CompatibilityEvidence", "Dependencies", "Deployments",
-        "DetectionCandidates", "Diagnostics", "DownloadJobs", "FileOwners", "Games", "ImportJobs",
+        "DetectionCandidates", "Diagnostics", "DownloadJobs", "FileOwners", "GameVerifications", "Games", "ImportJobs",
         "Installations", "LifecycleHistory", "ModFiles", "ModVersions", "Mods", "ProfileMods", "Profiles", "ProviderLinks",
         "RestorePoints", "Settings", "TaskJobs", "TransactionSteps", "Transactions",
     ];
@@ -155,7 +155,7 @@ public sealed class DatabaseTests : StorageFixture
     }
 
     [Fact]
-    public void Version_1_database_upgrades_to_add_lifecycle_history_and_keeps_its_data()
+    public void Version_1_database_upgrades_to_the_latest_schema_and_keeps_its_data()
     {
         var v1 = CreateDatabase(Schema.Migrations.Take(1).ToList());
         v1.Migrate();
@@ -170,6 +170,7 @@ public sealed class DatabaseTests : StorageFixture
         using var upgraded = CreateDatabase().Open();
         Assert.Equal((long)Schema.LatestVersion, Scalar(upgraded, "PRAGMA user_version;"));
         Assert.Contains("LifecycleHistory", Tables(upgraded));
+        Assert.Contains("GameVerifications", Tables(upgraded));
         Assert.Equal(1L, Scalar(upgraded, "SELECT COUNT(*) FROM Games;"));
     }
 

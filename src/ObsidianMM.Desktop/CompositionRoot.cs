@@ -14,6 +14,7 @@ using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
+using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Deployment;
@@ -90,6 +91,17 @@ internal static class CompositionRoot
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IInstallSettingsStore>(sp => new SqliteInstallSettingsStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IGameBuildReader, SteamBuildReader>();
+        services.AddSingleton<IGameVerificationStore>(sp => new SqliteGameVerificationStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IGameVerification>(sp => new GameVerificationService(
+            sp.GetRequiredService<DeploymentCoordinator>(),
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<IGameVerificationStore>(),
+            sp.GetRequiredService<IGameRunningProbe>(),
+            sp.GetRequiredService<IGameBuildReader>(),
+            sp.GetRequiredService<StoragePaths>(),
+            GameProfiles.Find));
         services.AddSingleton<ILifecycleHistory>(sp => new SqliteLifecycleHistory(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IModLifecycle>(sp => new ModLifecycleService(
             sp.GetRequiredService<IContentLibrary>(),
