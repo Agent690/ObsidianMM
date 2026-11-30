@@ -17,6 +17,8 @@ namespace ObsidianMM.Desktop;
 internal sealed class ShellHarness : IDisposable
 {
     private readonly MainWindow _window;
+    private double _layoutWidth;
+    private double _layoutHeight;
 
     public ShellHarness(IServiceProvider services, double width = 1280, double height = 720)
     {
@@ -28,6 +30,8 @@ internal sealed class ShellHarness : IDisposable
         _window.Top = -20000;
         _window.Width = width;
         _window.Height = height;
+        _layoutWidth = width;
+        _layoutHeight = height;
         _window.ShowActivated = false;
         _window.ShowInTaskbar = false;
         _window.Show();
@@ -46,8 +50,15 @@ internal sealed class ShellHarness : IDisposable
         _window.UpdateLayout();
     }
 
+    /// <summary>
+    /// Resizes the real window (used by the self-check) and records the intended layout size for screenshots.
+    /// CI screens can be smaller than the window; Windows then clamps the window, so screenshots lay the
+    /// content out at the intended size directly (see <see cref="Save"/>).
+    /// </summary>
     public void Resize(double width, double height)
     {
+        _layoutWidth = width;
+        _layoutHeight = height;
         _window.Width = width;
         _window.Height = height;
         Flush();
@@ -138,9 +149,18 @@ internal sealed class ShellHarness : IDisposable
     private string Save(string directory, string name, double scale)
     {
         Flush();
+
+        // Apply the width-dependent shell state for the intended size, then lay the root out at exactly
+        // that size. No UpdateLayout after this point, or the window's (clamped) size would win again.
+        Shell.UpdateWindowWidth(_layoutWidth);
+        _window.Dispatcher.Invoke(static () => { }, DispatcherPriority.Background);
         var root = (FrameworkElement)_window.Content;
-        var width = (int)Math.Round(root.ActualWidth * scale);
-        var height = (int)Math.Round(root.ActualHeight * scale);
+        var size = new Size(_layoutWidth, _layoutHeight);
+        root.Measure(size);
+        root.Arrange(new Rect(size));
+
+        var width = (int)Math.Round(_layoutWidth * scale);
+        var height = (int)Math.Round(_layoutHeight * scale);
 
         var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         bitmap.Render(root);
@@ -152,6 +172,10 @@ internal sealed class ShellHarness : IDisposable
         {
             encoder.Save(stream);
         }
+
+        // Return to the real window layout for whatever runs next.
+        Shell.UpdateWindowWidth(_window.ActualWidth);
+        Flush();
 
         return string.Create(CultureInfo.InvariantCulture, $"{name} {width}x{height}");
     }
