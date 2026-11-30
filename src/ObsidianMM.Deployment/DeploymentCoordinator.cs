@@ -252,7 +252,6 @@ public sealed class DeploymentCoordinator
         switch (step.Action)
         {
             case StepAction.Add:
-            {
                 _journal.Append(tx, Intent(step, pre: null, post: step.NewSha256, backup: null));
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
@@ -272,10 +271,8 @@ public sealed class DeploymentCoordinator
                 }
 
                 break;
-            }
 
             case StepAction.Remove:
-            {
                 var backup = BackupPathFor(tx, step.Seq);
                 Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
                 SafeFiles.CopyVerified(target, backup, step.ExpectedSha256!);
@@ -293,7 +290,6 @@ public sealed class DeploymentCoordinator
                 File.Delete(target);
                 _faults.Hit(FaultPoint.AfterMove, step.Seq);
                 break;
-            }
 
             default:
                 _journal.Append(tx, Intent(step, pre: step.ExpectedSha256, post: step.NewSha256, backup: null));
