@@ -200,9 +200,14 @@ public sealed class MyModsViewModel : ObservableObject
 
     private void ShowResult(StagingResult result)
     {
-        Summary = string.Create(CultureInfo.CurrentCulture,
-            $"{FormatName(result.Format)} · {result.Files.Count:N0} files · {FormatSize(result.TotalBytes)} unpacked"
-            + (result.Excluded.Count > 0 ? $" · {result.Excluded.Count:N0} blocked" : string.Empty));
+        var summary = string.Create(CultureInfo.CurrentCulture,
+            $"{FormatName(result.Format)} · {result.Files.Count:N0} files · {FormatSize(result.TotalBytes)} unpacked");
+        if (result.Excluded.Count > 0)
+        {
+            summary += string.Create(CultureInfo.CurrentCulture, $" · {result.Excluded.Count:N0} blocked");
+        }
+
+        Summary = summary;
 
         Verdict = result.Scan.Verdict;
         ScanText = result.Scan.Verdict switch
