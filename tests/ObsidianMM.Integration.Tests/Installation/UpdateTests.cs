@@ -57,7 +57,10 @@ public sealed class UpdateTests : DeploymentFixture
     private InstalledMod Mod(long id) => _mods.ListInstalled(Installation.Id).Single(m => m.ModVersionId == id);
 
     /// <summary>Builds a zip and records it as a completed Nexus download of the given file, like the download queue does.</summary>
-    private string Download(string name, long fileId, string version, params (string Path, string Content)[] entries)
+    private string Download(string name, long fileId, string version, params (string Path, string Content)[] entries) =>
+        Download(9, name, fileId, version, entries);
+
+    private string Download(long nexusModId, string name, long fileId, string version, params (string Path, string Content)[] entries)
     {
         var zip = Path.Combine(Root, "downloads", name);
         Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
@@ -79,7 +82,7 @@ public sealed class UpdateTests : DeploymentFixture
             """;
         command.Parameters.AddWithValue("$n", name);
         command.Parameters.AddWithValue("$s", sha);
-        command.Parameters.AddWithValue("$k", new ProviderFileRef(ProviderFileRef.Nexus, Domain, 9, fileId).Key);
+        command.Parameters.AddWithValue("$k", new ProviderFileRef(ProviderFileRef.Nexus, Domain, nexusModId, fileId).Key);
         command.Parameters.AddWithValue("$v", version);
         command.ExecuteNonQuery();
         return zip;
@@ -216,7 +219,7 @@ public sealed class UpdateTests : DeploymentFixture
     public async Task Switching_to_a_version_of_another_mod_is_refused()
     {
         var a = await Install(Download("Cool-1.0.zip", 100, "1.0", ("Cool_P.pak", "one")));
-        var b = await Install(Download("Other.zip", 300, "1.0", ("Other_P.pak", "other")));
+        var b = await Install(Download(10, "Other.zip", 300, "1.0", ("Other_P.pak", "other")));
         await Lifecycle().ApplyAsync(await Lifecycle().PlanAsync(Game(), LifecycleAction.Disable, [b], CancellationToken.None), CancellationToken.None);
 
         var plan = await Lifecycle().PlanSwitchAsync(Game(), a, b, CancellationToken.None);
@@ -326,8 +329,8 @@ public sealed class UpdateTests : DeploymentFixture
     public async Task The_check_skips_pinned_mods_and_stops_at_the_rate_limit()
     {
         var a = await Install(Download("A.zip", 100, "1.0", ("A_P.pak", "a")));
-        var b = await Install(Download("B.zip", 400, "1.0", ("B_P.pak", "b")));
-        var c = await Install(Download("C.zip", 500, "1.0", ("C_P.pak", "c")));
+        var b = await Install(Download(11, "B.zip", 400, "1.0", ("B_P.pak", "b")));
+        var c = await Install(Download(12, "C.zip", 500, "1.0", ("C_P.pak", "c")));
         _updates.SetPinned(a, true);
         using var handler = new CountingHttp(HttpStatusCode.TooManyRequests);
         using var http = new HttpClient(handler);
