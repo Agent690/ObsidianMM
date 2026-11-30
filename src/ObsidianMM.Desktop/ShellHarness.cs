@@ -242,7 +242,10 @@ internal sealed class ShellHarness : IDisposable
                 throw new InvalidOperationException("Install preview for an unverified game was not a dry run: " + Shell.MyMods.DecisionText + " " + Shell.MyMods.InstallResultText);
             }
 
+            // Tall layout so the whole report, including the install panel below the fold, is visible in one image.
+            Resize(1280, 1500);
             written.Add(Save(directory, "mymods-6-install-preview-dry-run.png", 1.0));
+            Resize(1280, 720);
             Shell.MyMods.DiscardPreview();
         }
         finally
