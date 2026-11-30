@@ -5,8 +5,7 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <!-- Default palette (Obsidian Cyan). The seven-theme switcher is Phase 03. -->
-        <ResourceDictionary Source="Themes/ObsidianCyan.xaml" />
+        <!-- The active palette dictionary is inserted before this at startup by ThemeService (seven themes, Core/Appearance). -->
         <ResourceDictionary Source="Themes/Controls.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

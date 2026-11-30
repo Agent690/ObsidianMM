@@ -1,0 +1,158 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Desktop.ViewModels;
+
+namespace ObsidianMM.Desktop;
+
+/// <summary>
+/// Non-interactive checks used by CI. Shows the shell off-screen, exercises it and optionally writes PNG evidence.
+/// Never saves settings and never touches game or mod files.
+/// </summary>
+internal sealed class ShellHarness : IDisposable
+{
+    private readonly MainWindow _window;
+
+    public ShellHarness(IServiceProvider services, double width = 1280, double height = 720)
+    {
+        _window = services.GetRequiredService<MainWindow>();
+        Shell = services.GetRequiredService<ShellViewModel>();
+
+        _window.WindowStartupLocation = WindowStartupLocation.Manual;
+        _window.Left = -20000;
+        _window.Top = -20000;
+        _window.Width = width;
+        _window.Height = height;
+        _window.ShowActivated = false;
+        _window.ShowInTaskbar = false;
+        _window.Show();
+        Flush();
+    }
+
+    public ShellViewModel Shell { get; }
+
+    public MainWindow Window => _window;
+
+    /// <summary>Lets bindings, resource lookups and layout settle before checks or rendering.</summary>
+    public void Flush()
+    {
+        _window.UpdateLayout();
+        _window.Dispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+        _window.UpdateLayout();
+    }
+
+    public void Resize(double width, double height)
+    {
+        _window.Width = width;
+        _window.Height = height;
+        Flush();
+    }
+
+    /// <summary>Self-check: render every page, every theme, effects off and on, the palette and the narrow layout.</summary>
+    public void RunSelfCheck()
+    {
+        foreach (var page in Shell.Pages)
+        {
+            Shell.NavigateTo(page.Key);
+            Flush();
+        }
+
+        Shell.NavigateTo(PageKey.Settings);
+        foreach (var theme in Shell.Appearance.Themes)
+        {
+            Shell.Appearance.SelectedTheme = theme;
+            Flush();
+        }
+
+        Shell.Appearance.ReducedEffects = !Shell.Appearance.ReducedEffects;
+        Flush();
+        Shell.Appearance.Cancel();
+        Flush();
+        if (Shell.Appearance.IsDirty)
+        {
+            throw new InvalidOperationException("Cancel did not restore the saved appearance.");
+        }
+
+        Shell.Palette.Open();
+        Shell.Palette.Query = "theme";
+        Flush();
+        Shell.Palette.Close();
+
+        Resize(1000, 700);
+        if (Shell.IsRightRailVisible)
+        {
+            throw new InvalidOperationException("Right rail did not collapse in a narrow window.");
+        }
+    }
+
+    /// <summary>Writes PNG evidence: every theme on Settings, DPI scales, reduced effects, palette and narrow layout.</summary>
+    public IReadOnlyList<string> RenderScreenshots(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var written = new List<string>();
+
+        Shell.NavigateTo(PageKey.Settings);
+        foreach (var theme in Shell.Appearance.Themes)
+        {
+            Shell.Appearance.SelectedTheme = theme;
+            Flush();
+            written.Add(Save(directory, $"theme-{theme.Id}-settings-1280x720-100.png", 1.0));
+        }
+
+        Shell.Appearance.Cancel();
+        Shell.NavigateTo(PageKey.MyMods);
+        Flush();
+        written.Add(Save(directory, "cyan-mymods-1280x720-100.png", 1.0));
+        written.Add(Save(directory, "cyan-mymods-1280x720-150.png", 1.5));
+        written.Add(Save(directory, "cyan-mymods-1280x720-200.png", 2.0));
+
+        Resize(1920, 1080);
+        written.Add(Save(directory, "cyan-mymods-1920x1080-100.png", 1.0));
+
+        Shell.Appearance.ReducedEffects = true;
+        Shell.NavigateTo(PageKey.Settings);
+        Resize(1280, 720);
+        written.Add(Save(directory, "cyan-settings-reduced-effects.png", 1.0));
+        Shell.Appearance.Cancel();
+
+        Shell.NavigateTo(PageKey.Overview);
+        Shell.Palette.Open();
+        Shell.Palette.Query = "go";
+        Flush();
+        written.Add(Save(directory, "cyan-command-palette.png", 1.0));
+        Shell.Palette.Close();
+
+        Resize(1000, 700);
+        written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
+
+        return written;
+    }
+
+    public void Dispose() => _window.Close();
+
+    private string Save(string directory, string name, double scale)
+    {
+        Flush();
+        var root = (FrameworkElement)_window.Content;
+        var width = (int)Math.Round(root.ActualWidth * scale);
+        var height = (int)Math.Round(root.ActualHeight * scale);
+
+        var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        bitmap.Render(root);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        var path = Path.Combine(directory, name);
+        using (var stream = File.Create(path))
+        {
+            encoder.Save(stream);
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"{name} {width}x{height}");
+    }
+}

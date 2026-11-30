@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core.Appearance;
+using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Infrastructure.Settings;
 
 namespace ObsidianMM.Desktop;
 
@@ -12,7 +15,11 @@ internal static class CompositionRoot
     {
         var services = new ServiceCollection();
 
+        services.AddSingleton<IAppearanceSettingsStore>(_ => new JsonAppearanceSettingsStore(JsonAppearanceSettingsStore.DefaultDirectory));
+        services.AddSingleton<IThemeApplier, ThemeService>();
+
         services.AddSingleton<TaskCenterViewModel>();
+        services.AddSingleton<AppearanceViewModel>();
         services.AddSingleton<ShellViewModel>();
         services.AddTransient<MainWindow>();
 

@@ -1,0 +1,142 @@
+using System.Globalization;
+using ObsidianMM.Core.Appearance;
+using Xunit.Abstractions;
+
+namespace ObsidianMM.Core.Tests;
+
+public class ColorRgbTests
+{
+    [Theory]
+    [InlineData("#0B1117", 0x0B, 0x11, 0x17)]
+    [InlineData("1CE8EA", 0x1C, 0xE8, 0xEA)]
+    [InlineData("#ffffff", 255, 255, 255)]
+    public void Parses_hex(string hex, int r, int g, int b)
+    {
+        var color = ColorRgb.Parse(hex);
+        Assert.Equal(new ColorRgb((byte)r, (byte)g, (byte)b), color);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("#12345")]
+    [InlineData("#GGGGGG")]
+    [InlineData("#1234567")]
+    public void Rejects_malformed_hex(string hex) =>
+        Assert.Throws<FormatException>(() => ColorRgb.Parse(hex));
+
+    [Fact]
+    public void Round_trips_to_upper_case_hex() =>
+        Assert.Equal("#1CE8EA", ColorRgb.Parse("#1ce8ea").ToHex());
+
+    [Fact]
+    public void Contrast_matches_wcag_reference_values()
+    {
+        Assert.Equal(21.0, ColorRgb.ContrastRatio(ColorRgb.Black, ColorRgb.White), 3);
+        Assert.Equal(1.0, ColorRgb.ContrastRatio(ColorRgb.White, ColorRgb.White), 3);
+        // #767676 on white is the well-known 4.54:1 AA threshold grey.
+        Assert.Equal(4.54, ColorRgb.ContrastRatio(ColorRgb.Parse("#767676"), ColorRgb.White), 2);
+    }
+
+    [Fact]
+    public void Mix_interpolates_and_clamps()
+    {
+        Assert.Equal(ColorRgb.Black, ColorRgb.Black.Mix(ColorRgb.White, -1));
+        Assert.Equal(ColorRgb.White, ColorRgb.Black.Mix(ColorRgb.White, 2));
+        Assert.Equal(new ColorRgb(128, 128, 128), ColorRgb.Black.Mix(ColorRgb.White, 0.5));
+    }
+}
+
+public class ThemeCatalogTests(ITestOutputHelper output)
+{
+    public static TheoryData<string> ThemeIds => new(ThemeCatalog.All.Select(t => t.Id));
+
+    [Fact]
+    public void Contains_the_seven_approved_themes_with_cyan_as_default()
+    {
+        Assert.Equal(
+            new[] { "cyan", "neon", "crimson", "phantom", "imperial", "titanium", "celestial" },
+            ThemeCatalog.All.Select(t => t.Id));
+        Assert.Equal("cyan", ThemeCatalog.Default.Id);
+    }
+
+    [Fact]
+    public void Identity_colours_match_the_design_system_table()
+    {
+        var phantom = ThemeCatalog.Find("phantom")!;
+        Assert.Equal("#080608", phantom.Canvas.ToHex());
+        Assert.Equal("#1A1014", phantom.Panel.ToHex());
+        Assert.Equal("#FF2438", phantom.Accent.ToHex());
+        Assert.Equal("#870D20", phantom.SecondaryAccent.ToHex());
+    }
+
+    [Theory]
+    [InlineData("CYAN")]
+    [InlineData("Celestial")]
+    public void Find_is_case_insensitive(string id) => Assert.NotNull(ThemeCatalog.Find(id));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("unknown")]
+    public void Find_returns_null_for_unknown_ids(string? id) => Assert.Null(ThemeCatalog.Find(id));
+
+    [Theory]
+    [MemberData(nameof(ThemeIds))]
+    public void Every_theme_meets_wcag_aa_on_every_surface(string id)
+    {
+        var tokens = ThemeCatalog.Find(id)!.Derive();
+
+        var report = new (string Name, ColorRgb Color, double Minimum)[]
+        {
+            ("TextPrimary", tokens.TextPrimary, 7.0),
+            ("TextSecondary", tokens.TextSecondary, ThemePalette.MinimumTextContrast),
+            ("TextMuted", tokens.TextMuted, ThemePalette.MinimumTextContrast),
+            ("AccentText", tokens.AccentText, ThemePalette.MinimumTextContrast),
+            ("Success", tokens.Success, ThemePalette.MinimumTextContrast),
+            ("Warning", tokens.Warning, ThemePalette.MinimumTextContrast),
+            ("Error", tokens.Error, ThemePalette.MinimumTextContrast),
+            ("Focus", tokens.Focus, ThemePalette.MinimumUiContrast),
+        };
+
+        foreach (var (name, color, minimum) in report)
+        {
+            var actual = tokens.MinimumContrast(color);
+            // Printed so CI logs carry the measured evidence for docs/PROGRESS.md.
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"CONTRAST {id} {name} {color} min {actual:0.00}:1 (required {minimum:0.0})"));
+            Assert.True(actual >= minimum, $"{id}.{name} {color} is {actual:0.00}:1, needs {minimum}:1");
+        }
+
+        var onAccent = ColorRgb.ContrastRatio(tokens.OnAccent, tokens.Accent);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"CONTRAST {id} OnAccent {tokens.OnAccent} on {tokens.Accent} {onAccent:0.00}:1"));
+        Assert.True(onAccent >= ThemePalette.MinimumTextContrast);
+    }
+}
+
+public class AppearanceSettingsTests
+{
+    [Fact]
+    public void Default_is_cyan_with_effects_on() =>
+        Assert.Equal(new AppearanceSettings("cyan", AppearanceSettings.DefaultGlow, false), AppearanceSettings.Default);
+
+    [Fact]
+    public void Normalize_repairs_unknown_theme_and_out_of_range_glow()
+    {
+        var fixedUp = new AppearanceSettings("deleted-theme", 500, true).Normalize();
+
+        Assert.Equal("cyan", fixedUp.ThemeId);
+        Assert.Equal(100, fixedUp.GlowIntensity);
+        Assert.True(fixedUp.ReducedEffects);
+        Assert.Equal(0, (fixedUp with { GlowIntensity = -3 }).Normalize().GlowIntensity);
+    }
+
+    [Fact]
+    public void Normalize_canonicalises_theme_id_case() =>
+        Assert.Equal("imperial", new AppearanceSettings("IMPERIAL", 40, false).Normalize().ThemeId);
+
+    [Theory]
+    [InlineData(40, false, true)]
+    [InlineData(0, false, false)]
+    [InlineData(40, true, false)]
+    public void Effects_are_off_when_reduced_or_glow_is_zero(int glow, bool reduced, bool expected) =>
+        Assert.Equal(expected, new AppearanceSettings("cyan", glow, reduced).EffectsEnabled);
+}

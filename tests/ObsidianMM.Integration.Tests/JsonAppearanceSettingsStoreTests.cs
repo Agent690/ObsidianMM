@@ -1,0 +1,101 @@
+using ObsidianMM.Core.Appearance;
+using ObsidianMM.Infrastructure.Settings;
+
+namespace ObsidianMM.Integration.Tests;
+
+/// <summary>Runs only against a fresh temporary directory (AGENTS.md: fixture directories only).</summary>
+public sealed class JsonAppearanceSettingsStoreTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "ObsidianMM.Tests", Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+        {
+            Directory.Delete(_dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Missing_file_returns_defaults_without_creating_anything()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+
+        Assert.Equal(AppearanceSettings.Default, store.Load());
+        Assert.Null(store.LastLoadProblem);
+        Assert.False(Directory.Exists(_dir));
+    }
+
+    [Fact]
+    public void Save_then_load_round_trips()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+        var settings = new AppearanceSettings("imperial", 75, true);
+
+        store.Save(settings);
+
+        Assert.Equal(settings, new JsonAppearanceSettingsStore(_dir).Load());
+    }
+
+    [Fact]
+    public void Save_leaves_no_temporary_files()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+        store.Save(new AppearanceSettings("neon", 10, false));
+        store.Save(new AppearanceSettings("crimson", 20, false));
+
+        Assert.Equal(new[] { JsonAppearanceSettingsStore.FileName }, Directory.GetFiles(_dir).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void Save_normalizes_values()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+        store.Save(new AppearanceSettings("nope", 999, false));
+
+        Assert.Equal(new AppearanceSettings("cyan", 100, false), store.Load());
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("null")]
+    [InlineData("[1,2,3]")]
+    public void Corrupt_file_falls_back_to_defaults_and_is_not_overwritten(string content)
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, JsonAppearanceSettingsStore.FileName);
+        File.WriteAllText(path, content);
+        var store = new JsonAppearanceSettingsStore(_dir);
+
+        Assert.Equal(AppearanceSettings.Default, store.Load());
+        Assert.NotNull(store.LastLoadProblem);
+        Assert.Equal(content, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Oversized_file_is_not_parsed()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, JsonAppearanceSettingsStore.FileName), new string(' ', 70 * 1024) + "{}");
+        var store = new JsonAppearanceSettingsStore(_dir);
+
+        Assert.Equal(AppearanceSettings.Default, store.Load());
+        Assert.Contains("too large", store.LastLoadProblem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Missing_fields_use_defaults_and_unknown_fields_are_ignored()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, JsonAppearanceSettingsStore.FileName),
+            """{ "themeId": "titanium", "futureSetting": true }""");
+
+        var loaded = new JsonAppearanceSettingsStore(_dir).Load();
+
+        Assert.Equal(new AppearanceSettings("titanium", AppearanceSettings.DefaultGlow, false), loaded);
+    }
+
+    [Fact]
+    public void Relative_directory_is_rejected() =>
+        Assert.Throws<ArgumentException>(() => new JsonAppearanceSettingsStore("relative\\path"));
+}

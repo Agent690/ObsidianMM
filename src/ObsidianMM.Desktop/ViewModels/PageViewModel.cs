@@ -5,13 +5,19 @@ namespace ObsidianMM.Desktop.ViewModels;
 
 public sealed class PageViewModel
 {
-    public PageViewModel(PageDefinition definition)
+    public PageViewModel(PageDefinition definition, object? body = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         Definition = definition;
+        Body = body;
     }
 
     public PageDefinition Definition { get; }
+
+    /// <summary>Working content for the page. Null means the page shows its honest empty state.</summary>
+    public object? Body { get; }
+
+    public bool HasBody => Body is not null;
 
     public PageKey Key => Definition.Key;
 
