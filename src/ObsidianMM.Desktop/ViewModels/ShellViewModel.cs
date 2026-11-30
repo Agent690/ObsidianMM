@@ -18,15 +18,29 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
 
-    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance)
+    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(appearance);
+        ArgumentNullException.ThrowIfNull(games);
         Tasks = tasks;
         Appearance = appearance;
+        Games = games;
+        Games.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(GamesViewModel.ActiveGameName))
+            {
+                OnPropertyChanged(nameof(GameContextText));
+            }
+        };
 
         Pages = new ObservableCollection<PageViewModel>(PageCatalog.All.Select(p =>
-            new PageViewModel(p, p.Key == PageKey.Settings ? appearance : null)));
+            new PageViewModel(p, p.Key switch
+            {
+                PageKey.Settings => appearance,
+                PageKey.Games => games,
+                _ => null,
+            })));
         _currentPage = Pages[0];
 
         NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
@@ -47,12 +61,14 @@ public sealed class ShellViewModel : ObservableObject
 
     public AppearanceViewModel Appearance { get; }
 
+    public GamesViewModel Games { get; }
+
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
     public IRelayCommand ToggleRightRailCommand { get; }
 
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
-    public string GameContextText => "No game selected";
+    public string GameContextText => Games.ActiveGameName ?? "No game selected";
 
     public string ProfileText => "No profile";
 
@@ -124,6 +140,11 @@ public sealed class ShellViewModel : ObservableObject
         }
 
         yield return new PaletteCommand("Show or hide right panel", "View", "rail tasks sidebar", ToggleRightRail);
+        yield return new PaletteCommand("Scan for games", "Games", "detect steam epic find", () =>
+        {
+            NavigateTo(PageKey.Games);
+            Games.ScanCommand.Execute(null);
+        });
 
         // Theme commands preview only; the Settings page shows Apply/Cancel so nothing is saved silently.
         foreach (var theme in Appearance.Themes)

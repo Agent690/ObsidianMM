@@ -138,7 +138,7 @@ public class AppearanceViewModelTests
 
         Assert.True(settings.HasBody);
         Assert.Same(shell.Appearance, settings.Body);
-        Assert.All(shell.Pages.Where(p => p.Key != PageKey.Settings), p => Assert.False(p.HasBody));
+        Assert.All(shell.Pages.Where(p => p.Key is not (PageKey.Settings or PageKey.Games)), p => Assert.False(p.HasBody));
     }
 
     [Fact]
