@@ -27,6 +27,10 @@ ObsidianMM.exe --self-check
 - Run 46403310104: same results; generated lock files emitted to the log and committed in the following commit.
 - Run 46403863959 (commit 78392ea, **locked-mode restore**): build succeeded, 0 warnings, 0 errors; format check passed; tests 20 passed / 0 failed / 0 skipped; self-check exit code 0.
 
+### Developer tool setup (added on request)
+- `setup-dev.bat` / `tools/setup-dev.ps1`: one-step winget/npm install of the .NET 10 SDK, Git, GitHub CLI, PowerShell 7, Windows Terminal, Visual Studio 2026 Community (.NET desktop workload), Node.js LTS, Claude Code and Codex CLI; `-IncludeOptional` adds VS Code, Inno Setup and DB Browser for SQLite. Skips installed tools; `-DryRun` previews.
+- Run 46405339892: PSScriptAnalyzer lint passed; dry run passed on PowerShell 7 and Windows PowerShell 5.1, with real winget detection on the runner (e.g. Git detected as installed, .NET 10 SDK planned). A full non-dry install has **not** been run on a real PC.
+
 ### Not verified / risks
 - Build was not run in the authoring workspace (no .NET SDK or NuGet access there); all evidence is from GitHub Actions Windows runners.
 - No interactive UI review, DPI/contrast or performance measurement yet (Phases 02–03).
