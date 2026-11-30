@@ -249,6 +249,55 @@
     </DataTemplate>
 
     <!-- My Mods: archive check (installation arrives in later phases) -->
+    <!-- Frameworks (Phase 15): known framework layouts for the active game, folder check, installed state and dependents -->
+    <DataTemplate DataType="{x:Type vm:FrameworksViewModel}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+          <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Framework folder check">
+            <StackPanel>
+              <TextBlock Text="Code that runs inside the game" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+              <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                         Text="Frameworks add DLLs next to the game executable that the game loads at every start; their mods add Lua or C# code. ObsidianMM never runs any of it. It installs only exact, known layouts, never replaces a file it did not install, asks for your separate consent each time, and can disable, uninstall or undo it like any other mod. Mods that need a framework are enabled after it and disabled before it." />
+              <TextBlock Text="{Binding FolderCheckText}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"
+                         Visibility="{Binding FrameworksAllowed, Converter={StaticResource BoolToVisibility}}" />
+              <TextBlock Text="{Binding FolderCheckText}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"
+                         Visibility="{Binding FrameworksAllowed, Converter={StaticResource InverseBoolToVisibility}}" />
+              <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <Button Content="Install from an archive…" Command="{Binding InstallFromArchiveCommand}" Style="{StaticResource AccentButton}" />
+                <Button Content="Open My Mods" Command="{Binding OpenMyModsCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding Frameworks}" Margin="0,12,0,0" AutomationProperties.Name="Frameworks">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
+                  <StackPanel>
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Content="Official page" Command="{Binding OpenHomepageCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top" />
+                      <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level3" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding StatusText}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                               Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding DependentsText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0">
+                      <Run Text="Layout: " /><Run Text="{Binding Layout, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap">
+                      <Run Text="Loads: " /><Run Text="{Binding Loads, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding VerifiedText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
     <!-- Downloads (Phase 13): persistent queue and watched download folders -->
     <DataTemplate DataType="{x:Type vm:DownloadsViewModel}">
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -720,6 +769,15 @@
                     <TextBlock Text="Allow Smart Auto for PAK and IoStore mods in the active game (you can turn this off at any time)"
                                TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                   </CheckBox>
+
+                  <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource WarningBrush}"
+                          Visibility="{Binding CodeConsentRequired, Converter={StaticResource BoolToVisibility}}">
+                    <CheckBox IsChecked="{Binding CodeConsent, Mode=TwoWay}" FocusVisualStyle="{StaticResource AccentFocusVisual}"
+                              AutomationProperties.Name="I understand this adds code the game runs">
+                      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Text="I understand: this adds code (DLL or Lua) that the game runs with the game's own permissions every time it starts. ObsidianMM never runs it, but it cannot check what it does. I trust where this archive came from." />
+                    </CheckBox>
+                  </Border>
 
                   <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Button Content="Preview install" Style="{StaticResource AccentButton}" MinWidth="150"

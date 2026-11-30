@@ -12,7 +12,8 @@ namespace ObsidianMM.Games.Classification;
 /// Rules, in order:
 /// <list type="number">
 /// <item>Documentation (readme, images) is ignored, never deployed.</item>
-/// <item>Native code (DLL/ASI) or scripts (Lua, LogicMods) → not supported until framework support (Phase 15).</item>
+/// <item>Frameworks and framework mods in an exact, known layout (<see cref="FrameworkLayouts"/>) → mapped next to the game executable.</item>
+/// <item>Any other native code (DLL/ASI) or scripts (Lua, LogicMods) → not supported.</item>
 /// <item>Any other unrecognised file → unknown layout; stop.</item>
 /// <item>.pak/.utoc/.ucas/.sig files are mapped into the mods folder. Paths after an existing <c>~mods</c> folder are kept;
 /// otherwise files go directly into <c>~mods</c>.</item>
@@ -40,6 +41,12 @@ public sealed class UnrealPackageClassifier : IPackageClassifier
     {
         ArgumentNullException.ThrowIfNull(staging);
         ArgumentNullException.ThrowIfNull(profile);
+
+        var framework = FrameworkLayouts.TryClassify(staging.Files, profile);
+        if (framework is not null)
+        {
+            return FromFramework(profile, framework, Fingerprint(staging.Files));
+        }
 
         var ignored = new List<string>();
         var payload = new List<StagedFile>();
@@ -80,8 +87,9 @@ public sealed class UnrealPackageClassifier : IPackageClassifier
                 ? []
                 : [new Requirement("ue4ss", "UE4SS", null, "Lua and Blueprint (LogicMods) mods run inside the UE4SS framework.")];
             var reason = native
-                ? "Contains native code (DLL/ASI) that runs inside the game. Native code and frameworks are not supported yet (planned for Phase 15, with separate review)."
-                : "This is a script mod that needs the UE4SS framework. Script mods are not supported yet (planned for Phase 15).";
+                ? "Contains native code (DLL/ASI) that runs inside the game, but not in a framework layout ObsidianMM knows for this game, so it cannot be installed."
+                : "This is a script or Blueprint (LogicMods) mod in a layout ObsidianMM does not support for this game, so it cannot be installed. "
+                    + "Supported: UE4SS mod folders with Scripts\\main.lua or dlls\\main.dll.";
             return Result(profile, native ? PackageKind.Framework : PackageKind.ScriptMod, ClassificationStatus.Unsupported,
                 [], [], false, ignored, requirements, [reason], [], fingerprint);
         }
@@ -225,6 +233,27 @@ public sealed class UnrealPackageClassifier : IPackageClassifier
                 warnings.Add($"{name}.pak does not end in _P. Unreal may not load it as a mod.");
             }
         }
+    }
+
+    private static ClassificationResult FromFramework(GameProfile profile, FrameworkLayouts.Match match, string fingerprint)
+    {
+        var problems = match.Problems.ToList();
+        var files = new List<TargetFile>();
+        foreach (var file in match.Files)
+        {
+            var target = ArchivePathRules.Normalize(file.TargetRelativePath, out var reason);
+            if (target is null)
+            {
+                problems.Add($"{file.SourceRelativePath}: {reason}");
+                continue;
+            }
+
+            files.Add(file with { TargetRelativePath = target });
+        }
+
+        var status = problems.Count > 0 && match.Status == ClassificationStatus.Ready ? ClassificationStatus.Unknown : match.Status;
+        return Result(profile, match.Kind, status, status == ClassificationStatus.Ready ? files : [], [], false, [.. match.Ignored],
+            match.Requirements, problems, match.Warnings, fingerprint);
     }
 
     private static ClassificationResult Result(

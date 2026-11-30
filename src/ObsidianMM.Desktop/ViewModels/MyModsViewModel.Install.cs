@@ -46,6 +46,7 @@ public sealed partial class MyModsViewModel
     private string? _checkedPath;
     private InstallSession? _session;
     private InstallPreview? _preview;
+    private bool _codeConsent;
     private bool _suppressRefresh;
     private string _decisionText = string.Empty;
     private string _installResultText = string.Empty;
@@ -91,6 +92,22 @@ public sealed partial class MyModsViewModel
 
     /// <summary>The Install button is only shown for a preview that can actually run.</summary>
     public bool CanInstall => HasPreview && !IsDryRunOnly;
+
+    /// <summary>The package adds code the game runs (a framework or framework mod), so a separate consent is needed.</summary>
+    public bool CodeConsentRequired => _preview is { IsDryRunOnly: false, Decision.RequiresCodeConsent: true };
+
+    /// <summary>"I understand this adds code the game runs, and I trust its source." Reset for every new preview.</summary>
+    public bool CodeConsent
+    {
+        get => _codeConsent;
+        set
+        {
+            if (SetProperty(ref _codeConsent, value))
+            {
+                InstallCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
 
     public bool HasPlanLines => PlanLines.Count > 0;
 
@@ -187,7 +204,7 @@ public sealed partial class MyModsViewModel
     private void InitializeInstall()
     {
         PreviewInstallCommand = new AsyncRelayCommand(PreviewInstallAsync, () => CanPreviewInstall);
-        InstallCommand = new AsyncRelayCommand(InstallAsync, () => _preview is { IsDryRunOnly: false } && !IsBusy);
+        InstallCommand = new AsyncRelayCommand(InstallAsync, () => _preview is { IsDryRunOnly: false } && !IsBusy && (!CodeConsentRequired || _codeConsent));
         DiscardPreviewCommand = new RelayCommand(DiscardPreview, () => _session is not null && !IsBusy);
         if (_installSettings is not null)
         {
@@ -256,7 +273,10 @@ public sealed partial class MyModsViewModel
 
         DiscardPreview();
         var profile = ResolveProfile(installation);
-        var game = new InstallTargetGame(installation.Id, installation.RootPath, installation.BuildId, profile);
+        var game = new InstallTargetGame(installation.Id, installation.RootPath, installation.BuildId, profile)
+        {
+            FrameworksAllowed = _verificationStatus?.AllowsFrameworks == true,
+        };
         IsBusy = true;
         DecisionText = "Preparing the install preview…";
         _cts = new CancellationTokenSource();
@@ -370,6 +390,8 @@ public sealed partial class MyModsViewModel
             : [];
 
         _preview = _installer.Preview(_session, chosen, activeExclusions);
+        CodeConsent = false;
+        OnPropertyChanged(nameof(CodeConsentRequired));
         ShowPreview(_preview);
     }
 
@@ -432,7 +454,13 @@ public sealed partial class MyModsViewModel
             return;
         }
 
-        var shared = preview.Plan!.Steps.Count(s => s.Action == StepAction.AddOwner);
+        if (preview.Decision.RequiresCodeConsent && !_codeConsent)
+        {
+            return;
+        }
+
+        approval = approval with { CodeConsent = _codeConsent };
+        var shared = preview.Plan?.Steps.Count(s => s.Action == StepAction.AddOwner) ?? 0;
 
         IsBusy = true;
         RaiseInstallCommands();

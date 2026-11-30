@@ -20,6 +20,12 @@ public sealed record GameProfile(
 
     /// <summary>The game's Nexus Mods domain (as in nexusmods.com/&lt;domain&gt;/mods), or null if Nexus is not supported.</summary>
     public string? NexusDomain { get; init; }
+
+    /// <summary>Frameworks whose exact layout is known for this game (Phase 15). Empty means frameworks are not offered.</summary>
+    public IReadOnlyList<FrameworkProfile> Frameworks { get; init; } = [];
+
+    public FrameworkProfile? FindFramework(string id) =>
+        Frameworks.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.OrdinalIgnoreCase));
 }
 
 public enum DetectionSource

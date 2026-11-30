@@ -46,20 +46,35 @@ public sealed record InstallContext(
     bool ContainsGameLoadedCode,
     InstallSettings Settings,
     AutomationRule? Rule,
-    int ExcludedByUser);
+    int ExcludedByUser)
+{
+    /// <summary>The installation passed the framework folder check on this game build, so code may be deployed next to the game.</summary>
+    public bool CodeAllowed { get; init; }
+
+    /// <summary>Requirements (frameworks) that are not installed and enabled in this game.</summary>
+    public IReadOnlyList<string> MissingRequirements { get; init; } = [];
+}
 
 public sealed record InstallDecision(
     bool Allowed,
     bool RequiresConfirmation,
     bool AutoApproved,
     IReadOnlyList<string> Blockers,
-    IReadOnlyList<string> ReviewItems);
+    IReadOnlyList<string> ReviewItems)
+{
+    /// <summary>The package adds code the game runs. Installing needs a separate, explicit consent besides the approval.</summary>
+    public bool RequiresCodeConsent { get; init; }
+}
 
 /// <summary>
 /// The approval the user gives for one exact install. Execution re-checks every field immediately before changing anything,
 /// so an approval can never be replayed against a different plan, archive, game build or policy.
 /// </summary>
-public sealed record InstallApproval(string PlanHash, string ArchiveSha256, string? GameBuildId, string PolicyRevision);
+public sealed record InstallApproval(string PlanHash, string ArchiveSha256, string? GameBuildId, string PolicyRevision)
+{
+    /// <summary>The user ticked "I understand this adds code the game runs". Required when the decision asks for it.</summary>
+    public bool CodeConsent { get; init; }
+}
 
 /// <summary>
 /// Pure decision rules. Blockers are mandatory in every mode and cannot be switched off; review items need an explicit
@@ -68,7 +83,7 @@ public sealed record InstallApproval(string PlanHash, string ArchiveSha256, stri
 public static class InstallPolicy
 {
     /// <summary>Bump when the rules below change, which voids existing approvals and Smart Auto rules.</summary>
-    public const int RulesVersion = 1;
+    public const int RulesVersion = 2;
 
     public static readonly IReadOnlyList<PackageKind> AutomatablePackageKinds = [PackageKind.PakMod, PackageKind.IoStoreMod];
 
@@ -95,9 +110,25 @@ public static class InstallPolicy
             blockers.Add("This package is not recognised or not supported, so it cannot be installed.");
         }
 
-        if (context.ContainsGameLoadedCode || c.Kind is PackageKind.ScriptMod or PackageKind.Framework)
+        var isCode = context.ContainsGameLoadedCode || IsCodeKind(c.Kind);
+        if (isCode && !(c.Status == ClassificationStatus.Ready && IsCodeKind(c.Kind)))
         {
-            blockers.Add("Packages containing code the game runs (DLL, ASI, Lua) cannot be installed yet.");
+            blockers.Add("Code the game runs (DLL, ASI, Lua) can only be installed as a known framework or framework mod.");
+        }
+
+        if (isCode && context.Settings.Security == SecurityProfile.Maximum)
+        {
+            blockers.Add("Maximum security does not allow mods that contain code. Choose Balanced security to install frameworks and code mods.");
+        }
+
+        if (isCode && !context.CodeAllowed)
+        {
+            blockers.Add("Frameworks and code mods need the framework folder check on this game build. Run the verification check on My Mods (again).");
+        }
+
+        foreach (var missing in context.MissingRequirements)
+        {
+            blockers.Add($"{missing} must be installed and enabled first.");
         }
 
         if (context.SelectedFiles.Count == 0)
@@ -159,8 +190,11 @@ public static class InstallPolicy
             review.Insert(0, "Smart Auto needs your confirmation for this one (see the items below or the rule settings).");
         }
 
-        return new InstallDecision(allowed, allowed && !autoApproved, autoApproved, blockers, review);
+        return new InstallDecision(allowed, allowed && !autoApproved, autoApproved, blockers, review) { RequiresCodeConsent = isCode };
     }
+
+    /// <summary>Kinds that put code into the game: frameworks and the mods that run inside them. Never automated.</summary>
+    public static bool IsCodeKind(PackageKind kind) => kind is PackageKind.Framework or PackageKind.ScriptMod or PackageKind.CSharpMod;
 
     public static bool RuleCovers(AutomationRule? rule, InstallSettings settings, PackageKind kind) =>
         rule is { Enabled: true }

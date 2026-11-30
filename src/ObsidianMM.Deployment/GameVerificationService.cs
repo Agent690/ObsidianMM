@@ -115,7 +115,13 @@ public sealed class GameVerificationService(
             : string.Create(CultureInfo.CurrentCulture, $"Back up the {count} file(s) ({Size(bytes)}) in {profile.ModsRelativePath} to ObsidianMM's backup folder, and verify every copy."));
         lines.Add("Write one small text file into the mods folder through the normal install pipeline, verify it, then remove it again. The game ignores .txt files.");
         lines.Add("Check that every other file in the mods folder is byte-for-byte unchanged.");
-        lines.Add("Nothing outside the mods folder is changed. Saves and game files are not touched.");
+        foreach (var folder in profile.Frameworks.Select(f => f.InstallRelativePath).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            lines.Add($"Frameworks: write one small text file into {folder} (next to the game executable) the same way, remove it again, and check that no existing file there changed. This allows frameworks such as "
+                + string.Join(" and ", profile.Frameworks.Select(f => f.DisplayName)) + " later, each with your separate consent.");
+        }
+
+        lines.Add("No existing file is changed. Saves and game files are not touched.");
         return new VerificationPreview(lines, blockers);
     }
 
@@ -177,43 +183,13 @@ public sealed class GameVerificationService(
             string.Create(CultureInfo.CurrentCulture, $"{before.Count} file(s) copied and verified in {backupDir}.")));
 
         // Write test through the real pipeline, then clean-up test. Any failure removes the probe again.
-        long? probeVersion = null;
-        var target = Path.Combine(profile.ModsRelativePath, $"ObsidianMM-check-{Guid.NewGuid():N}"[..34] + ".txt");
-        try
+        if (Probe(installation, profile, profile.ModsRelativePath) is { } probeError)
         {
-            var (stored, file) = ImportProbe(target);
-            var registration = mods.RegisterPending(installation.Id, ProbeModName, stored, "verification-probe.txt", [file]);
-            probeVersion = registration.ModVersionId;
-            mods.MarkInstalled(installation.Id, registration.ModVersionId);
-            var source = Path.Combine(paths.LibraryRoot, SafeFiles.ToPlatform(stored.RelativePath));
-            var plan = coordinator.PlanInstall(new InstallationTarget(installation.Id, root), profile.ModsRelativePath,
-                [new DeploymentFile(file.TargetRelativePath, source, file.Sha256, file.SizeBytes, registration.ModFileIdsByTarget[file.TargetRelativePath])]);
-            coordinator.Execute(plan, cancellationToken);
-            if (SafeFiles.Sha256OrNull(Path.Combine(root, SafeFiles.ToPlatform(target))) != file.Sha256)
-            {
-                throw new IOException("The test file did not verify after writing.");
-            }
-
-            steps.Add(new VerificationStep("Write test", true, "A test file was written, journaled, recorded and verified."));
-
-            RemoveProbe(installation, profile, registration.ModVersionId);
-            probeVersion = null;
-            if (File.Exists(Path.Combine(root, SafeFiles.ToPlatform(target))))
-            {
-                throw new IOException("The test file is still there after removal.");
-            }
-
-            steps.Add(new VerificationStep("Clean-up test", true, "The test file was removed through the same pipeline."));
+            return Fail("Write and clean-up test", probeError);
         }
-        catch (Exception ex) when (ex is DeploymentRefusedException or DeploymentFailedException or IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            if (probeVersion is { } leftover)
-            {
-                TryRemoveProbe(installation, profile, leftover);
-            }
 
-            return Fail("Write and clean-up test", ex.Message);
-        }
+        steps.Add(new VerificationStep("Write test", true, "A test file was written, journaled, recorded and verified."));
+        steps.Add(new VerificationStep("Clean-up test", true, "The test file was removed through the same pipeline."));
 
         if (createdModsDir && Directory.Exists(modsDir) && !Directory.EnumerateFileSystemEntries(modsDir).Any())
         {
@@ -230,7 +206,42 @@ public sealed class GameVerificationService(
         }
 
         steps.Add(new VerificationStep("Folder unchanged", true, "Every file in the mods folder is exactly as before."));
-        var record = store.Record(installation.Id, profile.AdapterId, fingerprint, buildId, backupDir);
+
+        // Phase 15: the folder next to the game executable, where frameworks go. Nothing there is replaced: the test file
+        // is new, and every existing file's size and time must be the same afterwards. The game's files are not hashed.
+        var frameworkFolders = profile.Frameworks.Select(f => f.InstallRelativePath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (var folder in frameworkFolders)
+        {
+            var full = Path.Combine(root, SafeFiles.ToPlatform(folder));
+            Dictionary<string, (long, long)> listing;
+            try
+            {
+                SafeFiles.EnsureNoLinksOnPath(root, full);
+                listing = Listing(full);
+            }
+            catch (Exception ex) when (ex is DeploymentRefusedException or IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                return Fail("Framework folder", ex.Message);
+            }
+
+            if (Probe(installation, profile, folder) is { } error)
+            {
+                return Fail("Framework folder", error);
+            }
+
+            var now = Listing(full);
+            var differs = listing.Where(kv => !now.TryGetValue(kv.Key, out var v) || v != kv.Value).Select(kv => kv.Key)
+                .Concat(now.Keys.Where(k => !listing.ContainsKey(k))).ToList();
+            if (differs.Count > 0)
+            {
+                return Fail("Framework folder", "These files changed during the check: " + string.Join(", ", differs.Take(10)) + ".");
+            }
+
+            steps.Add(new VerificationStep("Framework folder", true,
+                string.Create(CultureInfo.CurrentCulture, $"A test file was written to {folder} and removed again; its {listing.Count} existing file(s) are unchanged.")));
+        }
+
+        var record = store.Record(installation.Id, profile.AdapterId, fingerprint, buildId, backupDir, frameworksChecked: frameworkFolders.Count > 0);
         return new VerificationReport(true, steps, record);
     }
 
@@ -363,6 +374,72 @@ public sealed class GameVerificationService(
         return dir;
     }
 
+    /// <summary>Writes one test file into <paramref name="folder"/> through the pipeline, verifies it, and removes it. Null on success.</summary>
+    private string? Probe(KnownInstallation installation, GameProfile profile, string folder)
+    {
+        var root = installation.RootPath;
+        long? probeVersion = null;
+        var target = Path.Combine(folder, $"ObsidianMM-check-{Guid.NewGuid():N}"[..34] + ".txt");
+        try
+        {
+            var (stored, file) = ImportProbe(target);
+            var registration = mods.RegisterPending(installation.Id, ProbeModName, stored, "verification-probe.txt", [file]);
+            probeVersion = registration.ModVersionId;
+            mods.MarkInstalled(installation.Id, registration.ModVersionId);
+            var source = Path.Combine(paths.LibraryRoot, SafeFiles.ToPlatform(stored.RelativePath));
+            var plan = coordinator.PlanInstall(new InstallationTarget(installation.Id, root), folder,
+                [new DeploymentFile(file.TargetRelativePath, source, file.Sha256, file.SizeBytes, registration.ModFileIdsByTarget[file.TargetRelativePath])]);
+            coordinator.Execute(plan);
+            if (SafeFiles.Sha256OrNull(Path.Combine(root, SafeFiles.ToPlatform(target))) != file.Sha256)
+            {
+                throw new IOException("The test file did not verify after writing.");
+            }
+
+            RemoveProbe(installation, profile, registration.ModVersionId);
+            probeVersion = null;
+            if (File.Exists(Path.Combine(root, SafeFiles.ToPlatform(target))))
+            {
+                throw new IOException("The test file is still there after removal.");
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is DeploymentRefusedException or DeploymentFailedException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            if (probeVersion is { } leftover)
+            {
+                TryRemoveProbe(installation, profile, leftover);
+            }
+
+            return ex.Message;
+        }
+    }
+
+    /// <summary>Size and last write time of every file under a folder (no hashing: the game's own files can be large).</summary>
+    private static Dictionary<string, (long, long)> Listing(string folder)
+    {
+        var result = new Dictionary<string, (long, long)>(StringComparer.OrdinalIgnoreCase);
+        if (!Directory.Exists(folder))
+        {
+            return result;
+        }
+
+        foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+        {
+            if (SafeFiles.IsLink(entry))
+            {
+                throw new InvalidOperationException($"The folder contains a link ({entry.Name}). ObsidianMM will not install frameworks there.");
+            }
+
+            if (entry is FileInfo file && result.Count < 100_000)
+            {
+                result[Path.GetRelativePath(folder, file.FullName)] = (file.Length, file.LastWriteTimeUtc.Ticks);
+            }
+        }
+
+        return result;
+    }
+
     private (StoredArchive Stored, TargetFile File) ImportProbe(string target)
     {
         Directory.CreateDirectory(paths.LibraryTempDirectory);
@@ -386,7 +463,8 @@ public sealed class GameVerificationService(
     private void RemoveProbe(KnownInstallation installation, GameProfile profile, long versionId)
     {
         var ids = mods.GetFiles(versionId).Select(f => f.ModFileId).ToList();
-        var plan = coordinator.PlanUninstall(new InstallationTarget(installation.Id, installation.RootPath), profile.ModsRelativePath, ids);
+        var root = DeployRoots.For(profile, mods.GetFiles(versionId).Select(f => f.TargetRelativePath));
+        var plan = coordinator.PlanUninstall(new InstallationTarget(installation.Id, installation.RootPath), root, ids);
         if (plan.Steps.Count > 0)
         {
             coordinator.Execute(plan);

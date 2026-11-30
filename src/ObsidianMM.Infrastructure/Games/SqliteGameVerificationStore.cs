@@ -9,7 +9,7 @@ public sealed class SqliteGameVerificationStore(ObsidianDatabase database, TimeP
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
-    public GameVerificationRecord Record(long installationId, string adapterId, string fingerprint, string? buildId, string backupPath)
+    public GameVerificationRecord Record(long installationId, string adapterId, string fingerprint, string? buildId, string backupPath, bool frameworksChecked = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(adapterId);
         ArgumentException.ThrowIfNullOrWhiteSpace(fingerprint);
@@ -29,8 +29,8 @@ public sealed class SqliteGameVerificationStore(ObsidianDatabase database, TimeP
         using var insert = connection.CreateCommand();
         insert.Transaction = tx;
         insert.CommandText = """
-            INSERT INTO GameVerifications (installation_id, adapter_id, fingerprint, build_id, backup_path, verified_utc)
-            VALUES ($i, $a, $f, $b, $p, $now) RETURNING id;
+            INSERT INTO GameVerifications (installation_id, adapter_id, fingerprint, build_id, backup_path, verified_utc, frameworks_checked)
+            VALUES ($i, $a, $f, $b, $p, $now, $fw) RETURNING id;
             """;
         insert.Parameters.AddWithValue("$i", installationId);
         insert.Parameters.AddWithValue("$a", adapterId);
@@ -38,9 +38,10 @@ public sealed class SqliteGameVerificationStore(ObsidianDatabase database, TimeP
         insert.Parameters.AddWithValue("$b", (object?)buildId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$p", backupPath);
         insert.Parameters.AddWithValue("$now", Format(now));
+        insert.Parameters.AddWithValue("$fw", frameworksChecked ? 1 : 0);
         var id = Convert.ToInt64(insert.ExecuteScalar(), CultureInfo.InvariantCulture);
         tx.Commit();
-        return new GameVerificationRecord(id, installationId, adapterId, fingerprint, buildId, now, backupPath, null);
+        return new GameVerificationRecord(id, installationId, adapterId, fingerprint, buildId, now, backupPath, null) { FrameworksChecked = frameworksChecked };
     }
 
     public GameVerificationRecord? GetActive(long installationId)
@@ -48,7 +49,7 @@ public sealed class SqliteGameVerificationStore(ObsidianDatabase database, TimeP
         using var connection = database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, adapter_id, fingerprint, build_id, verified_utc, backup_path, load_confirmed_utc
+            SELECT id, adapter_id, fingerprint, build_id, verified_utc, backup_path, load_confirmed_utc, frameworks_checked
               FROM GameVerifications
              WHERE installation_id = $i AND revoked_utc IS NULL
              ORDER BY id DESC LIMIT 1;
@@ -68,7 +69,10 @@ public sealed class SqliteGameVerificationStore(ObsidianDatabase database, TimeP
             reader.IsDBNull(3) ? null : reader.GetString(3),
             Parse(reader.GetString(4)),
             reader.GetString(5),
-            reader.IsDBNull(6) ? null : Parse(reader.GetString(6)));
+            reader.IsDBNull(6) ? null : Parse(reader.GetString(6)))
+        {
+            FrameworksChecked = reader.GetInt64(7) == 1,
+        };
     }
 
     public void ConfirmLoad(long recordId)

@@ -5,6 +5,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Updates;
@@ -236,8 +237,17 @@ public sealed partial class MyModsViewModel
         var installation = _activeGame.ActiveInstallation;
         return installation is null
             ? null
-            : new LifecycleGame(installation.Id, installation.RootPath, ResolveProfile(installation));
+            : new LifecycleGame(installation.Id, installation.RootPath, ResolveProfile(installation))
+            {
+                FrameworksAllowed = _verificationStatus?.AllowsFrameworks == true,
+            };
     }
+
+    /// <summary>Raised after the installed list was reloaded (for the Frameworks page).</summary>
+    public event EventHandler? InstalledRefreshed;
+
+    /// <summary>The active installation's verification status, or null before it is known.</summary>
+    internal VerificationStatus? CurrentVerification => _verificationStatus;
 
     /// <summary>Reloads the installed list, Vanilla Mode state and the undo label for the active game.</summary>
     public void RefreshInstalled()
@@ -273,6 +283,7 @@ public sealed partial class MyModsViewModel
         OnPropertyChanged(nameof(HasInstalledMods));
         OnPropertyChanged(nameof(LifecycleAvailable));
         RaiseLifecycleCommands();
+        InstalledRefreshed?.Invoke(this, EventArgs.Empty);
     }
 
     private static string Describe(HistoryKind kind) => kind switch
