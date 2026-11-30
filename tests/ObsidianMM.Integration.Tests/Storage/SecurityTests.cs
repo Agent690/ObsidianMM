@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Text;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Infrastructure.Database;
@@ -7,6 +8,7 @@ using ObsidianMM.Infrastructure.Storage;
 namespace ObsidianMM.Integration.Tests.Storage;
 
 /// <summary>DPAPI and ACL behaviour is Windows-only; CI runs these on windows-latest.</summary>
+[SupportedOSPlatform("windows")]
 public sealed class SecurityTests : StorageFixture
 {
     [Fact]
