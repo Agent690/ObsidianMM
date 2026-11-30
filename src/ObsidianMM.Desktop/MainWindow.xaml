@@ -162,7 +162,7 @@
                 <DataTemplate DataType="{x:Type vm:InstalledGameItem}">
                   <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource AccentButton}"
+                      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource AccentButton}"
                               Content="Use new folder" Command="{Binding ConfirmMoveCommand}"
                               Visibility="{Binding CanConfirmMove, Converter={StaticResource BoolToVisibility}}" />
                       <StackPanel>
@@ -200,7 +200,7 @@
                 <DataTemplate DataType="{x:Type vm:CandidateItem}">
                   <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10" BorderBrush="{DynamicResource AccentBrush}">
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource AccentButton}"
+                      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource AccentButton}"
                               Content="Add game" Command="{Binding AddCommand}"
                               AutomationProperties.Name="{Binding RootPath, StringFormat=Add game at {0}}" />
                       <StackPanel>

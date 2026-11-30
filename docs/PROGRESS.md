@@ -128,4 +128,31 @@ Interrupted import leftovers removed on restart with stored archives still verif
 - ACLs protect against other users, not against malware running as the same user (THREAT_MODEL.md residual risk).
 - Archive size limit (8 GiB) and secret size limits are initial values for review.
 
-Phases 05–19: NOT STARTED.
+## Phase 05 — Detection
+Branch: `feature/phase-05-detection`. Status: **PASS pending owner review** for fixture gates. **HOLD** on a real-PC check: detection has only run against synthetic fixtures. No real Steam or Epic install has been scanned by CI, and the owner has not tested it yet.
+
+### Implemented
+- **Profile** (`Games/GameProfiles`): Black Myth: Wukong reference profile with Steam app 2358720, required `b1\Binaries\Win64\b1-Win64-Shipping.exe` and `b1\Content\Paks`, and mods path `b1\Content\Paks\~mods`. Sources: SteamDB, a Steam community crash report showing the executable path, and public mod guides. `IsVerified = false` until checked against a recorded game build. Epic matching uses the display name only, because the Epic app ID is unverified.
+- **InstallValidator**: requires an absolute, real folder. Device paths, links and junctions (root or required parts) are refused, and every required file and folder must exist. If the user picks a subfolder, it suggests the real root (up to 4 levels).
+- **Steam**: the client root comes from `HKCU\Software\Valve\Steam\SteamPath`. It then reads `libraryfolders.vdf` (modern and legacy formats) and only the profile's `appmanifest_2358720.acf`. `installdir` must be a single folder name, so a crafted manifest cannot point outside `steamapps\common`. Disconnected library drives produce a warning.
+- **KeyValues parser**: bounded (1 MiB, depth 16, 50k nodes, 4096-char tokens). Malformed input raises a format error and is skipped with a warning.
+- **Epic**: reads `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item` (up to 1000 files, 1 MiB each, JSON depth 16). Malformed or oversized manifests are skipped with a warning.
+- **GameScanner** (decision logic only, never writes): merges the same folder reported by several launchers in any letter case. Confirmed installs are reported **Present**, **Moved** (old folder gone and exactly one valid install elsewhere; suggested, not applied) or **Missing** (with "several possible new locations" when it cannot tell). Two or more new valid installs are reported **ambiguous**, and nothing is chosen.
+- **Persistence** (`SqliteGameRepository`): Games, Installations (case-insensitive unique root) and DetectionCandidates (upserted).
+- **Startup**: storage now initialises at app start (private folders, migration, cleanup, task reconciliation). Errors show a dialog and the app closes without changing anything. Scans never run automatically; only when the user clicks.
+- **Games page**: Scan for games, Add game folder (Windows folder picker), "Use <root> instead" suggestion, Add game, and Use new folder for moved installs. Adding re-validates the folder first. The game context bar shows the active game. Ctrl+K has "Scan for games".
+- **CI isolation**: self-check and screenshots use a throwaway temp folder. The self-check uses no detectors; screenshots use a synthetic Steam fixture labelled build "fixture".
+
+### Results (CI, windows-latest)
+- Run 46415435857: failed `dotnet format` (using order in a test file); fixed. All files' using order is now checked locally before pushing.
+- Run 46415959737: build 0 warnings / 0 errors; format passed; **201 tests passed / 0 failed / 0 skipped** (Integration.Tests 109, Desktop.Tests 56, Core.Tests 36 — counts as printed per project); self-check exit code 0; screenshots rendered, including Games before scan, fixture found and fixture added. Screenshots were reviewed; card text running under the action button was fixed by adding a 16 DIP margin.
+
+### Fixture scenarios covered
+Secondary Steam library; Epic by display name; manifest pointing to a missing folder; folder missing the executable; Steam and Epic both valid (ambiguous, nothing chosen); the same folder from both launchers in different case (one candidate); confirmed install still present; moved install (suggested, not applied, confirmation updates the path); missing with no or several replacements; disconnected library drive; crafted `installdir` path escapes; malformed VDF, Epic JSON and oversized manifest; no launchers installed; manual valid folder, subfolder suggestion, relative/device paths, unrelated folder, junction refused; duplicate add in different case; folder changed between scan and add.
+
+### Not verified / risks
+- Not yet run on a real PC with Steam or Epic. The Wukong profile is unverified (`IsVerified = false`); a real build ID and store must be recorded before Phase 11 deployment.
+- Epic detection by display name could miss a localised or renamed title.
+- Only the Steam registry path is used; a portable Steam install elsewhere needs the manual folder option.
+
+Phases 06–19: NOT STARTED.
