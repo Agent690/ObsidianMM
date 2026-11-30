@@ -346,7 +346,7 @@ public sealed partial class MyModsViewModel : ObservableObject
             PackageKind.IoStoreMod => "IoStore mod (.pak + .utoc + .ucas)",
             PackageKind.ScriptMod => "Script mod (UE4SS)",
             PackageKind.CSharpMod => "C# mod (CSharpLoader)",
-            PackageKind.Framework => c.Status == ClassificationStatus.Ready ? "Framework" : "Framework or native code",
+            PackageKind.Framework => c.CanInstall ? "Framework" : "Framework or native code",
             _ => "Unrecognised layout",
         };
 
