@@ -348,6 +348,55 @@ internal sealed class ShellHarness : IDisposable
             Resize(1280, 900);
             written.Add(Save(directory, "frameworks-3-ue4ss-installed.png", 1.0));
             Shell.NavigateTo(PageKey.MyMods);
+
+            // Profiles (Phase 16) on the fixture game: a copy, a test profile, Last Known Good and one relationship.
+            if (Shell.Profiles is { } profiles)
+            {
+                Shell.NavigateTo(PageKey.Profiles);
+                profiles.NewName = "Light";
+                profiles.CreateCommand.Execute(null);
+                profiles.NewName = "Try new mods";
+                profiles.CreateTestCommand.Execute(null);
+                profiles.MarkGoodCommand.Execute(null);
+                profiles.RelationFrom = profiles.ModChoices.First(c => c.Name.StartsWith("Cloak", StringComparison.Ordinal));
+                profiles.RelationTo = profiles.ModChoices.First(c => c.Name.StartsWith("UE4SS", StringComparison.Ordinal));
+                profiles.AddRelationCommand.Execute(null);
+                if (profiles.Profiles.Count != 3 || profiles.Relations.Count != 1)
+                {
+                    throw new InvalidOperationException("Profiles were not created: " + profiles.StatusText);
+                }
+
+                Resize(1280, 1300);
+                written.Add(Save(directory, "profiles-1-page.png", 1.0));
+
+                // Switch to the test profile (a preview on My Mods), then disable a mod there.
+                Await(() => profiles.Profiles[2].SwitchCommand.ExecuteAsync(null));
+                if (!Shell.MyMods.CanApplyPending)
+                {
+                    throw new InvalidOperationException("Switching to the test profile was blocked: " + string.Join(" | ", Shell.MyMods.PendingBlockers));
+                }
+
+                Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
+                Await(() => Shell.MyMods.InstalledMods.First(r => r.Name.StartsWith("Cloak", StringComparison.Ordinal)).ToggleCommand.ExecuteAsync(null));
+                Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
+                Shell.NavigateTo(PageKey.Profiles);
+                if (!profiles.InTestProfile)
+                {
+                    throw new InvalidOperationException("The test profile did not become active.");
+                }
+
+                written.Add(Save(directory, "profiles-2-in-test-profile.png", 1.0));
+
+                // Go back: the preview re-enables the mod that was disabled in the test profile.
+                Await(() => profiles.ReturnCommand.ExecuteAsync(null));
+                written.Add(Save(directory, "profiles-3-switch-back-preview.png", 1.0));
+                Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
+                if (!Shell.MyMods.InstalledMods.First(r => r.Name.StartsWith("Cloak", StringComparison.Ordinal)).IsEnabled)
+                {
+                    throw new InvalidOperationException("Going back to the previous profile did not re-enable the mod.");
+                }
+            }
+
             Resize(1280, 720);
 
             // Downloads page: a watched fixture folder with one finished archive, found by two bounded scans.

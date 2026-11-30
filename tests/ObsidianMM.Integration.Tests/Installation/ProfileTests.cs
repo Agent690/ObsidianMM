@@ -131,7 +131,7 @@ public sealed class ProfileTests : DeploymentFixture
 
         AssertSameFolder(start, Snapshot());
         Assert.Equal(defaultProfile.Id, _profiles.GetActive(Installation.Id).Id);
-        Assert.Null(Lifecycle().LastUndoable(Game()));
+        Assert.Equal(HistoryKind.Install, Lifecycle().LastUndoable(Game())!.Kind); // The switch is undone; the install before it is next.
     }
 
     [Fact]
