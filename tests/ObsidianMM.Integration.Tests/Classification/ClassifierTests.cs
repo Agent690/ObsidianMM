@@ -1,6 +1,7 @@
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Games;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
@@ -88,18 +89,150 @@ public class ClassifierTests
         Assert.False(c.CanInstall);
     }
 
-    [Fact]
-    public void Lua_mod_needs_ue4ss_and_is_not_supported_yet()
-    {
-        var c = Classify(@"Mod\ue4ss\Mods\Cool\Scripts\main.lua", @"Mod\ue4ss\Mods\Cool\enabled.txt");
+    // ───────────────────────────── Frameworks (Phase 15) ─────────────────────────────
 
-        Assert.Equal(PackageKind.ScriptMod, c.Kind);
-        Assert.Equal(ClassificationStatus.Unsupported, c.Status);
-        Assert.Equal("ue4ss", Assert.Single(c.Requirements).Id);
+    private const string Win64 = @"b1\Binaries\Win64";
+
+    [Fact]
+    public void Ue4ss_in_its_current_layout_is_a_framework_next_to_the_executable()
+    {
+        var c = Classify(@"UE4SS_v3\dwmapi.dll", @"UE4SS_v3\ue4ss\UE4SS.dll", @"UE4SS_v3\ue4ss\UE4SS-settings.ini",
+            @"UE4SS_v3\ue4ss\Mods\mods.txt", @"UE4SS_v3\ue4ss\Mods\BPModLoaderMod\Scripts\main.lua", @"UE4SS_v3\README.md");
+
+        Assert.Equal(PackageKind.Framework, c.Kind);
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Equal(5, c.Files.Count);
+        Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\dwmapi.dll");
+        Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\ue4ss\Mods\mods.txt"); // Inside the layout, text files belong to it.
+        Assert.Contains(@"UE4SS_v3\README.md", c.Ignored);
+        Assert.Contains(c.Warnings, w => w.Contains("framework", StringComparison.Ordinal));
+        Assert.Equal("ue4ss", DeployRoots.Role(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)).Provides!.Id);
+        Assert.Equal(Win64, DeployRoots.For(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)));
     }
 
     [Fact]
-    public void Logic_mods_are_script_mods()
+    public void Ue4ss_packed_with_the_game_path_maps_the_same_way()
+    {
+        var c = Classify(@"b1\Binaries\Win64\dwmapi.dll", @"b1\Binaries\Win64\ue4ss\UE4SS.dll");
+
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Equal(new[] { $@"{Win64}\dwmapi.dll", $@"{Win64}\ue4ss\UE4SS.dll" }, c.Files.Select(f => f.TargetRelativePath).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_older_ue4ss_layout_is_refused_with_an_explanation()
+    {
+        var c = Classify(@"ue4ss\dwmapi.dll", @"ue4ss\UE4SS.dll", @"ue4ss\Mods\mods.txt");
+
+        Assert.Equal(PackageKind.Framework, c.Kind);
+        Assert.Equal(ClassificationStatus.Unsupported, c.Status);
+        Assert.Empty(c.Files);
+        Assert.Contains(c.Problems, p => p.Contains("older layout", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_framework_bundled_with_other_files_stops()
+    {
+        var c = Classify(@"dwmapi.dll", @"ue4ss\UE4SS.dll", @"Cool_P.pak");
+
+        Assert.Equal(ClassificationStatus.Unknown, c.Status);
+        Assert.Empty(c.Files);
+        Assert.Contains(c.Problems, p => p.Contains("Cool_P.pak", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_proxy_dll_without_the_framework_folder_is_not_a_framework()
+    {
+        var c = Classify(@"dwmapi.dll", @"other.dll");
+
+        Assert.Equal(ClassificationStatus.Unsupported, c.Status);
+        Assert.Empty(c.Files);
+    }
+
+    [Fact]
+    public void CSharpLoader_is_a_framework()
+    {
+        var c = Classify(@"version.dll", @"CSharpLoader\CSharpManager.bin", @"CSharpLoader\CSharpModBase.dll", @"CSharpLoader\0Harmony.dll", @"CSharpLoader\b1cs.ini");
+
+        Assert.Equal(PackageKind.Framework, c.Kind);
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\version.dll");
+        Assert.Equal("csharploader", DeployRoots.Role(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)).Provides!.Id);
+    }
+
+    [Fact]
+    public void Lua_mod_goes_into_the_ue4ss_mods_folder_and_needs_ue4ss()
+    {
+        var c = Classify(@"Mod\ue4ss\Mods\Cool\Scripts\main.lua", @"Mod\ue4ss\Mods\Cool\enabled.txt", @"Mod\readme.txt");
+
+        Assert.Equal(PackageKind.ScriptMod, c.Kind);
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Equal("ue4ss", Assert.Single(c.Requirements).Id);
+        Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\ue4ss\Mods\Cool\Scripts\main.lua");
+        Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\ue4ss\Mods\Cool\enabled.txt");
+        Assert.DoesNotContain(c.Warnings, w => w.Contains("enabled.txt", StringComparison.Ordinal));
+        Assert.Equal($@"{Win64}\ue4ss\Mods", DeployRoots.For(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)));
+        Assert.Equal("ue4ss", DeployRoots.Role(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)).Requires!.Id);
+    }
+
+    [Fact]
+    public void Lua_mod_without_enabled_txt_is_installable_with_a_warning()
+    {
+        var c = Classify(@"Cool\Scripts\main.lua", @"Cool\Scripts\helper.lua");
+
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Equal(2, c.Files.Count);
+        Assert.Contains(c.Warnings, w => w.Contains("enabled.txt", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Ue4ss_cpp_mod_is_a_script_mod()
+    {
+        var c = Classify(@"Cool\dlls\main.dll", @"Cool\enabled.txt");
+
+        Assert.Equal(PackageKind.ScriptMod, c.Kind);
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+    }
+
+    [Fact]
+    public void Lua_mod_with_files_outside_its_folder_stops()
+    {
+        var c = Classify(@"Cool\Scripts\main.lua", @"ue4ss\Mods\mods.txt", @"Other\thing.dll");
+
+        Assert.Equal(ClassificationStatus.Unknown, c.Status);
+        Assert.Empty(c.Files);
+    }
+
+    [Fact]
+    public void Lua_script_without_a_mod_folder_is_not_supported()
+    {
+        var c = Classify(@"Scripts\main.lua");
+
+        Assert.Equal(PackageKind.ScriptMod, c.Kind);
+        Assert.Equal(ClassificationStatus.Unsupported, c.Status);
+    }
+
+    [Fact]
+    public void CSharp_mod_goes_into_the_csharploader_mods_folder()
+    {
+        var c = Classify(@"b1\Binaries\Win64\CSharpLoader\Mods\BlackMythMap\BlackMythMap.dll", @"b1\Binaries\Win64\CSharpLoader\Mods\BlackMythMap\config.json");
+
+        Assert.Equal(PackageKind.CSharpMod, c.Kind);
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Equal("csharploader", Assert.Single(c.Requirements).Id);
+        Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\CSharpLoader\Mods\BlackMythMap\BlackMythMap.dll");
+    }
+
+    [Fact]
+    public void CSharp_mod_without_a_dll_stops()
+    {
+        var c = Classify(@"CSharpLoader\Mods\Cool\config.json");
+
+        Assert.Equal(ClassificationStatus.Unknown, c.Status);
+    }
+
+    [Fact]
+    public void Logic_mods_are_still_not_supported()
     {
         var c = Classify(@"Mod\b1\Content\Paks\LogicMods\Cool.pak");
         Assert.Equal(PackageKind.ScriptMod, c.Kind);
@@ -107,13 +240,22 @@ public class ClassifierTests
     }
 
     [Fact]
-    public void Native_code_is_a_framework_and_not_supported_yet()
+    public void Loose_native_code_is_not_supported()
     {
-        var c = Classify(@"ue4ss\dwmapi.dll", @"ue4ss\UE4SS.dll", @"ue4ss\Cool_P.pak");
+        var c = Classify(@"Cool\Cool.asi", @"Cool\Cool_P.pak");
 
         Assert.Equal(PackageKind.Framework, c.Kind);
         Assert.Equal(ClassificationStatus.Unsupported, c.Status);
         Assert.Empty(c.Files);
+    }
+
+    [Fact]
+    public void A_profile_without_frameworks_does_not_recognise_them()
+    {
+        var plain = GameProfiles.BlackMythWukong with { Frameworks = [] };
+        var c = Classifier.Classify(Staging(@"dwmapi.dll", @"ue4ss\UE4SS.dll"), plain);
+
+        Assert.Equal(ClassificationStatus.Unsupported, c.Status);
     }
 
     [Fact]

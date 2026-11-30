@@ -13,6 +13,9 @@ namespace ObsidianMM.Deployment;
 public sealed record LifecycleGame(long InstallationId, string GameRoot, GameProfile Profile)
 {
     public InstallationTarget Target => new(InstallationId, GameRoot);
+
+    /// <summary>This installation passed the framework folder check on its current build, so code may be deployed (Phase 15).</summary>
+    public bool FrameworksAllowed { get; init; }
 }
 
 /// <summary>
@@ -146,6 +149,7 @@ public sealed class ModLifecycleService(
             changes.Add(await PlanChangeAsync(game, mod, action, cancellationToken).ConfigureAwait(false));
         }
 
+        changes = CheckFrameworks(game, changes);
         var kind = action switch
         {
             LifecycleAction.Enable => HistoryKind.Enable,
@@ -179,7 +183,7 @@ public sealed class ModLifecycleService(
                 changes.Add(await PlanChangeAsync(game, mod, LifecycleAction.Disable, cancellationToken).ConfigureAwait(false));
             }
 
-            return Seal(game, "Turn on Vanilla Mode", changes, HistoryKind.VanillaOn, null, true, []);
+            return Seal(game, "Turn on Vanilla Mode", CheckFrameworks(game, changes), HistoryKind.VanillaOn, null, true, []);
         }
 
         if (set is null)
@@ -192,7 +196,7 @@ public sealed class ModLifecycleService(
             changes.Add(await PlanChangeAsync(game, mod, LifecycleAction.Enable, cancellationToken).ConfigureAwait(false));
         }
 
-        return Seal(game, "Leave Vanilla Mode", changes, HistoryKind.VanillaOff, null, false, []);
+        return Seal(game, "Leave Vanilla Mode", CheckFrameworks(game, changes), HistoryKind.VanillaOff, null, false, []);
     }
 
     /// <summary>Plans the reverse of the last change (install, enable, disable, uninstall or Vanilla Mode).</summary>
@@ -263,6 +267,11 @@ public sealed class ModLifecycleService(
         ModChange enable;
         try
         {
+            if (Role(game, mods.GetFiles(to.ModVersionId)).IsCode && !game.FrameworksAllowed)
+            {
+                throw new InvalidOperationException(CodeNotAllowed);
+            }
+
             var (staging, files) = await StageAsync(to.ModVersionId, mods.GetFiles(to.ModVersionId), cancellationToken).ConfigureAwait(false);
             var notes = files.Select(f => "Add  " + f.RelativePath).Append("If this version cannot be enabled, the previous version is put back.").ToList();
             enable = new ModChange(to, LifecycleAction.Enable, null, staging, null, null, notes) { Files = files };
@@ -490,7 +499,12 @@ public sealed class ModLifecycleService(
         var (staging, deployment) = await StageAsync(versionId, files, cancellationToken).ConfigureAwait(false);
         try
         {
-            var plan = coordinator.PlanInstall(game.Target, game.Profile.ModsRelativePath, deployment);
+            if (Role(game, files).IsCode && !game.FrameworksAllowed)
+            {
+                throw new InvalidOperationException(CodeNotAllowed);
+            }
+
+            var plan = coordinator.PlanInstall(game.Target, Root(game, files), deployment);
             coordinator.Execute(plan, cancellationToken);
         }
         finally
@@ -522,7 +536,7 @@ public sealed class ModLifecycleService(
             return change;
         }
 
-        var root = game.Profile.ModsRelativePath;
+        var root = Root(game, mods.GetFiles(change.Mod.ModVersionId));
         var plan = change.Action switch
         {
             LifecycleAction.Enable => coordinator.PlanInstall(game.Target, root, change.Files),
@@ -536,14 +550,20 @@ public sealed class ModLifecycleService(
     {
         var files = mods.GetFiles(mod.ModVersionId);
         var ids = files.Select(f => f.ModFileId).ToList();
+        var root = Root(game, files);
         StagingResult? staging = null;
+        if (action is LifecycleAction.Enable or LifecycleAction.Reinstall or LifecycleAction.Repair && Role(game, files).IsCode && !game.FrameworksAllowed)
+        {
+            return Refused(mod, action, CodeNotAllowed);
+        }
+
         try
         {
             switch (action)
             {
                 case LifecycleAction.Disable:
                     return mod.Enabled
-                        ? Change(mod, action, coordinator.PlanUninstall(game.Target, game.Profile.ModsRelativePath, ids), null, [])
+                        ? Change(mod, action, coordinator.PlanUninstall(game.Target, root, ids), null, [])
                         : Skipped(mod, action, "Already disabled.");
 
                 case LifecycleAction.Enable:
@@ -553,16 +573,16 @@ public sealed class ModLifecycleService(
                     }
 
                     (staging, var enableFiles) = await StageAsync(mod.ModVersionId, files, cancellationToken).ConfigureAwait(false);
-                    return Change(mod, action, coordinator.PlanInstall(game.Target, game.Profile.ModsRelativePath, enableFiles), staging, []) with { Files = enableFiles };
+                    return Change(mod, action, coordinator.PlanInstall(game.Target, root, enableFiles), staging, []) with { Files = enableFiles };
 
                 case LifecycleAction.Uninstall:
                     return Change(mod, action,
-                        mod.Enabled ? coordinator.PlanUninstall(game.Target, game.Profile.ModsRelativePath, ids) : null,
+                        mod.Enabled ? coordinator.PlanUninstall(game.Target, root, ids) : null,
                         null, ["The archive stays in the library, so this can be undone."]);
 
                 case LifecycleAction.Reinstall:
                     return mod.Enabled
-                        ? Change(mod, action, coordinator.PlanUninstall(game.Target, game.Profile.ModsRelativePath, ids), null,
+                        ? Change(mod, action, coordinator.PlanUninstall(game.Target, root, ids), null,
                             ["After these files are removed, they are deployed again from the verified library copy."])
                         : Refused(mod, action, "Reinstall needs an enabled mod. Enable it instead.");
 
@@ -582,7 +602,7 @@ public sealed class ModLifecycleService(
                     var notes = damaged.Select(d => d.Health == FileHealth.Missing
                         ? $"{d.File.TargetRelativePath}: missing; it will be put back."
                         : $"{d.File.TargetRelativePath}: changed outside ObsidianMM. The changed copy will be backed up, then replaced with the installed version.").ToList();
-                    return Change(mod, action, coordinator.PlanRepair(game.Target, game.Profile.ModsRelativePath, repairFiles), staging, notes) with { Files = repairFiles };
+                    return Change(mod, action, coordinator.PlanRepair(game.Target, root, repairFiles), staging, notes) with { Files = repairFiles };
             }
         }
         catch (Exception ex) when (IsExpected(ex))
@@ -600,7 +620,7 @@ public sealed class ModLifecycleService(
     {
         foreach (var file in files)
         {
-            var target = SafeFiles.ResolveTarget(game.GameRoot, game.Profile.ModsRelativePath, file.TargetRelativePath);
+            var target = SafeFiles.ResolveTarget(game.GameRoot, Root(game, files), file.TargetRelativePath);
             var current = SafeFiles.Sha256OrNull(target);
             var health = current is null ? FileHealth.Missing : current == file.Sha256 ? FileHealth.Ok : FileHealth.Changed;
             yield return new FileCheck(mod.ModVersionId, mod.Name, file, health);
@@ -666,6 +686,74 @@ public sealed class ModLifecycleService(
     private static ModChange Skipped(InstalledMod mod, LifecycleAction action, string reason) => new(mod, action, null, null, null, reason, []);
 
     private static ModChange Refused(InstalledMod mod, LifecycleAction action, string reason) => new(mod, action, null, null, reason, null, []);
+
+    private const string CodeNotAllowed =
+        "This mod contains code the game runs. Frameworks and code mods need the framework folder check on this game build: run the verification check on My Mods (again).";
+
+    private static string Root(LifecycleGame game, IEnumerable<ModFileRecord> files) => DeployRoots.For(game.Profile, files.Select(f => f.TargetRelativePath));
+
+    private static FrameworkRole Role(LifecycleGame game, IEnumerable<ModFileRecord> files) => DeployRoots.Role(game.Profile, files.Select(f => f.TargetRelativePath));
+
+    /// <summary>
+    /// Frameworks and the mods that need them (Phase 15). Orders the run so frameworks are enabled before their mods and
+    /// disabled after them, refuses enabling a mod whose framework would not be enabled, and refuses disabling or
+    /// uninstalling a framework while mods that need it stay enabled. Pure planning; nothing is changed.
+    /// </summary>
+    private List<ModChange> CheckFrameworks(LifecycleGame game, List<ModChange> changes)
+    {
+        if (game.Profile.Frameworks.Count == 0)
+        {
+            return changes;
+        }
+
+        var installed = mods.ListInstalled(game.InstallationId);
+        var roles = installed.ToDictionary(m => m.ModVersionId, m => Role(game, mods.GetFiles(m.ModVersionId)));
+        if (!roles.Values.Any(r => r.IsCode))
+        {
+            return changes;
+        }
+
+        static bool Removes(ModChange c) => c.CanApply && c.Action is LifecycleAction.Disable or LifecycleAction.Uninstall && c.Mod.Enabled;
+        static bool Adds(ModChange c) => c.CanApply && c.Action == LifecycleAction.Enable && !c.Mod.Enabled;
+
+        HashSet<long> EnabledAfter() => installed.Where(m => m.Enabled).Select(m => m.ModVersionId)
+            .Concat(changes.Where(Adds).Select(c => c.Mod.ModVersionId))
+            .Except(changes.Where(Removes).Select(c => c.Mod.ModVersionId))
+            .ToHashSet();
+
+        bool Provided(HashSet<long> enabled, FrameworkProfile framework) =>
+            enabled.Any(id => roles.TryGetValue(id, out var r) && r.Provides?.Id == framework.Id);
+
+        // 1. A mod cannot be enabled unless its framework is enabled (now or earlier in the same run).
+        var after = EnabledAfter();
+        changes = changes.Select(c => Adds(c) && roles.GetValueOrDefault(c.Mod.ModVersionId)?.Requires is { } needed && !Provided(after, needed)
+            ? c with { Refusal = $"Needs {needed.DisplayName}, which is not enabled. Enable {needed.DisplayName} first.", Plan = null }
+            : c).ToList();
+
+        // 2. A framework cannot be removed while mods that need it stay enabled.
+        after = EnabledAfter();
+        changes = changes.Select(c =>
+        {
+            if (!Removes(c) || roles.GetValueOrDefault(c.Mod.ModVersionId)?.Provides is not { } framework || Provided(after, framework))
+            {
+                return c;
+            }
+
+            var dependents = installed.Where(m => after.Contains(m.ModVersionId) && roles[m.ModVersionId].Requires?.Id == framework.Id).Select(m => m.Name).ToList();
+            return dependents.Count == 0
+                ? c
+                : c with { Refusal = $"{string.Join(", ", dependents)} need{(dependents.Count == 1 ? "s" : string.Empty)} {framework.DisplayName}. Disable {(dependents.Count == 1 ? "it" : "them")} first.", Plan = null };
+        }).ToList();
+
+        // 3. Order: frameworks are enabled first and removed last.
+        int Order(ModChange c) => roles.GetValueOrDefault(c.Mod.ModVersionId) switch
+        {
+            { Provides: not null } => Removes(c) ? 2 : 0,
+            { Requires: not null } => Removes(c) ? 0 : 2,
+            _ => 1,
+        };
+        return changes.OrderBy(Order).ToList();
+    }
 
     private static void RequireVerified(LifecycleGame game)
     {

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Updates;
@@ -309,7 +310,7 @@ public sealed partial class MyModsViewModel : ObservableObject
 
         if (result.ContainsGameLoadedCode)
         {
-            CodeWarning = "Contains code the game can run (DLL, ASI or Lua). These need a supported framework and your explicit approval before they can ever be installed.";
+            CodeWarning = "Contains code the game can run (DLL, ASI or Lua). Only known frameworks (UE4SS, CSharpLoader) and their mods can be installed, after the framework folder check and with your separate consent.";
         }
 
         foreach (var file in result.Files.Take(MaxRowsShown))
@@ -344,7 +345,8 @@ public sealed partial class MyModsViewModel : ObservableObject
             PackageKind.PakMod => "PAK mod",
             PackageKind.IoStoreMod => "IoStore mod (.pak + .utoc + .ucas)",
             PackageKind.ScriptMod => "Script mod (UE4SS)",
-            PackageKind.Framework => "Framework or native code",
+            PackageKind.CSharpMod => "C# mod (CSharpLoader)",
+            PackageKind.Framework => c.Status == ClassificationStatus.Ready ? "Framework" : "Framework or native code",
             _ => "Unrecognised layout",
         };
 
@@ -376,7 +378,7 @@ public sealed partial class MyModsViewModel : ObservableObject
         if (_conflicts is not null && installation is not null)
         {
             var files = c.Files.Count > 0 ? c.Files : c.Variants.SelectMany(v => v.Files).ToList();
-            var found = _conflicts.Scan(new InstallationTarget(installation.Id, installation.RootPath), profile.ModsRelativePath, files);
+            var found = _conflicts.Scan(new InstallationTarget(installation.Id, installation.RootPath), DeployRoots.For(profile, files.Select(f => f.TargetRelativePath)), files);
             foreach (var conflict in found)
             {
                 ConflictLines.Add((conflict.Blocks ? "Blocks install: " : "Shared: ") + conflict.TargetRelativePath + " — " + conflict.Detail);

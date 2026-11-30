@@ -18,6 +18,7 @@ public static class Schema
         new Migration(4, "Download job details", V4),
         new Migration(5, "Download queue states and watched folders", V5),
         new Migration(6, "Mod updates: version switch history and download versions", V6),
+        new Migration(7, "Frameworks: framework folder check per verification", V7),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -392,5 +393,10 @@ public static class Schema
         CREATE INDEX IX_LifecycleHistory_Installation ON LifecycleHistory(installation_id, id);
         CREATE INDEX IX_ProviderLinks_Version ON ProviderLinks(mod_version_id);
         CREATE INDEX IX_CompatibilityEvidence_Version ON CompatibilityEvidence(mod_version_id, installation_id);
+        """;
+
+    // Phase 15: a verification check that also covered the folder next to the game executable allows frameworks.
+    private const string V7 = """
+        ALTER TABLE GameVerifications ADD COLUMN frameworks_checked INTEGER NOT NULL DEFAULT 0 CHECK (frameworks_checked IN (0,1));
         """;
 }

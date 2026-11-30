@@ -204,6 +204,12 @@ internal static class CompositionRoot
             sp.GetRequiredService<IFolderPicker>()));
         services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
+        services.AddSingleton(sp => new FrameworksViewModel(
+            sp.GetRequiredService<IActiveGame>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<MyModsViewModel>(),
+            GameProfiles.Find,
+            sp.GetRequiredService<IUrlOpener>()));
         services.AddSingleton(sp =>
         {
             var shell = ActivatorUtilities.CreateInstance<ShellViewModel>(sp);

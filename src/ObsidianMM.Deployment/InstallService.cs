@@ -14,6 +14,9 @@ namespace ObsidianMM.Deployment;
 public sealed record InstallTargetGame(long InstallationId, string GameRoot, string? BuildId, GameProfile Profile)
 {
     public InstallationTarget Target => new(InstallationId, GameRoot);
+
+    /// <summary>This installation passed the framework folder check on its current build (Phase 15).</summary>
+    public bool FrameworksAllowed { get; init; }
 }
 
 /// <summary>An archive imported into the library and staged from that immutable copy, ready to preview.</summary>
@@ -126,9 +129,10 @@ public sealed class InstallService(
         var selected = files.Where(f => !excluded.Contains(f.TargetRelativePath)).ToList();
         var excludedCount = files.Count - selected.Count;
 
+        var deployRoot = DeployRoots.For(session.Game.Profile, selected.Select(f => f.TargetRelativePath));
         IReadOnlyList<Conflict> found = selected.Count == 0
             ? []
-            : conflicts.Scan(session.Game.Target, session.Game.Profile.ModsRelativePath, selected);
+            : conflicts.Scan(session.Game.Target, deployRoot, selected);
 
         // An update: a different file of a mod that is installed from the same provider mod.
         var source = links?.ForArchive(session.Archive.Sha256);
@@ -159,7 +163,11 @@ public sealed class InstallService(
             session.Staging.ContainsGameLoadedCode,
             settings,
             rule,
-            excludedCount));
+            excludedCount)
+        {
+            CodeAllowed = session.Game.FrameworksAllowed,
+            MissingRequirements = MissingRequirements(session),
+        });
 
         if (extraBlockers.Count > 0)
         {
@@ -204,7 +212,7 @@ public sealed class InstallService(
                 f.SizeBytes,
                 registration?.ModFileIdsByTarget[f.TargetRelativePath] ?? -(i + 1))).ToList();
 
-            plan = coordinator.PlanInstall(session.Game.Target, session.Game.Profile.ModsRelativePath, deploymentFiles);
+            plan = coordinator.PlanInstall(session.Game.Target, deployRoot, deploymentFiles);
         }
         catch (DeploymentRefusedException ex)
         {
@@ -241,9 +249,14 @@ public sealed class InstallService(
             throw new InvalidOperationException("This preview cannot be installed: " + string.Join(" ", preview.Decision.Blockers));
         }
 
-        if (approval != preview.Approval)
+        if (approval with { CodeConsent = false } != preview.Approval)
         {
             throw new DeploymentRefusedException(RefusalReason.StalePlan, "The approval does not match this exact install.");
+        }
+
+        if (preview.Decision.RequiresCodeConsent && !approval.CodeConsent)
+        {
+            throw new InvalidOperationException("This package adds code the game runs. Confirm that you trust its source before installing it.");
         }
 
         var current = settingsStore.Load();
@@ -332,6 +345,24 @@ public sealed class InstallService(
         var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("register\n" + session.Archive.Sha256 + "\n" + fileList)));
         var approval = registration is null ? null : new InstallApproval(hash, session.Archive.Sha256, session.Game.BuildId, settings.PolicyRevision);
         return new InstallPreview(session, selected, null, decision, registration, approval, settings) { UpdateOf = updateOf, RegistersOnly = true };
+    }
+
+    /// <summary>Frameworks this package needs that are not installed and enabled in the game (by display name).</summary>
+    private List<string> MissingRequirements(InstallSession session)
+    {
+        var profile = session.Game.Profile;
+        var needed = session.Classification.Requirements.Select(r => profile.FindFramework(r.Id)).OfType<FrameworkProfile>().ToList();
+        if (needed.Count == 0)
+        {
+            return [];
+        }
+
+        var provided = mods.ListInstalled(session.Game.InstallationId)
+            .Where(m => m.Enabled)
+            .Select(m => DeployRoots.Role(profile, mods.GetFiles(m.ModVersionId).Select(f => f.TargetRelativePath)).Provides?.Id)
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return needed.Where(f => !provided.Contains(f.Id)).Select(f => f.DisplayName).ToList();
     }
 
     private void LinkSource(string archiveSha256, long modVersionId)

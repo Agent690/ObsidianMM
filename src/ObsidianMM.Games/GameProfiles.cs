@@ -24,6 +24,42 @@ public static class GameProfiles
     {
         ProcessNames = ["b1-Win64-Shipping", "b1"],
         NexusDomain = "blackmythwukong",
+        Frameworks = [Ue4ssForWukong, CSharpLoaderForWukong],
+    };
+
+    /// <summary>
+    /// RE-UE4SS in its current layout: only the proxy <c>dwmapi.dll</c> next to the game executable, everything else in a
+    /// <c>ue4ss</c> folder (github.com/UE4SS-RE/RE-UE4SS, docs.ue4ss.com). The older layout with UE4SS.dll and Mods in the
+    /// executable folder is not supported. Not verified on a recorded Wukong build.
+    /// </summary>
+    public static FrameworkProfile Ue4ssForWukong { get; } = new(
+        Id: "ue4ss",
+        DisplayName: "UE4SS",
+        InstallRelativePath: @"b1\Binaries\Win64",
+        ProxyFileName: "dwmapi.dll",
+        FolderName: "ue4ss",
+        SignatureFile: "UE4SS.dll",
+        ModsFolder: "Mods")
+    {
+        Homepage = "https://github.com/UE4SS-RE/RE-UE4SS",
+        Loads = "Lua and C++ script mods (ue4ss\\Mods)",
+    };
+
+    /// <summary>
+    /// B1CSharpLoader: the proxy <c>version.dll</c> next to the game executable and a <c>CSharpLoader</c> folder; C# mods go
+    /// in <c>CSharpLoader\Mods\&lt;name&gt;</c> (github.com/czastack/B1CSharpLoader). Not verified on a recorded Wukong build.
+    /// </summary>
+    public static FrameworkProfile CSharpLoaderForWukong { get; } = new(
+        Id: "csharploader",
+        DisplayName: "CSharpLoader",
+        InstallRelativePath: @"b1\Binaries\Win64",
+        ProxyFileName: "version.dll",
+        FolderName: "CSharpLoader",
+        SignatureFile: "CSharpManager.bin",
+        ModsFolder: "Mods")
+    {
+        Homepage = "https://github.com/czastack/B1CSharpLoader",
+        Loads = "C# mods (CSharpLoader\\Mods)",
     };
 
     public static IReadOnlyList<GameProfile> All { get; } = [BlackMythWukong];

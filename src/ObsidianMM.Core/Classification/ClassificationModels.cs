@@ -11,13 +11,16 @@ public enum PackageKind
     /// <summary>Unreal IoStore set: matching .pak, .utoc and .ucas files.</summary>
     IoStoreMod,
 
-    /// <summary>UE4SS Lua script mod. Needs the UE4SS framework (Phase 15).</summary>
+    /// <summary>UE4SS script mod (Lua or C++ in a mod folder). Needs the UE4SS framework.</summary>
     ScriptMod,
 
     /// <summary>A mod framework or native code (DLL/ASI), e.g. UE4SS itself.</summary>
     Framework,
 
     Unknown,
+
+    /// <summary>A C# mod for CSharpLoader. Needs the CSharpLoader framework.</summary>
+    CSharpMod,
 }
 
 public enum ClassificationStatus

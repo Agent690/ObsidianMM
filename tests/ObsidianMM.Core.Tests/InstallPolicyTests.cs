@@ -154,4 +154,74 @@ public class InstallPolicyTests
 
         Assert.Equal(revisions.Count, revisions.Distinct(StringComparer.Ordinal).Count());
     }
+
+    // ───────────────────────────── Code: frameworks and framework mods (Phase 15) ─────────────────────────────
+
+    [Theory]
+    [InlineData(PackageKind.Framework)]
+    [InlineData(PackageKind.ScriptMod)]
+    [InlineData(PackageKind.CSharpMod)]
+    public void Known_code_is_allowed_after_the_folder_check_but_always_needs_consent(PackageKind kind)
+    {
+        foreach (var mode in Enum.GetValues<InstallMode>())
+        {
+            var rule = PakRule with { PackageKinds = [PackageKind.PakMod, kind] };
+            var d = InstallPolicy.Evaluate(Context(classification: Classification(kind), code: true, settings: new InstallSettings(mode, SecurityProfile.Balanced), rule: rule)
+                with { CodeAllowed = true });
+
+            Assert.True(d.Allowed, $"{kind} in {mode}: " + string.Join(" ", d.Blockers));
+            Assert.True(d.RequiresConfirmation);
+            Assert.False(d.AutoApproved);
+            Assert.True(d.RequiresCodeConsent);
+        }
+    }
+
+    [Fact]
+    public void Code_without_the_folder_check_is_blocked()
+    {
+        var d = InstallPolicy.Evaluate(Context(classification: Classification(PackageKind.Framework), code: true));
+
+        Assert.False(d.Allowed);
+        Assert.Contains(d.Blockers, b => b.Contains("framework folder check", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Maximum_security_blocks_code()
+    {
+        var max = new InstallSettings(InstallMode.SafeInstall, SecurityProfile.Maximum);
+        var d = InstallPolicy.Evaluate(Context(classification: Classification(PackageKind.ScriptMod), code: true, settings: max) with { CodeAllowed = true });
+
+        Assert.False(d.Allowed);
+        Assert.Contains(d.Blockers, b => b.Contains("Maximum security", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_missing_framework_blocks_its_mods()
+    {
+        var d = InstallPolicy.Evaluate(Context(classification: Classification(PackageKind.ScriptMod), code: true)
+            with { CodeAllowed = true, MissingRequirements = ["UE4SS"] });
+
+        Assert.False(d.Allowed);
+        Assert.Contains("UE4SS must be installed and enabled first.", d.Blockers);
+    }
+
+    [Fact]
+    public void Code_in_an_unknown_layout_stays_blocked_even_after_the_folder_check()
+    {
+        var d = InstallPolicy.Evaluate(Context(code: true) with { CodeAllowed = true });
+
+        Assert.False(d.Allowed);
+        Assert.Contains(d.Blockers, b => b.Contains("known framework", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Plain_mods_need_no_code_consent() =>
+        Assert.False(InstallPolicy.Evaluate(Context()).RequiresCodeConsent);
+
+    [Fact]
+    public void Code_kinds_can_never_be_automated()
+    {
+        Assert.DoesNotContain(InstallPolicy.AutomatablePackageKinds, InstallPolicy.IsCodeKind);
+        Assert.True(InstallPolicy.IsCodeKind(PackageKind.CSharpMod));
+    }
 }
