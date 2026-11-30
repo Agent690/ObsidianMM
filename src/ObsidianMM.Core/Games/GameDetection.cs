@@ -13,7 +13,11 @@ public sealed record GameProfile(
     IReadOnlyList<string> RequiredFiles,
     IReadOnlyList<string> RequiredDirectories,
     string ModsRelativePath,
-    bool IsVerified);
+    bool IsVerified)
+{
+    /// <summary>Process names (without .exe) that mean the game is running. Deployment refuses while any is running.</summary>
+    public IReadOnlyList<string> ProcessNames { get; init; } = [];
+}
 
 public enum DetectionSource
 {
