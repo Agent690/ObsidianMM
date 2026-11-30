@@ -281,7 +281,8 @@
 
               <!-- Scan verdict -->
               <TextBlock x:Name="ScanLine" Text="{Binding ScanText}" Margin="0,10,0,0" TextWrapping="Wrap"
-                         Foreground="{DynamicResource TextSecondaryBrush}" />
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}" />
 
               <!-- Code warning -->
               <TextBlock Text="{Binding CodeWarning}" Margin="0,8,0,0" TextWrapping="Wrap"
@@ -305,9 +306,8 @@
               </StackPanel>
 
               <!-- Files -->
-              <StackPanel Margin="0,14,0,0">
-                <TextBlock Text="Files" Style="{StaticResource SectionTitleText}"
-                           Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}" />
+              <StackPanel Margin="0,14,0,0" Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Files" Style="{StaticResource SectionTitleText}" />
                 <ItemsControl ItemsSource="{Binding Files}" Focusable="False" AutomationProperties.Name="Files in the archive">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:ArchiveFileRow}">

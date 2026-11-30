@@ -155,4 +155,37 @@ Secondary Steam library; Epic by display name; manifest pointing to a missing fo
 - Epic detection by display name could miss a localised or renamed title.
 - Only the Steam registry path is used; a portable Steam install elsewhere needs the manual folder option.
 
-Phases 06–19: NOT STARTED.
+## Phase 06 — Archives
+Branch: `feature/phase-06-archives`. Status: **PASS pending owner review** for fixture gates. **HOLD** on real mod archives from Nexus, which have not been tried; the owner should check a few.
+
+### Implemented
+- **Entry-name rules** (`Core/Archives/ArchivePathRules`): reject `..` and `.`, absolute, rooted, drive-relative, UNC and `\\?\` device paths; `:` (blocks NTFS alternate data streams); `< > " | ? *`; control characters; invalid Unicode; reserved device names in any form (CON, con.txt, COM1–9, LPT1–9 and superscript variants); trailing dot or space; leading space; empty segments; more than 32 levels; segments over 200 or paths over 240 characters. Names are normalised to NFC.
+- **Collisions**: case-insensitive plus NFKC keys catch `Mod.pak`/`MOD.PAK`, composed/decomposed `é` and full-width look-alikes. A file named like a folder (`data` and `data\x`) is refused.
+- **File types** (`FileTypePolicy`): installers, scripts, shortcuts and registry files (`.exe .msi .bat .cmd .ps1 .vbs .js .lnk .reg .hta .jar` and more) are **never extracted** and are listed as blocked. `.dll .asi .lua` are staged but flagged as game-loaded code needing separate review. Extensions are a filter, not malware detection.
+- **Stager** (`Infrastructure/Archives/ArchiveStager`, SharpCompress 0.50.11):
+  1. The format comes from signature bytes (ZIP, 7z, RAR); otherwise only a loose `.pak` is accepted. Extensions are not trusted.
+  2. Pass 1 validates **every** entry before anything is written. Encrypted, multi-volume, symlink (Unix mode 0xA000) and Windows reparse (0x400) entries are refused, plus unsafe names, collisions, more than 20,000 entries and declared sizes over the limits.
+  3. Free disk space must stay 512 MiB above the declared total.
+  4. Pass 2 extracts entry by entry (solid archives sequentially) with **live** limits on actual bytes per file (2 GiB) and in total (2 GiB default), plus a 15-minute time limit and cancellation. Files are created with CreateNew (never overwritten), each one's path is re-checked to be inside staging, and SHA-256 is computed per file. Any entry that was not validated in pass 1 is refused.
+  5. Staging goes into a private (user + SYSTEM ACL) folder `Library\staging\<id>` with a marker file. Any failure deletes it. Cleanup only deletes marked folders directly inside the staging root. Crash leftovers are removed at startup.
+- **Malware screening** (`DefenderScanner`): `MpCmdRun.exe -Scan -ScanType 3 -File <staging> -DisableRemediation`, using the newest Defender platform build, then the in-box copy. Only exit code 0 counts as "no threats detected"; Defender also uses exit 2 for failures, so other codes are a threat only when the output says so, and otherwise "failed". A threat deletes the staging folder. Unavailable or failed scans are reported and do not allow automation. No exclusions and no setting changes are made.
+- **My Mods page**: "Check a mod archive…" unpacks, scans and lists files with Data/Code labels, blocked entries, the code warning and the scan verdict ("no threats detected" is shown with "does not prove the mod is safe"). The temporary copy is **always deleted** after the report. Cancel is supported, and Ctrl+K has "Check a mod archive".
+
+### Results (CI, windows-latest)
+- Run 46427253490: locked restore failed as designed (new package); lock files committed.
+- Runs 46427499493 and 46427735439: two compile errors (a byte-span literal picked the wrong overload; an interpolated-string concatenation); fixed.
+- Run 46428054259: 8 stager tests failed. ZIP extraction used SharpCompress's sequential reader, which did not work for non-solid archives (7z and loose .pak passed). Fixed: non-solid archives are extracted entry by entry; the sequential reader is used only for solid archives.
+- Run 46428478253: build 0 warnings / 0 errors; format passed; **313 tests passed / 0 failed / 0 skipped** (Integration.Tests 144, Core.Tests 99, Desktop.Tests 70); self-check exit code 0 (now also checks a fixture archive end to end and confirms a traversal archive is refused). **Real Defender smoke test on the runner: NoThreatsDetected on an empty folder** (`DEFENDER-SMOKE` in the log).
+- Screenshots reviewed: the archive report and the refused-traversal card render correctly; blank space under the refused card was removed.
+
+### Attack fixtures covered
+Traversal (`../`, nested `..`), absolute, drive and `C:` paths, ADS, reserved names, trailing dot; case-only and Unicode look-alike duplicates; file/folder clash; Unix symlink and Windows reparse entries; too many entries; compression bomb; single oversized file; low disk space; time limit; cancellation; wrong-extension files (text named `.zip`, executable named `.rar`, tar); damaged ZIP; reserved marker name; detected threat (staging deleted); unavailable or failed scan (reported); cleanup ignores foreign folders and folders outside staging; the original archive is unchanged; real 7z fixture; loose `.pak`.
+
+### Not verified / risks
+- RAR extraction is untested (no RAR fixture can be created here); the signature is detected and SharpCompress supports reading it.
+- Encrypted-archive refusal is untested (no encrypted fixture could be generated); the check uses SharpCompress `IsEncrypted`.
+- The parser runs in-process. A restricted parser worker (THREAT_MODEL.md "consider") is not implemented; residual risk is documented.
+- Defender reports "no threats detected" for known signatures only. With third-party antivirus, Defender may report "failed" and the result is shown as not scanned.
+- Nested archives are kept as files and not extracted.
+
+Phases 07–19: NOT STARTED.
