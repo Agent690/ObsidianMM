@@ -62,7 +62,7 @@ public static class PageCatalog
             "Downloads start only from a Nexus Mods link you click or paste.",
             13),
         new(PageKey.Frameworks, "Frameworks", "\uE943",
-            "UE4SS and CSharpLoader where the game's layout is known, with separate consent and rollback.",
+            "UE4SS and CSharpLoader where the game's layout is known, with separate consent and undo.",
             "No frameworks available",
             "Frameworks run code inside the game, so they are only offered for games whose framework layout is known, after the framework folder check.",
             15),

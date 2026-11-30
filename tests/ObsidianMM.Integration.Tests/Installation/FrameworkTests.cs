@@ -55,7 +55,7 @@ public sealed class FrameworkTests : DeploymentFixture
 
     private string Zip(string name, params (string Path, string Content)[] entries)
     {
-        var path = Path.Combine(Root, "downloads", name);
+        var path = Path.Combine(Root, "downloads", Guid.NewGuid().ToString("N")[..8], name);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
         foreach (var (entryPath, content) in entries)

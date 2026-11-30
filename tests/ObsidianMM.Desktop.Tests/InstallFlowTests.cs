@@ -203,6 +203,40 @@ public class InstallFlowTests
         public KnownInstallation? ActiveInstallation => installation;
     }
 
+    [Fact]
+    public async Task Code_needs_a_separate_consent_that_resets_for_every_preview()
+    {
+        var (vm, installer, _) = await Checked(new FakeInstaller { Code = true });
+
+        await vm.PreviewInstallAsync();
+        Assert.True(vm.CodeConsentRequired);
+        Assert.False(vm.CodeConsent);
+        Assert.False(vm.InstallCommand.CanExecute(null));
+
+        vm.CodeConsent = true;
+        Assert.True(vm.InstallCommand.CanExecute(null));
+        await vm.InstallCommand.ExecuteAsync(null);
+
+        var (_, approval) = Assert.Single(installer.Installed);
+        Assert.True(approval.CodeConsent);
+
+        await vm.CheckAsync(@"C:\Downloads\Cool.zip");
+        await vm.PreviewInstallAsync();
+        Assert.False(vm.CodeConsent);
+        Assert.False(vm.InstallCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Plain_mods_ask_for_no_code_consent()
+    {
+        var (vm, _, _) = await Checked();
+
+        await vm.PreviewInstallAsync();
+
+        Assert.False(vm.CodeConsentRequired);
+        Assert.True(vm.InstallCommand.CanExecute(null));
+    }
+
     internal sealed class FakeInstaller : IInstallService
     {
         public StagingResult Staging { get; set; } = null!;
@@ -212,6 +246,8 @@ public class InstallFlowTests
         public string? Review { get; init; }
 
         public bool AutoApprove { get; init; }
+
+        public bool Code { get; init; }
 
         public Exception? InstallError { get; init; }
 
@@ -249,7 +285,7 @@ public class InstallFlowTests
             var plan = steps.Count == 0 ? null : new DeploymentPlan(session.Game.InstallationId, session.Game.GameRoot, "mods", PlanKind.Install, steps, new string('p', 64));
             string[] blockers = Blocker is not null ? [Blocker] : files.Count == 0 ? ["Choose exactly one option."] : [];
             var allowed = blockers.Length == 0;
-            var decision = new InstallDecision(allowed, allowed && !AutoApprove, allowed && AutoApprove, blockers, Review is null ? [] : [Review]);
+            var decision = new InstallDecision(allowed, allowed && !AutoApprove, allowed && AutoApprove, blockers, Review is null ? [] : [Review]) { RequiresCodeConsent = Code };
             var registration = allowed ? new RegisteredVersion(1, 1, new Dictionary<string, long>()) : null;
             var approval = allowed && plan is not null ? new InstallApproval(plan.PlanHash, session.Archive.Sha256, session.Game.BuildId, "r") : null;
             return new InstallPreview(session, files, plan, decision, registration, approval, InstallSettings.Default);

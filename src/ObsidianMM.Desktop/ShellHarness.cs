@@ -317,6 +317,37 @@ internal sealed class ShellHarness : IDisposable
             }
 
             written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
+
+            // Frameworks (Phase 15) on the verified fixture game: the check covered the framework folder, a framework
+            // install needs a separate consent, and the installed framework shows on the Frameworks page.
+            Shell.NavigateTo(PageKey.Frameworks);
+            if (Shell.Frameworks is not { FrameworksAllowed: true } frameworks)
+            {
+                throw new InvalidOperationException("The framework folder check did not allow frameworks on the fixture game: " + Shell.Frameworks?.FolderCheckText);
+            }
+
+            written.Add(Save(directory, "frameworks-1-folder-checked.png", 1.0));
+            Shell.NavigateTo(PageKey.MyMods);
+            Await(() => Shell.MyMods.CheckAsync(archives.Ue4ss));
+            Await(Shell.MyMods.PreviewInstallAsync);
+            if (!Shell.MyMods.CodeConsentRequired || Shell.MyMods.InstallCommand.CanExecute(null))
+            {
+                throw new InvalidOperationException("A framework install did not require consent: " + Shell.MyMods.DecisionText + " " + string.Join(" | ", Shell.MyMods.Blockers));
+            }
+
+            Resize(1280, 1500);
+            written.Add(Save(directory, "frameworks-2-consent-required.png", 1.0));
+            Shell.MyMods.CodeConsent = true;
+            Await(() => Shell.MyMods.InstallCommand.ExecuteAsync(null));
+            Shell.NavigateTo(PageKey.Frameworks);
+            if (!frameworks.Frameworks[0].IsInstalled)
+            {
+                throw new InvalidOperationException("The fixture framework did not install: " + Shell.MyMods.InstallResultText + " " + Shell.MyMods.DecisionText);
+            }
+
+            Resize(1280, 900);
+            written.Add(Save(directory, "frameworks-3-ue4ss-installed.png", 1.0));
+            Shell.NavigateTo(PageKey.MyMods);
             Resize(1280, 720);
 
             // Downloads page: a watched fixture folder with one finished archive, found by two bounded scans.

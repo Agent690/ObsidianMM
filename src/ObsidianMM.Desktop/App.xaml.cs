@@ -148,7 +148,7 @@ public partial class App
     }
 }
 
-internal sealed record ArchiveFixtures(string ScriptMod, string Traversal, string PakMod, string Options);
+internal sealed record ArchiveFixtures(string ScriptMod, string Traversal, string PakMod, string Options, string Ue4ss);
 
 /// <summary>Synthetic, clearly fake game folders used only by the CI screenshot run.</summary>
 internal static class CheckFixtures
@@ -210,7 +210,14 @@ internal static class CheckFixtures
             ("Option A - Dark/Cloak_P.pak", "dark"),
             ("Option B - Light/Cloak_P.pak", "light"));
 
-        return new ArchiveFixtures(script, traversal, pak, options);
+        // A synthetic framework in the current UE4SS layout (text stand-ins, not the real framework).
+        var ue4ss = Zip(dir, "UE4SS-fixture.zip",
+            ("dwmapi.dll", "fixture proxy, not a real DLL"),
+            ("ue4ss/UE4SS.dll", "fixture framework, not a real DLL"),
+            ("ue4ss/UE4SS-settings.ini", "[General]"),
+            ("ue4ss/Mods/mods.txt", "Keybinds : 1"));
+
+        return new ArchiveFixtures(script, traversal, pak, options, ue4ss);
     }
 
     private static string Zip(string dir, string name, params (string Entry, string Content)[] entries)
