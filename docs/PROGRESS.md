@@ -59,4 +59,44 @@ Branch: `feature/phase-02-ui-shell`. Status: **PASS pending owner review** for a
 - Icon glyphs rely on Segoe Fluent Icons (Windows 11) with Segoe MDL2 Assets fallback (Windows 10); not visually checked.
 - GitHub Actions warns that actions/checkout, setup-dotnet and upload-artifact v4 target deprecated Node.js 20; bump in a follow-up.
 
-Phases 03–19: NOT STARTED.
+## Phase 03 — Themes
+Branch: `feature/phase-03-themes`. Status: **PASS pending owner review** for automated gates and contrast evidence; **HOLD** on real-monitor DPI review by a person.
+
+### Implemented
+- `Core/Appearance`: `ColorRgb` (sRGB, WCAG 2.2 relative luminance and contrast ratio), `ThemePalette` with token derivation, `ThemeCatalog` (seven stable IDs: cyan default, neon, crimson, phantom, imperial, titanium, celestial; identity colours exactly as in DESIGN_SYSTEM.md), `AppearanceSettings` with normalisation, `IAppearanceSettingsStore` port.
+- Text colours are neutral (faint accent tint) and contrast-tested independently of accents. `AccentText` and `Focus` are lightened automatically until they reach 4.5:1 and 3:1 on every surface.
+- `Infrastructure/Settings/JsonAppearanceSettingsStore`: `%LOCALAPPDATA%\ObsidianMM\appearance.json`. Writes go to a temp file and then replace the old one. Missing, corrupt, oversized (>64 KiB) or unknown values fall back to defaults; a corrupt file is left untouched for inspection. Cosmetic settings only; the SQLite Settings table arrives with Phase 04.
+- `Desktop/Themes/ThemeService`: builds one frozen ResourceDictionary per palette and swaps it with a single assignment. All brushes are DynamicResource.
+- Settings → Appearance: theme cards (swatches, description, measured text contrast, check mark plus border for selection), glow slider 0–100%, reduced-effects toggle (opaque panels, no glow), live preview, Apply / Cancel / Reset to defaults, "Unsaved changes" indicator and status line. Ctrl+K "Preview theme: …" commands preview only; nothing is saved without Apply.
+- Glow is drawn on separate layers with no text, so text is never rendered through an effect.
+- Dark, theme-aware scroll bars. Version label moved to its own line (it was truncated).
+- `app.manifest`: PerMonitorV2 DPI awareness, `asInvoker` (no admin), Windows 10/11.
+- Self-check now cycles all seven themes, toggles reduced effects and verifies Cancel restores the saved settings. It never saves.
+- `--screenshots <dir>` renders PNG evidence; CI uploads it as the `ui-screenshots` artifact.
+
+### Contrast evidence (minimum against canvas, secondary, panel and elevated surfaces; from CI test output)
+| Theme | TextPrimary | TextSecondary | TextMuted | AccentText | Focus | Success | Warning | Error |
+|---|---|---|---|---|---|---|---|---|
+| cyan | 12.68:1 | 7.56:1 | 5.71:1 | 9.29:1 | 9.29:1 | 8.01:1 | 8.70:1 | 5.10:1 |
+| neon | 12.11:1 | 7.19:1 | 5.44:1 | 10.95:1 | 10.95:1 | 7.49:1 | 8.13:1 | 4.77:1 |
+| crimson | 11.82:1 | 6.88:1 | 5.21:1 | 4.69:1 | 3.18:1 | 7.90:1 | 8.58:1 | 5.03:1 |
+| phantom | 13.23:1 | 7.75:1 | 5.82:1 | 4.65:1 | 4.15:1 | 8.86:1 | 9.61:1 | 5.64:1 |
+| imperial | 12.32:1 | 7.27:1 | 5.52:1 | 6.59:1 | 6.59:1 | 7.84:1 | 8.51:1 | 4.99:1 |
+| titanium | 12.48:1 | 7.44:1 | 5.61:1 | 8.14:1 | 8.14:1 | 7.85:1 | 8.52:1 | 5.00:1 |
+| celestial | 12.49:1 | 7.35:1 | 5.59:1 | 5.82:1 | 5.82:1 | 7.99:1 | 8.67:1 | 5.09:1 |
+
+Required: TextPrimary 7:1; other text 4.5:1; Focus 3:1. OnAccent (button text on accent fill) is also tested at 4.5:1 or above. Deviation from DESIGN_SYSTEM.md: its original cyan muted text #6F8792 measures below 4.5:1 on the elevated surface, so muted text is now derived (#92A8B2 for cyan).
+
+### Screenshot evidence (CI run 46410794921, artifact `ui-screenshots`)
+Seven themes on Settings at 1280x720; My Mods at 1280x720 rendered at 100%, 150% (1920x1080 px) and 200% (2560x1440 px); 1920x1080 layout; reduced effects; command palette; 1000x700 narrow layout with the right rail collapsed. The screenshots were reviewed. Two defects found in the first run (truncated version label, light system scroll bars) are fixed.
+
+### Results (CI, windows-latest)
+- Run 46410794921: build 0 warnings / 0 errors; format check passed; tests 107 passed / 0 failed / 0 skipped (Core.Tests 47, Integration.Tests 36, Desktop.Tests 24 — counts as printed per project); self-check exit code 0; screenshots rendered.
+
+### Not verified / risks
+- DPI renders scale the same layout with RenderTargetBitmap. That is not the same as a real 150%/200% monitor; a person should check on real displays.
+- The CI runner screen is 1024x768, so the live window is clamped there. Screenshots lay out at the intended size directly.
+- Per-game theme preference (optional in DESIGN_SYSTEM.md) is deferred until games exist (Phase 05+).
+- Screen-reader pass (Narrator) not done.
+
+Phases 04–19: NOT STARTED.
