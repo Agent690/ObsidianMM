@@ -9,7 +9,7 @@ public sealed class DatabaseTests : StorageFixture
     [
         "Archives", "AutomationRules", "Backups", "CompatibilityEvidence", "Dependencies", "Deployments",
         "DetectionCandidates", "Diagnostics", "DownloadJobs", "FileOwners", "Games", "ImportJobs",
-        "Installations", "ModFiles", "ModVersions", "Mods", "ProfileMods", "Profiles", "ProviderLinks",
+        "Installations", "LifecycleHistory", "ModFiles", "ModVersions", "Mods", "ProfileMods", "Profiles", "ProviderLinks",
         "RestorePoints", "Settings", "TaskJobs", "TransactionSteps", "Transactions",
     ];
 
@@ -114,11 +114,12 @@ public sealed class DatabaseTests : StorageFixture
     [Fact]
     public void Failed_migration_rolls_back_and_keeps_a_backup()
     {
-        // Version 1 applied by an "older build".
+        // The current schema applied by an "older build".
         CreateDatabase().Migrate();
+        var current = Schema.LatestVersion;
 
-        // A "newer build" whose v2 creates a table and then fails halfway.
-        var broken = Schema.Migrations.Append(new Migration(2, "broken", """
+        // A "newer build" whose next migration creates a table and then fails halfway.
+        var broken = Schema.Migrations.Append(new Migration(current + 1, "broken", """
             CREATE TABLE HalfDone (id INTEGER PRIMARY KEY);
             INSERT INTO NoSuchTable VALUES (1);
             """)).ToList();
@@ -126,16 +127,16 @@ public sealed class DatabaseTests : StorageFixture
 
         var ex = Assert.Throws<MigrationFailedException>(db.Migrate);
 
-        Assert.Equal(2, ex.Version);
-        Assert.Equal(1, db.GetVersion());
+        Assert.Equal(current + 1, ex.Version);
+        Assert.Equal(current, db.GetVersion());
         using var connection = db.Open();
         Assert.DoesNotContain("HalfDone", Tables(connection));
 
-        var backups = Directory.GetFiles(Paths.DatabaseBackupsDirectory, "obsidianmm-v1-*.db");
+        var backups = Directory.GetFiles(Paths.DatabaseBackupsDirectory, $"obsidianmm-v{current}-*.db");
         Assert.Single(backups);
         using var backup = new SqliteConnection($"Data Source={backups[0]};Pooling=False");
         backup.Open();
-        Assert.Equal(1L, Scalar(backup, "PRAGMA user_version;"));
+        Assert.Equal((long)current, Scalar(backup, "PRAGMA user_version;"));
         Assert.Contains("TaskJobs", Tables(backup));
     }
 
@@ -143,13 +144,33 @@ public sealed class DatabaseTests : StorageFixture
     public void Successful_upgrade_takes_a_backup_first()
     {
         CreateDatabase().Migrate();
-        var upgraded = Schema.Migrations.Append(new Migration(2, "add table", "CREATE TABLE Extra (id INTEGER PRIMARY KEY);")).ToList();
+        var next = Schema.LatestVersion + 1;
+        var upgraded = Schema.Migrations.Append(new Migration(next, "add table", "CREATE TABLE Extra (id INTEGER PRIMARY KEY);")).ToList();
 
         var backup = CreateDatabase(upgraded).Migrate();
 
         Assert.NotNull(backup);
         Assert.True(File.Exists(backup));
-        Assert.Equal(2, CreateDatabase(upgraded).GetVersion());
+        Assert.Equal(next, CreateDatabase(upgraded).GetVersion());
+    }
+
+    [Fact]
+    public void Version_1_database_upgrades_to_add_lifecycle_history_and_keeps_its_data()
+    {
+        var v1 = CreateDatabase(Schema.Migrations.Take(1).ToList());
+        v1.Migrate();
+        using (var connection = v1.Open())
+        {
+            Exec(connection, "INSERT INTO Games (adapter_id, display_name) VALUES ('g', 'G');");
+        }
+
+        var backup = CreateDatabase().Migrate();
+
+        Assert.NotNull(backup);
+        using var upgraded = CreateDatabase().Open();
+        Assert.Equal((long)Schema.LatestVersion, Scalar(upgraded, "PRAGMA user_version;"));
+        Assert.Contains("LifecycleHistory", Tables(upgraded));
+        Assert.Equal(1L, Scalar(upgraded, "SELECT COUNT(*) FROM Games;"));
     }
 
     [Fact]

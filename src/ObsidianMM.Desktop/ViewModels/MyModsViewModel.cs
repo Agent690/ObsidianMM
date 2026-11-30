@@ -54,7 +54,8 @@ public sealed partial class MyModsViewModel : ObservableObject
         IActiveGame activeGame,
         ConflictScanner? conflicts = null,
         IInstallService? installer = null,
-        IInstallSettingsStore? installSettings = null)
+        IInstallSettingsStore? installSettings = null,
+        IModLifecycle? lifecycle = null)
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
@@ -67,10 +68,12 @@ public sealed partial class MyModsViewModel : ObservableObject
         _conflicts = conflicts;
         _installer = installer;
         _installSettings = installSettings;
+        _lifecycle = lifecycle;
 
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
         InitializeInstall();
+        InitializeLifecycle();
     }
 
     public IAsyncRelayCommand CheckArchiveCommand { get; }
@@ -141,6 +144,7 @@ public sealed partial class MyModsViewModel : ObservableObject
                 CheckArchiveCommand.NotifyCanExecuteChanged();
                 CancelCommand.NotifyCanExecuteChanged();
                 RaiseInstallCommands();
+                RaiseLifecycleCommands();
             }
         }
     }

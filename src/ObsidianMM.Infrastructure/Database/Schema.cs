@@ -13,6 +13,7 @@ public static class Schema
     public static IReadOnlyList<Migration> Migrations { get; } =
     [
         new Migration(1, "Initial V3.3 schema", V1),
+        new Migration(2, "Lifecycle history for undo", V2),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -266,5 +267,23 @@ public static class Schema
         CREATE INDEX IX_TransactionSteps_Tx ON TransactionSteps(transaction_id);
         CREATE INDEX IX_Transactions_State ON Transactions(installation_id, state);
         CREATE INDEX IX_TaskJobs_State ON TaskJobs(state, id);
+        """;
+
+    /// <summary>
+    /// Phase 10: one row per user-visible mod change (install, enable, disable, uninstall, Vanilla Mode) so the last one
+    /// can be undone. <c>payload</c> is JSON written by ObsidianMM: the mod versions involved and, for uninstall, what is
+    /// needed to register the mod again from its library archive.
+    /// </summary>
+    private const string V2 = """
+        CREATE TABLE LifecycleHistory (
+            id              INTEGER PRIMARY KEY,
+            installation_id INTEGER NOT NULL REFERENCES Installations(id),
+            kind            TEXT NOT NULL CHECK (kind IN ('install','enable','disable','uninstall','vanilla_on','vanilla_off')),
+            payload         TEXT NOT NULL,
+            created_utc     TEXT NOT NULL,
+            undone_utc      TEXT
+        );
+
+        CREATE INDEX IX_LifecycleHistory_Installation ON LifecycleHistory(installation_id, id);
         """;
 }

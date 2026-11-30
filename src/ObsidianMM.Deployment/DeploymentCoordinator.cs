@@ -171,6 +171,57 @@ public sealed class DeploymentCoordinator
         return Seal(installation, deployRootRelative, PlanKind.Uninstall, steps);
     }
 
+    /// <summary>
+    /// Plans putting managed files back to their recorded content (missing or changed outside ObsidianMM). Each file
+    /// must be owned by the given mod file with exactly that content. Files that already match are skipped.
+    /// A changed file is never deleted: it is backed up before being replaced.
+    /// </summary>
+    public DeploymentPlan PlanRepair(InstallationTarget installation, string deployRootRelative, IReadOnlyList<DeploymentFile> files)
+    {
+        ArgumentNullException.ThrowIfNull(installation);
+        ArgumentNullException.ThrowIfNull(files);
+        EnsureNotBlocked(installation.Id);
+
+        var steps = new List<PlannedStep>();
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            var target = SafeFiles.ResolveTarget(installation.GameRoot, deployRootRelative, file.RelativePath);
+            var relative = Normalize(file.RelativePath);
+            if (!keys.Add(ArchivePathRules.CollisionKey(relative)))
+            {
+                continue; // Several owners of one identical file: restore it once.
+            }
+
+            if (!string.Equals(SafeFiles.Sha256OrNull(file.SourcePath), file.Sha256, StringComparison.Ordinal))
+            {
+                throw new DeploymentRefusedException(RefusalReason.SourceChanged, "A staged file changed or disappeared. Check the archive again.", relative);
+            }
+
+            var owners = _store.GetOwners(installation.Id, relative);
+            if (!owners.Any(o => o.ModFileId == file.ModFileId && o.Sha256 == file.Sha256))
+            {
+                throw new DeploymentRefusedException(RefusalReason.NotOwned, "ObsidianMM does not own this file, so it will not repair it.", relative);
+            }
+
+            if (owners.Any(o => o.Sha256 != file.Sha256))
+            {
+                throw new DeploymentRefusedException(RefusalReason.ConflictingOwner, "Owners of this file disagree about its content. Review it first.", relative);
+            }
+
+            SafeFiles.EnsurePlainFile(target);
+            var current = SafeFiles.Sha256OrNull(target);
+            if (current == file.Sha256)
+            {
+                continue;
+            }
+
+            steps.Add(new PlannedStep(steps.Count, StepAction.Restore, relative, file.SourcePath, current, file.Sha256, file.ModFileId));
+        }
+
+        return Seal(installation, deployRootRelative, PlanKind.Repair, steps);
+    }
+
     // ───────────────────────────── Execution ─────────────────────────────
 
     public DeploymentResult Execute(DeploymentPlan plan, CancellationToken cancellationToken = default)
@@ -214,9 +265,11 @@ public sealed class DeploymentCoordinator
                     case StepAction.Add or StepAction.AddOwner:
                         added.Add((step.RelativePath, new FileOwner(step.ModFileId, step.NewSha256!)));
                         break;
-                    default:
+                    case StepAction.Remove or StepAction.RemoveOwner:
                         removed.Add((step.RelativePath, step.ModFileId));
                         break;
+                    default:
+                        break; // Restore: content changes, ownership does not.
                 }
             }
 
@@ -289,6 +342,42 @@ public sealed class DeploymentCoordinator
 
                 File.Delete(target);
                 _faults.Hit(FaultPoint.AfterMove, step.Seq);
+                break;
+
+            case StepAction.Restore:
+                string? restoreBackup = null;
+                if (step.ExpectedSha256 is not null)
+                {
+                    // The changed copy is kept, never discarded.
+                    restoreBackup = BackupPathFor(tx, step.Seq);
+                    Directory.CreateDirectory(Path.GetDirectoryName(restoreBackup)!);
+                    SafeFiles.CopyVerified(target, restoreBackup, step.ExpectedSha256);
+                    _faults.Hit(FaultPoint.AfterBackup, step.Seq);
+                }
+
+                _journal.Append(tx, Intent(step, pre: step.ExpectedSha256, post: step.NewSha256, backup: restoreBackup));
+                _faults.Hit(FaultPoint.AfterIntent, step.Seq);
+
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                var restoreTemp = TempPathFor(target, tx, step.Seq);
+                SafeFiles.CopyVerified(step.SourcePath!, restoreTemp, step.NewSha256!);
+                _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
+
+                SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
+                SafeFiles.EnsurePlainFile(target);
+                if (SafeFiles.Sha256OrNull(target) != step.ExpectedSha256)
+                {
+                    throw new IOException($"{step.RelativePath} changed while the repair was running.");
+                }
+
+                File.Move(restoreTemp, target, overwrite: step.ExpectedSha256 is not null);
+                _faults.Hit(FaultPoint.AfterMove, step.Seq);
+
+                if (SafeFiles.Sha256OrNull(target) != step.NewSha256)
+                {
+                    throw new IOException($"{step.RelativePath} did not verify after repair.");
+                }
+
                 break;
 
             default:
@@ -446,6 +535,36 @@ public sealed class DeploymentCoordinator
                     SafeFiles.CopyVerified(backup, temp, intent.PreSha256!);
                     File.Move(temp, target, overwrite: false);
                     break;
+
+                case StepAction.Restore:
+                    if (current == intent.PreSha256)
+                    {
+                        break; // The repaired file never landed.
+                    }
+
+                    if (current != intent.PostSha256)
+                    {
+                        issues.Add($"{relative} was changed by something else during the repair; it was left in place.");
+                        break;
+                    }
+
+                    if (intent.PreSha256 is null)
+                    {
+                        SafeFiles.EnsurePlainFile(target);
+                        File.Delete(target); // It was missing before the repair.
+                        break;
+                    }
+
+                    if (intent.BackupPath is null || SafeFiles.Sha256OrNull(intent.BackupPath) != intent.PreSha256)
+                    {
+                        issues.Add($"{relative}: the backup of the changed file is missing or damaged; the repaired file was left in place.");
+                        break;
+                    }
+
+                    SafeFiles.EnsurePlainFile(target);
+                    SafeFiles.CopyVerified(intent.BackupPath, temp, intent.PreSha256);
+                    File.Move(temp, target, overwrite: true);
+                    break;
             }
         }
 
@@ -475,6 +594,9 @@ public sealed class DeploymentCoordinator
                 StepAction.AddOwner => current == step.NewSha256 && owners.Count > 0 && owners.All(o => o.Sha256 == current),
                 StepAction.Remove => current == step.ExpectedSha256 && owners.Any(o => o.ModFileId == step.ModFileId),
                 StepAction.RemoveOwner => owners.Any(o => o.ModFileId == step.ModFileId),
+                StepAction.Restore => current == step.ExpectedSha256
+                    && owners.Any(o => o.ModFileId == step.ModFileId && o.Sha256 == step.NewSha256)
+                    && SafeFiles.Sha256OrNull(step.SourcePath!) == step.NewSha256,
                 _ => false,
             };
 

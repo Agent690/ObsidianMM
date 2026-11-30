@@ -1,0 +1,449 @@
+using System.IO.Compression;
+using System.Text;
+using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Games;
+using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Storage;
+using ObsidianMM.Deployment;
+using ObsidianMM.Games;
+using ObsidianMM.Games.Classification;
+using ObsidianMM.Infrastructure.Archives;
+using ObsidianMM.Infrastructure.Installation;
+using ObsidianMM.Infrastructure.Storage;
+using ObsidianMM.Integration.Tests.Deployment;
+
+namespace ObsidianMM.Integration.Tests.Installation;
+
+/// <summary>
+/// Enable, disable, uninstall, reinstall, repair, bulk, Vanilla Mode and undo against a temporary fixture game folder.
+/// Mods are installed through the real install pipeline first. The hand-placed <c>UserOwn_P.pak</c> must never change.
+/// </summary>
+public sealed class LifecycleTests : DeploymentFixture
+{
+    private const string Unmanaged = DeployRoot + @"\UserOwn_P.pak";
+    private const string UnmanagedContent = "installed by hand, not by ObsidianMM";
+    private static readonly GameProfile VerifiedProfile = GameProfiles.BlackMythWukong with { AdapterId = "fixture-game", IsVerified = true };
+
+    private readonly SqliteModRepository _mods;
+    private readonly SqliteLifecycleHistory _history;
+    private readonly FileContentLibrary _library;
+    private readonly ArchiveStager _stager;
+    private readonly InstallService _installer;
+
+    public LifecycleTests()
+    {
+        _mods = new SqliteModRepository(Database);
+        _history = new SqliteLifecycleHistory(Database);
+        _library = new FileContentLibrary(Paths);
+        _stager = new ArchiveStager(Paths, new NoOpScanner("fixture"));
+        _installer = new InstallService(_library, _stager, new UnrealPackageClassifier(), Coordinator(), new ConflictScanner(Store), _mods,
+            new SqliteInstallSettingsStore(Database), Paths, _history);
+        _mods.CleanupOrphans();
+    }
+
+    private ModLifecycleService Lifecycle() => new(_library, _stager, Coordinator(), _mods, _history, Paths);
+
+    private LifecycleGame Game(GameProfile? profile = null) => new(Installation.Id, GameRoot, profile ?? VerifiedProfile);
+
+    private async Task<long> Install(string name, params (string Path, string Content)[] entries)
+    {
+        var zip = Path.Combine(Root, "downloads", name);
+        Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
+        using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
+            foreach (var (entryPath, content) in entries)
+            {
+                using var stream = archive.CreateEntry(entryPath).Open();
+                stream.Write(Encoding.UTF8.GetBytes(content));
+            }
+        }
+
+        var session = await _installer.PrepareAsync(zip, new InstallTargetGame(Installation.Id, GameRoot, "b1", VerifiedProfile), CancellationToken.None);
+        var preview = _installer.Preview(session, [], []);
+        _installer.Install(preview, preview.Approval!);
+        return preview.Registration!.ModVersionId;
+    }
+
+    private async Task<LifecycleResult> Run(LifecycleAction action, params long[] ids)
+    {
+        var lifecycle = Lifecycle();
+        var plan = await lifecycle.PlanAsync(Game(), action, ids, CancellationToken.None);
+        Assert.True(plan.CanApply, string.Join(" ", plan.Blockers.Concat(plan.Changes.Select(c => c.Refusal ?? c.Skip ?? string.Empty))));
+        return await lifecycle.ApplyAsync(plan, CancellationToken.None);
+    }
+
+    private InstalledMod Mod(long id) => _mods.ListInstalled(Installation.Id).Single(m => m.ModVersionId == id);
+
+    private string Read(string name) => File.ReadAllText(Full($@"{DeployRoot}\{name}"));
+
+    private bool Exists(string name) => File.Exists(Full($@"{DeployRoot}\{name}"));
+
+    private int StagingFolders() => Directory.Exists(Paths.StagingDirectory) ? Directory.GetDirectories(Paths.StagingDirectory).Length : 0;
+
+    // ───────────────────────────── Enable / disable / uninstall / reinstall ─────────────────────────────
+
+    [Fact]
+    public async Task Disable_removes_files_but_keeps_registration_and_archive_then_enable_restores_them()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        var disabled = await Run(LifecycleAction.Disable, id);
+
+        Assert.True(disabled.AllSucceeded);
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.False(Mod(id).Enabled);
+        Assert.Equal(1, Mod(id).FileCount);
+        Assert.Equal(ArchiveIntegrity.Verified, _library.Verify(_mods.GetArchive(id)));
+        Assert.Equal(0, OwnerRows());
+
+        var enabled = await Run(LifecycleAction.Enable, id);
+
+        Assert.True(enabled.AllSucceeded);
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.True(Mod(id).Enabled);
+        Assert.Equal(1, OwnerRows());
+        Assert.Equal(0, StagingFolders());
+        Assert.Equal(UnmanagedContent, File.ReadAllText(Full(Unmanaged)));
+    }
+
+    [Fact]
+    public async Task Uninstall_removes_files_and_registration_but_keeps_the_library_archive()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        var archive = _mods.GetArchive(id);
+
+        var result = await Run(LifecycleAction.Uninstall, id);
+
+        Assert.True(result.AllSucceeded);
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.Empty(_mods.ListInstalled(Installation.Id));
+        Assert.Equal(ArchiveIntegrity.Verified, _library.Verify(archive));
+        Assert.Equal(UnmanagedContent, File.ReadAllText(Full(Unmanaged)));
+    }
+
+    [Fact]
+    public async Task Uninstalling_a_disabled_mod_changes_nothing_on_disk()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Disable, id);
+        var before = Snapshot();
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Uninstall, [id], CancellationToken.None);
+        Assert.Null(Assert.Single(plan.Changes).Plan);
+        await Lifecycle().ApplyAsync(plan, CancellationToken.None);
+
+        AssertSameFolder(before, Snapshot());
+        Assert.Empty(_mods.ListInstalled(Installation.Id));
+    }
+
+    [Fact]
+    public async Task Reinstall_deploys_the_files_again_from_the_library()
+    {
+        var id = await Install("Io.zip", ("Io_P.pak", "p"), ("Io_P.utoc", "t"), ("Io_P.ucas", "c"));
+
+        var result = await Run(LifecycleAction.Reinstall, id);
+
+        Assert.True(result.AllSucceeded, string.Join(" ", result.Outcomes.Select(o => o.Message)));
+        Assert.Equal("p", Read("Io_P.pak"));
+        Assert.Equal("c", Read("Io_P.ucas"));
+        Assert.True(Mod(id).Enabled);
+        Assert.Equal(3, OwnerRows());
+    }
+
+    [Fact]
+    public async Task Already_disabled_mod_is_skipped_not_failed()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Disable, id);
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Disable, [id], CancellationToken.None);
+
+        Assert.False(plan.CanApply);
+        Assert.Equal("Already disabled.", Assert.Single(plan.Changes).Skip);
+    }
+
+    [Fact]
+    public async Task Enable_refuses_when_the_library_copy_is_gone()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Disable, id);
+        var stored = Path.Combine(Paths.LibraryRoot, _mods.GetArchive(id).RelativePath);
+        File.SetAttributes(stored, FileAttributes.Normal);
+        File.Delete(stored);
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Enable, [id], CancellationToken.None);
+
+        Assert.False(plan.CanApply);
+        Assert.Contains("library copy", Assert.Single(plan.Changes).Refusal, StringComparison.Ordinal);
+        Assert.False(Exists("Cool_P.pak"));
+    }
+
+    // ───────────────────────────── Shared ownership ─────────────────────────────
+
+    [Fact]
+    public async Task Shared_file_stays_until_its_last_owner_is_disabled()
+    {
+        var a = await Install("A.zip", ("Shared_P.pak", "same"), ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("Shared_P.pak", "same"), ("B_P.pak", "b"));
+        Assert.Equal(4, OwnerRows());
+
+        var disableA = await Lifecycle().PlanAsync(Game(), LifecycleAction.Disable, [a], CancellationToken.None);
+        Assert.Contains(disableA.Changes[0].Plan!.Steps, s => s.Action == StepAction.RemoveOwner && s.RelativePath.EndsWith("Shared_P.pak", StringComparison.Ordinal));
+        await Lifecycle().ApplyAsync(disableA, CancellationToken.None);
+
+        Assert.True(Exists("Shared_P.pak"));
+        Assert.False(Exists("A_P.pak"));
+
+        await Run(LifecycleAction.Disable, b);
+        Assert.False(Exists("Shared_P.pak"));
+        Assert.Equal(0, OwnerRows());
+
+        await Run(LifecycleAction.Enable, a);
+        await Run(LifecycleAction.Enable, b);
+        Assert.Equal("same", Read("Shared_P.pak"));
+        Assert.Equal(4, OwnerRows());
+    }
+
+    [Fact]
+    public async Task Bulk_disable_of_two_mods_sharing_a_file_removes_it_and_leaves_no_orphan_owner()
+    {
+        var a = await Install("A.zip", ("Shared_P.pak", "same"));
+        var b = await Install("B.zip", ("Shared_P.pak", "same"));
+
+        var result = await Run(LifecycleAction.Disable, a, b);
+
+        Assert.True(result.AllSucceeded);
+        Assert.Equal(2, result.Outcomes.Count);
+        Assert.False(Exists("Shared_P.pak"));
+        Assert.Equal(0, OwnerRows());
+    }
+
+    [Fact]
+    public async Task Bulk_enable_of_two_mods_sharing_a_file_writes_it_once_with_two_owners()
+    {
+        var a = await Install("A.zip", ("Shared_P.pak", "same"));
+        var b = await Install("B.zip", ("Shared_P.pak", "same"));
+        await Run(LifecycleAction.Disable, a, b);
+
+        var result = await Run(LifecycleAction.Enable, a, b);
+
+        Assert.True(result.AllSucceeded, string.Join(" ", result.Outcomes.Select(o => o.Message)));
+        Assert.Equal("same", Read("Shared_P.pak"));
+        Assert.Equal(2, OwnerRows());
+    }
+
+    [Fact]
+    public async Task Bulk_run_reports_partial_results()
+    {
+        var a = await Install("A.zip", ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("B_P.pak", "b"));
+        await Run(LifecycleAction.Disable, a, b);
+        File.WriteAllText(Full($@"{DeployRoot}\B_P.pak"), "someone else's file"); // B can no longer be enabled
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Enable, [a, b], CancellationToken.None);
+        Assert.True(plan.CanApply);
+        Assert.NotNull(plan.Changes.Single(c => c.Mod.ModVersionId == b).Refusal);
+        var result = await Lifecycle().ApplyAsync(plan, CancellationToken.None);
+
+        Assert.True(Mod(a).Enabled);
+        Assert.False(Mod(b).Enabled);
+        Assert.Equal("someone else's file", Read("B_P.pak"));
+        Assert.Single(result.Outcomes);
+    }
+
+    [Fact]
+    public async Task Running_game_stops_a_bulk_run_before_anything_changes()
+    {
+        var a = await Install("A.zip", ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("B_P.pak", "b"));
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Disable, [a, b], CancellationToken.None);
+        var before = Snapshot();
+        Probe.Running = true;
+
+        var result = await Lifecycle().ApplyAsync(plan, CancellationToken.None);
+
+        Assert.True(result.Stopped);
+        Assert.All(result.Outcomes, o => Assert.False(o.Succeeded));
+        AssertSameFolder(before, Snapshot());
+        Assert.True(Mod(a).Enabled);
+        Assert.True(Mod(b).Enabled);
+    }
+
+    // ───────────────────────────── Repair ─────────────────────────────
+
+    [Fact]
+    public async Task Integrity_check_finds_missing_and_changed_files_and_repair_fixes_them_with_review()
+    {
+        var id = await Install("Io.zip", ("Io_P.pak", "p"), ("Io_P.utoc", "t"), ("Io_P.ucas", "c"));
+        File.Delete(Full($@"{DeployRoot}\Io_P.utoc"));
+        File.WriteAllText(Full($@"{DeployRoot}\Io_P.ucas"), "edited");
+
+        var checks = Lifecycle().CheckIntegrity(Game());
+        Assert.Equal(FileHealth.Missing, checks.Single(c => c.File.TargetRelativePath.EndsWith(".utoc", StringComparison.Ordinal)).Health);
+        Assert.Equal(FileHealth.Changed, checks.Single(c => c.File.TargetRelativePath.EndsWith(".ucas", StringComparison.Ordinal)).Health);
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Repair, [id], CancellationToken.None);
+        var change = Assert.Single(plan.Changes);
+        Assert.Equal(2, change.Plan!.FilesRestored);
+        Assert.Contains(change.Notes, n => n.Contains("changed outside ObsidianMM", StringComparison.Ordinal));
+        Assert.Equal("edited", Read("Io_P.ucas")); // planning changed nothing
+
+        var result = await Lifecycle().ApplyAsync(plan, CancellationToken.None);
+
+        Assert.True(result.AllSucceeded);
+        Assert.Equal("t", Read("Io_P.utoc"));
+        Assert.Equal("c", Read("Io_P.ucas"));
+        Assert.All(Lifecycle().CheckIntegrity(Game()), c => Assert.Equal(FileHealth.Ok, c.Health));
+        Assert.Contains(Directory.GetFiles(Paths.BackupsDirectory, "*.bak", SearchOption.AllDirectories), b => File.ReadAllText(b) == "edited");
+        Assert.Equal(UnmanagedContent, File.ReadAllText(Full(Unmanaged)));
+    }
+
+    [Fact]
+    public async Task Repair_of_an_intact_mod_is_skipped()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Repair, [id], CancellationToken.None);
+
+        Assert.False(plan.CanApply);
+        Assert.Equal("All files are as installed.", Assert.Single(plan.Changes).Skip);
+    }
+
+    // ───────────────────────────── Vanilla Mode ─────────────────────────────
+
+    [Fact]
+    public async Task Vanilla_mode_disables_managed_mods_only_and_restores_exactly_those()
+    {
+        var a = await Install("A.zip", ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("B_P.pak", "b"));
+        var c = await Install("C.zip", ("C_P.pak", "c"));
+        await Run(LifecycleAction.Disable, c);
+
+        var on = await Lifecycle().PlanVanillaAsync(Game(), true, CancellationToken.None);
+        await Lifecycle().ApplyAsync(on, CancellationToken.None);
+
+        Assert.True(Lifecycle().IsVanilla(Game()));
+        Assert.False(Exists("A_P.pak") || Exists("B_P.pak") || Exists("C_P.pak"));
+        Assert.Equal(UnmanagedContent, File.ReadAllText(Full(Unmanaged)));
+        Assert.Equal(new[] { a, b }, _history.GetVanillaSet(Installation.Id)!.Order());
+
+        var off = await Lifecycle().PlanVanillaAsync(Game(), false, CancellationToken.None);
+        await Lifecycle().ApplyAsync(off, CancellationToken.None);
+
+        Assert.False(Lifecycle().IsVanilla(Game()));
+        Assert.True(Mod(a).Enabled && Mod(b).Enabled);
+        Assert.False(Mod(c).Enabled); // it was disabled before Vanilla Mode, so it stays disabled
+        Assert.Equal(UnmanagedContent, File.ReadAllText(Full(Unmanaged)));
+    }
+
+    [Fact]
+    public async Task Vanilla_mode_cannot_be_turned_on_twice()
+    {
+        await Install("A.zip", ("A_P.pak", "a"));
+        await Lifecycle().ApplyAsync(await Lifecycle().PlanVanillaAsync(Game(), true, CancellationToken.None), CancellationToken.None);
+
+        var again = await Lifecycle().PlanVanillaAsync(Game(), true, CancellationToken.None);
+
+        Assert.False(again.CanApply);
+    }
+
+    // ───────────────────────────── Undo ─────────────────────────────
+
+    [Fact]
+    public async Task Undo_install_uninstalls_the_mod()
+    {
+        await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        await Lifecycle().ApplyAsync(undo, CancellationToken.None);
+
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.Empty(_mods.ListInstalled(Installation.Id));
+        Assert.Null(_history.LastUndoable(Installation.Id));
+    }
+
+    [Fact]
+    public async Task Undo_disable_enables_again()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Disable, id);
+
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        Assert.Equal("Undo disable", undo.Title);
+        await Lifecycle().ApplyAsync(undo, CancellationToken.None);
+
+        Assert.True(Mod(id).Enabled);
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.Equal(HistoryKind.Install, _history.LastUndoable(Installation.Id)!.Kind); // next undo goes one step further back
+    }
+
+    [Fact]
+    public async Task Undo_uninstall_registers_and_deploys_the_mod_again_from_the_library()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Uninstall, id);
+        Assert.Empty(_mods.ListInstalled(Installation.Id));
+
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        Assert.Single(undo.Restores);
+        var result = await Lifecycle().ApplyAsync(undo, CancellationToken.None);
+
+        Assert.True(result.AllSucceeded, string.Join(" ", result.Outcomes.Select(o => o.Message)));
+        var mod = Assert.Single(_mods.ListInstalled(Installation.Id));
+        Assert.True(mod.Enabled);
+        Assert.Equal("Cool", mod.Name);
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.Equal(1, OwnerRows());
+    }
+
+    [Fact]
+    public async Task Undo_vanilla_mode_restores_the_mods()
+    {
+        var a = await Install("A.zip", ("A_P.pak", "a"));
+        await Lifecycle().ApplyAsync(await Lifecycle().PlanVanillaAsync(Game(), true, CancellationToken.None), CancellationToken.None);
+
+        await Lifecycle().ApplyAsync(await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None), CancellationToken.None);
+
+        Assert.True(Mod(a).Enabled);
+        Assert.False(Lifecycle().IsVanilla(Game()));
+    }
+
+    [Fact]
+    public async Task Nothing_to_undo_is_reported()
+    {
+        var plan = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+
+        Assert.False(plan.CanApply);
+        Assert.Contains("nothing to undo", plan.Blockers[0], StringComparison.Ordinal);
+    }
+
+    // ───────────────────────────── Gates ─────────────────────────────
+
+    [Fact]
+    public async Task Unverified_game_blocks_changes_to_its_folder()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        var plan = await Lifecycle().PlanAsync(Game(GameProfiles.BlackMythWukong), LifecycleAction.Disable, [id], CancellationToken.None);
+
+        Assert.False(plan.CanApply);
+        Assert.Contains(plan.Blockers, b => b.Contains("not been verified", StringComparison.Ordinal));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Lifecycle().ApplyAsync(plan, CancellationToken.None));
+        Assert.Equal("cool", Read("Cool_P.pak"));
+    }
+
+    [Fact]
+    public async Task Cancelled_plan_leaves_no_staging_behind()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Disable, id);
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Enable, [id], CancellationToken.None);
+        Assert.Equal(1, StagingFolders());
+        Lifecycle().Discard(plan);
+
+        Assert.Equal(0, StagingFolders());
+        Assert.False(Exists("Cool_P.pak"));
+    }
+}

@@ -4,6 +4,7 @@ using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 
 namespace ObsidianMM.Deployment;
@@ -67,7 +68,8 @@ public sealed class InstallService(
     ConflictScanner conflicts,
     IModRepository mods,
     IInstallSettingsStore settingsStore,
-    StoragePaths paths) : IInstallService
+    StoragePaths paths,
+    ILifecycleHistory? history = null) : IInstallService
 {
     public async Task<InstallSession> PrepareAsync(string sourcePath, InstallTargetGame game, CancellationToken cancellationToken)
     {
@@ -227,6 +229,7 @@ public sealed class InstallService(
         }
 
         mods.MarkInstalled(preview.Session.Game.InstallationId, registration.ModVersionId);
+        history?.Record(preview.Session.Game.InstallationId, HistoryKind.Install, [registration.ModVersionId]);
         stager.Discard(preview.Session.Staging);
         return result;
     }

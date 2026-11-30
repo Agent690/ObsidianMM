@@ -260,6 +260,110 @@
                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
 
+          <!-- Installed mods (Phase 10): every action shows its exact plan before Apply -->
+          <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
+                  Visibility="{Binding LifecycleAvailable, Converter={StaticResource BoolToVisibility}}"
+                  AutomationProperties.Name="Installed mods">
+            <StackPanel>
+              <DockPanel>
+                <TextBlock Text="Installed mods" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                           AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+                <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2" VerticalAlignment="Center"
+                        Visibility="{Binding IsVanilla, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="Vanilla Mode on" FontSize="11.5" Foreground="{DynamicResource WarningBrush}" />
+                </Border>
+              </DockPanel>
+              <TextBlock Text="No mods installed in this game yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                         Visibility="{Binding HasInstalledMods, Converter={StaticResource InverseBoolToVisibility}}" />
+
+              <ItemsControl ItemsSource="{Binding InstalledMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:InstalledModRow}">
+                    <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                      <DockPanel>
+                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                  AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                          <Button Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource SubtleButton}" MinWidth="80" Margin="4,0,0,0" />
+                          <Button Content="Repair" Command="{Binding RepairCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                  Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Reinstall" Command="{Binding ReinstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                  Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <WrapPanel Margin="0,8,0,0">
+                <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
+                <Button Content="Disable selected" Command="{Binding DisableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
+                <Button Content="Uninstall selected" Command="{Binding UninstallSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
+                <Button Content="Check files" Command="{Binding CheckFilesCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
+                <Button Content="Repair all" Command="{Binding RepairAllCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
+                <Button Content="{Binding VanillaButtonText}" Command="{Binding VanillaCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"
+                        ToolTip="Disables every mod ObsidianMM manages. Files ObsidianMM did not install are never touched." />
+                <Button Content="{Binding UndoText}" Command="{Binding UndoCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"
+                        Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
+              </WrapPanel>
+
+              <TextBlock Text="{Binding LifecycleStatus}" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+
+              <ItemsControl ItemsSource="{Binding IntegrityLines}" Focusable="False" Margin="0,6,0,0"
+                            Visibility="{Binding HasIntegrityLines, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" Margin="0,1" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- Pending plan -->
+              <Border Margin="0,10,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}"
+                      Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
+                <StackPanel>
+                  <TextBlock Text="{Binding PendingTitle}" Style="{StaticResource SectionTitleText}" />
+                  <ItemsControl ItemsSource="{Binding PendingBlockers}" Focusable="False"
+                                Visibility="{Binding HasPendingBlockers, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Apply" Command="{Binding ApplyPendingCommand}" Style="{StaticResource AccentButton}" MinWidth="110"
+                            Visibility="{Binding CanApplyPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Apply this exact plan" />
+                    <Button Content="Cancel" Command="{Binding CancelPendingCommand}" Style="{StaticResource SubtleButton}" MinWidth="90" Margin="8,0,0,0" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <ItemsControl ItemsSource="{Binding ResultLines}" Focusable="False" Margin="0,8,0,0"
+                            Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Results">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
           <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
                   Visibility="{Binding HasReport, Converter={StaticResource BoolToVisibility}}"
                   AutomationProperties.Name="Archive check result">

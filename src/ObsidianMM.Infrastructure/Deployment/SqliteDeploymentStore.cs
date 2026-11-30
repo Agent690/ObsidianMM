@@ -81,6 +81,21 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
         using var tx = connection.BeginTransaction();
         var now = Now();
 
+        // Removals first, so a step that hands a path from one owner row to a fresh one cannot collide.
+        foreach (var (path, modFileId) in removed)
+        {
+            using var delete = connection.CreateCommand();
+            delete.Transaction = tx;
+            delete.CommandText = "DELETE FROM FileOwners WHERE installation_id = $i AND normalized_path = $p AND mod_file_id = $m;";
+            delete.Parameters.AddWithValue("$i", installationId);
+            delete.Parameters.AddWithValue("$p", path);
+            delete.Parameters.AddWithValue("$m", modFileId);
+            if (delete.ExecuteNonQuery() != 1)
+            {
+                throw new InvalidOperationException($"Ownership of {path} by mod file {modFileId} was not found.");
+            }
+        }
+
         foreach (var (path, owner) in added)
         {
             using var insert = connection.CreateCommand();
@@ -95,20 +110,6 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
             insert.Parameters.AddWithValue("$s", owner.Sha256);
             insert.Parameters.AddWithValue("$now", now);
             insert.ExecuteNonQuery();
-        }
-
-        foreach (var (path, modFileId) in removed)
-        {
-            using var delete = connection.CreateCommand();
-            delete.Transaction = tx;
-            delete.CommandText = "DELETE FROM FileOwners WHERE installation_id = $i AND normalized_path = $p AND mod_file_id = $m;";
-            delete.Parameters.AddWithValue("$i", installationId);
-            delete.Parameters.AddWithValue("$p", path);
-            delete.Parameters.AddWithValue("$m", modFileId);
-            if (delete.ExecuteNonQuery() != 1)
-            {
-                throw new InvalidOperationException($"Ownership of {path} by mod file {modFileId} was not found.");
-            }
         }
 
         using (var mark = connection.CreateCommand())

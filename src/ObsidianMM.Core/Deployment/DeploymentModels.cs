@@ -18,6 +18,12 @@ public enum StepAction
 
     /// <summary>Another owner still needs this file: drop only this owner, keep the file.</summary>
     RemoveOwner,
+
+    /// <summary>
+    /// Repair: put a managed file back to the content its owners recorded. Ownership does not change. If something is
+    /// at the target (a changed copy), it is backed up first and kept in the transaction's backup folder.
+    /// </summary>
+    Restore,
 }
 
 /// <summary>One step of a plan, with what the disk must look like right before it runs.</summary>
@@ -36,6 +42,7 @@ public enum PlanKind
 {
     Install,
     Uninstall,
+    Repair,
 }
 
 /// <summary>
@@ -53,6 +60,8 @@ public sealed record DeploymentPlan(
     public int FilesWritten => Steps.Count(s => s.Action == StepAction.Add);
 
     public int FilesRemoved => Steps.Count(s => s.Action == StepAction.Remove);
+
+    public int FilesRestored => Steps.Count(s => s.Action == StepAction.Restore);
 }
 
 public sealed record DeploymentResult(long TransactionId, int FilesWritten, int FilesRemoved, int OwnersChanged);

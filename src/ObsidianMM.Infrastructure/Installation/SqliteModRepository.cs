@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Data.Sqlite;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Infrastructure.Database;
 
@@ -143,6 +144,118 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         }
 
         return list;
+    }
+
+    public IReadOnlyList<ModFileRecord> GetFiles(long modVersionId)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, relative_path, sha256, size_bytes FROM ModFiles WHERE mod_version_id = $v ORDER BY id;";
+        command.Parameters.AddWithValue("$v", modVersionId);
+        using var reader = command.ExecuteReader();
+        var list = new List<ModFileRecord>();
+        while (reader.Read())
+        {
+            list.Add(new ModFileRecord(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3)));
+        }
+
+        return list;
+    }
+
+    public StoredArchive GetArchive(long modVersionId)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT a.sha256, a.size_bytes, a.stored_relative_path
+              FROM ModVersions v JOIN Archives a ON a.id = v.archive_id
+             WHERE v.id = $v;
+            """;
+        command.Parameters.AddWithValue("$v", modVersionId);
+        using var reader = command.ExecuteReader();
+        return reader.Read()
+            ? new StoredArchive(reader.GetString(0), reader.GetInt64(1), reader.GetString(2))
+            : throw new InvalidOperationException("Unknown mod version.");
+    }
+
+    public void SetEnabled(long installationId, long modVersionId, bool enabled)
+    {
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = """
+            UPDATE ProfileMods SET enabled = $e
+             WHERE mod_version_id = $v
+               AND profile_id = (SELECT id FROM Profiles WHERE installation_id = $i AND name = $n);
+            """;
+        command.Parameters.AddWithValue("$e", enabled ? 1 : 0);
+        command.Parameters.AddWithValue("$v", modVersionId);
+        command.Parameters.AddWithValue("$i", installationId);
+        command.Parameters.AddWithValue("$n", DefaultProfileName);
+        if (command.ExecuteNonQuery() != 1)
+        {
+            throw new InvalidOperationException("This mod is not installed in this game.");
+        }
+
+        tx.Commit();
+    }
+
+    public UninstalledSnapshot RemoveInstalled(long installationId, long modVersionId)
+    {
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+
+        UninstalledSnapshot snapshot;
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = """
+                SELECT m.name, a.sha256, a.size_bytes, a.stored_relative_path, a.original_file_name, pm.enabled
+                  FROM ProfileMods pm
+                  JOIN Profiles p ON p.id = pm.profile_id
+                  JOIN ModVersions v ON v.id = pm.mod_version_id
+                  JOIN Mods m ON m.id = v.mod_id
+                  JOIN Archives a ON a.id = v.archive_id
+                 WHERE p.installation_id = $i AND p.name = $n AND v.id = $v;
+                """;
+            command.Parameters.AddWithValue("$i", installationId);
+            command.Parameters.AddWithValue("$n", DefaultProfileName);
+            command.Parameters.AddWithValue("$v", modVersionId);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                throw new InvalidOperationException("This mod is not installed in this game.");
+            }
+
+            snapshot = new UninstalledSnapshot(reader.GetString(0), new StoredArchive(reader.GetString(1), reader.GetInt64(2), reader.GetString(3)),
+                reader.GetString(4), [], reader.GetInt64(5) == 1);
+        }
+
+        var files = new List<ModFileRecord>();
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = "SELECT id, relative_path, sha256, size_bytes FROM ModFiles WHERE mod_version_id = $v ORDER BY id;";
+            command.Parameters.AddWithValue("$v", modVersionId);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                files.Add(new ModFileRecord(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3)));
+            }
+        }
+
+        Execute(connection, tx, """
+            DELETE FROM ProfileMods WHERE mod_version_id = $v
+               AND profile_id IN (SELECT id FROM Profiles WHERE installation_id = $i);
+            """, ("$v", modVersionId), ("$i", installationId));
+        if (!Discard(connection, tx, modVersionId))
+        {
+            throw new InvalidOperationException("This mod still has files in the game folder. Disable it first.");
+        }
+
+        tx.Commit();
+        return snapshot with { Files = files };
     }
 
     /// <summary>Deletes a version that has no profile entry and owns no files; true if it is gone. Returns false (and changes nothing) otherwise.</summary>

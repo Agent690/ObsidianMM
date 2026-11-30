@@ -1,4 +1,5 @@
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 
 namespace ObsidianMM.Core.Installation;
@@ -25,6 +26,19 @@ public interface IModRepository
     int CleanupOrphans();
 
     IReadOnlyList<InstalledMod> ListInstalled(long installationId);
+
+    IReadOnlyList<ModFileRecord> GetFiles(long modVersionId);
+
+    StoredArchive GetArchive(long modVersionId);
+
+    void SetEnabled(long installationId, long modVersionId, bool enabled);
+
+    /// <summary>
+    /// Removes an installed version's registration (profile entry, files, version, and the mod if nothing else uses it).
+    /// Refuses while any of its files is still deployed. The archive row and library file are kept.
+    /// Returns what is needed to register it again.
+    /// </summary>
+    UninstalledSnapshot RemoveInstalled(long installationId, long modVersionId);
 }
 
 /// <summary>Install mode, security profile and Smart Auto rules.</summary>
