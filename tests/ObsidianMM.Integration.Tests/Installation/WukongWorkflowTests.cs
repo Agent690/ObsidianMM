@@ -101,8 +101,10 @@ public sealed class WukongWorkflowTests : DeploymentFixture
 
         Assert.True(report.Passed, string.Join(" | ", report.Steps.Select(s => $"{s.Name}: {s.Detail}")));
         Assert.All(report.Steps, s => Assert.True(s.Passed));
-        Assert.Equal(new[] { "Game files", "Game build", "Game closed", "Backup", "Write test", "Clean-up test", "Folder unchanged" },
+        Assert.Equal(new[] { "Game files", "Game build", "Game closed", "Backup", "Write test", "Clean-up test", "Folder unchanged", "Framework folder" },
             report.Steps.Select(s => s.Name));
+        Assert.True(report.Record!.FrameworksChecked);
+        Assert.True(Verifier().GetStatus(Known).AllowsFrameworks);
         AssertSameFolder(before, Snapshot());
         Assert.Empty(_mods.ListInstalled(Installation.Id));
         Assert.Equal(0, OwnerRows());

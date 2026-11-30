@@ -8,26 +8,6 @@ namespace ObsidianMM.Games;
 public static class GameProfiles
 {
     /// <summary>
-    /// Black Myth: Wukong reference profile. Steam app 2358720; executable and mods folder taken from public
-    /// crash reports and mod guides. Not yet verified against a recorded game build, so <c>IsVerified</c> is false.
-    /// Epic matching uses the display name only, because the Epic app identifier has not been verified.
-    /// </summary>
-    public static GameProfile BlackMythWukong { get; } = new(
-        AdapterId: "black-myth-wukong",
-        DisplayName: "Black Myth: Wukong",
-        SteamAppId: 2358720,
-        EpicDisplayNames: ["Black Myth: Wukong"],
-        RequiredFiles: [@"b1\Binaries\Win64\b1-Win64-Shipping.exe"],
-        RequiredDirectories: [@"b1\Content\Paks"],
-        ModsRelativePath: @"b1\Content\Paks\~mods",
-        IsVerified: false)
-    {
-        ProcessNames = ["b1-Win64-Shipping", "b1"],
-        NexusDomain = "blackmythwukong",
-        Frameworks = [Ue4ssForWukong, CSharpLoaderForWukong],
-    };
-
-    /// <summary>
     /// RE-UE4SS in its current layout: only the proxy <c>dwmapi.dll</c> next to the game executable, everything else in a
     /// <c>ue4ss</c> folder (github.com/UE4SS-RE/RE-UE4SS, docs.ue4ss.com). The older layout with UE4SS.dll and Mods in the
     /// executable folder is not supported. Not verified on a recorded Wukong build.
@@ -60,6 +40,26 @@ public static class GameProfiles
     {
         Homepage = "https://github.com/czastack/B1CSharpLoader",
         Loads = "C# mods (CSharpLoader\\Mods)",
+    };
+
+    /// <summary>
+    /// Black Myth: Wukong reference profile. Steam app 2358720; executable and mods folder taken from public
+    /// crash reports and mod guides. Not yet verified against a recorded game build, so <c>IsVerified</c> is false.
+    /// Epic matching uses the display name only, because the Epic app identifier has not been verified.
+    /// </summary>
+    public static GameProfile BlackMythWukong { get; } = new(
+        AdapterId: "black-myth-wukong",
+        DisplayName: "Black Myth: Wukong",
+        SteamAppId: 2358720,
+        EpicDisplayNames: ["Black Myth: Wukong"],
+        RequiredFiles: [@"b1\Binaries\Win64\b1-Win64-Shipping.exe"],
+        RequiredDirectories: [@"b1\Content\Paks"],
+        ModsRelativePath: @"b1\Content\Paks\~mods",
+        IsVerified: false)
+    {
+        ProcessNames = ["b1-Win64-Shipping", "b1"],
+        NexusDomain = "blackmythwukong",
+        Frameworks = [Ue4ssForWukong, CSharpLoaderForWukong],
     };
 
     public static IReadOnlyList<GameProfile> All { get; } = [BlackMythWukong];
