@@ -1,14 +1,18 @@
+using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
+using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
+using ObsidianMM.Infrastructure.Deployment;
 using ObsidianMM.Infrastructure.Games;
 using ObsidianMM.Infrastructure.Settings;
 using ObsidianMM.Infrastructure.Storage;
@@ -21,6 +25,28 @@ namespace ObsidianMM.Desktop;
 /// <param name="Detectors">Game detectors. Empty for CI checks so nothing on the runner is scanned.</param>
 /// <param name="Scanner">Malware scanner for staged archives. A no-op scanner for CI checks.</param>
 internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirectory, IReadOnlyList<IGameDetector> Detectors, IMalwareScanner Scanner);
+
+/// <summary>What startup recovery found, shown in the Diagnostics panel.</summary>
+internal sealed class StartupStatus
+{
+    public string DiagnosticsText { get; private set; } = "Integrity: unchecked. No games or mods are managed yet.";
+
+    public bool NeedsAttention { get; private set; }
+
+    public void Apply(RecoveryReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        NeedsAttention = report.NeedsAttention;
+        if (report.NeedsAttention)
+        {
+            DiagnosticsText = $"An interrupted change could not be undone automatically ({report.Blocked}). Changes to that game are locked until it is reviewed.";
+        }
+        else if (report.RolledBack + report.RolledForward > 0)
+        {
+            DiagnosticsText = $"Recovered after an interruption: {report.RolledBack} change(s) undone, {report.RolledForward} completed. Game folders match their records.";
+        }
+    }
+}
 
 /// <summary>
 /// The single place where services are wired together.
@@ -46,6 +72,16 @@ internal static class CompositionRoot
         services.AddSingleton(environment.Scanner);
         services.AddSingleton<IArchiveStager>(sp => new ArchiveStager(sp.GetRequiredService<StoragePaths>(), sp.GetRequiredService<IMalwareScanner>()));
 
+        services.AddSingleton<IDeploymentStore>(sp => new SqliteDeploymentStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IGameRunningProbe>(_ => new ProcessGameRunningProbe(GameProfiles.All.SelectMany(p => p.ProcessNames)));
+        services.AddSingleton(sp => new DeploymentCoordinator(
+            sp.GetRequiredService<IDeploymentStore>(),
+            new DeploymentJournal(environment.Paths.JournalDirectory),
+            environment.Paths.BackupsDirectory,
+            Path.Combine(environment.Paths.StateRoot, "locks"),
+            sp.GetRequiredService<IGameRunningProbe>()));
+        services.AddSingleton<StartupStatus>();
+
         services.AddSingleton<TaskCenterViewModel>();
         services.AddSingleton<AppearanceViewModel>();
         services.AddSingleton(sp => new GamesViewModel(
@@ -53,7 +89,14 @@ internal static class CompositionRoot
             sp.GetRequiredService<GameScanner>(),
             sp.GetRequiredService<IFolderPicker>()));
         services.AddSingleton<MyModsViewModel>();
-        services.AddSingleton<ShellViewModel>();
+        services.AddSingleton(sp =>
+        {
+            var shell = ActivatorUtilities.CreateInstance<ShellViewModel>(sp);
+            var status = sp.GetRequiredService<StartupStatus>();
+            shell.DiagnosticsText = status.DiagnosticsText;
+            shell.DiagnosticsNeedAttention = status.NeedsAttention;
+            return shell;
+        });
         services.AddTransient<MainWindow>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions
@@ -74,6 +117,10 @@ internal static class CompositionRoot
 
         // Staging folders left by a crash are only ever temporary copies; remove the ones this app created.
         services.GetRequiredService<IArchiveStager>().ReconcileAbandoned();
+
+        // Finish or undo any game-folder change interrupted by a crash, before anything else can touch a game.
+        var recovery = services.GetRequiredService<DeploymentCoordinator>().Recover();
+        services.GetRequiredService<StartupStatus>().Apply(recovery);
         return report;
     }
 }

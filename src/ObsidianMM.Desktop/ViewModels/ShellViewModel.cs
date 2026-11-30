@@ -79,6 +79,11 @@ public sealed class ShellViewModel : ObservableObject
 
     public string GameStatusText => "Game status unknown";
 
+    /// <summary>Right-panel diagnostics line; startup recovery results appear here.</summary>
+    public string DiagnosticsText { get; set; } = "Integrity: unchecked. No games or mods are managed yet.";
+
+    public bool DiagnosticsNeedAttention { get; set; }
+
     public PageViewModel CurrentPage
     {
         get => _currentPage;

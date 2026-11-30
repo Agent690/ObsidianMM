@@ -20,7 +20,10 @@ public static class GameProfiles
         RequiredFiles: [@"b1\Binaries\Win64\b1-Win64-Shipping.exe"],
         RequiredDirectories: [@"b1\Content\Paks"],
         ModsRelativePath: @"b1\Content\Paks\~mods",
-        IsVerified: false);
+        IsVerified: false)
+    {
+        ProcessNames = ["b1-Win64-Shipping", "b1"],
+    };
 
     public static IReadOnlyList<GameProfile> All { get; } = [BlackMythWukong];
 

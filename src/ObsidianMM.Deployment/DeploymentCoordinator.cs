@@ -1,0 +1,563 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Deployment;
+
+namespace ObsidianMM.Deployment;
+
+/// <summary>An installation the coordinator may change: its database id and verified game root.</summary>
+public sealed record InstallationTarget(long Id, string GameRoot);
+
+/// <summary>A deployment failed part-way and was undone in-process, or could not be fully undone.</summary>
+public sealed class DeploymentFailedException(string message, bool rolledBack, Exception inner) : Exception(message, inner)
+{
+    /// <summary>True if the game folder was put back exactly as before; false means recovery is blocked for review.</summary>
+    public bool RolledBack { get; } = rolledBack;
+}
+
+/// <summary>
+/// The single writer of game files (blueprint §3, §6). Every change follows the same pipeline:
+/// plan → preview → lock → confirm game closed and plan still true → journal intent → backup → write via a temporary
+/// file and rename → verify → database commit → journal commit. Interrupted work is undone at the next start from the
+/// journal, or the installation is locked for review if the disk no longer matches what the journal expects.
+/// <para>V1 rules: never overwrite or delete files ObsidianMM did not create; never touch a managed file that changed
+/// outside the app (drift); identical shared files gain owners instead of being rewritten; a file is only removed
+/// when its last owner leaves.</para>
+/// </summary>
+public sealed class DeploymentCoordinator
+{
+    private readonly IDeploymentStore _store;
+    private readonly DeploymentJournal _journal;
+    private readonly string _backupsDirectory;
+    private readonly string _locksDirectory;
+    private readonly IGameRunningProbe _probe;
+    private readonly IFaultInjector _faults;
+
+    public DeploymentCoordinator(
+        IDeploymentStore store,
+        DeploymentJournal journal,
+        string backupsDirectory,
+        string locksDirectory,
+        IGameRunningProbe probe,
+        IFaultInjector? faults = null)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(journal);
+        ArgumentException.ThrowIfNullOrWhiteSpace(backupsDirectory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(locksDirectory);
+        ArgumentNullException.ThrowIfNull(probe);
+        _store = store;
+        _journal = journal;
+        _backupsDirectory = backupsDirectory;
+        _locksDirectory = locksDirectory;
+        _probe = probe;
+        _faults = faults ?? NoFaults.Instance;
+    }
+
+    // ───────────────────────────── Planning (read-only) ─────────────────────────────
+
+    public DeploymentPlan PlanInstall(InstallationTarget installation, string deployRootRelative, IReadOnlyList<DeploymentFile> files)
+    {
+        ArgumentNullException.ThrowIfNull(installation);
+        ArgumentNullException.ThrowIfNull(files);
+        EnsureNotBlocked(installation.Id);
+
+        var steps = new List<PlannedStep>();
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var file in files)
+        {
+            var target = SafeFiles.ResolveTarget(installation.GameRoot, deployRootRelative, file.RelativePath);
+            var relative = Normalize(file.RelativePath);
+            if (!keys.Add(ArchivePathRules.CollisionKey(relative)))
+            {
+                throw new DeploymentRefusedException(RefusalReason.UnsafeTarget, "The same target is listed twice.", relative);
+            }
+
+            if (!string.Equals(SafeFiles.Sha256OrNull(file.SourcePath), file.Sha256, StringComparison.Ordinal))
+            {
+                throw new DeploymentRefusedException(RefusalReason.SourceChanged, "A staged file changed or disappeared. Check the archive again.", relative);
+            }
+
+            SafeFiles.EnsurePlainFile(target);
+            var owners = _store.GetOwners(installation.Id, relative);
+            var current = SafeFiles.Sha256OrNull(target);
+
+            var mine = owners.FirstOrDefault(o => o.ModFileId == file.ModFileId);
+            if (mine is not null)
+            {
+                if (current == mine.Sha256)
+                {
+                    continue; // Already deployed by this mod file: nothing to do.
+                }
+
+                throw new DeploymentRefusedException(RefusalReason.ManagedDrift, "This file was changed outside ObsidianMM. Review it before continuing.", relative);
+            }
+
+            if (current is null)
+            {
+                if (owners.Count > 0)
+                {
+                    throw new DeploymentRefusedException(RefusalReason.ManagedDrift, "A file ObsidianMM installed is missing. Review it before continuing.", relative);
+                }
+
+                steps.Add(new PlannedStep(steps.Count, StepAction.Add, relative, file.SourcePath, null, file.Sha256, file.ModFileId));
+            }
+            else if (owners.Count == 0)
+            {
+                throw new DeploymentRefusedException(RefusalReason.UnmanagedCollision,
+                    "A file that ObsidianMM did not install is already there. It will not be overwritten.", relative);
+            }
+            else if (owners.Any(o => o.Sha256 != current))
+            {
+                throw new DeploymentRefusedException(RefusalReason.ManagedDrift, "This file was changed outside ObsidianMM. Review it before continuing.", relative);
+            }
+            else if (current == file.Sha256)
+            {
+                steps.Add(new PlannedStep(steps.Count, StepAction.AddOwner, relative, null, current, current, file.ModFileId));
+            }
+            else
+            {
+                throw new DeploymentRefusedException(RefusalReason.ConflictingOwner,
+                    "Another installed mod already provides this file with different content.", relative);
+            }
+        }
+
+        return Seal(installation, deployRootRelative, PlanKind.Install, steps);
+    }
+
+    public DeploymentPlan PlanUninstall(InstallationTarget installation, string deployRootRelative, IReadOnlyCollection<long> modFileIds)
+    {
+        ArgumentNullException.ThrowIfNull(installation);
+        ArgumentNullException.ThrowIfNull(modFileIds);
+        EnsureNotBlocked(installation.Id);
+
+        var leaving = modFileIds.ToHashSet();
+        var steps = new List<PlannedStep>();
+        var groups = _store.GetOwnedPaths(installation.Id, modFileIds)
+            .GroupBy(p => ArchivePathRules.CollisionKey(p.RelativePath), StringComparer.Ordinal);
+
+        foreach (var group in groups)
+        {
+            var relative = group.First().RelativePath;
+            var target = SafeFiles.ResolveTarget(installation.GameRoot, deployRootRelative, relative);
+            var owners = _store.GetOwners(installation.Id, relative);
+            var leavingOwners = owners.Where(o => leaving.Contains(o.ModFileId)).ToList();
+            var othersStay = owners.Any(o => !leaving.Contains(o.ModFileId));
+            var current = SafeFiles.Sha256OrNull(target);
+
+            if (othersStay || current is null)
+            {
+                // Another mod still needs the file, or it is already gone: only ownership changes.
+                steps.AddRange(leavingOwners.Select(o => new PlannedStep(steps.Count, StepAction.RemoveOwner, relative, null, null, null, o.ModFileId)));
+                Renumber(steps);
+                continue;
+            }
+
+            var expected = leavingOwners[0].Sha256;
+            if (current != expected)
+            {
+                throw new DeploymentRefusedException(RefusalReason.ManagedDrift,
+                    "This file was changed outside ObsidianMM, so it will not be deleted automatically.", relative);
+            }
+
+            SafeFiles.EnsurePlainFile(target);
+            steps.Add(new PlannedStep(steps.Count, StepAction.Remove, relative, null, expected, null, leavingOwners[0].ModFileId));
+            steps.AddRange(leavingOwners.Skip(1).Select(o => new PlannedStep(steps.Count, StepAction.RemoveOwner, relative, null, null, null, o.ModFileId)));
+            Renumber(steps);
+        }
+
+        return Seal(installation, deployRootRelative, PlanKind.Uninstall, steps);
+    }
+
+    // ───────────────────────────── Execution ─────────────────────────────
+
+    public DeploymentResult Execute(DeploymentPlan plan, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+
+        using var installationLock = AcquireLock(plan.InstallationId);
+
+        if (_probe.IsRunning(plan.GameRoot))
+        {
+            throw new DeploymentRefusedException(RefusalReason.GameRunning, "Close the game before changing mods.");
+        }
+
+        EnsureNotBlocked(plan.InstallationId);
+        Revalidate(plan);
+
+        var tx = _store.BeginTransaction(plan.InstallationId, plan.Kind, plan.PlanHash);
+        _journal.Append(tx, new JournalRecord
+        {
+            Type = DeploymentJournal.Begin,
+            TransactionId = tx,
+            InstallationId = plan.InstallationId,
+            GameRoot = plan.GameRoot,
+            DeployRoot = plan.DeployRootRelative,
+            PlanHash = plan.PlanHash,
+        });
+        _faults.Hit(FaultPoint.AfterBegin, -1);
+
+        var added = new List<(string, FileOwner)>();
+        var removed = new List<(string, long)>();
+
+        try
+        {
+            foreach (var step in plan.Steps)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                RunStep(plan, tx, step);
+
+                switch (step.Action)
+                {
+                    case StepAction.Add or StepAction.AddOwner:
+                        added.Add((step.RelativePath, new FileOwner(step.ModFileId, step.NewSha256!)));
+                        break;
+                    default:
+                        removed.Add((step.RelativePath, step.ModFileId));
+                        break;
+                }
+            }
+
+            _faults.Hit(FaultPoint.BeforeDatabaseCommit, -1);
+            _store.Commit(tx, plan.InstallationId, added, removed);
+            _faults.Hit(FaultPoint.AfterDatabaseCommit, -1);
+
+            _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Commit });
+            _journal.Complete(tx);
+        }
+        catch (SimulatedCrashException)
+        {
+            throw; // A crash leaves everything for startup recovery, exactly like a real process death.
+        }
+        catch (Exception ex)
+        {
+            var undone = UndoAndClose(tx);
+            throw new DeploymentFailedException(
+                undone
+                    ? "The change failed and was undone. Your game folder is as it was before."
+                    : "The change failed and could not be fully undone. Changes to this game are locked until you review it in Diagnostics.",
+                undone,
+                ex);
+        }
+
+        return new DeploymentResult(tx, plan.FilesWritten, plan.FilesRemoved, plan.Steps.Count);
+    }
+
+    private void RunStep(DeploymentPlan plan, long tx, PlannedStep step)
+    {
+        var target = SafeFiles.ResolveTarget(plan.GameRoot, plan.DeployRootRelative, step.RelativePath);
+
+        switch (step.Action)
+        {
+            case StepAction.Add:
+                _journal.Append(tx, Intent(step, pre: null, post: step.NewSha256, backup: null));
+                _faults.Hit(FaultPoint.AfterIntent, step.Seq);
+
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                var temp = TempPathFor(target, tx, step.Seq);
+                SafeFiles.CopyVerified(step.SourcePath!, temp, step.NewSha256!);
+                _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
+
+                // Re-check right before the rename: no link may have appeared on the way.
+                SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
+                File.Move(temp, target, overwrite: false);
+                _faults.Hit(FaultPoint.AfterMove, step.Seq);
+
+                if (SafeFiles.Sha256OrNull(target) != step.NewSha256)
+                {
+                    throw new IOException($"{step.RelativePath} did not verify after writing.");
+                }
+
+                break;
+
+            case StepAction.Remove:
+                var backup = BackupPathFor(tx, step.Seq);
+                Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+                SafeFiles.CopyVerified(target, backup, step.ExpectedSha256!);
+                _faults.Hit(FaultPoint.AfterBackup, step.Seq);
+
+                _journal.Append(tx, Intent(step, pre: step.ExpectedSha256, post: null, backup: backup));
+                _faults.Hit(FaultPoint.AfterIntent, step.Seq);
+
+                SafeFiles.EnsurePlainFile(target);
+                if (SafeFiles.Sha256OrNull(target) != step.ExpectedSha256)
+                {
+                    throw new IOException($"{step.RelativePath} changed while the uninstall was running.");
+                }
+
+                File.Delete(target);
+                _faults.Hit(FaultPoint.AfterMove, step.Seq);
+                break;
+
+            default:
+                _journal.Append(tx, Intent(step, pre: step.ExpectedSha256, post: step.NewSha256, backup: null));
+                _faults.Hit(FaultPoint.AfterIntent, step.Seq);
+                break;
+        }
+
+        _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.DoneType, Seq = step.Seq });
+        _faults.Hit(FaultPoint.AfterDone, step.Seq);
+    }
+
+    // ───────────────────────────── Recovery ─────────────────────────────
+
+    /// <summary>
+    /// Run at startup before anything else touches game folders. Committed work is finalised; anything else is undone
+    /// from the journal. If the disk no longer matches the journal, the installation is blocked for review instead of guessed at.
+    /// Safe to run repeatedly, including after a crash during recovery.
+    /// </summary>
+    public RecoveryReport Recover()
+    {
+        int rolledBack = 0, rolledForward = 0, blocked = 0;
+        var problems = new List<string>();
+
+        foreach (var orphan in _store.GetRunningTransactionIds())
+        {
+            if (!File.Exists(_journal.PathFor(orphan)))
+            {
+                // Crashed after the database row was created but before anything was journaled: nothing on disk changed.
+                _store.SetState(orphan, TransactionState.RolledBack);
+                rolledBack++;
+            }
+        }
+
+        foreach (var state in _journal.ReadPending())
+        {
+            var tx = state.Begin.TransactionId!.Value;
+            using var installationLock = AcquireLock(state.Begin.InstallationId!.Value);
+
+            if (_store.GetState(tx) == TransactionState.Committed)
+            {
+                _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Commit, Note = "Recovered: database had committed." });
+                _journal.Complete(tx);
+                rolledForward++;
+                continue;
+            }
+
+            var issues = Undo(state);
+            if (issues.Count == 0)
+            {
+                _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.RolledBack });
+                _store.SetState(tx, TransactionState.RolledBack);
+                _journal.Complete(tx);
+                rolledBack++;
+            }
+            else
+            {
+                _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Blocked, Note = string.Join(" | ", issues) });
+                _store.SetState(tx, TransactionState.RecoveryBlocked);
+                blocked++;
+                problems.AddRange(issues);
+            }
+        }
+
+        return new RecoveryReport(rolledBack, rolledForward, blocked, problems);
+    }
+
+    private bool UndoAndClose(long tx)
+    {
+        var state = _journal.Read(_journal.PathFor(tx));
+        var issues = state is null ? new List<string>() : Undo(state);
+        if (issues.Count == 0)
+        {
+            _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.RolledBack });
+            _store.SetState(tx, TransactionState.RolledBack);
+            _journal.Complete(tx);
+            return true;
+        }
+
+        _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Blocked, Note = string.Join(" | ", issues) });
+        _store.SetState(tx, TransactionState.RecoveryBlocked);
+        return false;
+    }
+
+    /// <summary>Reverses journaled steps, newest first, checking the disk before every action. Returns problems that block recovery.</summary>
+    private List<string> Undo(JournalState state)
+    {
+        var issues = new List<string>();
+        var tx = state.Begin.TransactionId!.Value;
+        var root = state.Begin.GameRoot!;
+        var deployRoot = state.Begin.DeployRoot!;
+
+        foreach (var intent in state.Intents.OrderByDescending(i => i.Seq))
+        {
+            _faults.Hit(FaultPoint.DuringRecovery, intent.Seq!.Value);
+            var relative = intent.RelativePath!;
+            string target;
+            try
+            {
+                target = SafeFiles.ResolveTarget(root, deployRoot, relative);
+            }
+            catch (DeploymentRefusedException ex)
+            {
+                issues.Add($"{relative}: {ex.Message}");
+                continue;
+            }
+
+            var temp = TempPathFor(target, tx, intent.Seq.Value);
+            if (File.Exists(temp))
+            {
+                File.Delete(temp); // Our own partial write; never anything else.
+            }
+
+            var current = SafeFiles.Sha256OrNull(target);
+            switch (intent.Action)
+            {
+                case StepAction.Add:
+                    if (current is null)
+                    {
+                        break; // The new file never landed.
+                    }
+
+                    if (current == intent.PostSha256)
+                    {
+                        SafeFiles.EnsurePlainFile(target);
+                        File.Delete(target);
+                    }
+                    else
+                    {
+                        issues.Add($"{relative} was changed by something else after ObsidianMM wrote it; it was left in place.");
+                    }
+
+                    break;
+
+                case StepAction.Remove:
+                    if (current == intent.PreSha256)
+                    {
+                        break; // Never deleted.
+                    }
+
+                    if (current is not null)
+                    {
+                        issues.Add($"{relative} was replaced by something else; the original was kept in the backup.");
+                        break;
+                    }
+
+                    var backup = intent.BackupPath;
+                    if (backup is null || SafeFiles.Sha256OrNull(backup) != intent.PreSha256)
+                    {
+                        issues.Add($"{relative}: the backup is missing or damaged, so the original cannot be restored automatically.");
+                        break;
+                    }
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    SafeFiles.CopyVerified(backup, temp, intent.PreSha256!);
+                    File.Move(temp, target, overwrite: false);
+                    break;
+            }
+        }
+
+        return issues;
+    }
+
+    // ───────────────────────────── Helpers ─────────────────────────────
+
+    private void Revalidate(DeploymentPlan plan)
+    {
+        if (Hash(plan.InstallationId, plan.GameRoot, plan.DeployRootRelative, plan.Kind, plan.Steps) != plan.PlanHash)
+        {
+            throw new DeploymentRefusedException(RefusalReason.StalePlan, "The plan was altered after it was previewed.");
+        }
+
+        foreach (var step in plan.Steps)
+        {
+            var target = SafeFiles.ResolveTarget(plan.GameRoot, plan.DeployRootRelative, step.RelativePath);
+            SafeFiles.EnsurePlainFile(target);
+            var current = SafeFiles.Sha256OrNull(target);
+            var owners = _store.GetOwners(plan.InstallationId, step.RelativePath);
+
+            var ok = step.Action switch
+            {
+                StepAction.Add => current is null && owners.Count == 0
+                    && SafeFiles.Sha256OrNull(step.SourcePath!) == step.NewSha256,
+                StepAction.AddOwner => current == step.NewSha256 && owners.Count > 0 && owners.All(o => o.Sha256 == current),
+                StepAction.Remove => current == step.ExpectedSha256 && owners.Any(o => o.ModFileId == step.ModFileId),
+                StepAction.RemoveOwner => owners.Any(o => o.ModFileId == step.ModFileId),
+                _ => false,
+            };
+
+            if (!ok)
+            {
+                throw new DeploymentRefusedException(RefusalReason.StalePlan,
+                    "Files changed since the preview. Nothing was changed; please review the plan again.", step.RelativePath);
+            }
+        }
+    }
+
+    private void EnsureNotBlocked(long installationId)
+    {
+        if (_store.HasBlockedTransactions(installationId))
+        {
+            throw new DeploymentRefusedException(RefusalReason.RecoveryPending,
+                "A previous change to this game was interrupted and needs review in Diagnostics before anything else can change.");
+        }
+    }
+
+    private FileStream AcquireLock(long installationId)
+    {
+        Directory.CreateDirectory(_locksDirectory);
+        var path = Path.Combine(_locksDirectory, installationId.ToString(CultureInfo.InvariantCulture) + ".lock");
+        try
+        {
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException ex)
+        {
+            throw new DeploymentRefusedException(RefusalReason.Busy, $"Another change to this game is already in progress ({ex.Message}).");
+        }
+    }
+
+    private DeploymentPlan Seal(InstallationTarget installation, string deployRoot, PlanKind kind, List<PlannedStep> steps)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(installation.GameRoot));
+        return new DeploymentPlan(installation.Id, root, deployRoot, kind, steps, Hash(installation.Id, root, deployRoot, kind, steps));
+    }
+
+    internal static string Hash(long installationId, string root, string deployRoot, PlanKind kind, IReadOnlyList<PlannedStep> steps)
+    {
+        var sb = new StringBuilder();
+        sb.Append(CultureInfo.InvariantCulture, $"v1|{installationId}|{root}|{deployRoot}|{kind}\n");
+        foreach (var s in steps)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $"{s.Seq}|{s.Action}|{s.RelativePath}|{s.SourcePath}|{s.ExpectedSha256}|{s.NewSha256}|{s.ModFileId}\n");
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())));
+    }
+
+    private static void Renumber(List<PlannedStep> steps)
+    {
+        for (var i = 0; i < steps.Count; i++)
+        {
+            if (steps[i].Seq != i)
+            {
+                steps[i] = steps[i] with { Seq = i };
+            }
+        }
+    }
+
+    private static string Normalize(string relative) =>
+        ArchivePathRules.Normalize(relative, out var reason)
+        ?? throw new DeploymentRefusedException(RefusalReason.UnsafeTarget, $"Unsafe target path: {reason}", relative);
+
+    private static JournalRecord Intent(PlannedStep step, string? pre, string? post, string? backup) => new()
+    {
+        Type = DeploymentJournal.Intent,
+        Seq = step.Seq,
+        Action = step.Action,
+        RelativePath = step.RelativePath,
+        PreSha256 = pre,
+        PostSha256 = post,
+        BackupPath = backup,
+    };
+
+    /// <summary>Deterministic temp name next to the target, so recovery can find and remove its own partial writes.</summary>
+    internal static string TempPathFor(string target, long tx, int seq) =>
+        Path.Combine(Path.GetDirectoryName(target)!,
+            string.Create(CultureInfo.InvariantCulture, $".{Path.GetFileName(target)}.omm-{tx}-{seq}.tmp"));
+
+    private string BackupPathFor(long tx, int seq) =>
+        Path.Combine(_backupsDirectory, string.Create(CultureInfo.InvariantCulture, $"tx-{tx:D10}"), string.Create(CultureInfo.InvariantCulture, $"{seq:D5}.bak"));
+}

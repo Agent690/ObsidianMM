@@ -3,7 +3,12 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>ObsidianMM.Deployment</RootNamespace>
+    <!-- Required by the LibraryImport source generator for the hard-link check. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ObsidianMM.Integration.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
   </ItemGroup>
