@@ -80,7 +80,11 @@ public sealed class FoundArchiveRow(FoundArchive archive, string? libraryPath, D
     public string Name => Archive.FileName;
 
     public string Detail => string.Create(CultureInfo.CurrentCulture,
-        $"{Archive.SizeBytes / (1024.0 * 1024):0.0} MB · from {Archive.FolderPath} · {Archive.FoundUtc.ToLocalTime():g}");
+        $"{Size(Archive.SizeBytes)} · from {Archive.FolderPath} · {Archive.FoundUtc.ToLocalTime():g}");
+
+    private static string Size(long bytes) => bytes < 1024 * 1024
+        ? string.Create(CultureInfo.CurrentCulture, $"{Math.Max(1, bytes / 1024.0):0} KB")
+        : string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024):0.0} MB");
 
     public bool CanCheck => libraryPath is not null;
 

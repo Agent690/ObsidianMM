@@ -567,4 +567,87 @@ With your own personal API key, connect on the Nexus Mods page, then report:
 - The nxm handler change is per-user and reversible. Turning it off does not restore a previous handler (for example Vortex); the UI says so.
 - The CDN host allowlist is based on observed Nexus CDN domains. A new domain would be refused safely, and the browser fallback still works.
 
-Phases 13–19: NOT STARTED.
+## Phase 13 — Downloads
+Branch: `feature/phase-13-downloads`. Status: **PASS pending owner review**. Built after the owner asked to continue while the real-world checks for Phases 11 and 12 are still pending. No real Nexus download has been made.
+
+### Implemented
+- **Persistent, bounded queue** (`Providers/Nexus/NexusDownloadQueue`):
+  - **Capacity:** one download runs at a time; at most 20 wait.
+  - **States** (schema **v5**): pending, running, waiting, failed, cancelled, completed and recovery-blocked. `paused` from v4 becomes `waiting`.
+  - **Retries:** network and server errors are retried up to 3 times with backoff (2 s, 8 s, 32 s, capped at 60 s).
+  - **Waiting:** a rate limit puts the job in Waiting until the reset time and does not count as an attempt. An expired link also waits, until the user clicks "Mod Manager Download" again.
+  - **No retry:** auth errors and refusals fail straight away.
+  - **Cancel** keeps the partial file. **Retry** reuses the link already given, if it is still valid.
+  - **Restart reconciliation:** jobs that were running become waiting. A fresh click for the same file continues the same job and its partial file.
+  - **Links stay in memory:** nxm links and their keys are never written to disk.
+- **Deduplication:**
+  - The same Nexus file (`nexus:game:mod:file`) is never queued twice.
+  - A file whose completed download still verifies in the library is not downloaded again; the user is offered to check it straight away. If the library copy is missing or changed, it is downloaded again.
+  - The library itself stores content by SHA-256. A new `IContentLibrary.Find(sha)` looks a file up by its hash.
+- **Validated resume** (`SafeDownloader`):
+  - Each partial file has a small record: expected size, ETag and Last-Modified.
+  - A resume sends `If-Range`. If the server answers with the full file because it changed, the partial is replaced, not appended to.
+  - A partial without a record, or recorded for another size, is discarded and the download restarts.
+  - Partials live in `Library\tmp\downloads\`, apart from the library's own import temp files.
+- **Watched download folders** (`Infrastructure/Downloads/DownloadFolderWatcher`). Optional, up to 8 folders.
+  - **FileSystemWatcher is only a hint.** Its events and overflows mark the folder for another look. Every decision comes from a bounded scan: at most 500 entries per folder, every 2 s while something changes and every 30 s otherwise.
+  - **A file is taken only when finished:**
+    - it is a .zip, .7z or .rar, at most 8 GiB;
+    - it is not a browser partial (`.crdownload`, `.part`, `.partial`, `.download`, `.tmp`, `.opdownload`), hidden, or a temp name;
+    - two scans show the same size and time;
+    - it has reached a minimum age;
+    - it is not open for writing.
+  - **Copied, never touched:** the file is copied into the immutable library and hashed. The user's file is never moved, changed or deleted.
+  - **Found archives** are recorded once per SHA-256 and can be dismissed. Unchanged files are not hashed again.
+- **Desktop:**
+  - **Downloads page:** the queue with progress, Cancel, Retry and "Check in My Mods"; watched folders with add, remove and scan now; found archives with check and dismiss.
+  - **Nexus page:** links now go into the queue, and there is an "Open Downloads" button.
+  - **Installing:** a downloaded or found archive still goes through My Mods (check, preview, approval).
+
+### Results (CI, windows-latest)
+- Run 46485539887:
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **659 passed / 0 failed / 0 skipped** (Integration.Tests 415, Core.Tests 134, Desktop.Tests 110).
+  - Self-check exit code 0.
+- Screenshot `downloads-1-watched-folder.png`: a watched fixture folder holds a finished `.zip` and a `.crdownload`. Only the finished archive is found, after two scans.
+
+### Evidence (TEST_PLAN.md: partial download, range, ETag, watcher overflow, duplicates, incomplete imports)
+- **Queue tests (15):**
+  - completes and is recorded;
+  - refused without an account or with an expired link;
+  - same file never queued twice;
+  - already in the library: not downloaded again; missing library copy: downloaded again;
+  - bounded;
+  - transient failures retried, then given up after the last attempt;
+  - expired link waits, and a fresh click continues the same job;
+  - auth failure not retried;
+  - rate limit waits without using up attempts;
+  - running download cancelled, then resumed with Retry;
+  - queued download cancelled;
+  - after a restart, a new click continues the waiting job;
+  - Retry without a known link asks for a fresh click.
+- **Resume tests (4):**
+  - Range plus `If-Range`; the record is deleted when the download finishes;
+  - a partial without a record is not resumed;
+  - a partial recorded for another size is restarted;
+  - a server that changed the file gets a fresh download.
+- **Watcher tests (18):**
+  - a finished archive is taken on the second scan and left in place;
+  - files that are still growing, open for writing or too new are not taken;
+  - 8 kinds of partial or non-archive names are ignored;
+  - the same content under two names is recorded once, and unchanged files are not hashed again;
+  - scans are bounded per folder;
+  - dismissing and removing folders work;
+  - folders are deduplicated and limited;
+  - a live FileSystemWatcher event triggers a scan.
+- **UI tests:**
+  - Downloads page: actions match each row's state, cancel, check, progress updates without a list rebuild, add and remove folders, cancelled picker.
+  - Nexus page: a link goes into the queue; an already-downloaded file goes straight to My Mods.
+
+### Not verified / risks
+- **Not tried for real:** no real Nexus download yet, and the watched folders have not been tried with a real browser.
+- **ETag not confirmed:** whether Nexus CDNs send an ETag is unconfirmed. Without one, resume falls back to Last-Modified; without that either, to the recorded size.
+- **Downloads only from Nexus links:** there is no queue for plain URLs. Watched folders cover downloads made in the browser.
+- **One at a time:** downloads run one after another; parallel downloads are not offered.
+
+Phases 14–19: NOT STARTED.
