@@ -462,4 +462,109 @@ Until then Phase 11 stays HOLD and no compatibility claim is made.
 - The save location is unverified. Saves are never touched.
 - The UI has not been tested by hand.
 
-Phases 12–19: NOT STARTED.
+## Phase 12 — Nexus
+Branch: `feature/phase-12-nexus`, built on Phase 11 (PR #20, still HOLD). The owner explicitly approved starting Phase 12 while Phase 11 waits for the real-game smoke test.
+
+Status: **PASS pending owner review** for everything tested with mocked HTTP. **HOLD** on a live check with the owner's own key; no request has been sent to the real Nexus Mods.
+
+### Official rules checked (2026-11-30)
+- **API Acceptable Use Policy** (help.nexusmods.com/article/114):
+  - Every request must identify the app with `Application-Name` and `Application-Version`. Blank or impersonating metadata is prohibited.
+  - Personal API keys are tolerated only for testing and personal use. A public app must be registered with Nexus Mods (which issues an SSO slug).
+  - API keys must not be stored on your own server, or used without a user-initiated action.
+  - Scraping (bulk fetching for rehosting) is prohibited.
+- **Rate limits** (help.nexusmods.com/article/105): 20,000 requests per 24 hours, then 500 per hour.
+- **Rate-limit header names** (`x-rl-daily-*`, `x-rl-hourly-*`): taken from third-party clients, not official documentation. To be confirmed in the live check.
+- **Download links** for non-premium accounts need the `key` and `expires` values from a "Mod Manager Download" (nxm) link.
+- **Release gate:** ObsidianMM must be registered with Nexus Mods before any public release. Until then it uses the owner's personal key, for personal use only.
+
+### Implemented
+- **API client** (`Providers/Nexus/NexusApiClient`):
+  - Calls only fixed v1 endpoints: users/validate, mod, files and download_link.
+  - Sends the AUP headers and a User-Agent.
+  - Never follows redirects, so the key cannot leave `api.nexusmods.com`.
+  - Responses are limited to 4 MB and read defensively. Server messages are shortened and stripped of control characters.
+  - Reads the rate-limit headers and does not send requests while the quota is used up.
+  - Error mapping:
+    - 401: the key is revoked or invalid.
+    - 403: non-premium accounts are pointed to the Mod Manager Download button.
+    - 410: the link has expired.
+    - 429: shows the retry time.
+    - 5xx: Nexus is unavailable.
+  - Mod and file metadata is cached for 10 minutes and revalidated with ETag. Download links are never cached.
+- **nxm links** (`NxmLink`):
+  - Parsed strictly: shape, numeric IDs, key charset, no duplicate parameters, and key and expiry must come together.
+  - Limited to 2048 characters.
+  - Has an expiry check.
+  - Is redacted for display and storage.
+- **Downloader** (`Providers/Downloads/SafeDownloader`):
+  - HTTPS only, to `nexus-cdn.com` and `nexusmods.com` and their subdomains, with no user info and no custom ports.
+  - At most 3 redirects, followed by hand, and only to allowlisted hosts.
+  - Never sends a key or cookies.
+  - Resumes partial downloads with Range requests.
+  - Enforces the expected size and an 8 GiB cap while streaming.
+- **Service** (`NexusService`):
+  - **Connecting is opt-in.** The key is stored only after Nexus accepts it, encrypted with DPAPI for the current Windows user. Recheck removes a revoked key; Disconnect forgets it.
+  - **Download flow:** game support → expiry → account → mod and file metadata → download links → CDN (falls back to other mirrors) → private partial file → import into the library. Partial files resume on the next click.
+  - **Jobs** are stored redacted in the DownloadJobs table (schema **v4** adds file name, archive SHA-256 and error). Jobs interrupted by closing the app are paused at startup.
+  - **Browser fallback:** opens the mod's Files tab.
+  - **Unsupported games** are refused before any request. Only Wukong (`blackmythwukong`) is supported.
+- **Desktop:**
+  - **Nexus Mods page:** account panel with a password box (the key is cleared from memory after connecting), download box, recent downloads, "Check it in My Mods" and "Open the mod page in your browser".
+  - **Link handler:** an opt-in toggle to handle nxm:// links for the current user (HKCU). It shows which app currently handles them and never removes another app's registration.
+  - **Single-instance hand-off:** a second process passes its nxm link to the open window over a named pipe that only the current user can open, then exits.
+  - **Downloads always go through My Mods:** a finished download opens My Mods for the normal check, preview and approval. Nothing is installed directly.
+
+### Results (CI, windows-latest)
+- Run 46463422741 (head of branch):
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **617 passed / 0 failed / 0 skipped** (Integration.Tests 379, Core.Tests 134, Desktop.Tests 104).
+  - Self-check exit code 0.
+- Screenshots `nexus-1-not-connected.png` and `nexus-2-link-without-account.png`: with no account, a clicked link does not download; the page asks you to connect and offers the browser instead. CI makes no network requests.
+
+### Evidence (TEST_PLAN.md, mocked HTTP)
+- **nxm parsing:** 14 malformed links refused, an over-long link refused, expiry and redaction checked.
+- **Auth and quota:**
+  - Request headers are correct, and the key goes only to the API host.
+  - Rate-limit headers are read.
+  - A used-up quota blocks requests until the reset time.
+  - A revoked key fails, and a recheck removes it.
+- **Response handling:**
+  - Redirects from the API are refused, and no request reaches the foreign host.
+  - Oversized responses are refused.
+  - Server text is sanitised.
+  - The metadata cache expires, ETag answers 304, and download links are never cached.
+  - Non-premium accounts without an nxm key get a clear message.
+- **Downloads:**
+  - Host allowlist: 8 cases.
+  - A redirect to a foreign host is not followed.
+  - No API key is ever sent to the CDN.
+  - A partial download resumes with Range, including across two clicks.
+  - Extra bytes are discarded, the size cap is enforced, and an expired CDN link is reported.
+  - A CDN outside the allowlist is never contacted, and the job is paused.
+- **Service:**
+  - The key is stored only after it is accepted, and obviously wrong keys send no request.
+  - Without an account, nothing is downloaded.
+  - A full download lands in the library with a redacted job and no temporary leftovers.
+  - Unsupported games and expired links send no request.
+  - Download file names are made safe.
+- **UI:**
+  - Starts disconnected with no calls, and the key is cleared after connecting.
+  - An invalid link sends no request.
+  - Without an account, the browser is offered instead.
+  - A finished download is handed to My Mods.
+  - The link-handler toggle changes only on user action.
+
+### Owner action needed (gate for live PASS)
+With your own personal API key, connect on the Nexus Mods page, then report:
+1. Your account name and whether it shows Premium.
+2. Whether "Requests left" appears (this confirms the rate-limit header names).
+3. Whether a "Mod Manager Download" click for a small Wukong PAK mod (with the link-handler toggle on) downloads it and opens My Mods.
+
+### Not verified / risks
+- No live Nexus request yet. Response field names follow the public v1 API as used by existing clients and may differ in detail.
+- SSO login, update checks and the v2 GraphQL API are not used. SSO needs a registered app slug.
+- The nxm handler change is per-user and reversible. Turning it off does not restore a previous handler (for example Vortex); the UI says so.
+- The CDN host allowlist is based on observed Nexus CDN domains. A new domain would be refused safely, and the browser fallback still works.
+
+Phases 13–19: NOT STARTED.
