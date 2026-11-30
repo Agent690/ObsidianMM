@@ -94,3 +94,31 @@ jobs:
           name: test-results
           path: TestResults
           if-no-files-found: warn
+
+  setup-script:
+    name: Developer setup script (dry run)
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lint with PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
+            Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion 1.24.0
+          }
+          $issues = Invoke-ScriptAnalyzer -Path tools/setup-dev.ps1 -Severity Error, Warning `
+            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns, PSUseApprovedVerbs
+          $issues | Format-Table -AutoSize | Out-String | Write-Host
+          if ($issues | Where-Object Severity -eq 'Error') { throw 'PSScriptAnalyzer reported errors.' }
+
+      - name: Dry run (PowerShell 7)
+        shell: pwsh
+        run: ./tools/setup-dev.ps1 -DryRun -IncludeOptional
+
+      - name: Dry run (Windows PowerShell 5.1)
+        shell: powershell
+        run: ./tools/setup-dev.ps1 -DryRun -IncludeOptional
