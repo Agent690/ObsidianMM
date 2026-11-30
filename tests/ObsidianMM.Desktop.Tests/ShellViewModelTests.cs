@@ -1,3 +1,4 @@
+using ObsidianMM.Core.Tasks;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 

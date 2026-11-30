@@ -44,7 +44,17 @@ jobs:
           $missing = $projects | Where-Object { -not (Test-Path (Join-Path $_.DirectoryName 'packages.lock.json')) }
           if ($missing.Count -eq 0) {
             dotnet restore ObsidianMM.slnx --locked-mode
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($LASTEXITCODE -ne 0) {
+              # Dependencies changed without updated lock files: regenerate, print them for review, and fail.
+              Write-Host "::error::Locked restore failed. Regenerated lock files are printed below; commit them."
+              dotnet restore ObsidianMM.slnx --force-evaluate
+              foreach ($p in $projects) {
+                $lock = Join-Path $p.DirectoryName 'packages.lock.json'
+                $rel = (Resolve-Path -Relative $lock) -replace '\\', '/'
+                Write-Host "LOCKFILE $rel $([Convert]::ToBase64String([IO.File]::ReadAllBytes($lock)))"
+              }
+              exit 1
+            }
           } else {
             Write-Host "::warning::packages.lock.json missing for: $($missing.Name -join ', '). Restoring unlocked; commit the generated lock files."
             dotnet restore ObsidianMM.slnx

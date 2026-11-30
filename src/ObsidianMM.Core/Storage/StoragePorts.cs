@@ -1,0 +1,39 @@
+namespace ObsidianMM.Core.Storage;
+
+/// <summary>An archive stored immutably in the library, addressed by its SHA-256.</summary>
+/// <param name="Sha256">Lower-case hex SHA-256 of the exact bytes stored.</param>
+/// <param name="RelativePath">Path relative to the library root, e.g. <c>archives/ab/abcd….zip</c>.</param>
+public sealed record StoredArchive(string Sha256, long SizeBytes, string RelativePath);
+
+/// <summary>Result of re-hashing a stored archive.</summary>
+public enum ArchiveIntegrity
+{
+    Verified,
+    Missing,
+    Drifted,
+}
+
+/// <summary>
+/// Immutable, content-addressed archive store. Imported bytes never change after storage,
+/// and the library never deletes content on its own (reference-safe cleanup comes later, explicitly confirmed).
+/// </summary>
+public interface IContentLibrary
+{
+    StoredArchive Import(string sourcePath, CancellationToken cancellationToken = default);
+
+    ArchiveIntegrity Verify(StoredArchive archive, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes leftovers from interrupted imports. Only touches the library's own temp folder.</summary>
+    int ReconcileTemporaryFiles();
+}
+
+/// <summary>Secrets (API keys, tokens) encrypted for the current Windows user. Never written in plain text.</summary>
+public interface ISecretStore
+{
+    void Set(string name, string secret);
+
+    bool TryGet(string name, out string secret);
+
+    /// <summary>Returns true if a secret was removed.</summary>
+    bool Remove(string name);
+}
