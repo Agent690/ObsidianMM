@@ -279,12 +279,12 @@ public sealed class UpdateTests : DeploymentFixture
     private static LinkedVersion Linked(long fileId, bool pinned = false, long versionId = 1) =>
         new(1, versionId, "Cool", true, pinned, "1.0", new ProviderFileRef(ProviderFileRef.Nexus, Domain, 9, fileId));
 
-    private static NexusFileInfo File(long id, string version, string category = "MAIN") => new(id, "Cool", $"Cool-{version}.zip", version, category, 10);
+    private static NexusFileInfo NexusFile(long id, string version, string category = "MAIN") => new(id, "Cool", $"Cool-{version}.zip", version, category, 10);
 
     [Fact]
     public void Evaluate_follows_the_replacement_chain_to_the_newest_file()
     {
-        var list = new NexusFileList([File(100, "1.0", "OLD_VERSION"), File(200, "2.0", "OLD_VERSION"), File(300, "3.0")],
+        var list = new NexusFileList([NexusFile(100, "1.0", "OLD_VERSION"), NexusFile(200, "2.0", "OLD_VERSION"), NexusFile(300, "3.0")],
             [new NexusFileUpdate(100, 200), new NexusFileUpdate(200, 300)]);
 
         var result = NexusUpdateChecker.Evaluate(Linked(100), list);
@@ -297,15 +297,15 @@ public sealed class UpdateTests : DeploymentFixture
     [Fact]
     public void Evaluate_reports_up_to_date_outdated_and_ignores_loops()
     {
-        Assert.Equal(UpdateStatus.UpToDate, NexusUpdateChecker.Evaluate(Linked(100), new NexusFileList([File(100, "1.0")], [])).Status);
-        Assert.Equal(UpdateStatus.Outdated, NexusUpdateChecker.Evaluate(Linked(100), new NexusFileList([File(100, "1.0", "ARCHIVED")], [])).Status);
+        Assert.Equal(UpdateStatus.UpToDate, NexusUpdateChecker.Evaluate(Linked(100), new NexusFileList([NexusFile(100, "1.0")], [])).Status);
+        Assert.Equal(UpdateStatus.Outdated, NexusUpdateChecker.Evaluate(Linked(100), new NexusFileList([NexusFile(100, "1.0", "ARCHIVED")], [])).Status);
         Assert.Equal(UpdateStatus.Outdated, NexusUpdateChecker.Evaluate(Linked(100), new NexusFileList([], [])).Status);
 
         // A replacement that is itself archived is not offered.
-        var archived = new NexusFileList([File(100, "1.0"), File(200, "2.0", "ARCHIVED")], [new NexusFileUpdate(100, 200)]);
+        var archived = new NexusFileList([NexusFile(100, "1.0"), NexusFile(200, "2.0", "ARCHIVED")], [new NexusFileUpdate(100, 200)]);
         Assert.Equal(UpdateStatus.UpToDate, NexusUpdateChecker.Evaluate(Linked(100), archived).Status);
 
-        var loop = new NexusFileList([File(100, "1.0"), File(200, "2.0")], [new NexusFileUpdate(100, 200), new NexusFileUpdate(200, 100)]);
+        var loop = new NexusFileList([NexusFile(100, "1.0"), NexusFile(200, "2.0")], [new NexusFileUpdate(100, 200), new NexusFileUpdate(200, 100)]);
         Assert.Equal(200, NexusUpdateChecker.Evaluate(Linked(100), loop).NewFileId);
     }
 
