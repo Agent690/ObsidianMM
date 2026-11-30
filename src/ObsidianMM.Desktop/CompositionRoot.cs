@@ -12,7 +12,8 @@ internal static class CompositionRoot
     {
         var services = new ServiceCollection();
 
-        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<TaskCenterViewModel>();
+        services.AddSingleton<ShellViewModel>();
         services.AddTransient<MainWindow>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions

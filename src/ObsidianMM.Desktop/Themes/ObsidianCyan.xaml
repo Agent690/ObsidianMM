@@ -18,6 +18,10 @@
   <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource SecondaryColor}" />
   <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
   <SolidColorBrush x:Key="ElevatedBrush" Color="{StaticResource ElevatedColor}" />
+  <!-- Glass panels: panel colour at ~80% opacity (DESIGN_SYSTEM.md 72–82%). No blur effects. -->
+  <SolidColorBrush x:Key="GlassBrush" Color="{StaticResource PanelColor}" Opacity="0.8" />
+  <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource ElevatedColor}" />
+  <SolidColorBrush x:Key="OverlayBrush" Color="{StaticResource CanvasColor}" Opacity="0.72" />
   <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
   <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
   <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />

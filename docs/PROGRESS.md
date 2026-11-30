@@ -37,4 +37,26 @@ ObsidianMM.exe --self-check
 - No secret, dependency-vulnerability or license scanning in CI yet; SBOM is a Phase 19 gate.
 - Self-check runs on a CI runner desktop session; not yet tried on a clean user machine.
 
-Phases 02–19: NOT STARTED.
+## Phase 02 — UI shell
+Branch: `feature/phase-02-ui-shell`. Status: **PASS pending owner review** for automated gates; **HOLD** on visual/accessibility review, which needs a person on Windows.
+
+### Implemented
+- `Navigation/PageCatalog.cs`: the ten approved pages (Overview, Games, My Mods, Nexus Mods, Downloads, Frameworks, Profiles, Backups, Diagnostics, Settings), each with an honest empty state and the phase that makes it functional. No other main pages.
+- `ShellViewModel`: navigation, always-visible game context bar ("No game selected", "No profile", "Game status unknown"), right rail with user toggle and automatic collapse below 1200 px width.
+- `CommandPaletteViewModel`: Ctrl+K palette with multi-word filtering over titles, categories and keywords. Arrow keys move, Enter runs and Esc closes. It lists only working commands (page navigation, right panel toggle).
+- `TaskCenterViewModel`: task panel bound to an empty queue using the SMART_MOD_ENGINE task states. There is no sample data; the persistent engine arrives in Phases 04/07.
+- `Themes/Controls.xaml`: shared styles (accent focus visual, glass panel at 80% opacity with no blur, navigation list, subtle button, chips, palette). All brushes use DynamicResource ready for Phase 03 palettes.
+- Accessibility: AutomationProperties names on navigation, buttons, panels and palette. Heading levels on page titles. Visible focus outline. Selection shown with an accent bar plus bold text, not colour alone. Keyboard navigation in the list and palette.
+- `--self-check` now shows the shell off-screen, renders every page and the palette, verifies the right rail collapses at 1000 px, then exits.
+- New `tests/ObsidianMM.Desktop.Tests` (net10.0-windows).
+
+### Results (CI, windows-latest)
+- Run 46407927477 (commit for Phase 02, unlocked restore for the new test project only): build 0 warnings / 0 errors; format check passed; tests 44 passed / 0 failed / 0 skipped (Desktop.Tests 24, Integration.Tests 14, Core.Tests 6); self-check exit code 0.
+- Run 46408317902 (**locked-mode restore**, all lock files committed): same results, 44 passed / 0 failed, self-check exit code 0.
+
+### Not verified / risks
+- No human has looked at the UI yet. Layout at 1280x720 / 1920x1080 / 2560x1440, 100–200% DPI scaling, WCAG contrast measurements and screen-reader behaviour need a Windows review before this gate is fully met.
+- Icon glyphs rely on Segoe Fluent Icons (Windows 11) with Segoe MDL2 Assets fallback (Windows 10); not visually checked.
+- GitHub Actions warns that actions/checkout, setup-dotnet and upload-artifact v4 target deprecated Node.js 20; bump in a follow-up.
+
+Phases 03–19: NOT STARTED.

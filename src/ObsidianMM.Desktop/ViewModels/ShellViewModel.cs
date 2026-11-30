@@ -1,0 +1,123 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Core;
+using ObsidianMM.Desktop.Navigation;
+
+namespace ObsidianMM.Desktop.ViewModels;
+
+/// <summary>
+/// Application shell: navigation, game context bar, right rail, command palette and task panel.
+/// </summary>
+public sealed class ShellViewModel : ObservableObject
+{
+    /// <summary>Below this window width the right rail collapses automatically instead of clipping content.</summary>
+    public const double RightRailCollapseWidth = 1200;
+
+    private PageViewModel _currentPage;
+    private bool _isRightRailOpen = true;
+    private bool _isRightRailAutoCollapsed;
+
+    public ShellViewModel(TaskCenterViewModel tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        Tasks = tasks;
+
+        Pages = new ObservableCollection<PageViewModel>(PageCatalog.All.Select(p => new PageViewModel(p)));
+        _currentPage = Pages[0];
+
+        NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
+        ToggleRightRailCommand = new RelayCommand(ToggleRightRail);
+
+        Palette = new CommandPaletteViewModel(BuildPaletteCommands());
+    }
+
+    public string AppName => AppInfo.Name;
+
+    public string Version => $"v{AppInfo.Version}";
+
+    public ObservableCollection<PageViewModel> Pages { get; }
+
+    public CommandPaletteViewModel Palette { get; }
+
+    public TaskCenterViewModel Tasks { get; }
+
+    public IRelayCommand<PageKey> NavigateCommand { get; }
+
+    public IRelayCommand ToggleRightRailCommand { get; }
+
+    // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
+    public string GameContextText => "No game selected";
+
+    public string ProfileText => "No profile";
+
+    public string GameStatusText => "Game status unknown";
+
+    public PageViewModel CurrentPage
+    {
+        get => _currentPage;
+        set
+        {
+            // A list control can briefly push null while it rebuilds its selection; keep the current page.
+            if (value is not null)
+            {
+                SetProperty(ref _currentPage, value);
+            }
+        }
+    }
+
+    /// <summary>User preference for showing the right rail.</summary>
+    public bool IsRightRailOpen
+    {
+        get => _isRightRailOpen;
+        set
+        {
+            if (SetProperty(ref _isRightRailOpen, value))
+            {
+                OnPropertyChanged(nameof(IsRightRailVisible));
+            }
+        }
+    }
+
+    public bool IsRightRailAutoCollapsed
+    {
+        get => _isRightRailAutoCollapsed;
+        private set
+        {
+            if (SetProperty(ref _isRightRailAutoCollapsed, value))
+            {
+                OnPropertyChanged(nameof(IsRightRailVisible));
+            }
+        }
+    }
+
+    public bool IsRightRailVisible => IsRightRailOpen && !IsRightRailAutoCollapsed;
+
+    public void NavigateTo(PageKey key) =>
+        CurrentPage = Pages.First(p => p.Key == key);
+
+    public void ToggleRightRail()
+    {
+        if (IsRightRailAutoCollapsed)
+        {
+            // The window is too narrow; toggling the preference would have no visible effect.
+            return;
+        }
+
+        IsRightRailOpen = !IsRightRailOpen;
+    }
+
+    public void UpdateWindowWidth(double width) =>
+        IsRightRailAutoCollapsed = width > 0 && width < RightRailCollapseWidth;
+
+    private IEnumerable<PaletteCommand> BuildPaletteCommands()
+    {
+        foreach (var page in Pages)
+        {
+            var key = page.Key;
+            yield return new PaletteCommand($"Go to {page.Title}", "Navigate", page.Summary, () => NavigateTo(key));
+        }
+
+        yield return new PaletteCommand("Show or hide right panel", "View", "rail tasks sidebar", ToggleRightRail);
+    }
+}
