@@ -335,7 +335,7 @@ internal sealed class ShellHarness : IDisposable
                 throw new InvalidOperationException("A framework install did not require consent: " + Shell.MyMods.DecisionText + " " + string.Join(" | ", Shell.MyMods.Blockers));
             }
 
-            Resize(1280, 1500);
+            Resize(1280, 2700); // Tall enough to show the consent box and the disabled Install button under the report.
             written.Add(Save(directory, "frameworks-2-consent-required.png", 1.0));
             Shell.MyMods.CodeConsent = true;
             Await(() => Shell.MyMods.InstallCommand.ExecuteAsync(null));
