@@ -18,12 +18,14 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
 
-    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games)
+    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(appearance);
         ArgumentNullException.ThrowIfNull(games);
+        ArgumentNullException.ThrowIfNull(myMods);
         Tasks = tasks;
+        MyMods = myMods;
         Appearance = appearance;
         Games = games;
         Games.PropertyChanged += (_, e) =>
@@ -39,6 +41,7 @@ public sealed class ShellViewModel : ObservableObject
             {
                 PageKey.Settings => appearance,
                 PageKey.Games => games,
+                PageKey.MyMods => myMods,
                 _ => null,
             })));
         _currentPage = Pages[0];
@@ -62,6 +65,8 @@ public sealed class ShellViewModel : ObservableObject
     public AppearanceViewModel Appearance { get; }
 
     public GamesViewModel Games { get; }
+
+    public MyModsViewModel MyMods { get; }
 
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
@@ -140,6 +145,11 @@ public sealed class ShellViewModel : ObservableObject
         }
 
         yield return new PaletteCommand("Show or hide right panel", "View", "rail tasks sidebar", ToggleRightRail);
+        yield return new PaletteCommand("Check a mod archive", "Mods", "zip 7z rar pak inspect scan defender", () =>
+        {
+            NavigateTo(PageKey.MyMods);
+            MyMods.CheckArchiveCommand.Execute(null);
+        });
         yield return new PaletteCommand("Scan for games", "Games", "detect steam epic find", () =>
         {
             NavigateTo(PageKey.Games);

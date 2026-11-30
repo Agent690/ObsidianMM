@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Core.Appearance;
+using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
+using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Games;
 using ObsidianMM.Infrastructure.Settings;
@@ -17,7 +19,8 @@ namespace ObsidianMM.Desktop;
 /// <param name="Paths">State and library folders.</param>
 /// <param name="SettingsDirectory">Folder for appearance.json.</param>
 /// <param name="Detectors">Game detectors. Empty for CI checks so nothing on the runner is scanned.</param>
-internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirectory, IReadOnlyList<IGameDetector> Detectors);
+/// <param name="Scanner">Malware scanner for staged archives. A no-op scanner for CI checks.</param>
+internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirectory, IReadOnlyList<IGameDetector> Detectors, IMalwareScanner Scanner);
 
 /// <summary>
 /// The single place where services are wired together.
@@ -39,6 +42,9 @@ internal static class CompositionRoot
         services.AddSingleton<IGameRepository>(sp => new SqliteGameRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton(_ => new GameScanner(environment.Detectors));
         services.AddSingleton<IFolderPicker, WpfFolderPicker>();
+        services.AddSingleton<IFilePicker, WpfFilePicker>();
+        services.AddSingleton(environment.Scanner);
+        services.AddSingleton<IArchiveStager>(sp => new ArchiveStager(sp.GetRequiredService<StoragePaths>(), sp.GetRequiredService<IMalwareScanner>()));
 
         services.AddSingleton<TaskCenterViewModel>();
         services.AddSingleton<AppearanceViewModel>();
@@ -46,6 +52,7 @@ internal static class CompositionRoot
             sp.GetRequiredService<IGameRepository>(),
             sp.GetRequiredService<GameScanner>(),
             sp.GetRequiredService<IFolderPicker>()));
+        services.AddSingleton<MyModsViewModel>();
         services.AddSingleton<ShellViewModel>();
         services.AddTransient<MainWindow>();
 
@@ -57,10 +64,16 @@ internal static class CompositionRoot
     }
 
     /// <summary>Runs migrations, cleanup and task reconciliation before any view model touches storage.</summary>
-    public static StorageStartupReport InitializeStorage(IServiceProvider services) =>
-        StorageBootstrapper.Initialize(
+    public static StorageStartupReport InitializeStorage(IServiceProvider services)
+    {
+        var report = StorageBootstrapper.Initialize(
             services.GetRequiredService<StoragePaths>(),
             services.GetRequiredService<ObsidianDatabase>(),
             services.GetRequiredService<IContentLibrary>(),
             services.GetRequiredService<ITaskQueue>());
+
+        // Staging folders left by a crash are only ever temporary copies; remove the ones this app created.
+        services.GetRequiredService<IArchiveStager>().ReconcileAbandoned();
+        return report;
+    }
 }

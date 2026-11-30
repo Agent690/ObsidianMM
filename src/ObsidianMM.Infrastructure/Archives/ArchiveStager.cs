@@ -1,0 +1,474 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Storage;
+using ObsidianMM.Infrastructure.Security;
+using SharpCompress.Archives;
+using SharpCompress.Common;
+
+namespace ObsidianMM.Infrastructure.Archives;
+
+/// <summary>
+/// Extracts a mod archive into a private staging folder under strict limits.
+/// <list type="number">
+/// <item>Identify the format from the file's bytes, never its extension (except loose .pak files).</item>
+/// <item>Validate every entry before writing anything: names, links, encryption, collisions, counts, declared sizes.</item>
+/// <item>Check free disk space.</item>
+/// <item>Stream-extract with live limits on bytes per file, total bytes and time; files are created new, never overwritten.</item>
+/// <item>Scan the staged folder with the malware scanner. A detection deletes everything.</item>
+/// </list>
+/// Any failure removes the staging folder. Nothing is executed and no game folder is touched.
+/// </summary>
+public sealed class ArchiveStager : IArchiveStager
+{
+    public const string MarkerFileName = ".obsidianmm-staging";
+
+    private const int BufferSize = 256 * 1024;
+
+    // FILE_ATTRIBUTE_REPARSE_POINT, and the Unix symlink file type stored in the high 16 bits of zip external attributes.
+    private const int WindowsReparseAttribute = 0x400;
+    private const int UnixFileTypeMask = 0xF000;
+    private const int UnixSymlinkType = 0xA000;
+
+    private readonly StoragePaths _paths;
+    private readonly IMalwareScanner _scanner;
+    private readonly StagingLimits _limits;
+    private readonly Func<string, long> _freeSpace;
+
+    public ArchiveStager(StoragePaths paths, IMalwareScanner scanner, StagingLimits? limits = null, Func<string, long>? freeSpaceProbe = null)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        ArgumentNullException.ThrowIfNull(scanner);
+        _paths = paths;
+        _scanner = scanner;
+        _limits = limits ?? StagingLimits.Default;
+        _freeSpace = freeSpaceProbe ?? (path => new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace);
+    }
+
+    public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
+    {
+        var source = CheckSource(sourcePath);
+        var format = DetectFormat(source);
+        var clock = Stopwatch.StartNew();
+
+        PrivateDirectory.Ensure(_paths.LibraryRoot);
+        PrivateDirectory.Ensure(_paths.StagingDirectory);
+        var id = Guid.NewGuid().ToString("N");
+        var stagingDir = Path.Combine(_paths.StagingDirectory, id);
+        PrivateDirectory.Ensure(stagingDir);
+        // Written before anything else so cleanup can always prove this folder is ours.
+        File.WriteAllText(Path.Combine(stagingDir, MarkerFileName), source.Name);
+
+        try
+        {
+            var (files, excluded) = format == ArchiveFormat.LoosePak
+                ? StageLoosePak(source, stagingDir, clock, cancellationToken)
+                : StageArchive(source, stagingDir, clock, cancellationToken);
+
+            var scan = await _scanner.ScanAsync(stagingDir, cancellationToken).ConfigureAwait(false);
+            if (scan.Verdict == ScanVerdict.ThreatDetected)
+            {
+                throw new ArchiveRejectedException(RejectReason.MalwareDetected,
+                    $"{scan.Scanner} reported a threat in this archive. Nothing was kept. {scan.Detail}".Trim());
+            }
+
+            return new StagingResult(id, stagingDir, format, files, excluded, scan);
+        }
+        catch
+        {
+            DeleteOwned(stagingDir);
+            throw;
+        }
+    }
+
+    public void Discard(StagingResult staging)
+    {
+        ArgumentNullException.ThrowIfNull(staging);
+        DeleteOwned(staging.Directory);
+    }
+
+    public int ReconcileAbandoned()
+    {
+        var root = new DirectoryInfo(_paths.StagingDirectory);
+        if (!root.Exists || IsLink(root))
+        {
+            return 0;
+        }
+
+        var removed = 0;
+        foreach (var dir in root.EnumerateDirectories())
+        {
+            if (DeleteOwned(dir.FullName))
+            {
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    private FileInfo CheckSource(string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !Path.IsPathFullyQualified(sourcePath))
+        {
+            throw new ArchiveRejectedException(RejectReason.NotFound, "Choose a mod archive by its full path.");
+        }
+
+        var source = new FileInfo(sourcePath);
+        if (!source.Exists)
+        {
+            throw new ArchiveRejectedException(RejectReason.NotFound, "The archive was not found.");
+        }
+
+        if (IsLink(source))
+        {
+            throw new ArchiveRejectedException(RejectReason.LinkEntry, "The selected file is a link. Choose the real archive.");
+        }
+
+        if (source.Length > _limits.MaxArchiveBytes)
+        {
+            throw new ArchiveRejectedException(RejectReason.TooLarge, $"The archive is larger than {_limits.MaxArchiveBytes / (1024 * 1024)} MiB.");
+        }
+
+        return source;
+    }
+
+    /// <summary>Identifies the format by its signature bytes. The file extension is not trusted.</summary>
+    internal static ArchiveFormat DetectFormat(FileInfo source)
+    {
+        Span<byte> head = stackalloc byte[8];
+        int read;
+        using (var stream = source.OpenRead())
+        {
+            read = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+        }
+
+        head = head[..read];
+        if (head.StartsWith("PK\x03\x04"u8) || head.StartsWith("PK\x05\x06"u8))
+        {
+            return ArchiveFormat.Zip;
+        }
+
+        if (head.StartsWith([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]))
+        {
+            return ArchiveFormat.SevenZip;
+        }
+
+        if (head.StartsWith("Rar!\x1A\x07"u8))
+        {
+            return ArchiveFormat.Rar;
+        }
+
+        if (string.Equals(source.Extension, ".pak", StringComparison.OrdinalIgnoreCase))
+        {
+            return ArchiveFormat.LoosePak;
+        }
+
+        throw new ArchiveRejectedException(RejectReason.UnsupportedFormat,
+            "Unsupported file. ObsidianMM accepts .zip, .7z and .rar archives, or a single .pak file.");
+    }
+
+    private (List<StagedFile>, List<ExcludedEntry>) StageLoosePak(FileInfo source, string stagingDir, Stopwatch clock, CancellationToken ct)
+    {
+        var name = ArchivePathRules.Normalize(source.Name, out var reason)
+            ?? throw new ArchiveRejectedException(RejectReason.UnsafePath, $"Unsafe file name: {reason}", source.Name);
+
+        EnsureSpace(source.Length);
+        using var input = source.OpenRead();
+        var file = WriteFile(input, stagingDir, name, totalSoFar: 0, clock, ct);
+        return ([file], []);
+    }
+
+    private (List<StagedFile>, List<ExcludedEntry>) StageArchive(FileInfo source, string stagingDir, Stopwatch clock, CancellationToken ct)
+    {
+        IArchive archive;
+        try
+        {
+            archive = ArchiveFactory.OpenArchive(source.FullName);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive is damaged or could not be read.");
+        }
+
+        using (archive)
+        {
+            // Pass 1: validate everything before writing a single byte.
+            ExtractionPlan plan;
+            try
+            {
+                plan = Validate(archive);
+            }
+            catch (Exception ex) when (ex is not ArchiveRejectedException and not OperationCanceledException and not OutOfMemoryException)
+            {
+                throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive is damaged or its file list could not be read.");
+            }
+
+            EnsureSpace(plan.DeclaredBytes);
+
+            // Pass 2: sequential extraction (efficient for solid 7z and RAR).
+            var files = new List<StagedFile>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            long total = 0;
+            try
+            {
+                using var reader = archive.ExtractAllEntries();
+                while (reader.MoveToNextEntry())
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var entry = reader.Entry;
+                    if (entry.IsDirectory || entry.Key is null)
+                    {
+                        continue;
+                    }
+
+                    if (plan.Excluded.Contains(entry.Key))
+                    {
+                        continue;
+                    }
+
+                    if (!plan.Files.TryGetValue(entry.Key, out var relative) || !seen.Add(entry.Key))
+                    {
+                        throw new ArchiveRejectedException(RejectReason.Inconsistent,
+                            "The archive's contents changed between checks or list the same entry twice.", entry.Key);
+                    }
+
+                    using var input = reader.OpenEntryStream();
+                    var staged = WriteFile(input, stagingDir, relative, total, clock, ct);
+                    total += staged.SizeBytes;
+                    files.Add(staged);
+                }
+            }
+            catch (Exception ex) when (ex is not ArchiveRejectedException and not OperationCanceledException and not IOException and not OutOfMemoryException)
+            {
+                throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive is damaged or could not be extracted.");
+            }
+
+            if (files.Count != plan.Files.Count)
+            {
+                throw new ArchiveRejectedException(RejectReason.Inconsistent, "Some files listed in the archive could not be extracted.");
+            }
+
+            return (files, plan.ExcludedEntries);
+        }
+    }
+
+    private sealed record ExtractionPlan(
+        Dictionary<string, string> Files,
+        HashSet<string> Excluded,
+        List<ExcludedEntry> ExcludedEntries,
+        long DeclaredBytes);
+
+    private ExtractionPlan Validate(IArchive archive)
+    {
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        var excluded = new HashSet<string>(StringComparer.Ordinal);
+        var excludedEntries = new List<ExcludedEntry>();
+        var fileKeys = new Dictionary<string, string>(StringComparer.Ordinal);   // collision key -> display name
+        var folderKeys = new HashSet<string>(StringComparer.Ordinal);
+        long declared = 0;
+        var count = 0;
+
+        foreach (var entry in archive.Entries)
+        {
+            if (++count > _limits.MaxEntries)
+            {
+                throw new ArchiveRejectedException(RejectReason.TooManyEntries, $"The archive has more than {_limits.MaxEntries:N0} entries.");
+            }
+
+            var key = entry.Key ?? string.Empty;
+            if (entry.IsEncrypted)
+            {
+                throw new ArchiveRejectedException(RejectReason.Encrypted, "Password-protected archives are not supported.", key);
+            }
+
+            if (entry.IsSplitAfter || entry.VolumeIndexLast > entry.VolumeIndexFirst)
+            {
+                throw new ArchiveRejectedException(RejectReason.MultiVolume, "Multi-part archives are not supported. Join the parts into one archive first.", key);
+            }
+
+            if (IsLinkEntry(entry))
+            {
+                throw new ArchiveRejectedException(RejectReason.LinkEntry, "The archive contains a link or junction, which could redirect files outside the mod.", key);
+            }
+
+            var relative = ArchivePathRules.Normalize(key, out var reason)
+                ?? throw new ArchiveRejectedException(RejectReason.UnsafePath, $"Unsafe name in archive: {reason}", key);
+
+            if (string.Equals(relative, MarkerFileName, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArchiveRejectedException(RejectReason.UnsafePath, "The archive uses a file name reserved by ObsidianMM.", key);
+            }
+
+            // Register every parent folder so a file named like a folder ("a" and "a\b.pak") is caught.
+            var parts = relative.Split('\\');
+            for (var i = 1; i < parts.Length; i++)
+            {
+                var folder = ArchivePathRules.CollisionKey(string.Join('\\', parts[..i]));
+                if (fileKeys.ContainsKey(folder))
+                {
+                    throw new ArchiveRejectedException(RejectReason.NameCollision, "A file and a folder have the same name.", key);
+                }
+
+                folderKeys.Add(folder);
+            }
+
+            if (entry.IsDirectory)
+            {
+                folderKeys.Add(ArchivePathRules.CollisionKey(relative));
+                continue;
+            }
+
+            if (FileTypePolicy.Classify(relative) == FileRisk.Blocked)
+            {
+                excluded.Add(key);
+                excludedEntries.Add(new ExcludedEntry(relative, "Installers and scripts are never extracted or run."));
+                continue;
+            }
+
+            var collision = ArchivePathRules.CollisionKey(relative);
+            if (folderKeys.Contains(collision) || !fileKeys.TryAdd(collision, relative))
+            {
+                throw new ArchiveRejectedException(RejectReason.NameCollision,
+                    "Two entries would become the same file on Windows (names differing only by letter case or look-alike characters).", key);
+            }
+
+            if (entry.Size < 0 || entry.Size > _limits.MaxEntryBytes)
+            {
+                throw new ArchiveRejectedException(RejectReason.ExpandedTooLarge, "A file in the archive is larger than the allowed size.", key);
+            }
+
+            declared += entry.Size;
+            if (declared > _limits.MaxTotalBytes)
+            {
+                throw new ArchiveRejectedException(RejectReason.ExpandedTooLarge,
+                    $"The archive would expand to more than {_limits.MaxTotalBytes / (1024 * 1024)} MiB.");
+            }
+
+            if (!files.TryAdd(key, relative))
+            {
+                throw new ArchiveRejectedException(RejectReason.NameCollision, "The archive lists the same entry twice.", key);
+            }
+        }
+
+        return new ExtractionPlan(files, excluded, excludedEntries, declared);
+    }
+
+    private static bool IsLinkEntry(IArchiveEntry entry)
+    {
+        if (!string.IsNullOrEmpty(entry.LinkTarget))
+        {
+            return true;
+        }
+
+        if (entry.Attrib is int attrib)
+        {
+            if ((attrib & WindowsReparseAttribute) != 0)
+            {
+                return true;
+            }
+
+            if (((attrib >> 16) & UnixFileTypeMask) == UnixSymlinkType)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void EnsureSpace(long bytes)
+    {
+        long free;
+        try
+        {
+            free = _freeSpace(_paths.StagingDirectory);
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
+        {
+            return; // Unknown free space; streaming limits still apply.
+        }
+
+        if (free - bytes < _limits.FreeSpaceMarginBytes)
+        {
+            throw new ArchiveRejectedException(RejectReason.InsufficientSpace,
+                $"Not enough free disk space to unpack this archive safely (needs about {(bytes + _limits.FreeSpaceMarginBytes) / (1024 * 1024)} MiB).");
+        }
+    }
+
+    private StagedFile WriteFile(Stream input, string stagingDir, string relative, long totalSoFar, Stopwatch clock, CancellationToken ct)
+    {
+        var target = Path.GetFullPath(Path.Combine(stagingDir, relative.Replace('\\', Path.DirectorySeparatorChar)));
+        if (!PathRules.IsSameOrInside(stagingDir, target) || string.Equals(Path.TrimEndingDirectorySeparator(target), stagingDir, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArchiveRejectedException(RejectReason.UnsafePath, "An entry would be written outside the staging folder.", relative);
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+
+        long written = 0;
+        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
+        {
+            var buffer = new byte[BufferSize];
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                written += read;
+                if (written > _limits.MaxEntryBytes)
+                {
+                    throw new ArchiveRejectedException(RejectReason.ExpandedTooLarge, "A file expanded beyond the allowed size (possible archive bomb).", relative);
+                }
+
+                if (totalSoFar + written > _limits.MaxTotalBytes)
+                {
+                    throw new ArchiveRejectedException(RejectReason.ExpandedTooLarge, "The archive expanded beyond the allowed total size (possible archive bomb).");
+                }
+
+                if (clock.Elapsed > _limits.MaxDuration)
+                {
+                    throw new ArchiveRejectedException(RejectReason.TimedOut, "Unpacking took too long and was stopped.");
+                }
+
+                sha.AppendData(buffer, 0, read);
+                output.Write(buffer, 0, read);
+            }
+
+            output.Flush(flushToDisk: true);
+        }
+
+        return new StagedFile(relative, written, Convert.ToHexStringLower(sha.GetHashAndReset()), FileTypePolicy.Classify(relative));
+    }
+
+    /// <summary>Deletes a folder only if it is directly inside the staging root and carries the marker file.</summary>
+    private bool DeleteOwned(string directory)
+    {
+        try
+        {
+            var dir = new DirectoryInfo(directory);
+            var parent = dir.Parent?.FullName;
+            if (!dir.Exists || IsLink(dir) || parent is null
+                || !string.Equals(Path.TrimEndingDirectorySeparator(parent), Path.TrimEndingDirectorySeparator(Path.GetFullPath(_paths.StagingDirectory)), StringComparison.OrdinalIgnoreCase)
+                || !File.Exists(Path.Combine(dir.FullName, MarkerFileName)))
+            {
+                return false;
+            }
+
+            foreach (var file in dir.EnumerateFiles("*", SearchOption.AllDirectories))
+            {
+                file.Attributes = FileAttributes.Normal;
+            }
+
+            dir.Delete(recursive: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsLink(FileSystemInfo info) =>
+        info.Attributes.HasFlag(FileAttributes.ReparsePoint) || info.LinkTarget is not null;
+}

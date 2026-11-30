@@ -116,6 +116,29 @@ internal sealed class ShellHarness : IDisposable
 
         Flush();
 
+        // My Mods: a fixture archive is checked end to end, and a traversal archive is refused.
+        var scratch = Path.Combine(Path.GetTempPath(), "ObsidianMM-selfcheck-archives-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var (clean, malicious) = CheckFixtures.CreateArchives(scratch);
+            Shell.NavigateTo(PageKey.MyMods);
+            Await(() => Shell.MyMods.CheckAsync(clean));
+            if (Shell.MyMods.HasError || Shell.MyMods.Files.Count != 3 || Shell.MyMods.Excluded.Count != 1)
+            {
+                throw new InvalidOperationException($"Archive check gave an unexpected result: {Shell.MyMods.ErrorText}");
+            }
+
+            Await(() => Shell.MyMods.CheckAsync(malicious));
+            if (!Shell.MyMods.HasError)
+            {
+                throw new InvalidOperationException("A path-traversal archive was not refused.");
+            }
+        }
+        finally
+        {
+            CheckFixtures.TryDelete(scratch);
+        }
+
         Shell.Palette.Open();
         Shell.Palette.Query = "theme";
         Flush();
@@ -176,6 +199,23 @@ internal sealed class ShellHarness : IDisposable
         }
 
         written.Add(Save(directory, "games-3-fixture-added.png", 1.0));
+
+        // My Mods archive check with synthetic fixtures: accepted report, then a refused traversal archive.
+        var fixtures = Path.Combine(Path.GetTempPath(), "ObsidianMM-shots-archives-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var (clean, malicious) = CheckFixtures.CreateArchives(fixtures);
+            Shell.NavigateTo(PageKey.MyMods);
+            written.Add(Save(directory, "mymods-1-empty.png", 1.0));
+            Await(() => Shell.MyMods.CheckAsync(clean));
+            written.Add(Save(directory, "mymods-2-archive-report.png", 1.0));
+            Await(() => Shell.MyMods.CheckAsync(malicious));
+            written.Add(Save(directory, "mymods-3-archive-refused.png", 1.0));
+        }
+        finally
+        {
+            CheckFixtures.TryDelete(fixtures);
+        }
 
         Shell.NavigateTo(PageKey.Overview);
         Resize(1000, 700);
