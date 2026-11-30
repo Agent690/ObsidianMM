@@ -320,4 +320,75 @@ Branch: `feature/phase-09-installation`. Status: **PASS pending owner review**. 
 - The Smart Auto rule covers PAK and IoStore mods per installation. Narrower scopes (author, source) need provider metadata (Phase 12+).
 - The UI install path has only been tested with fakes and in the CI screenshot harness, not by hand on a desktop.
 
-Phases 10–19: NOT STARTED.
+## Phase 10 — Lifecycle
+Branch: `feature/phase-10-lifecycle`. Status: **PASS pending owner review**. As in Phase 09, the unverified Black Myth: Wukong profile blocks every change to the real game folder; all lifecycle changes are proven on temporary fixture games only.
+
+### Implemented
+- **Actions** (`Deployment/ModLifecycleService`). Every action first builds an exact plan; nothing changes until Apply, and the coordinator re-checks the disk before each change.
+  - **Disable** removes the mod's files but keeps its registration and archive.
+  - **Enable** deploys the files again from the library copy, after re-verifying its hash and re-staging it.
+  - **Uninstall** removes the files and the registration; the archive stays in the library.
+  - **Reinstall** is disable, then enable from the library copy.
+  - **Repair** puts back files that are missing or were changed outside ObsidianMM.
+- **Repair** uses a new coordinator step (`Restore`, `PlanRepair`):
+  - It never overwrites silently. Changed files are listed in the plan for review, and the changed copy is backed up in the transaction's backup folder before it is replaced.
+  - Ownership does not change. Repair refuses files ObsidianMM does not own.
+  - Crash recovery undoes a repair: the backup goes back, or a restored missing file is removed again.
+- **Shared ownership:** a shared file stays until its last owner leaves. The store now commits owner removals before additions.
+- **Bulk actions** (enable, disable or uninstall selected mods; repair all):
+  - Each mod's plan is rebuilt just before it runs, so mods sharing a file are handled correctly. The first mod only releases its ownership; the last one removes the file.
+  - Results are reported per mod.
+  - A running game, pending recovery, a busy lock or a failed rollback stops the run, and the remaining mods are reported as not attempted.
+- **Vanilla Mode** disables every enabled managed mod and remembers which ones. Leaving it re-enables exactly those. Files ObsidianMM did not install are never touched.
+- **Undo** reverses the last change:
+  - install → uninstall
+  - enable ↔ disable
+  - uninstall → register again from the library and redeploy if the mod was enabled
+  - Vanilla Mode on ↔ off
+
+  History is kept in a new schema **v2** table, `LifecycleHistory`. The migration takes a database backup first. Undo itself is not recorded, so the next undo goes one step further back.
+- **My Mods UI:**
+  - An installed-mods list with Enable/Disable, Repair, Reinstall and Uninstall on each mod.
+  - Selection checkboxes and bulk buttons, plus Check files, Repair all, Vanilla Mode and Undo.
+  - A plan panel with blockers, exact steps and notes, and Apply/Cancel; results are shown per mod.
+
+### Results (CI, windows-latest)
+- Run 46448896814: format failure (braces in `case` blocks). Fixed.
+- Run 46451040765 (head of branch):
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **533 passed / 0 failed / 0 skipped** (Integration.Tests 307, Core.Tests 134, Desktop.Tests 92).
+  - Self-check exit code 0.
+- Screenshot `mymods-8-installed-enable-blocked.png`: a disabled fixture mod (registered directly in the throwaway screenshot database, since the unverified fixture game cannot receive a real install) shows its exact Enable plan, blocked because the game is not verified, with no Apply button.
+
+### Evidence (TEST_PLAN.md)
+- **Crash recovery during repair:** 15 cases (changed and missing files × each fault point, from AfterBegin to AfterDatabaseCommit). Each case ends either exactly as before the repair or, after the database commit, as repaired. Recovery is never blocked, and owner rows are unchanged.
+- **Repair:**
+  - A missing file is restored.
+  - A changed file is backed up and then restored.
+  - An intact file needs no steps.
+  - A file ObsidianMM does not own is refused.
+  - A plan goes stale if the file changes again after the preview.
+- **Lifecycle on fixture games:**
+  - Disable then enable; uninstall keeps a verified library copy; uninstalling a disabled mod changes nothing on disk.
+  - Reinstalling an IoStore set; already-disabled mods are skipped.
+  - Enable is refused when the library copy is gone.
+- **Shared ownership:**
+  - A shared file stays until its last owner is disabled.
+  - Bulk disable of two mods sharing a file removes the file and leaves no owner rows.
+  - Bulk enable of two such mods writes the file once, with two owners.
+- **Bulk runs:**
+  - Partial results are reported (one mod blocked by a hand-placed file, the other applied).
+  - A running game stops a bulk run with nothing changed.
+- **Vanilla Mode:** only managed mods are disabled, the hand-placed file is untouched, exactly the previous set is restored, and Vanilla Mode cannot be turned on twice.
+- **Undo:** of install, disable, uninstall (registered and deployed again) and Vanilla Mode; "nothing to undo" is reported.
+- **Gates:** an unverified game blocks lifecycle changes; a cancelled plan leaves no staging behind.
+- **Database:** a v1 database upgrades to v2 with a backup and keeps its data. The migration rollback tests now use whatever the latest schema version is.
+
+### Not verified / risks
+- Nothing has run against a real game yet. That needs the Phase 11 owner-approved smoke test.
+- Undo covers only the last change, one step at a time. Repair and reinstall cannot be undone; repair keeps the replaced copies in backups.
+- A bulk run's approval covers the set of mods and actions. The individual plans are rebuilt at run time, and each is still re-checked by the coordinator. Single-mod actions run exactly the plan that was shown.
+- Dependency-aware ordering will use the Dependencies table once dependency data exists (Nexus metadata, Phase 12+). For now, bulk runs keep the list order.
+- The UI has been checked only through fakes and CI screenshots, not by hand.
+
+Phases 11–19: NOT STARTED.
