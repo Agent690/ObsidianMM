@@ -1,8 +1,8 @@
 using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Games;
-using ObsidianMM.Games;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.Tests;
 
