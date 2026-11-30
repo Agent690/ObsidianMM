@@ -650,4 +650,60 @@ Branch: `feature/phase-13-downloads`. Status: **PASS pending owner review**. Bui
 - **Downloads only from Nexus links:** there is no queue for plain URLs. Watched folders cover downloads made in the browser.
 - **One at a time:** downloads run one after another; parallel downloads are not offered.
 
-Phases 14–19: NOT STARTED.
+## Phase 14 — Updates
+Branch: `feature/phase-14-updates`. Status: **PASS pending owner review**. Built after the owner asked to continue while the real-world checks for Phases 11–13 are still pending. No real update check or update download against Nexus Mods has been made.
+
+### Implemented
+- **Per-file versions** (schema **v6**):
+  - A mod downloaded through the queue is linked to its Nexus file (`ProviderLinks`). Its version label comes from the Nexus file info (`DownloadJobs.version_label`, copied to `ModVersions.version_label`).
+  - My Mods shows the version next to the name, plus "Pin", "It works in game" and "Mod page".
+  - Uninstall keeps the link in the undo snapshot; undoing the uninstall links the version again.
+- **Opt-in update checks** (`Providers/Nexus/NexusUpdateChecker`):
+  - Checks run only on "Check for updates", or once a day at startup if the user turned "Check automatically" on. Automatic checks are **off by default**.
+  - A connected Nexus account is required. Only enabled, Nexus-linked, unpinned versions are checked, one request per mod (cached).
+  - A rate limit stops the check; the remaining mods are reported as not checked.
+  - Results follow the author's "replaced by" chain (`file_updates`, at most 50 steps, loops ignored). A replacement marked old, archived or deleted is not offered. An installed file that is marked old or removed, with no replacement, is reported as outdated.
+- **Getting an update never changes the game folder:**
+  - "Get update" puts the newer file into the download queue (Nexus Mods Premium). Without Premium, the message points to "Mod Manager Download" on the mod page.
+  - Checking the downloaded archive in My Mods recognises it as an update of the installed mod. The preview says so, always needs a click (Smart Auto never approves it), and the old version's own files are not counted as conflicts.
+  - Approving registers the archive as a **new, disabled version** of the same mod. Nothing is deployed.
+- **Version switch with rollback** (`ModLifecycleService.PlanSwitchAsync`):
+  - "Switch to this version" builds one previewed plan: disable the current version, enable the new one. It is applied only after approval.
+  - If enabling the new version fails after the old one was disabled, the old version is put back from the library automatically.
+  - Rollback is either "Switch to this version" on the old version, or Undo (the switch is recorded in history as `switch`).
+- **Pins:** a pinned version is not checked, cannot get an update registered, and is not switched away from.
+- **Compatibility invalidation:**
+  - "It works in game" records that the version works on this game build (the verification fingerprint), only when the game is verified.
+  - When the game build changes, earlier records are marked invalid and the row says to check the mod again.
+
+### Results (CI, windows-latest)
+- Run 46494092738:
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **680 passed / 0 failed / 0 skipped** (Integration.Tests 434, Core.Tests 134, Desktop.Tests 112).
+  - Self-check exit code 0.
+- Screenshot `mymods-12-version-and-compatibility.png`: the fixture mod linked to a fixture Nexus file shows "Cloak (fixture) 1.0", "You confirmed it works on this game build", and the Pin, It works in game and Mod page actions. The update controls show automatic checks off.
+
+### Evidence (UpdateTests, 15 tests; LifecycleFlowTests, 2 new UI tests)
+- a downloaded mod is linked to its Nexus file and version;
+- an update is registered disabled, needs a click, and the game folder is byte-for-byte unchanged;
+- a pinned mod refuses updates and is not switched away from;
+- switching swaps the files (including a file only the new version has), and switching back restores the old files exactly;
+- undo of a switch restores the previous version;
+- switching between two different mods is refused;
+- uninstall then undo keeps the Nexus link;
+- compatibility is invalidated when the game build changes, and confirming again on the new build clears it;
+- update settings are off by default and persist;
+- update evaluation: replacement chain, up to date, outdated, archived replacement not offered, loops;
+- automatic checks: at most once a day, only when turned on;
+- the check skips pinned mods, stops after a rate limit (one request, no more), and needs a connected account;
+- UI: versions, update text, "Switch to this version", "Get update" and Pin are wired; automatic checks are off until turned on.
+- Fixed while testing: the lifecycle history did not know the new `switch` kind, so the first switch failed to record. Found by the new tests and fixed.
+
+### Not verified / risks
+- **Not tried for real:** no real update check, update download or version switch on a real game.
+- **Automatic rollback path:** the "enable failed after disable" rollback is implemented but not forced in a test; the tests cover the manual switch back and Undo.
+- **Premium only for in-app downloads:** Nexus allows direct download links only for Premium accounts. Other accounts must use "Mod Manager Download" on the mod page.
+- **Only Nexus downloads are linked:** archives added by hand or from watched folders have no Nexus link, so they show no version and get no update checks.
+- **Compatibility is owner-recorded only:** there is no shared or community compatibility data.
+
+Phases 15–19: NOT STARTED.
