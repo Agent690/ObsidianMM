@@ -88,20 +88,49 @@ public static class DependencyChecker
         return issues;
     }
 
-    /// <summary>Compares dotted numeric versions. Returns null when either side is not a plain version number.</summary>
+    /// <summary>
+    /// Compares dotted numeric versions part by part, treating missing parts as 0 ("1.2" equals "1.2.0").
+    /// Returns null when either side is not a plain version number, so unknown versions are never treated as satisfied.
+    /// </summary>
     public static int? CompareVersions(string? installed, string minimum)
     {
-        if (installed is null)
+        var a = Parse(installed);
+        var b = Parse(minimum);
+        if (a is null || b is null)
         {
             return null;
         }
 
-        return Version.TryParse(Pad(installed), out var a) && Version.TryParse(Pad(minimum), out var b) ? a.CompareTo(b) : null;
-
-        static string Pad(string v)
+        for (var i = 0; i < Math.Max(a.Length, b.Length); i++)
         {
-            var t = v.Trim().TrimStart('v', 'V');
-            return t.Contains('.', StringComparison.Ordinal) ? t : t + ".0";
+            var x = i < a.Length ? a[i] : 0;
+            var y = i < b.Length ? b[i] : 0;
+            if (x != y)
+            {
+                return x.CompareTo(y);
+            }
+        }
+
+        return 0;
+
+        static int[]? Parse(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return null;
+            }
+
+            var parts = value.Trim().TrimStart('v', 'V').Split('.');
+            var numbers = new int[parts.Length];
+            for (var i = 0; i < parts.Length; i++)
+            {
+                if (!int.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out numbers[i]))
+                {
+                    return null;
+                }
+            }
+
+            return numbers.Length is > 0 and <= 8 ? numbers : null;
         }
     }
 
