@@ -30,6 +30,8 @@ public sealed class ArchiveStager : IArchiveStager
     private const int UnixFileTypeMask = 0xF000;
     private const int UnixSymlinkType = 0xA000;
 
+    private static readonly byte[] SevenZipSignature = [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C];
+
     private readonly StoragePaths _paths;
     private readonly IMalwareScanner _scanner;
     private readonly StagingLimits _limits;
@@ -149,7 +151,7 @@ public sealed class ArchiveStager : IArchiveStager
             return ArchiveFormat.Zip;
         }
 
-        if (head.StartsWith([0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]))
+        if (head.StartsWith(SevenZipSignature))
         {
             return ArchiveFormat.SevenZip;
         }
