@@ -797,4 +797,110 @@ Branch: `feature/phase-15-frameworks`. Status: **PASS pending owner review** for
 - **Still not supported:** LogicMods (Blueprint) and loose DLL/ASI mods.
 - **Detected by layout only:** frameworks are recognised by their layout and signature file name, not by a publisher signature. The consent box and the Defender scan (where available) are the only checks on what the code does.
 
-Phases 16–19: NOT STARTED.
+## Phase 16 — Profiles
+Branch: `feature/phase-16-profiles`. Status: **PASS pending owner review**. All evidence comes from fixtures; no real game was used. Built after the owner asked to continue; the real-world checks for Phases 11–15 are still pending.
+
+### Implemented
+- **Several profiles per game** (schema **v8**):
+  - `Profiles.is_active` marks the one active profile (enforced by a unique index); `Profiles.return_profile_id` is used by test profiles.
+  - The existing "Default" profile becomes active.
+  - The active profile's choices are the live state of the game folder.
+  - Every installed mod is in every profile, and each profile keeps its own enabled/disabled choice. A new install joins other profiles disabled; an uninstall leaves every profile.
+  - Profile names are trimmed, stripped of control characters, limited to 60 characters and unique per game. There are at most 50 profiles.
+  - The active profile cannot be deleted.
+- **Profile switching** (`ModLifecycleService.PlanProfileSwitchAsync`):
+  - A switch is one previewed plan on My Mods: disable and enable mods so the game matches the other profile.
+  - It runs in dependency order, through the same journal and ownership pipeline as every other change.
+  - It is all or nothing at planning time: if any mod could not be changed (a conflict, a missing framework, or code without the folder check), nothing is applied.
+  - Afterwards the old profile keeps exactly its own choices, and the new one becomes active with what is actually deployed.
+  - Switches are recorded in history (`profile`) and can be undone.
+  - The top bar shows the active profile.
+- **Test profiles:**
+  - A test profile remembers which profile you came from; the Profiles page shows "Go back".
+  - The UI says plainly that it is an alternate setup, not a sandbox.
+- **Declared relationships** (the existing `Dependencies` table, per mod so they survive version switches):
+  - "A needs B" and "A conflicts with B", added on the Profiles page.
+  - Any requirement that would close a cycle is refused and the cycle is named (`ModGraph.CycleIfAdded`). A relation to itself, or the opposite relation for the same pair, is refused too.
+  - The lifecycle check now covers framework requirements (Phase 15) and declared ones together:
+    - a mod is not enabled before what it needs;
+    - a needed mod is not removed while its dependents stay enabled;
+    - conflicting mods are never enabled together;
+    - runs are ordered with removals first (dependents before what they need), then additions (requirements first).
+  - Relationships move to another installed version when one version is uninstalled, and go away with the last version.
+- **Last Known Good** (`RestorePoints` plus the new `RestorePointMods`):
+  - "It all works in game: mark as Last Known Good" records the live setup with the user's confirmation time.
+  - "Restore Last Known Good" is a previewed plan that only uses mods still installed with the same archive. A mod's library copy is verified before it is deployed again.
+  - If a mod from the restore point was uninstalled, restoring is refused and the mod is named; it is never restored halfway.
+  - Mods installed later are disabled by the restore.
+- **Profile metadata export/import** (`Core/Profiles/ProfileManifest.cs`, `Deployment/ProfileTransfer.cs`):
+  - The file is versioned JSON (`obsidianmm-profile`, version 1) with game, name, test flag, export time, and for each mod: a file-local key, name, version, archive SHA-256, enabled, Nexus ids, and needs/conflicts keys.
+  - It contains no archives, paths, commands or anything that runs. An export test checks that no local path appears.
+  - **Import validation:**
+    - at most 1 MB, at most 2000 mods and depth 8;
+    - unknown fields are rejected everywhere;
+    - names and ids are bounded, plain text;
+    - hashes must be lowercase SHA-256;
+    - references must point to keys in the file;
+    - requirement cycles are rejected;
+    - the game must match.
+  - Import matches mods by archive hash and creates a new, **inactive** profile named "… (imported)". It lists missing mods with their Nexus Mods files page and recreates relationships between matched mods.
+  - Import never downloads, installs or switches anything.
+- **Profiles page:** profiles with Switch / Export / Delete, new profile or new test profile (copies of the current setup), the test-profile banner, Last Known Good, mod relationships and import.
+
+### Results (CI, windows-latest)
+- Run 46509211354 on 2232a26 (Phase 16 plus main merged in):
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **774 passed / 0 failed / 0 skipped** (Integration.Tests 483, Core.Tests 159, Desktop.Tests 132).
+  - Self-check exit code 0.
+- **Screenshots** on the fixture game:
+  - `profiles-1-page.png`: three profiles, Last Known Good marked, one relationship.
+  - `profiles-2-in-test-profile.png`: the test profile is active with a mod disabled, and "Go back" is offered.
+  - `profiles-3-switch-back-preview.png`: switching back previews re-adding exactly that mod's file. The harness then applies it and checks the mod is enabled again.
+
+### Evidence (TEST_PLAN.md: profile A-B-A, dependency cycles, restore, imported manifests, metadata limits)
+- **ProfileTests (18), on the fixture game:**
+  - every game starts with one active Default profile holding every mod;
+  - **A-B-A:** switching to a profile without one mod removes only its file, the old profile keeps its own choice, and switching back leaves the folder byte-for-byte identical (including the hand-placed `UserOwn_P.pak`);
+  - a switch can be undone exactly;
+  - a test profile remembers where you came from;
+  - later installs join other profiles disabled, and uninstall leaves every profile;
+  - names must be unique and clean; the active profile cannot be deleted or edited outside the lifecycle;
+  - switching to the active profile does nothing;
+  - a requirement cycle C → A → B → C is refused and named, and self-relations are refused;
+  - needed mods are enabled first and disabled last and cannot be left out;
+  - conflicting mods are never enabled together, and the opposite relation is refused;
+  - a profile that cannot be applied completely is not applied at all;
+  - relationships go away with the last installed version;
+  - Last Known Good restores exactly the confirmed folder, and then reports that the game already matches;
+  - Last Known Good is refused, naming the mod, when a mod is gone;
+  - export contains no local paths, and an import round trip gives the same choices and relationships without duplicates, naming repeats "(imported 2)" and changing nothing on disk;
+  - import lists missing mods with their Nexus page and refuses other games;
+  - the v8 migration creates the new table and index.
+- **ProfileManifestTests (7 tests, 16 cases):**
+  - exact round trip;
+  - 10 kinds of untrusted file rejected with a reason: not JSON, wrong format, newer version, unknown field (top level and mod), bad hash, bad game id, control characters, missing mods, too deep;
+  - duplicate keys and unknown or self references rejected;
+  - cycles rejected and named;
+  - size and mod-count limits;
+  - graph rules for cycles and depth.
+- **ProfilesViewModelTests (9):**
+  - the list, and the active profile protected;
+  - creating changes nothing in the game;
+  - switching prepares the preview on My Mods;
+  - the test-profile way back;
+  - relationships, with refusals explained;
+  - Last Known Good marking;
+  - export writes the file and import lists what is missing;
+  - a bad import creates nothing;
+  - shell navigation and the "Profile: …" top-bar chip.
+- The Phase 15 framework ordering tests pass unchanged with the generalised dependency check.
+
+### Not verified / risks
+- **Not tried on a real game:** no profile switch or Last Known Good restore has been done on a real Wukong install.
+- **A failed step mid-switch:** if a step fails during an otherwise valid switch (for example the game starts), the new profile becomes active with what is actually deployed. Its own wanted state for the failed mods is then lost, and the result lists what failed.
+- **No Undo for a Last Known Good restore:** use a profile or mark the current setup first if you may want to go back.
+- **Uninstall and relationships:** uninstalling the last version of a mod drops its relationships. Undoing that uninstall does not bring them back.
+- **No rename in the UI:** profile rename exists in the store but is not offered on the page yet.
+- **Only installed mods are imported:** import matches mods you already have, by archive hash. Missing mods must be downloaded by hand (their Nexus page is listed).
+
+Phases 17–19: NOT STARTED.
