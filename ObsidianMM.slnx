@@ -11,6 +11,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/ObsidianMM.Core.Tests/ObsidianMM.Core.Tests.csproj" />
     <Project Path="tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj" />
+    <Project Path="tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />
