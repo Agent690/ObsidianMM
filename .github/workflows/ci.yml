@@ -44,11 +44,19 @@ jobs:
           $missing = $projects | Where-Object { -not (Test-Path (Join-Path $_.DirectoryName 'packages.lock.json')) }
           if ($missing.Count -eq 0) {
             dotnet restore ObsidianMM.slnx --locked-mode
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
             Write-Host "::warning::packages.lock.json missing for: $($missing.Name -join ', '). Restoring unlocked; commit the generated lock files."
             dotnet restore ObsidianMM.slnx
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            # Print generated lock files (base64, one line each) so they can be reviewed and committed.
+            foreach ($p in $missing) {
+              $lock = Join-Path $p.DirectoryName 'packages.lock.json'
+              $rel = (Resolve-Path -Relative $lock) -replace '\\', '/'
+              $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($lock))
+              Write-Host "LOCKFILE $rel $b64"
+            }
           }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload generated lock files
         uses: actions/upload-artifact@v4
