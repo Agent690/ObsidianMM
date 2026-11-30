@@ -224,11 +224,15 @@ public sealed class ModLifecycleService(
             HistoryKind.Disable => Seal(game, "Undo disable", await All(LifecycleAction.Enable).ConfigureAwait(false), null, entry.Id, null, []),
             HistoryKind.VanillaOn => Seal(game, "Undo Vanilla Mode", await All(LifecycleAction.Enable).ConfigureAwait(false), null, entry.Id, false, []),
             HistoryKind.VanillaOff => Seal(game, "Undo leaving Vanilla Mode", await All(LifecycleAction.Disable).ConfigureAwait(false), null, entry.Id, true, []),
-            HistoryKind.Switch when entry.ModVersionIds.Count == 2 =>
-                (await PlanSwitchAsync(game, entry.ModVersionIds[1], entry.ModVersionIds[0], cancellationToken).ConfigureAwait(false))
-                    with { Title = "Undo version switch (roll back)", Records = null, UndoesEntryId = entry.Id },
+            HistoryKind.Switch when entry.ModVersionIds.Count == 2 => await UndoSwitchAsync(game, entry, cancellationToken).ConfigureAwait(false),
             _ => Seal(game, "Undo uninstall", [], null, entry.Id, null, entry.Snapshots),
         };
+    }
+
+    private async Task<LifecyclePlan> UndoSwitchAsync(LifecycleGame game, HistoryEntry entry, CancellationToken cancellationToken)
+    {
+        var plan = await PlanSwitchAsync(game, entry.ModVersionIds[1], entry.ModVersionIds[0], cancellationToken).ConfigureAwait(false);
+        return plan with { Title = "Undo version switch (roll back)", Records = null, UndoesEntryId = entry.Id };
     }
 
     public async Task<LifecyclePlan> PlanSwitchAsync(LifecycleGame game, long fromVersionId, long toVersionId, CancellationToken cancellationToken)
