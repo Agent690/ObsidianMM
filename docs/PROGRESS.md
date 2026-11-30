@@ -188,4 +188,52 @@ Traversal (`../`, nested `..`), absolute, drive and `C:` paths, ADS, reserved na
 - Defender reports "no threats detected" for known signatures only. With third-party antivirus, Defender may report "failed" and the result is shown as not scanned.
 - Nested archives are kept as files and not extracted.
 
-Phases 07–19: NOT STARTED.
+## Phase 07 — Deployment
+Branch: `feature/phase-07-deployment`. Status: **PASS pending owner review**. Not yet reachable from the UI (installation arrives with Phases 09–11), so no real game folder can be changed by this build.
+
+### Implemented
+- **Single writer** (`Deployment/DeploymentCoordinator`): the only code that changes game files. Pipeline: plan → preview → per-installation lock (`State\locks\<id>.lock`, exclusive) → game-running check → recovery-pending check → revalidation (plan hash, every target's current hash and owners, every source's hash) → database transaction row → journal begin → steps → single database commit → journal commit.
+- **Steps**:
+  - **Add** writes a verified copy to a deterministic temp file next to the target, re-checks the folder chain for links, renames without overwrite, then verifies the hash.
+  - **Remove** first copies a verified backup to `Library\backups\tx-<id>\<seq>.bak`, journals the intent, re-checks the hash and deletes.
+  - **AddOwner/RemoveOwner** change ownership only.
+- **V1 rules**:
+  - Targets must be inside the profile's mods folder (`b1\Content\Paks\~mods` for Wukong). Game executables, base paks and saves are refused.
+  - Files ObsidianMM did not install are never overwritten or deleted.
+  - Managed files changed outside the app (drift) are never overwritten or deleted.
+  - Identical shared files gain an owner instead of being rewritten, and a file is removed only when its last owner leaves.
+  - Different content for an owned path is refused (no load-order guessing).
+- **Path safety**: entry-name rules; every existing folder from the game root down must be a real folder (no junctions or links), re-checked right before the rename; targets that are links or have more than one hard link (`GetFileInformationByHandle`) are refused.
+- **Journal** (`DeploymentJournal`): one JSON line per record, `fsync`ed before the change it describes. A torn final line is ignored. Finished journals move to `journal\completed`.
+- **Errors and cancellation** during a change are undone in-process (`DeploymentFailedException.RolledBack`).
+- **Startup recovery** (`Recover`, run before the UI loads):
+  - database committed → roll forward;
+  - otherwise undo newest-first, checking the disk before every action: delete our own temp files, delete our added file only if its hash matches, restore removed files only from a verified backup;
+  - disk that doesn't match the journal (changed by someone else, or a backup missing or damaged) → the transaction is **recovery_blocked** and the installation is locked against further changes (emergency lockdown);
+  - running database rows without a journal are closed;
+  - recovery is idempotent, and safe if it crashes itself.
+- **Store** (`SqliteDeploymentStore`): ownership in FileOwners (per mod file, case-insensitive paths); ownership changes and the commit mark in one SQLite transaction.
+- **Game running** (`ProcessGameRunningProbe`): Wukong process names `b1-Win64-Shipping` and `b1`. If the process path can't be read, it is treated as running.
+- **Startup**: recovery result is shown in the right panel's Diagnostics line.
+
+### Results (CI, windows-latest)
+- Run 46430783112: `dotnet format` whitespace in switch sections; fixed.
+- Run 46431124538: build 0 warnings / 0 errors; format passed; **374 tests passed / 0 failed / 0 skipped** (Integration.Tests 205, Core.Tests 99, Desktop.Tests 70); self-check exit code 0. **61 deployment tests** ran, including **30 crash-matrix cases**.
+
+### Failure-injection evidence (TEST_PLAN.md)
+- **Install**: crash after begin; after intent, temp write, rename and done for each of 3 steps; before and after the database commit (15 cases). Each is followed by a restart and recovery: the folder is byte-identical to before (temp files included) with no owners, or fully installed with owners when the database had committed. A second recovery has nothing to do.
+- **Uninstall**: the same at backup, intent, delete and done for each of 3 steps, plus begin and commit points (15 cases). Each recovers to exactly the installed state, or fully removed.
+- Crash during recovery (3 positions) and three repeated crashes on restart both converge to the original folder.
+- File replaced by the user before restart, or backup deleted: recovery **blocks** instead of guessing, and new plans for that installation are refused.
+- Real I/O error and cancellation mid-install are undone in-process.
+- Torn journal line; orphan database transaction; someone else's `.tmp` file left untouched.
+- Also covered: unmanaged collision, outside the mods folder (executable, base pak, save), unsafe paths, shared ownership lifecycle, conflicting owner, drift, stale plan (disk changed, plan tampered, source swapped), game running, concurrent lock, hard-linked target, junction inside the mods folder.
+
+### Not verified / risks
+- Not wired to any UI action yet; first real use is Phases 09–11 with an owner-approved, backed-up real-game smoke test.
+- An external process can still launch the game between the check and a write (documented residual risk); a detected launch during deployment is not yet monitored.
+- Multi-file atomicity is by journal and recovery, not by the filesystem (blueprint: "no promises of perfect atomicity").
+- Empty folders created by an undone install are left in place (harmless; not deleted, to avoid removing folders ObsidianMM did not create).
+- Backup retention and cleanup are Phase 17; backups currently accumulate.
+
+Phases 08–19: NOT STARTED.
