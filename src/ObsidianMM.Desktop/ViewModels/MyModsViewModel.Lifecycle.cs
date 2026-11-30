@@ -369,6 +369,7 @@ public sealed partial class MyModsViewModel
         {
             _lifecycle?.Discard(_pending);
             _pending = null;
+            LifecycleStatus = string.Empty;
         }
 
         ClearPending();

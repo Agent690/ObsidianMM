@@ -2,3 +2,10 @@
 No game currently verified. P0 Black Myth: Wukong PAK first; candidate paths b1/Content/Paks/~mods and b1/Saved/SaveGames require verification per store/build. P1 candidates WUCHANG, Phantom Blade Zero, Stellar Blade; P2 Cyberpunk 2077, Ghost of Tsushima, Elden Ring, Resident Evil/RE Engine. Themes do not imply support. Each adapter records store/build, executable, roots, package types, framework versions, protected paths, launch and ordering capabilities, fixture and owner-approved smoke evidence. Compatibility states tested/incompatible/review required/unknown with evidence source and date; invalidate on game/mod/framework change. No universal UE support or anti-cheat bypass. Frameworks and IoStore only after dedicated verification.
 
 Phase 05: detection profile for Black Myth: Wukong (Steam app 2358720; required b1\Binaries\Win64\b1-Win64-Shipping.exe and b1\Content\Paks). Detection only, `IsVerified = false`; no real install has been recorded yet.
+
+Phase 11: the bundled Wukong profile stays `IsVerified = false`. Each installation must pass an owner-approved verification check before mods can be installed. The check runs on the owner's PC and:
+- backs up `~mods`;
+- writes and then removes one `.txt` probe file through the deployment pipeline;
+- proves that every other file in `~mods` is byte-for-byte unchanged.
+
+The result is recorded per installation and bound to the build ID plus the size and timestamp of the game executable, so a game update voids it. Whether the game actually loads a PAK from `~mods` is recorded separately, only when the owner confirms it. Status: fixture-tested only, with no real-game result yet. See SMOKE_TEST_WUKONG.md.

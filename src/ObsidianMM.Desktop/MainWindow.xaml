@@ -711,7 +711,7 @@
         </StackPanel>
 
         <TextBlock DockPanel.Dock="Bottom" Margin="8,12,0,0" Style="{StaticResource CaptionText}"
-                   Text="Pre-alpha. No game files are changed." />
+                   Text="Pre-alpha. Game files change only after the verification check and your approval." />
 
         <ListBox x:Name="NavList" Style="{StaticResource NavList}"
                  ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage, Mode=TwoWay}"
