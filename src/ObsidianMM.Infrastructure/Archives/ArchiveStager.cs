@@ -208,42 +208,52 @@ public sealed class ArchiveStager : IArchiveStager
 
             EnsureSpace(plan.DeclaredBytes);
 
-            // Pass 2: sequential extraction (efficient for solid 7z and RAR).
+            // Pass 2: extract. Solid archives (most 7z, some RAR) are read sequentially; others entry by entry.
             var files = new List<StagedFile>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             long total = 0;
+
+            void Extract(string? key, bool isDirectory, Func<Stream> open)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (isDirectory || key is null || plan.Excluded.Contains(key))
+                {
+                    return;
+                }
+
+                if (!plan.Files.TryGetValue(key, out var relative) || !seen.Add(key))
+                {
+                    throw new ArchiveRejectedException(RejectReason.Inconsistent,
+                        "The archive's contents changed between checks or list the same entry twice.", key);
+                }
+
+                using var input = open();
+                var staged = WriteFile(input, stagingDir, relative, total, clock, ct);
+                total += staged.SizeBytes;
+                files.Add(staged);
+            }
+
             try
             {
-                using var reader = archive.ExtractAllEntries();
-                while (reader.MoveToNextEntry())
+                if (archive.IsSolid)
                 {
-                    ct.ThrowIfCancellationRequested();
-                    var entry = reader.Entry;
-                    if (entry.IsDirectory || entry.Key is null)
+                    using var reader = archive.ExtractAllEntries();
+                    while (reader.MoveToNextEntry())
                     {
-                        continue;
+                        Extract(reader.Entry.Key, reader.Entry.IsDirectory, reader.OpenEntryStream);
                     }
-
-                    if (plan.Excluded.Contains(entry.Key))
+                }
+                else
+                {
+                    foreach (var entry in archive.Entries)
                     {
-                        continue;
+                        Extract(entry.Key, entry.IsDirectory, entry.OpenEntryStream);
                     }
-
-                    if (!plan.Files.TryGetValue(entry.Key, out var relative) || !seen.Add(entry.Key))
-                    {
-                        throw new ArchiveRejectedException(RejectReason.Inconsistent,
-                            "The archive's contents changed between checks or list the same entry twice.", entry.Key);
-                    }
-
-                    using var input = reader.OpenEntryStream();
-                    var staged = WriteFile(input, stagingDir, relative, total, clock, ct);
-                    total += staged.SizeBytes;
-                    files.Add(staged);
                 }
             }
             catch (Exception ex) when (ex is not ArchiveRejectedException and not OperationCanceledException and not IOException and not OutOfMemoryException)
             {
-                throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive is damaged or could not be extracted.");
+                throw new ArchiveRejectedException(RejectReason.Unreadable, $"The archive is damaged or could not be extracted ({ex.GetType().Name}).");
             }
 
             if (files.Count != plan.Files.Count)
