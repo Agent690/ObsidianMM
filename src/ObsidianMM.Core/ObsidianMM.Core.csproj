@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain, ports and policies. Must stay free of WPF, filesystem and network dependencies. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ObsidianMM.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -16,7 +16,15 @@ V1 starts with Black Myth: Wukong PAK mods and local archive import; supported f
 
 ## Build
 
-No source solution exists on the planning baseline. The legacy build_exe.bat is disabled until a tested .NET build pipeline exists. Phase 01 establishes the Windows build and test commands.
+Phase 01 foundation (Windows x64, .NET 10 SDK per `global.json`):
+
+```powershell
+dotnet restore ObsidianMM.slnx
+dotnet build ObsidianMM.slnx --configuration Release --no-restore
+dotnet test ObsidianMM.slnx --configuration Release --no-build
+```
+
+`build_exe.bat` runs the same steps plus the startup self-check (`ObsidianMM.exe --self-check`). It does not produce a release package. The current app only starts and shows its foundation status; it has no mod features yet.
 
 ## License and references
 

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Validated game profiles, detection and adapters (Phases 05, 08, 11). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ObsidianMM.Games</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
+  </ItemGroup>
+</Project>

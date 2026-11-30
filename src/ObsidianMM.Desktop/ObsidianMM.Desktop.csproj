@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WPF composition root. Views and view models only; never writes game files directly. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ObsidianMM.Desktop</RootNamespace>
+    <AssemblyName>ObsidianMM</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
+    <ProjectReference Include="..\ObsidianMM.Application\ObsidianMM.Application.csproj" />
+    <ProjectReference Include="..\ObsidianMM.Infrastructure\ObsidianMM.Infrastructure.csproj" />
+    <ProjectReference Include="..\ObsidianMM.Deployment\ObsidianMM.Deployment.csproj" />
+    <ProjectReference Include="..\ObsidianMM.Games\ObsidianMM.Games.csproj" />
+    <ProjectReference Include="..\ObsidianMM.Providers\ObsidianMM.Providers.csproj" />
+  </ItemGroup>
+</Project>

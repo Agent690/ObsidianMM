@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+jobs:
+  build-test:
+    name: Windows build and test
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET (from global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Show SDK
+        run: dotnet --info
+
+      - name: Restore (locked when lock files are committed)
+        shell: pwsh
+        run: |
+          $projects = Get-ChildItem -Path src, tests -Recurse -Filter *.csproj
+          $missing = $projects | Where-Object { -not (Test-Path (Join-Path $_.DirectoryName 'packages.lock.json')) }
+          if ($missing.Count -eq 0) {
+            dotnet restore ObsidianMM.slnx --locked-mode
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            Write-Host "::warning::packages.lock.json missing for: $($missing.Name -join ', '). Restoring unlocked; commit the generated lock files."
+            dotnet restore ObsidianMM.slnx
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            # Print generated lock files (base64, one line each) so they can be reviewed and committed.
+            foreach ($p in $missing) {
+              $lock = Join-Path $p.DirectoryName 'packages.lock.json'
+              $rel = (Resolve-Path -Relative $lock) -replace '\\', '/'
+              $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($lock))
+              Write-Host "LOCKFILE $rel $b64"
+            }
+          }
+
+      - name: Upload generated lock files
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-lock-files
+          path: |
+            src/**/packages.lock.json
+            tests/**/packages.lock.json
+          if-no-files-found: warn
+
+      - name: Build (Release)
+        run: dotnet build ObsidianMM.slnx --configuration Release --no-restore
+
+      - name: Verify formatting
+        run: dotnet format ObsidianMM.slnx --verify-no-changes --no-restore --verbosity diagnostic
+
+      - name: Test
+        run: dotnet test ObsidianMM.slnx --configuration Release --no-build --logger "trx" --logger "console;verbosity=normal" --results-directory TestResults
+
+      - name: Startup self-check
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path src/ObsidianMM.Desktop/bin/Release -Recurse -Filter ObsidianMM.exe | Select-Object -First 1
+          if (-not $exe) { throw "ObsidianMM.exe was not produced by the build." }
+          Write-Host "Running $($exe.FullName) --self-check"
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--self-check' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Self-check timed out after 60 seconds." }
+          Write-Host "Self-check exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "Self-check failed with exit code $($p.ExitCode)." }
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: warn
