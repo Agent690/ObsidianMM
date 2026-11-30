@@ -1,3 +1,39 @@
-# Contributing
+# Contributing to ObsidianMM
 
-Read AGENTS.md and docs/DEVELOPMENT_BLUEPRINT.md. Work on scoped feature branches and submit reviewable pull requests. Keep unrelated changes out of each phase. Use synthetic game fixtures; never modify a real game directory during automated tests. Do not implement online cheating or anti-cheat bypasses. Include tests and actual command results. No feature or release claims without evidence. Follow the established GPL license and record the source and license of any reused material.
+Thanks for helping. ObsidianMM changes files inside people's game folders, so every contribution is held to the same evidence standard.
+
+## Before you start
+
+1. Read [AGENTS.md](AGENTS.md) and the [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md).
+2. Install the tools with [`setup-dev.bat`](setup-dev.bat), then run [`build.bat`](build.bat) once to confirm everything passes.
+
+## Workflow
+
+- **One phase or one fix per branch.** Use `feature/phase-NN-name`, `fix/short-name` or `chore/short-name`. Never commit directly to `main`.
+- **Small, reviewable pull requests.** Fill in the PR template. Keep unrelated changes out.
+- **Tests come with the code.** Use synthetic fixtures in temporary folders, and never touch a real game directory in automated tests.
+- **Record real evidence.** For phase work, update [`docs/PROGRESS.md`](docs/PROGRESS.md) with the commands you ran, the actual results, open risks and a PASS or HOLD status.
+- **CI must be green.** It runs a locked restore, Release build with warnings as errors, `dotnet format --verify-no-changes`, all tests, the startup self-check and UI screenshots on `windows-latest`.
+
+## Dependencies
+
+- Versions live only in [`Directory.Packages.props`](Directory.Packages.props). Projects reference packages without versions.
+- Lock files (`packages.lock.json`) are committed. If you add or change a package, CI regenerates the lock files, prints them and fails until you commit them.
+- Record the package and its license in [NOTICE.md](NOTICE.md). Only GPL-compatible licenses.
+
+## Code style
+
+- `.editorconfig` is enforced in the build: file-scoped namespaces, braces always, `System` usings first, sorted.
+- Run `dotnet format ObsidianMM.slnx` before pushing.
+- Core must not reference WPF or packages. Architecture tests enforce the layering.
+
+## Never
+
+- Implement online cheating, anti-cheat bypasses or process hiding.
+- Execute downloaded code, or weaken a security control to make a test pass.
+- Delete or skip failing tests, or claim results you did not observe.
+- Add telemetry, cloud services or unpinned dependencies.
+
+## Licensing
+
+Contributions are licensed under [GPL-3.0-or-later](LICENSE). Record the source and license of anything you reuse.

@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest an improvement that fits ObsidianMM's local-first, safety-first scope.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ObsidianMM only supports offline single-player games and will never add anti-cheat bypasses,
+        online cheating, telemetry or automatic execution of downloaded code.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - UI and themes
+        - Game detection
+        - Mod installation
+        - Nexus Mods
+        - Backups and recovery
+        - Diagnostics
+        - Other
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

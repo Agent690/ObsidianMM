@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem Phase 01 developer build: restore, Release build, tests and startup self-check.
+rem Developer build: restore, Release build, tests and startup self-check.
 rem This does NOT produce a release package. Packaging and signing are Phase 19.
 
 cd /d "%~dp0"

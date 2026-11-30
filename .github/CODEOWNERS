@@ -1,0 +1,6 @@
+# The owner reviews every change. Security-sensitive areas are listed explicitly so they are never missed.
+*                                   @Agent690
+/src/ObsidianMM.Infrastructure/     @Agent690
+/src/ObsidianMM.Deployment/         @Agent690
+/docs/THREAT_MODEL.md               @Agent690
+/.github/workflows/                 @Agent690
