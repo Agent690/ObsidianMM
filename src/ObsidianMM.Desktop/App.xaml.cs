@@ -1,13 +1,16 @@
+using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Application;
-using ObsidianMM.Desktop.ViewModels;
 
 namespace ObsidianMM.Desktop;
 
 public partial class App
 {
     public const string SelfCheckArgument = "--self-check";
+
+    /// <summary>CI only: <c>--screenshots &lt;absolute directory&gt;</c> writes PNG evidence and exits.</summary>
+    public const string ScreenshotsArgument = "--screenshots";
 
     private ServiceProvider? _services;
 
@@ -21,8 +24,21 @@ public partial class App
         {
             // Closing the off-screen window must not end the app before the exit code is set.
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var result = StartupSelfCheck.Run(() => RenderShellOffScreen(_services));
+            var result = StartupSelfCheck.Run(() =>
+            {
+                using var harness = new ShellHarness(_services);
+                harness.RunSelfCheck();
+                return harness.Window;
+            });
             Shutdown(result.Succeeded ? 0 : 1);
+            return;
+        }
+
+        var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, ScreenshotsArgument, StringComparison.OrdinalIgnoreCase));
+        if (shotIndex >= 0)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(RunScreenshots(_services, shotIndex + 1 < e.Args.Length ? e.Args[shotIndex + 1] : null));
             return;
         }
 
@@ -31,48 +47,17 @@ public partial class App
         window.Show();
     }
 
-    /// <summary>
-    /// Self-check only: shows the shell off-screen, renders every page and the command palette, then closes it.
-    /// This surfaces XAML and resource errors that construction alone would not.
-    /// </summary>
-    private static MainWindow RenderShellOffScreen(IServiceProvider services)
+    private static int RunScreenshots(IServiceProvider services, string? directory)
     {
-        var window = services.GetRequiredService<MainWindow>();
-        var shell = services.GetRequiredService<ShellViewModel>();
-
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-        window.Left = -20000;
-        window.Top = -20000;
-        window.ShowActivated = false;
-        window.ShowInTaskbar = false;
-        window.Show();
-
-        try
+        if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathFullyQualified(directory))
         {
-            foreach (var page in shell.Pages)
-            {
-                shell.NavigateTo(page.Key);
-                window.UpdateLayout();
-            }
-
-            shell.Palette.Open();
-            shell.Palette.Query = "set";
-            window.UpdateLayout();
-            shell.Palette.Close();
-
-            window.Width = 1000;
-            window.UpdateLayout();
-            if (shell.IsRightRailVisible)
-            {
-                throw new InvalidOperationException("Right rail did not collapse in a narrow window.");
-            }
-        }
-        finally
-        {
-            window.Close();
+            return 2;
         }
 
-        return window;
+        using var harness = new ShellHarness(services);
+        var written = harness.RenderScreenshots(directory);
+        File.WriteAllLines(Path.Combine(directory, "index.txt"), written);
+        return 0;
     }
 
     protected override void OnExit(ExitEventArgs e)

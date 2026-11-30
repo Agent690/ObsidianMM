@@ -20,6 +20,6 @@
     <Copyright>Copyright (C) ObsidianMM contributors. Licensed under GPL-3.0-or-later.</Copyright>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <Version>0.1.0</Version>
-    <InformationalVersion>0.1.0-prealpha.phase01</InformationalVersion>
+    <InformationalVersion>0.1.0-prealpha</InformationalVersion>
   </PropertyGroup>
 </Project>

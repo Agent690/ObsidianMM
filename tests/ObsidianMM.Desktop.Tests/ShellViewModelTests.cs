@@ -5,7 +5,7 @@ namespace ObsidianMM.Desktop.Tests;
 
 public class ShellViewModelTests
 {
-    private static ShellViewModel CreateShell() => new(new TaskCenterViewModel());
+    private static ShellViewModel CreateShell() => TestShell.Create();
 
     [Fact]
     public void Starts_on_overview_with_all_ten_pages()

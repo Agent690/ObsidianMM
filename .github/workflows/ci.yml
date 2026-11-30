@@ -74,7 +74,7 @@ jobs:
         run: dotnet format ObsidianMM.slnx --verify-no-changes --no-restore --verbosity diagnostic
 
       - name: Test
-        run: dotnet test ObsidianMM.slnx --configuration Release --no-build --logger "trx" --logger "console;verbosity=normal" --results-directory TestResults
+        run: dotnet test ObsidianMM.slnx --configuration Release --no-build --logger "trx" --logger "console;verbosity=detailed" --results-directory TestResults
 
       - name: Startup self-check
         shell: pwsh
@@ -86,6 +86,33 @@ jobs:
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Self-check timed out after 60 seconds." }
           Write-Host "Self-check exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { throw "Self-check failed with exit code $($p.ExitCode)." }
+
+      - name: Render UI screenshots (themes, DPI, layouts)
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path src/ObsidianMM.Desktop/bin/Release -Recurse -Filter ObsidianMM.exe | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP 'ui-screenshots'
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--screenshots', "`"$out`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Screenshot rendering timed out." }
+          if ($p.ExitCode -ne 0) { throw "Screenshot rendering failed with exit code $($p.ExitCode)." }
+          Get-Content (Join-Path $out 'index.txt')
+          # Also emit each PNG as base64 chunks so reviewers without artifact access can rebuild them from the log.
+          foreach ($f in Get-ChildItem $out -Filter *.png) {
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName))
+            $size = 60000
+            for ($i = 0; $i * $size -lt $b64.Length; $i++) {
+              $len = [Math]::Min($size, $b64.Length - $i * $size)
+              Write-Host "SCREENSHOT $($f.Name) $i $($b64.Substring($i * $size, $len))"
+            }
+          }
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: ${{ runner.temp }}/ui-screenshots
+          if-no-files-found: warn
 
       - name: Upload test results
         if: always()

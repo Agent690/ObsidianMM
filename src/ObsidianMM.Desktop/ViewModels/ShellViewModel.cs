@@ -18,12 +18,15 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
 
-    public ShellViewModel(TaskCenterViewModel tasks)
+    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance)
     {
         ArgumentNullException.ThrowIfNull(tasks);
+        ArgumentNullException.ThrowIfNull(appearance);
         Tasks = tasks;
+        Appearance = appearance;
 
-        Pages = new ObservableCollection<PageViewModel>(PageCatalog.All.Select(p => new PageViewModel(p)));
+        Pages = new ObservableCollection<PageViewModel>(PageCatalog.All.Select(p =>
+            new PageViewModel(p, p.Key == PageKey.Settings ? appearance : null)));
         _currentPage = Pages[0];
 
         NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
@@ -41,6 +44,8 @@ public sealed class ShellViewModel : ObservableObject
     public CommandPaletteViewModel Palette { get; }
 
     public TaskCenterViewModel Tasks { get; }
+
+    public AppearanceViewModel Appearance { get; }
 
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
@@ -119,5 +124,16 @@ public sealed class ShellViewModel : ObservableObject
         }
 
         yield return new PaletteCommand("Show or hide right panel", "View", "rail tasks sidebar", ToggleRightRail);
+
+        // Theme commands preview only; the Settings page shows Apply/Cancel so nothing is saved silently.
+        foreach (var theme in Appearance.Themes)
+        {
+            var option = theme;
+            yield return new PaletteCommand($"Preview theme: {theme.Name}", "Theme", "appearance colour color palette", () =>
+            {
+                Appearance.SelectedTheme = option;
+                NavigateTo(PageKey.Settings);
+            });
+        }
     }
 }
