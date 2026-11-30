@@ -1,0 +1,479 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Installation;
+using ObsidianMM.Deployment;
+using ObsidianMM.Games;
+
+namespace ObsidianMM.Desktop.ViewModels;
+
+/// <summary>A selectable option ("Option A") or file in the install preview.</summary>
+public sealed class InstallChoice(string id, string label, bool isSelected, Action<InstallChoice> changed) : ObservableObject
+{
+    private bool _isSelected = isSelected;
+
+    public string Id { get; } = id;
+
+    public string Label { get; } = label;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (SetProperty(ref _isSelected, value))
+            {
+                changed(this);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Install preview and approval (Phase 09). Shows the exact plan, what blocks it and what needs review; the Install
+/// button is the user's approval of exactly that plan. Smart Auto installs without the click only when the policy says
+/// so. For games whose support is not verified yet (Black Myth: Wukong until Phase 11) this is a dry run only.
+/// </summary>
+public sealed partial class MyModsViewModel
+{
+    private readonly IInstallService? _installer;
+    private readonly IInstallSettingsStore? _installSettings;
+    private string? _checkedPath;
+    private InstallSession? _session;
+    private InstallPreview? _preview;
+    private bool _suppressRefresh;
+    private string _decisionText = string.Empty;
+    private string _installResultText = string.Empty;
+    private bool _hasPreview;
+    private InstallSettings _settings = InstallSettings.Default;
+    private bool _smartAutoRule;
+
+    public IAsyncRelayCommand PreviewInstallCommand { get; private set; } = null!;
+
+    public IAsyncRelayCommand InstallCommand { get; private set; } = null!;
+
+    public IRelayCommand DiscardPreviewCommand { get; private set; } = null!;
+
+    public ObservableCollection<InstallChoice> VariantChoices { get; } = [];
+
+    public ObservableCollection<InstallChoice> FileChoices { get; } = [];
+
+    public ObservableCollection<string> PlanLines { get; } = [];
+
+    public ObservableCollection<string> Blockers { get; } = [];
+
+    public ObservableCollection<string> ReviewItems { get; } = [];
+
+    public bool InstallAvailable => _installer is not null;
+
+    public bool CanPreviewInstall => _installer is not null && _checkedPath is not null && _activeGame.ActiveInstallation is not null && !IsBusy;
+
+    public bool HasPreview
+    {
+        get => _hasPreview;
+        private set => SetProperty(ref _hasPreview, value);
+    }
+
+    public bool HasVariantChoices => VariantChoices.Count > 0;
+
+    public bool ShowFileChoices => _settings.Mode == InstallMode.AdvancedManual && FileChoices.Count > 0;
+
+    public bool HasBlockers => Blockers.Count > 0;
+
+    public bool HasReviewItems => ReviewItems.Count > 0;
+
+    public bool IsDryRunOnly => _preview?.IsDryRunOnly ?? true;
+
+    public string DecisionText
+    {
+        get => _decisionText;
+        private set => SetProperty(ref _decisionText, value);
+    }
+
+    public string InstallResultText
+    {
+        get => _installResultText;
+        private set
+        {
+            if (SetProperty(ref _installResultText, value))
+            {
+                OnPropertyChanged(nameof(HasInstallResult));
+            }
+        }
+    }
+
+    public bool HasInstallResult => InstallResultText.Length > 0;
+
+    public string InstallButtonText => _preview?.Decision.RequiresConfirmation == true && _preview.Decision.ReviewItems.Count > 0
+        ? "I have reviewed this — install"
+        : "Install";
+
+    // ── Install settings (stored in the database; changing them voids any approval) ──
+
+    public bool IsSafeInstall
+    {
+        get => _settings.Mode == InstallMode.SafeInstall;
+        set => SetMode(value, InstallMode.SafeInstall);
+    }
+
+    public bool IsSmartAuto
+    {
+        get => _settings.Mode == InstallMode.SmartAuto;
+        set => SetMode(value, InstallMode.SmartAuto);
+    }
+
+    public bool IsAdvancedManual
+    {
+        get => _settings.Mode == InstallMode.AdvancedManual;
+        set => SetMode(value, InstallMode.AdvancedManual);
+    }
+
+    public bool IsBalancedSecurity
+    {
+        get => _settings.Security == SecurityProfile.Balanced;
+        set => SetSecurity(value, SecurityProfile.Balanced);
+    }
+
+    public bool IsMaximumSecurity
+    {
+        get => _settings.Security == SecurityProfile.Maximum;
+        set => SetSecurity(value, SecurityProfile.Maximum);
+    }
+
+    /// <summary>The scoped Smart Auto rule for the active game: PAK and IoStore mods only, revocable at any time.</summary>
+    public bool SmartAutoRuleEnabled
+    {
+        get => _smartAutoRule;
+        set
+        {
+            var installation = _activeGame.ActiveInstallation;
+            if (_installSettings is null || installation is null || _smartAutoRule == value)
+            {
+                return;
+            }
+
+            if (value)
+            {
+                _installSettings.EnableSmartAuto(installation.Id, InstallPolicy.AutomatablePackageKinds);
+            }
+            else
+            {
+                _installSettings.RevokeSmartAuto(installation.Id);
+            }
+
+            _smartAutoRule = value;
+            OnPropertyChanged();
+            RefreshPreview();
+        }
+    }
+
+    public string ModeExplanation => _settings.Mode switch
+    {
+        InstallMode.SmartAuto => "Smart Auto: recognised PAK/IoStore mods with a clean scan and nothing to review install without a click, but only for games where you turned the rule on below. Everything else still asks.",
+        InstallMode.AdvancedManual => "Advanced Manual: like Safe Install, and you may leave individual files out. Safety checks still apply.",
+        _ => "Safe Install: every install shows the exact plan and waits for your click.",
+    };
+
+    private void InitializeInstall()
+    {
+        PreviewInstallCommand = new AsyncRelayCommand(PreviewInstallAsync, () => CanPreviewInstall);
+        InstallCommand = new AsyncRelayCommand(InstallAsync, () => _preview is { IsDryRunOnly: false } && !IsBusy);
+        DiscardPreviewCommand = new RelayCommand(DiscardPreview, () => _session is not null && !IsBusy);
+        if (_installSettings is not null)
+        {
+            _settings = _installSettings.Load();
+            LoadRule();
+        }
+    }
+
+    private void LoadRule()
+    {
+        var installation = _activeGame.ActiveInstallation;
+        _smartAutoRule = _installSettings is not null && installation is not null
+            && InstallPolicy.RuleCovers(_installSettings.GetRule(installation.Id), _settings with { Mode = InstallMode.SmartAuto }, PackageKind.PakMod);
+        OnPropertyChanged(nameof(SmartAutoRuleEnabled));
+    }
+
+    private void SetMode(bool value, InstallMode mode)
+    {
+        if (value && _settings.Mode != mode)
+        {
+            SaveSettings(_settings with { Mode = mode });
+        }
+    }
+
+    private void SetSecurity(bool value, SecurityProfile security)
+    {
+        if (value && _settings.Security != security)
+        {
+            SaveSettings(_settings with { Security = security });
+        }
+    }
+
+    private void SaveSettings(InstallSettings settings)
+    {
+        _settings = settings;
+        _installSettings?.Save(settings);
+        OnPropertyChanged(nameof(IsSafeInstall));
+        OnPropertyChanged(nameof(IsSmartAuto));
+        OnPropertyChanged(nameof(IsAdvancedManual));
+        OnPropertyChanged(nameof(IsBalancedSecurity));
+        OnPropertyChanged(nameof(IsMaximumSecurity));
+        OnPropertyChanged(nameof(ModeExplanation));
+        OnPropertyChanged(nameof(ShowFileChoices));
+        LoadRule();
+        RefreshPreview();
+    }
+
+    private void RaiseInstallCommands()
+    {
+        OnPropertyChanged(nameof(CanPreviewInstall));
+        PreviewInstallCommand.NotifyCanExecuteChanged();
+        InstallCommand.NotifyCanExecuteChanged();
+        DiscardPreviewCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Imports the checked archive into the library, stages it from there and shows the exact plan.</summary>
+    public async Task PreviewInstallAsync()
+    {
+        var installation = _activeGame.ActiveInstallation;
+        if (_installer is null || _checkedPath is null || installation is null)
+        {
+            return;
+        }
+
+        DiscardPreview();
+        var profile = GameProfiles.Find(installation.AdapterId) ?? GameProfiles.BlackMythWukong;
+        var game = new InstallTargetGame(installation.Id, installation.RootPath, installation.BuildId, profile);
+        IsBusy = true;
+        DecisionText = "Preparing the install preview…";
+        _cts = new CancellationTokenSource();
+        try
+        {
+            var token = _cts.Token;
+            var path = _checkedPath;
+            _session = await Task.Run(() => _installer.PrepareAsync(path, game, token), token).ConfigureAwait(true);
+
+            _suppressRefresh = true;
+            var exclusive = _session.Classification.VariantsAreExclusive;
+            foreach (var variant in _session.Classification.Variants)
+            {
+                VariantChoices.Add(new InstallChoice(variant.Id,
+                    string.Create(CultureInfo.CurrentCulture, $"{variant.Name} · {variant.Files.Count} file(s)"),
+                    false, choice => OnVariantChanged(choice, exclusive)));
+            }
+
+            _suppressRefresh = false;
+            OnPropertyChanged(nameof(HasVariantChoices));
+            HasPreview = true;
+            RefreshPreview();
+
+            if (_preview?.Decision.AutoApproved == true)
+            {
+                await InstallCoreAsync(automatic: true).ConfigureAwait(true);
+            }
+        }
+        catch (ArchiveRejectedException ex)
+        {
+            DecisionText = "The archive was refused. Nothing was installed.";
+            InstallResultText = ex.Message;
+        }
+        catch (OperationCanceledException)
+        {
+            DecisionText = "Preview cancelled. Nothing was installed.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or DeploymentRefusedException)
+        {
+            DecisionText = "The install preview could not be prepared.";
+            InstallResultText = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            _cts?.Dispose();
+            _cts = null;
+            RaiseInstallCommands();
+        }
+    }
+
+    private void OnVariantChanged(InstallChoice choice, bool exclusive)
+    {
+        if (_suppressRefresh)
+        {
+            return;
+        }
+
+        if (exclusive && choice.IsSelected)
+        {
+            // One option at a time: picking one clears the others.
+            _suppressRefresh = true;
+            foreach (var other in VariantChoices.Where(v => v != choice))
+            {
+                other.IsSelected = false;
+            }
+
+            _suppressRefresh = false;
+        }
+
+        RefreshPreview();
+    }
+
+    /// <summary>Rebuilds the plan for the current choices and settings. Any earlier approval is void.</summary>
+    private void RefreshPreview()
+    {
+        if (_installer is null || _session is null || _suppressRefresh)
+        {
+            return;
+        }
+
+        if (_preview is not null)
+        {
+            _installer.Release(_preview);
+        }
+
+        var chosen = VariantChoices.Where(v => v.IsSelected).Select(v => v.Id).ToList();
+
+        // File choices follow the chosen options; files the user unticked stay unticked across refreshes.
+        var excluded = FileChoices.Where(f => !f.IsSelected).Select(f => f.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<TargetFile> candidates;
+        try
+        {
+            candidates = _session.Classification.Resolve(chosen);
+        }
+        catch (InvalidOperationException)
+        {
+            candidates = [];
+        }
+
+        _suppressRefresh = true;
+        FileChoices.Clear();
+        foreach (var file in candidates)
+        {
+            FileChoices.Add(new InstallChoice(file.TargetRelativePath, file.TargetRelativePath, !excluded.Contains(file.TargetRelativePath), _ => RefreshPreview()));
+        }
+
+        _suppressRefresh = false;
+        var activeExclusions = _settings.Mode == InstallMode.AdvancedManual
+            ? FileChoices.Where(f => !f.IsSelected).Select(f => f.Id).ToList()
+            : [];
+
+        _preview = _installer.Preview(_session, chosen, activeExclusions);
+        ShowPreview(_preview);
+    }
+
+    private void ShowPreview(InstallPreview preview)
+    {
+        PlanLines.Clear();
+        Blockers.Clear();
+        ReviewItems.Clear();
+
+        if (preview.Plan is { } plan)
+        {
+            foreach (var step in plan.Steps)
+            {
+                PlanLines.Add(step.Action switch
+                {
+                    StepAction.Add => "Add  " + step.RelativePath,
+                    StepAction.AddOwner => "Share  " + step.RelativePath + "  (identical file already installed)",
+                    StepAction.Remove => "Remove  " + step.RelativePath,
+                    _ => "Release  " + step.RelativePath,
+                });
+            }
+        }
+
+        foreach (var blocker in preview.Decision.Blockers)
+        {
+            Blockers.Add(blocker);
+        }
+
+        foreach (var item in preview.Decision.ReviewItems)
+        {
+            ReviewItems.Add(item);
+        }
+
+        DecisionText = preview switch
+        {
+            { Decision.AutoApproved: true } => "Smart Auto: this install is covered by your rule and will run without a click.",
+            { IsDryRunOnly: true, Plan: not null } => "Dry run only. This is exactly what would happen; nothing will be changed.",
+            { IsDryRunOnly: true } => "Nothing can be installed from this archive with the current choices.",
+            { Decision.ReviewItems.Count: > 0 } => "Ready to install after you review the items below.",
+            _ => "Ready to install. Only the changes listed below will be made.",
+        };
+
+        OnPropertyChanged(nameof(HasBlockers));
+        OnPropertyChanged(nameof(HasReviewItems));
+        OnPropertyChanged(nameof(IsDryRunOnly));
+        OnPropertyChanged(nameof(ShowFileChoices));
+        OnPropertyChanged(nameof(InstallButtonText));
+        RaiseInstallCommands();
+    }
+
+    private Task InstallAsync() => InstallCoreAsync(automatic: false);
+
+    private async Task InstallCoreAsync(bool automatic)
+    {
+        var preview = _preview;
+        if (_installer is null || _session is null || preview is null || preview.IsDryRunOnly || preview.Approval is not { } approval)
+        {
+            return;
+        }
+
+        var shared = preview.Plan!.Steps.Count(s => s.Action == StepAction.AddOwner);
+
+        IsBusy = true;
+        RaiseInstallCommands();
+        try
+        {
+            var result = await Task.Run(() => _installer.Install(preview, approval)).ConfigureAwait(true);
+            InstallResultText = string.Create(CultureInfo.CurrentCulture,
+                $"{(automatic ? "Installed automatically under your Smart Auto rule" : "Installed")}: {result.FilesWritten} file(s) added, {shared} shared with mods already installed.");
+            DecisionText = "Installed.";
+            _session = null;
+            _preview = null;
+            PlanLines.Clear();
+            HasPreview = false;
+        }
+        catch (Exception ex) when (ex is DeploymentRefusedException or DeploymentFailedException or InvalidOperationException or IOException)
+        {
+            _installer.Release(preview);
+            InstallResultText = ex.Message + (ex is DeploymentFailedException { RolledBack: true } ? " The game folder was put back exactly as before." : string.Empty);
+            DecisionText = "Not installed.";
+            RefreshPreview();
+        }
+        finally
+        {
+            IsBusy = false;
+            RaiseInstallCommands();
+        }
+    }
+
+    /// <summary>Drops the current preview: pending records and the temporary copy. The library keeps the archive.</summary>
+    public void DiscardPreview()
+    {
+        if (_installer is not null && _session is not null)
+        {
+            _installer.Cancel(_session, _preview);
+        }
+
+        _session = null;
+        _preview = null;
+        VariantChoices.Clear();
+        FileChoices.Clear();
+        PlanLines.Clear();
+        Blockers.Clear();
+        ReviewItems.Clear();
+        DecisionText = string.Empty;
+        InstallResultText = string.Empty;
+        HasPreview = false;
+        OnPropertyChanged(nameof(HasVariantChoices));
+        OnPropertyChanged(nameof(HasBlockers));
+        OnPropertyChanged(nameof(HasReviewItems));
+        OnPropertyChanged(nameof(ShowFileChoices));
+        RaiseInstallCommands();
+    }
+}

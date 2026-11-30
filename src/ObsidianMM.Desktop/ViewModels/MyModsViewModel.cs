@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Installation;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
 
@@ -23,7 +24,7 @@ public sealed record ArchiveFileRow(string Path, string Size, string Risk);
 /// The archive is unpacked into a private temporary folder under all safety limits, scanned, reported,
 /// and then deleted. Nothing is installed and no game folder is touched.
 /// </summary>
-public sealed class MyModsViewModel : ObservableObject
+public sealed partial class MyModsViewModel : ObservableObject
 {
     public const int MaxRowsShown = 300;
     public const string ArchiveFilter = "Mod archives (*.zip;*.7z;*.rar;*.pak)|*.zip;*.7z;*.rar;*.pak|All files (*.*)|*.*";
@@ -46,7 +47,14 @@ public sealed class MyModsViewModel : ObservableObject
     private string _errorText = string.Empty;
     private string _codeWarning = string.Empty;
 
-    public MyModsViewModel(IArchiveStager stager, IFilePicker picker, IPackageClassifier classifier, IActiveGame activeGame, ConflictScanner? conflicts = null)
+    public MyModsViewModel(
+        IArchiveStager stager,
+        IFilePicker picker,
+        IPackageClassifier classifier,
+        IActiveGame activeGame,
+        ConflictScanner? conflicts = null,
+        IInstallService? installer = null,
+        IInstallSettingsStore? installSettings = null)
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
@@ -57,9 +65,12 @@ public sealed class MyModsViewModel : ObservableObject
         _classifier = classifier;
         _activeGame = activeGame;
         _conflicts = conflicts;
+        _installer = installer;
+        _installSettings = installSettings;
 
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
+        InitializeInstall();
     }
 
     public IAsyncRelayCommand CheckArchiveCommand { get; }
@@ -116,9 +127,9 @@ public sealed class MyModsViewModel : ObservableObject
     public string ConflictNote => ConflictScanner.InternalConflictsNote;
 
     public string Explanation =>
-        "Mod installation is not available yet. You can check an archive: ObsidianMM unpacks it into a private temporary folder "
-        + "with safety limits, scans it with Microsoft Defender, shows what is inside, and then deletes the temporary copy. "
-        + "Your archive and your game are not changed.";
+        "Check a mod archive first: ObsidianMM unpacks it into a private temporary folder with safety limits, scans it with "
+        + "Microsoft Defender and shows what is inside. Checking never changes your archive or your game. If the active game "
+        + "is supported, you can then preview the exact install and approve it.";
 
     public bool IsBusy
     {
@@ -129,6 +140,7 @@ public sealed class MyModsViewModel : ObservableObject
             {
                 CheckArchiveCommand.NotifyCanExecuteChanged();
                 CancelCommand.NotifyCanExecuteChanged();
+                RaiseInstallCommands();
             }
         }
     }
@@ -209,6 +221,8 @@ public sealed class MyModsViewModel : ObservableObject
     public async Task CheckAsync(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        DiscardPreview();
+        _checkedPath = null;
         Reset();
         IsBusy = true;
         ReportTitle = Path.GetFileName(path);
@@ -223,6 +237,7 @@ public sealed class MyModsViewModel : ObservableObject
             {
                 ShowResult(result);
                 ShowClassification(result);
+                _checkedPath = path;
             }
             finally
             {
@@ -321,10 +336,10 @@ public sealed class MyModsViewModel : ObservableObject
 
         StatusText = c.Status switch
         {
-            Core.Classification.ClassificationStatus.Ready => $"Recognised for {profile.DisplayName}. Installation arrives in a later phase.",
+            Core.Classification.ClassificationStatus.Ready => $"Recognised for {profile.DisplayName}.",
             Core.Classification.ClassificationStatus.NeedsChoice => c.VariantsAreExclusive
-                ? "This archive offers alternatives. You will choose one when installing."
-                : "This archive has several parts. You will choose which to install.",
+                ? "This archive offers alternatives. Choose one in the install preview."
+                : "This archive has several parts. Choose which to install in the install preview.",
             Core.Classification.ClassificationStatus.Unsupported => "Recognised, but not supported yet. It will not be installed.",
             _ => "Not recognised. Nothing will be installed, and nothing is guessed.",
         };

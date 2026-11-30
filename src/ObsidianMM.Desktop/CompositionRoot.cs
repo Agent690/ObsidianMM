@@ -5,6 +5,7 @@ using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
+using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Deployment;
@@ -16,6 +17,7 @@ using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Deployment;
 using ObsidianMM.Infrastructure.Games;
+using ObsidianMM.Infrastructure.Installation;
 using ObsidianMM.Infrastructure.Settings;
 using ObsidianMM.Infrastructure.Storage;
 
@@ -85,6 +87,17 @@ internal static class CompositionRoot
         services.AddSingleton<StartupStatus>();
         services.AddSingleton<IPackageClassifier, UnrealPackageClassifier>();
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
+        services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IInstallSettingsStore>(sp => new SqliteInstallSettingsStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IInstallService>(sp => new InstallService(
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<IArchiveStager>(),
+            sp.GetRequiredService<IPackageClassifier>(),
+            sp.GetRequiredService<DeploymentCoordinator>(),
+            sp.GetRequiredService<ConflictScanner>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<IInstallSettingsStore>(),
+            sp.GetRequiredService<StoragePaths>()));
 
         services.AddSingleton<TaskCenterViewModel>();
         services.AddSingleton<AppearanceViewModel>();
@@ -126,6 +139,9 @@ internal static class CompositionRoot
         // Finish or undo any game-folder change interrupted by a crash, before anything else can touch a game.
         var recovery = services.GetRequiredService<DeploymentCoordinator>().Recover();
         services.GetRequiredService<StartupStatus>().Apply(recovery);
+
+        // Install previews register their mod as "pending" until installed or cancelled; drop any a crash left behind.
+        services.GetRequiredService<IModRepository>().CleanupOrphans();
         return report;
     }
 }

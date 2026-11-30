@@ -146,6 +146,11 @@ internal sealed class ShellHarness : IDisposable
             {
                 throw new InvalidOperationException("A path-traversal archive was not refused.");
             }
+
+            if (!Shell.MyMods.InstallAvailable || Shell.MyMods.CanPreviewInstall)
+            {
+                throw new InvalidOperationException("Install preview must be wired but unavailable without a checked archive and an active game.");
+            }
         }
         finally
         {
@@ -228,6 +233,17 @@ internal sealed class ShellHarness : IDisposable
             written.Add(Save(directory, "mymods-4-iostore-ready-with-conflict.png", 1.0));
             Await(() => Shell.MyMods.CheckAsync(archives.Options));
             written.Add(Save(directory, "mymods-5-options.png", 1.0));
+
+            // Install preview against the fixture game. Its Wukong profile is unverified, so this must be a dry run.
+            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
+            Await(Shell.MyMods.PreviewInstallAsync);
+            if (!Shell.MyMods.HasPreview || !Shell.MyMods.IsDryRunOnly || Shell.MyMods.InstallCommand.CanExecute(null))
+            {
+                throw new InvalidOperationException("Install preview for an unverified game was not a dry run: " + Shell.MyMods.DecisionText + " " + Shell.MyMods.InstallResultText);
+            }
+
+            written.Add(Save(directory, "mymods-6-install-preview-dry-run.png", 1.0));
+            Shell.MyMods.DiscardPreview();
         }
         finally
         {

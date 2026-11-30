@@ -24,8 +24,9 @@ public class MyModsViewModelTests
         var vm = TestShell.CreateMyMods();
 
         Assert.False(vm.HasReport);
-        Assert.Contains("not available yet", vm.Explanation, StringComparison.Ordinal);
-        Assert.Contains("deletes the temporary copy", vm.Explanation, StringComparison.Ordinal);
+        Assert.Contains("never changes your archive or your game", vm.Explanation, StringComparison.Ordinal);
+        Assert.False(vm.InstallAvailable);
+        Assert.False(vm.CanPreviewInstall);
     }
 
     [Fact]

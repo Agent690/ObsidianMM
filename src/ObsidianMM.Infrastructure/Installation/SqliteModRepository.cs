@@ -1,0 +1,209 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Storage;
+using ObsidianMM.Infrastructure.Database;
+
+namespace ObsidianMM.Infrastructure.Installation;
+
+/// <summary>
+/// Mods, versions and files in the database. A version is "pending" while it has no profile entry: it was registered
+/// for a preview and is either installed (profile entry added) or discarded. Pending versions never own game files.
+/// </summary>
+public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider? time = null) : IModRepository
+{
+    public const string DefaultProfileName = "Default";
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    public RegisteredVersion RegisterPending(long installationId, string modName, StoredArchive archive, string originalFileName, IReadOnlyList<TargetFile> files)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(modName);
+        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentException.ThrowIfNullOrWhiteSpace(originalFileName);
+        ArgumentNullException.ThrowIfNull(files);
+        if (files.Count == 0)
+        {
+            throw new ArgumentException("A mod version needs at least one file.", nameof(files));
+        }
+
+        var now = Now();
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+
+        var gameId = Convert.ToInt64(
+            Scalar(connection, tx, "SELECT game_id FROM Installations WHERE id = $id;", ("$id", installationId))
+            ?? throw new InvalidOperationException("Unknown installation."),
+            CultureInfo.InvariantCulture);
+
+        Execute(connection, tx, """
+            INSERT INTO Archives (sha256, size_bytes, stored_relative_path, original_file_name, imported_utc)
+            VALUES ($sha, $size, $path, $name, $now)
+            ON CONFLICT (sha256) DO NOTHING;
+            """, ("$sha", archive.Sha256), ("$size", archive.SizeBytes), ("$path", archive.RelativePath), ("$name", originalFileName), ("$now", now));
+        var archiveId = Id(Scalar(connection, tx, "SELECT id FROM Archives WHERE sha256 = $sha;", ("$sha", archive.Sha256)));
+
+        var modId = Id(Scalar(connection, tx, "INSERT INTO Mods (game_id, name, created_utc) VALUES ($game, $name, $now) RETURNING id;",
+            ("$game", gameId), ("$name", modName), ("$now", now)));
+        var versionId = Id(Scalar(connection, tx, "INSERT INTO ModVersions (mod_id, archive_id, created_utc) VALUES ($mod, $archive, $now) RETURNING id;",
+            ("$mod", modId), ("$archive", archiveId), ("$now", now)));
+
+        var ids = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files)
+        {
+            ids[file.TargetRelativePath] = Id(Scalar(connection, tx, """
+                INSERT INTO ModFiles (mod_version_id, relative_path, size_bytes, sha256)
+                VALUES ($version, $path, $size, $sha) RETURNING id;
+                """, ("$version", versionId), ("$path", file.TargetRelativePath), ("$size", file.SizeBytes), ("$sha", file.Sha256)));
+        }
+
+        tx.Commit();
+        return new RegisteredVersion(modId, versionId, ids);
+    }
+
+    public void MarkInstalled(long installationId, long modVersionId)
+    {
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+        var profileId = Scalar(connection, tx, "SELECT id FROM Profiles WHERE installation_id = $i AND name = $n;",
+            ("$i", installationId), ("$n", DefaultProfileName));
+        var id = profileId is null
+            ? Id(Scalar(connection, tx, "INSERT INTO Profiles (installation_id, name, created_utc) VALUES ($i, $n, $now) RETURNING id;",
+                ("$i", installationId), ("$n", DefaultProfileName), ("$now", Now())))
+            : Id(profileId);
+
+        var order = Id(Scalar(connection, tx, "SELECT COALESCE(MAX(sort_order), 0) + 1 FROM ProfileMods WHERE profile_id = $p;", ("$p", id)));
+        Execute(connection, tx, """
+            INSERT INTO ProfileMods (profile_id, mod_version_id, enabled, sort_order) VALUES ($p, $v, 1, $o)
+            ON CONFLICT (profile_id, mod_version_id) DO UPDATE SET enabled = 1;
+            """, ("$p", id), ("$v", modVersionId), ("$o", order));
+        tx.Commit();
+    }
+
+    public void DiscardPending(long modVersionId)
+    {
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+        if (!Discard(connection, tx, modVersionId))
+        {
+            throw new InvalidOperationException("This mod version is installed or still owns game files and cannot be discarded.");
+        }
+
+        tx.Commit();
+    }
+
+    public int CleanupOrphans()
+    {
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+        var pending = new List<long>();
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = """
+                SELECT v.id FROM ModVersions v
+                 WHERE NOT EXISTS (SELECT 1 FROM ProfileMods pm WHERE pm.mod_version_id = v.id);
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                pending.Add(reader.GetInt64(0));
+            }
+        }
+
+        var removed = pending.Count(id => Discard(connection, tx, id));
+        tx.Commit();
+        return removed;
+    }
+
+    public IReadOnlyList<InstalledMod> ListInstalled(long installationId)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT m.id, v.id, m.name, a.sha256, a.original_file_name, pm.enabled,
+                   (SELECT COUNT(*) FROM ModFiles f WHERE f.mod_version_id = v.id)
+              FROM Profiles p
+              JOIN ProfileMods pm ON pm.profile_id = p.id
+              JOIN ModVersions v ON v.id = pm.mod_version_id
+              JOIN Mods m ON m.id = v.mod_id
+              JOIN Archives a ON a.id = v.archive_id
+             WHERE p.installation_id = $i AND p.name = $n
+             ORDER BY pm.sort_order, v.id;
+            """;
+        command.Parameters.AddWithValue("$i", installationId);
+        command.Parameters.AddWithValue("$n", DefaultProfileName);
+        using var reader = command.ExecuteReader();
+        var list = new List<InstalledMod>();
+        while (reader.Read())
+        {
+            list.Add(new InstalledMod(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3),
+                reader.GetString(4), reader.GetInt64(5) == 1, reader.GetInt32(6)));
+        }
+
+        return list;
+    }
+
+    /// <summary>Deletes a version that has no profile entry and owns no files; true if it is gone. Returns false (and changes nothing) otherwise.</summary>
+    private static bool Discard(SqliteConnection connection, SqliteTransaction tx, long versionId)
+    {
+        var modId = Scalar(connection, tx, "SELECT mod_id FROM ModVersions WHERE id = $v;", ("$v", versionId));
+        if (modId is null)
+        {
+            return true; // already gone: discarding is idempotent
+        }
+
+        var blocked = Id(Scalar(connection, tx, """
+            SELECT (SELECT COUNT(*) FROM ProfileMods WHERE mod_version_id = $v)
+                 + (SELECT COUNT(*) FROM FileOwners o JOIN ModFiles f ON f.id = o.mod_file_id WHERE f.mod_version_id = $v)
+                 + (SELECT COUNT(*) FROM CompatibilityEvidence WHERE mod_version_id = $v)
+                 + (SELECT COUNT(*) FROM Dependencies WHERE mod_version_id = $v)
+                 + (SELECT COUNT(*) FROM ProviderLinks WHERE mod_version_id = $v);
+            """, ("$v", versionId)));
+        if (blocked > 0)
+        {
+            return false;
+        }
+
+        Execute(connection, tx, "DELETE FROM ModFiles WHERE mod_version_id = $v;", ("$v", versionId));
+        Execute(connection, tx, "DELETE FROM ModVersions WHERE id = $v;", ("$v", versionId));
+        Execute(connection, tx, """
+            DELETE FROM Mods WHERE id = $m
+               AND NOT EXISTS (SELECT 1 FROM ModVersions WHERE mod_id = $m)
+               AND NOT EXISTS (SELECT 1 FROM Dependencies WHERE depends_on_mod_id = $m);
+            """, ("$m", modId));
+        return true;
+    }
+
+    private static object? Scalar(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        var result = command.ExecuteScalar();
+        return result is DBNull ? null : result;
+    }
+
+    private static void Execute(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        command.ExecuteNonQuery();
+    }
+
+    private static long Id(object? value) => Convert.ToInt64(value, CultureInfo.InvariantCulture);
+
+    private string Now() => _time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
+}

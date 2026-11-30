@@ -343,6 +343,110 @@
                 </StackPanel>
               </Border>
 
+              <!-- Install preview (Phase 09): exact plan, blockers, review items, approval -->
+              <Border Margin="0,14,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}"
+                      Visibility="{Binding InstallAvailable, Converter={StaticResource BoolToVisibility}}"
+                      AutomationProperties.Name="Install">
+                <StackPanel>
+                  <TextBlock Text="Install" Style="{StaticResource SectionTitleText}" />
+
+                  <WrapPanel Margin="0,0,0,4">
+                    <TextBlock Text="Mode" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <RadioButton GroupName="InstallMode" Content="Safe Install" IsChecked="{Binding IsSafeInstall, Mode=TwoWay}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,14,0" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                    <RadioButton GroupName="InstallMode" Content="Smart Auto" IsChecked="{Binding IsSmartAuto, Mode=TwoWay}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,14,0" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                    <RadioButton GroupName="InstallMode" Content="Advanced Manual" IsChecked="{Binding IsAdvancedManual, Mode=TwoWay}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,24,0" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                    <TextBlock Text="Security" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <RadioButton GroupName="Security" Content="Balanced" IsChecked="{Binding IsBalancedSecurity, Mode=TwoWay}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,14,0" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                    <RadioButton GroupName="Security" Content="Maximum (clean scan required)" IsChecked="{Binding IsMaximumSecurity, Mode=TwoWay}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                  </WrapPanel>
+                  <TextBlock Text="{Binding ModeExplanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                  <CheckBox Margin="0,8,0,0" IsChecked="{Binding SmartAutoRuleEnabled, Mode=TwoWay}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}"
+                            Visibility="{Binding IsSmartAuto, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Allow Smart Auto for PAK and IoStore mods in the active game (you can turn this off at any time)"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  </CheckBox>
+
+                  <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="Preview install" Style="{StaticResource AccentButton}" MinWidth="150"
+                            Command="{Binding PreviewInstallCommand}" AutomationProperties.Name="Preview install" />
+                    <Button Content="{Binding InstallButtonText}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" MinWidth="120"
+                            Command="{Binding InstallCommand}" AutomationProperties.Name="Install this exact plan"
+                            Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Discard preview" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" MinWidth="130"
+                            Command="{Binding DiscardPreviewCommand}"
+                            Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" />
+                  </StackPanel>
+                  <TextBlock Text="Choose a game on the Games page and check an archive to preview an install." Style="{StaticResource CaptionText}"
+                             Margin="0,6,0,0" TextWrapping="Wrap"
+                             Visibility="{Binding CanPreviewInstall, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                  <TextBlock Text="{Binding DecisionText}" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                  <TextBlock Text="{Binding InstallResultText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                             Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"
+                             Visibility="{Binding HasInstallResult, Converter={StaticResource BoolToVisibility}}" />
+
+                  <StackPanel Margin="0,10,0,0" Visibility="{Binding HasVariantChoices, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Choose options" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding VariantChoices}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:InstallChoice}">
+                          <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
+                  <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowFileChoices, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Files to install (Advanced Manual)" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding FileChoices}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:InstallChoice}">
+                          <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,2" FontFamily="Consolas"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+
+                  <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding Blockers}" Focusable="False" AutomationProperties.Name="Why this cannot be installed"
+                                Visibility="{Binding HasBlockers, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding ReviewItems}" Focusable="False" AutomationProperties.Name="Please review"
+                                Visibility="{Binding HasReviewItems, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding StringFormat=Review: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" Margin="0,2" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <StackPanel Margin="0,10,0,0" Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Exact plan" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding PlanLines}" Focusable="False" AutomationProperties.Name="Exact install plan">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
               <!-- Blocked entries -->
               <StackPanel Margin="0,14,0,0" Visibility="{Binding HasExcluded, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Blocked and not extracted" Style="{StaticResource SectionTitleText}" />
