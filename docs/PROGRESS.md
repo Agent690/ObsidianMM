@@ -48,7 +48,7 @@ Branch: `feature/phase-02-ui-shell`. Status: **PASS pending owner review** for a
 
 ### Results (CI, windows-latest)
 - Run 46407927477 (commit for Phase 02, unlocked restore for the new test project only): build 0 warnings / 0 errors; format check passed; tests 44 passed / 0 failed / 0 skipped (Desktop.Tests 24, Integration.Tests 14, Core.Tests 6); self-check exit code 0.
-- Locked-mode run after committing `tests/ObsidianMM.Desktop.Tests/packages.lock.json`: see PR checks.
+- Run 46408317902 (**locked-mode restore**, all lock files committed): same results, 44 passed / 0 failed, self-check exit code 0.
 
 ### Not verified / risks
 - No human has looked at the UI yet. Layout at 1280x720 / 1920x1080 / 2560x1440, 100–200% DPI scaling, WCAG contrast measurements and screen-reader behaviour need a Windows review before this gate is fully met.
