@@ -16,6 +16,8 @@ V1 starts with Black Myth: Wukong PAK mods and local archive import; supported f
 
 ## Build
 
+**One-step tool setup:** double-click `setup-dev.bat`, or run `.\tools\setup-dev.ps1`. It installs the .NET 10 SDK, Git, GitHub CLI, PowerShell 7, Windows Terminal, Visual Studio 2026 Community (.NET desktop workload), Claude Code, Node.js LTS and the Codex CLI through winget/npm, and skips anything already installed. Add `-DryRun` to preview first, `-IncludeOptional` for VS Code, Inno Setup and DB Browser for SQLite, or `-SkipVisualStudio` to save about 8–10 GB.
+
 Phase 01 foundation (Windows x64, .NET 10 SDK per `global.json`):
 
 ```powershell
