@@ -391,4 +391,75 @@ Branch: `feature/phase-10-lifecycle`. Status: **PASS pending owner review**. As 
 - Dependency-aware ordering will use the Dependencies table once dependency data exists (Nexus metadata, Phase 12+). For now, bulk runs keep the list order.
 - The UI has been checked only through fakes and CI screenshots, not by hand.
 
-Phases 11–19: NOT STARTED.
+## Phase 11 — Wukong
+Branch: `feature/phase-11-wukong`. Status: **HOLD — waiting for the owner's real-game smoke test** (docs/SMOKE_TEST_WUKONG.md). All code and fixture evidence below PASS on CI. No real game has been touched by this work.
+
+### Implemented
+- **Verification per installation.** The bundled Wukong profile stays `IsVerified = false`, so ObsidianMM never claims support for everyone. An installation becomes verified only after the owner runs the **verification check** on it (`Deployment/GameVerificationService`).
+  - The record is bound to a fingerprint: Steam build ID (`Games/Steam/SteamBuildReader`) plus the size and timestamp of `b1-Win64-Shipping.exe`. A game update makes it **Outdated**, and installs go back to dry runs.
+  - It is stored in schema **v3**, table `GameVerifications`.
+- **The check runs only after a preview and an explicit approval tick.** Its steps:
+  1. Confirms the game files exist.
+  2. Reads the build.
+  3. Confirms the game is closed.
+  4. Cleans up any probe left by an earlier crash.
+  5. Refuses links in the mods path.
+  6. Backs up every file in `~mods`, verifying each copy against its hash, and writes a manifest.
+  7. Writes one `.txt` probe file through the normal pipeline (library, registration, coordinator, journal and ownership), checks it, then removes it the same way.
+  8. Proves every other file in `~mods` is byte-for-byte unchanged, and removes `~mods` again if the check created it.
+
+  A failure records nothing.
+- **Load confirmation is separate.** The owner confirms that a mod actually loaded in game; the check alone does not claim this. Verification can be revoked.
+- **Effective profile.** Installs and lifecycle changes use the verified profile only when the active installation passed the check on its current build. Blocker texts now point to the check.
+- **UI:**
+  - A Game verification panel on My Mods (status, preview, approval, results, load confirmation, revoke).
+  - Disabled buttons are now visibly dimmed everywhere.
+  - Footer and diagnostics texts updated.
+- **docs/SMOKE_TEST_WUKONG.md:** the owner procedure for the real game: what can change, steps, what to report, and how to undo.
+
+### Results (CI, windows-latest)
+- Run 46459199619 (head of branch):
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **551 passed / 0 failed / 0 skipped** (Integration.Tests 320, Core.Tests 134, Desktop.Tests 97).
+  - Self-check exit code 0.
+- The screenshot run executes the real app binary on the throwaway fixture Wukong layout:
+  - verification preview → approve → check passes with all 7 steps (`mymods-9`, `mymods-10`);
+  - then enabling a fixture mod is a real applied change (`mymods-11`);
+  - the fixture's hand-placed `ExampleMod_P.pak` is untouched.
+
+### Evidence (TEST_PLAN.md, fixture only)
+- **Status:** an unchecked install is NotVerified, and the bundled profile is never flipped.
+- **Preview and check:**
+  - The preview changes nothing.
+  - The check passes with all 7 steps, the folder snapshot is identical, the backup holds `UserOwn_P.pak` plus a manifest, and no mod or owner rows are left.
+  - A `~mods` folder created only for the check is removed again.
+- **Blocked or failed checks:**
+  - A running game blocks the check, and nothing is recorded.
+  - Low disk space blocks the check.
+  - A missing executable fails the check.
+- **Outdated verification:** a build ID change makes it Outdated. So does a changed executable when there is no build ID.
+- **Load confirmation and revoke:** confirming the load requires a current verification; revoking works.
+- **Crash leftovers:** a probe left by a crash is cleaned up by the next check.
+- **Full local workflow with the real Wukong profile:**
+  - Before the check, installs are dry runs.
+  - After the check: install, then disable, enable, repair a hand-edited file, uninstall, and undo the uninstall.
+  - A simulated game update then blocks changes again.
+  - The game exe, `pakchunk0` and the hand-placed PAK are unchanged throughout.
+- **Steam build ID:** read from `appmanifest_2358720.acf` two folders above the game; `null` for non-Steam layouts.
+
+### Owner action needed (gate for PASS)
+Run docs/SMOKE_TEST_WUKONG.md on your PC with a backed-up `~mods` and one PAK-only mod, then report:
+- store and build;
+- the 7 check results;
+- whether the mod loaded in game;
+- anything unexpected in `~mods`.
+
+Until then Phase 11 stays HOLD and no compatibility claim is made.
+
+### Not verified / risks
+- No real Steam or Epic Wukong install has been checked yet. The Epic build ID is not read, so only the executable identifies Epic builds.
+- The probe import leaves one tiny archive in the library (about 150 bytes per check) as an immutable record.
+- The save location is unverified. Saves are never touched.
+- The UI has not been tested by hand.
+
+Phases 12–19: NOT STARTED.

@@ -260,6 +260,67 @@
                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
           </StackPanel>
 
+          <!-- Verification check (Phase 11): installs are dry runs until the active game passes it on its current build -->
+          <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
+                  Visibility="{Binding VerificationAvailable, Converter={StaticResource BoolToVisibility}}"
+                  AutomationProperties.Name="Game verification">
+            <StackPanel>
+              <TextBlock Text="Game verification" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                         AutomationProperties.HeadingLevel="Level2" />
+              <TextBlock x:Name="VerificationLine" Text="{Binding VerificationStatusText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+
+              <WrapPanel Margin="0,10,0,0">
+                <Button Content="Preview the verification check" Command="{Binding PreviewVerificationCommand}" Style="{StaticResource AccentButton}"
+                        Margin="0,0,8,0" Visibility="{Binding NeedsVerification, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="A mod I installed worked in game" Command="{Binding ConfirmLoadCommand}" Style="{StaticResource SubtleButton}"
+                        Margin="0,0,8,0" Visibility="{Binding CanConfirmLoad, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Remove verification" Command="{Binding RevokeVerificationCommand}" Style="{StaticResource SubtleButton}"
+                        Visibility="{Binding IsVerifiedByCheck, Converter={StaticResource BoolToVisibility}}" />
+              </WrapPanel>
+
+              <Border Margin="0,10,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}"
+                      Visibility="{Binding HasVerificationPreview, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="What the check will do">
+                <StackPanel>
+                  <TextBlock Text="What the check will do" Style="{StaticResource SectionTitleText}" />
+                  <ItemsControl ItemsSource="{Binding VerificationLines}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl ItemsSource="{Binding VerificationBlockers}" Focusable="False" Margin="0,6,0,0"
+                                Visibility="{Binding HasVerificationBlockers, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <CheckBox Margin="0,10,0,0" IsChecked="{Binding VerificationApproved, Mode=TwoWay}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}">
+                    <TextBlock Text="I approve running this check on my game folder." TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  </CheckBox>
+                  <Button Content="Run the check" Command="{Binding RunVerificationCommand}" Style="{StaticResource AccentButton}"
+                          HorizontalAlignment="Left" MinWidth="130" Margin="0,10,0,0" AutomationProperties.Name="Run the verification check" />
+                </StackPanel>
+              </Border>
+
+              <ItemsControl ItemsSource="{Binding VerificationSteps}" Focusable="False" Margin="0,10,0,0"
+                            Visibility="{Binding HasVerificationSteps, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Check results">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding VerificationResult}" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
+                         Visibility="{Binding HasVerificationResult, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+          </Border>
+
           <!-- Installed mods (Phase 10): every action shows its exact plan before Apply -->
           <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
                   Visibility="{Binding LifecycleAvailable, Converter={StaticResource BoolToVisibility}}"
@@ -603,6 +664,12 @@
         <DataTrigger Binding="{Binding ClassificationStatus}" Value="Ready">
           <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
         </DataTrigger>
+        <DataTrigger Binding="{Binding IsVerifiedByCheck}" Value="True">
+          <Setter TargetName="VerificationLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding NeedsVerification}" Value="True">
+          <Setter TargetName="VerificationLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding ClassificationStatus}" Value="Unknown">
           <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
         </DataTrigger>
@@ -644,7 +711,7 @@
         </StackPanel>
 
         <TextBlock DockPanel.Dock="Bottom" Margin="8,12,0,0" Style="{StaticResource CaptionText}"
-                   Text="Pre-alpha. No game files are changed." />
+                   Text="Pre-alpha. Game files change only after the verification check and your approval." />
 
         <ListBox x:Name="NavList" Style="{StaticResource NavList}"
                  ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage, Mode=TwoWay}"

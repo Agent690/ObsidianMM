@@ -14,6 +14,7 @@ public static class Schema
     [
         new Migration(1, "Initial V3.3 schema", V1),
         new Migration(2, "Lifecycle history for undo", V2),
+        new Migration(3, "Per-installation verification checks", V3),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -285,5 +286,25 @@ public static class Schema
         );
 
         CREATE INDEX IX_LifecycleHistory_Installation ON LifecycleHistory(installation_id, id);
+        """;
+
+    /// <summary>
+    /// Phase 11: a passed verification check for one installation, bound to a fingerprint of the game build. Revoked
+    /// rows are kept as history. <c>load_confirmed_utc</c> is set only when the owner confirms a mod loaded in game.
+    /// </summary>
+    private const string V3 = """
+        CREATE TABLE GameVerifications (
+            id                  INTEGER PRIMARY KEY,
+            installation_id     INTEGER NOT NULL REFERENCES Installations(id),
+            adapter_id          TEXT NOT NULL,
+            fingerprint         TEXT NOT NULL,
+            build_id            TEXT,
+            backup_path         TEXT NOT NULL,
+            verified_utc        TEXT NOT NULL,
+            load_confirmed_utc  TEXT,
+            revoked_utc         TEXT
+        );
+
+        CREATE INDEX IX_GameVerifications_Installation ON GameVerifications(installation_id, id);
         """;
 }

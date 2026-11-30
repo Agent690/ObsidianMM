@@ -14,6 +14,7 @@ using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
+using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Deployment;
@@ -34,7 +35,7 @@ internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirecto
 /// <summary>What startup recovery found, shown in the Diagnostics panel.</summary>
 internal sealed class StartupStatus
 {
-    public string DiagnosticsText { get; private set; } = "Integrity: unchecked. No games or mods are managed yet.";
+    public string DiagnosticsText { get; private set; } = "No interrupted changes found at startup. Use Check files on My Mods to compare installed mods with the game folder.";
 
     public bool NeedsAttention { get; private set; }
 
@@ -90,6 +91,17 @@ internal static class CompositionRoot
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IInstallSettingsStore>(sp => new SqliteInstallSettingsStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IGameBuildReader, SteamBuildReader>();
+        services.AddSingleton<IGameVerificationStore>(sp => new SqliteGameVerificationStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IGameVerification>(sp => new GameVerificationService(
+            sp.GetRequiredService<DeploymentCoordinator>(),
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<IGameVerificationStore>(),
+            sp.GetRequiredService<IGameRunningProbe>(),
+            sp.GetRequiredService<IGameBuildReader>(),
+            sp.GetRequiredService<StoragePaths>(),
+            GameProfiles.Find));
         services.AddSingleton<ILifecycleHistory>(sp => new SqliteLifecycleHistory(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IModLifecycle>(sp => new ModLifecycleService(
             sp.GetRequiredService<IContentLibrary>(),

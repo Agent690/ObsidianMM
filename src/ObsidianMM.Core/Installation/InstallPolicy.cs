@@ -82,7 +82,7 @@ public static class InstallPolicy
         // ── Mandatory gates (every mode) ──
         if (!context.Profile.IsVerified)
         {
-            blockers.Add($"{context.Profile.DisplayName} support has not been verified on a real install yet, so ObsidianMM will not change its game folder. You can still preview exactly what would happen.");
+            blockers.Add($"{context.Profile.DisplayName} has not been verified on this PC and game build yet (run the verification check on My Mods), so ObsidianMM will not change its game folder. You can still preview exactly what would happen.");
         }
 
         if (context.Scan.Verdict == ScanVerdict.ThreatDetected)
