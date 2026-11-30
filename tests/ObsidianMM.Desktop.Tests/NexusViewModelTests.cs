@@ -15,7 +15,7 @@ public class NexusViewModelTests
     public void Starts_disconnected_and_sends_nothing()
     {
         var nexus = new FakeNexus();
-        var vm = new NexusViewModel(nexus, new FakeJobs());
+        var vm = new NexusViewModel(nexus, new FakeQueue());
 
         Assert.False(vm.IsConnected);
         Assert.Contains("Nothing is sent", vm.AccountText, StringComparison.Ordinal);
@@ -27,7 +27,7 @@ public class NexusViewModelTests
     public async Task Connect_uses_the_key_once_and_then_forgets_it()
     {
         var nexus = new FakeNexus();
-        var vm = new NexusViewModel(nexus, new FakeJobs()) { ApiKey = "secret-key-1234567890" };
+        var vm = new NexusViewModel(nexus, new FakeQueue()) { ApiKey = "secret-key-1234567890" };
 
         await vm.ConnectCommand.ExecuteAsync(null);
 
@@ -41,11 +41,12 @@ public class NexusViewModelTests
     public async Task Invalid_link_is_rejected_without_contacting_nexus()
     {
         var nexus = new FakeNexus { Connected = true };
-        var vm = new NexusViewModel(nexus, new FakeJobs());
+        var queue = new FakeQueue();
+        var vm = new NexusViewModel(nexus, queue);
 
         await vm.HandleLinkAsync("https://example.com/not-a-link");
 
-        Assert.Equal(0, nexus.Calls);
+        Assert.Equal(0, queue.Enqueued);
         Assert.Contains("not a Nexus Mods download link", vm.DownloadText, StringComparison.Ordinal);
     }
 
@@ -54,21 +55,38 @@ public class NexusViewModelTests
     {
         var nexus = new FakeNexus();
         var browser = new FakeBrowser();
-        var vm = new NexusViewModel(nexus, new FakeJobs(), browser: browser);
+        var queue = new FakeQueue();
+        var vm = new NexusViewModel(nexus, queue, browser: browser);
 
         await vm.HandleLinkAsync(Link);
 
-        Assert.Equal(0, nexus.Calls);
+        Assert.Equal(0, queue.Enqueued);
         Assert.True(vm.HasFallback);
         vm.OpenInBrowserCommand.Execute(null);
         Assert.Equal("https://www.nexusmods.com/blackmythwukong/mods/123?tab=files", browser.Opened!.AbsoluteUri);
     }
 
     [Fact]
-    public async Task Finished_download_goes_to_my_mods_for_checking()
+    public async Task Link_is_added_to_the_queue()
     {
-        var nexus = new FakeNexus { Connected = true };
-        var vm = new NexusViewModel(nexus, new FakeJobs());
+        var queue = new FakeQueue();
+        var vm = new NexusViewModel(new FakeNexus { Connected = true }, queue) { LinkInput = Link };
+        var shown = false;
+        vm.ShowDownloads += (_, _) => shown = true;
+
+        await vm.DownloadLinkCommand.ExecuteAsync(null);
+        vm.OpenDownloadsCommand.Execute(null);
+
+        Assert.Equal(1, queue.Enqueued);
+        Assert.Equal("Added to the download queue.", vm.DownloadText);
+        Assert.Equal(string.Empty, vm.LinkInput);
+        Assert.True(shown);
+    }
+
+    [Fact]
+    public async Task File_already_downloaded_goes_straight_to_my_mods()
+    {
+        var vm = new NexusViewModel(new FakeNexus { Connected = true }, new FakeQueue { AlreadyDownloaded = true });
         string? handedOver = null;
         vm.ArchiveReady += (_, path) => handedOver = path;
 
@@ -77,14 +95,13 @@ public class NexusViewModelTests
         vm.CheckInMyModsCommand.Execute(null);
 
         Assert.Equal(@"C:\Library\archives\ab\abc.zip", handedOver);
-        Assert.StartsWith("Downloaded Cloak.zip", vm.DownloadText, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Protocol_handler_is_changed_only_when_the_user_toggles_it()
     {
         var protocol = new FakeProtocol { Current = "\"C:\\Vortex\\Vortex.exe\" -d \"%1\"" };
-        var vm = new NexusViewModel(new FakeNexus(), new FakeJobs(), protocol);
+        var vm = new NexusViewModel(new FakeNexus(), new FakeQueue(), protocol);
 
         Assert.False(vm.HandlesProtocol);
         Assert.Contains("Another app", vm.ProtocolText, StringComparison.Ordinal);
@@ -101,7 +118,7 @@ public class NexusViewModelTests
     public async Task Shell_takes_a_finished_download_to_my_mods()
     {
         var stager = new FakeStager();
-        var nexus = new NexusViewModel(new FakeNexus { Connected = true }, new FakeJobs());
+        var nexus = new NexusViewModel(new FakeNexus { Connected = true }, new FakeQueue { AlreadyDownloaded = true });
         var shell = new ShellViewModel(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()),
             TestShell.CreateGames(), TestShell.CreateMyMods(stager), nexus);
         await nexus.HandleLinkAsync(Link);
@@ -147,7 +164,7 @@ public class NexusViewModelTests
 
         public void Disconnect() => Connected = false;
 
-        public Task<NexusDownloadResult> DownloadAsync(NxmLink link, IProgress<long>? progress, CancellationToken cancellationToken)
+        public Task<NexusDownloadResult> DownloadAsync(NxmLink link, long? jobId, IProgress<long>? progress, CancellationToken cancellationToken)
         {
             Calls++;
             return Task.FromResult(new NexusDownloadResult(1, new StoredArchive(new string('a', 64), 10, "archives/ab/abc.zip"),
@@ -155,18 +172,39 @@ public class NexusViewModelTests
         }
     }
 
-    private sealed class FakeJobs : IDownloadJobStore
+    private sealed class FakeQueue : IDownloadQueue
     {
-        public DownloadJob Create(string provider, string redactedSource, string fileName, long? bytesTotal) =>
-            new(1, provider, redactedSource, fileName, DownloadState.Pending, bytesTotal, 0, null, null, DateTimeOffset.UtcNow);
+        public bool AlreadyDownloaded { get; init; }
 
-        public void Update(long id, DownloadState state, long bytesDone, string? archiveSha256 = null, string? error = null)
+        public int Enqueued { get; private set; }
+
+        public event EventHandler<QueueUpdate>? Changed
         {
+            add { }
+            remove { }
         }
 
-        public IReadOnlyList<DownloadJob> ListRecent(int max) => [];
+        public event EventHandler<NexusDownloadResult>? Completed
+        {
+            add { }
+            remove { }
+        }
 
-        public int PauseInterrupted() => 0;
+        public EnqueueResult Enqueue(NxmLink link)
+        {
+            Enqueued++;
+            return AlreadyDownloaded
+                ? new EnqueueResult(EnqueueOutcome.AlreadyDownloaded, 1, "Cloak.zip is already downloaded.", @"C:\Library\archives\ab\abc.zip")
+                : new EnqueueResult(EnqueueOutcome.Queued, 1, "Added to the download queue.");
+        }
+
+        public bool Cancel(long jobId) => false;
+
+        public EnqueueResult Retry(long jobId) => new(EnqueueOutcome.Refused, jobId, "no");
+
+        public IReadOnlyList<DownloadJob> Recent(int max) => [];
+
+        public string? LibraryPathFor(DownloadJob job) => null;
     }
 
     private sealed class FakeBrowser : IUrlOpener

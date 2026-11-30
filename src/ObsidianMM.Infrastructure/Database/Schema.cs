@@ -16,6 +16,7 @@ public static class Schema
         new Migration(2, "Lifecycle history for undo", V2),
         new Migration(3, "Per-installation verification checks", V3),
         new Migration(4, "Download job details", V4),
+        new Migration(5, "Download queue states and watched folders", V5),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -314,5 +315,55 @@ public static class Schema
         ALTER TABLE DownloadJobs ADD COLUMN file_name TEXT NOT NULL DEFAULT '';
         ALTER TABLE DownloadJobs ADD COLUMN archive_sha256 TEXT CHECK (archive_sha256 IS NULL OR length(archive_sha256) = 64);
         ALTER TABLE DownloadJobs ADD COLUMN error TEXT;
+        """;
+
+    /// <summary>
+    /// Phase 13: the queue states from SMART_MOD_ENGINE.md (waiting and recovery-blocked replace paused), a provider file
+    /// identity for deduplication, retry attempts, watched download folders and archives found in them. SQLite cannot
+    /// change a CHECK constraint in place, so DownloadJobs is rebuilt and its rows copied.
+    /// </summary>
+    private const string V5 = """
+        CREATE TABLE DownloadJobs_v5 (
+            id              INTEGER PRIMARY KEY,
+            provider        TEXT NOT NULL,
+            url_redacted    TEXT NOT NULL,
+            archive_id      INTEGER REFERENCES Archives(id),
+            state           TEXT NOT NULL CHECK (state IN ('pending','running','waiting','failed','cancelled','completed','recovery_blocked')),
+            bytes_total     INTEGER,
+            bytes_done      INTEGER NOT NULL DEFAULT 0,
+            etag            TEXT,
+            created_utc     TEXT NOT NULL,
+            updated_utc     TEXT NOT NULL,
+            file_name       TEXT NOT NULL DEFAULT '',
+            archive_sha256  TEXT CHECK (archive_sha256 IS NULL OR length(archive_sha256) = 64),
+            error           TEXT,
+            target_key      TEXT,
+            attempts        INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0)
+        );
+
+        INSERT INTO DownloadJobs_v5 (id, provider, url_redacted, archive_id, state, bytes_total, bytes_done, etag, created_utc, updated_utc, file_name, archive_sha256, error)
+        SELECT id, provider, url_redacted, archive_id, CASE state WHEN 'paused' THEN 'waiting' ELSE state END,
+               bytes_total, bytes_done, etag, created_utc, updated_utc, file_name, archive_sha256, error
+          FROM DownloadJobs;
+
+        DROP TABLE DownloadJobs;
+        ALTER TABLE DownloadJobs_v5 RENAME TO DownloadJobs;
+        CREATE INDEX IX_DownloadJobs_Target ON DownloadJobs(target_key, id);
+
+        CREATE TABLE WatchedFolders (
+            id          INTEGER PRIMARY KEY,
+            path        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            added_utc   TEXT NOT NULL
+        );
+
+        CREATE TABLE FoundArchives (
+            id              INTEGER PRIMARY KEY,
+            folder_path     TEXT NOT NULL,
+            file_name       TEXT NOT NULL,
+            size_bytes      INTEGER NOT NULL CHECK (size_bytes >= 0),
+            archive_sha256  TEXT NOT NULL UNIQUE CHECK (length(archive_sha256) = 64),
+            found_utc       TEXT NOT NULL,
+            dismissed_utc   TEXT
+        );
         """;
 }

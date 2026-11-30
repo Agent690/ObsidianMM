@@ -334,6 +334,7 @@ public sealed class NexusTests : StorageFixture
         var partial = Path.Combine(Root, "dl", "a.part");
         Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
         File.WriteAllBytes(partial, Archive[..10]);
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(new PartialInfo(Archive.Length, "\"v1\"", null)));
         _http.Route = r => Body(Archive, r);
 
         var length = await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
@@ -341,7 +342,57 @@ public sealed class NexusTests : StorageFixture
 
         Assert.Equal(Archive.Length, length);
         Assert.Equal(Archive, File.ReadAllBytes(partial));
-        Assert.Equal(10, Assert.Single(_http.Requests).RangeFrom);
+        var sent = Assert.Single(_http.Requests);
+        Assert.Equal(10, sent.RangeFrom);
+        Assert.Equal("\"v1\"", sent.Header("If-Range")); // only continues the same file
+        Assert.False(File.Exists(partial + ".json"));
+    }
+
+    [Fact]
+    public async Task Partial_without_a_record_is_not_resumed()
+    {
+        var partial = Path.Combine(Root, "dl", "a.part");
+        Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
+        File.WriteAllBytes(partial, Encoding.UTF8.GetBytes("someone else's bytes"));
+        _http.Route = r => Body(Archive, r);
+
+        await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
+            .DownloadAsync(new Uri(Cdn), partial, Archive.Length, null, CancellationToken.None);
+
+        Assert.Null(Assert.Single(_http.Requests).RangeFrom);
+        Assert.Equal(Archive, File.ReadAllBytes(partial));
+    }
+
+    [Fact]
+    public async Task Partial_recorded_for_another_size_is_restarted()
+    {
+        var partial = Path.Combine(Root, "dl", "a.part");
+        Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
+        File.WriteAllBytes(partial, Archive[..10]);
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(new PartialInfo(999, "\"v1\"", null)));
+        _http.Route = r => Body(Archive, r);
+
+        await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
+            .DownloadAsync(new Uri(Cdn), partial, Archive.Length, null, CancellationToken.None);
+
+        Assert.Null(Assert.Single(_http.Requests).RangeFrom);
+        Assert.Equal(Archive, File.ReadAllBytes(partial));
+    }
+
+    [Fact]
+    public async Task Server_that_changed_the_file_restarts_the_download()
+    {
+        var partial = Path.Combine(Root, "dl", "a.part");
+        Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
+        File.WriteAllBytes(partial, Archive[..10]);
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(new PartialInfo(Archive.Length, "\"old\"", null)));
+        _http.Route = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Archive) }; // If-Range failed: full body
+
+        var length = await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
+            .DownloadAsync(new Uri(Cdn), partial, Archive.Length, null, CancellationToken.None);
+
+        Assert.Equal(Archive.Length, length);
+        Assert.Equal(Archive, File.ReadAllBytes(partial)); // replaced, not appended
     }
 
     [Fact]
@@ -416,7 +467,7 @@ public sealed class NexusTests : StorageFixture
     {
         ServeNexus();
 
-        await Assert.ThrowsAsync<NexusAuthException>(() => Service().DownloadAsync(Link(), null, CancellationToken.None));
+        await Assert.ThrowsAsync<NexusAuthException>(() => Service().DownloadAsync(Link(), null, null, CancellationToken.None));
         Assert.Empty(_http.Requests);
     }
 
@@ -426,7 +477,7 @@ public sealed class NexusTests : StorageFixture
         _secrets.Set(NexusService.ApiKeySecret, ApiKey);
         ServeNexus();
 
-        var result = await Service().DownloadAsync(Link(), null, CancellationToken.None);
+        var result = await Service().DownloadAsync(Link(), null, null, CancellationToken.None);
 
         Assert.Equal("Cloak.zip", result.FileName);
         Assert.Equal("Cloak", result.ModName);
@@ -438,6 +489,7 @@ public sealed class NexusTests : StorageFixture
         Assert.Equal("nxm://blackmythwukong/mods/123/files/456", job.Source);
         Assert.DoesNotContain("key", job.Source, StringComparison.Ordinal);
         Assert.Empty(Directory.GetFiles(Paths.LibraryTempDirectory, "*", SearchOption.AllDirectories));
+        Assert.Equal("nexus:blackmythwukong:123:456", job.TargetKey);
     }
 
     [Fact]
@@ -446,7 +498,7 @@ public sealed class NexusTests : StorageFixture
         _secrets.Set(NexusService.ApiKeySecret, ApiKey);
         Assert.True(NxmLink.TryParse("nxm://skyrimspecialedition/mods/1/files/2", out var link, out _));
 
-        await Assert.ThrowsAsync<NotSupportedException>(() => Service().DownloadAsync(link!, null, CancellationToken.None));
+        await Assert.ThrowsAsync<NotSupportedException>(() => Service().DownloadAsync(link!, null, null, CancellationToken.None));
         Assert.Empty(_http.Requests);
     }
 
@@ -455,7 +507,7 @@ public sealed class NexusTests : StorageFixture
     {
         _secrets.Set(NexusService.ApiKeySecret, ApiKey);
 
-        await Assert.ThrowsAsync<DownloadLinkExpiredException>(() => Service().DownloadAsync(Link("?key=abc&expires=1000"), null, CancellationToken.None));
+        await Assert.ThrowsAsync<DownloadLinkExpiredException>(() => Service().DownloadAsync(Link("?key=abc&expires=1000"), null, null, CancellationToken.None));
         Assert.Empty(_http.Requests);
     }
 
@@ -465,10 +517,10 @@ public sealed class NexusTests : StorageFixture
         _secrets.Set(NexusService.ApiKeySecret, ApiKey);
         ServeNexus(links: """[{"name":"Evil","short_name":"e","URI":"https://evil.example/Cloak.zip"}]""");
 
-        await Assert.ThrowsAsync<DownloadException>(() => Service().DownloadAsync(Link(), null, CancellationToken.None));
+        await Assert.ThrowsAsync<DownloadException>(() => Service().DownloadAsync(Link(), null, null, CancellationToken.None));
 
         Assert.DoesNotContain(_http.Requests, r => r.Uri.Contains("evil", StringComparison.Ordinal));
-        Assert.Equal(DownloadState.Paused, Assert.Single(_jobs.ListRecent(5)).State);
+        Assert.Equal(DownloadState.Waiting, Assert.Single(_jobs.ListRecent(5)).State);
     }
 
     [Fact]
@@ -489,8 +541,8 @@ public sealed class NexusTests : StorageFixture
             return inner!(r);
         };
 
-        await Assert.ThrowsAsync<DownloadException>(() => Service().DownloadAsync(Link(), null, CancellationToken.None));
-        var result = await Service().DownloadAsync(Link(), null, CancellationToken.None);
+        await Assert.ThrowsAsync<DownloadException>(() => Service().DownloadAsync(Link(), null, null, CancellationToken.None));
+        var result = await Service().DownloadAsync(Link(), null, null, CancellationToken.None);
 
         Assert.Equal(Archive, File.ReadAllBytes(result.LibraryPath));
         Assert.Equal(12, _http.Requests.Last(r => r.Uri.Contains("nexus-cdn", StringComparison.Ordinal)).RangeFrom);
@@ -521,13 +573,13 @@ public sealed class NexusTests : StorageFixture
         Assert.Equal("https://www.nexusmods.com/blackmythwukong/mods/123?tab=files", NexusService.BrowserFallback("blackmythwukong", 123).AbsoluteUri);
 
     [Fact]
-    public void Interrupted_jobs_are_paused_at_startup()
+    public void Interrupted_jobs_wait_for_a_fresh_link_after_restart()
     {
         var job = _jobs.Create("nexus", "nxm://g/mods/1/files/2", "a.zip", 10);
         _jobs.Update(job.Id, DownloadState.Running, 5);
 
-        Assert.Equal(1, _jobs.PauseInterrupted());
-        Assert.Equal(DownloadState.Paused, Assert.Single(_jobs.ListRecent(5)).State);
+        Assert.Equal(1, _jobs.ReconcileAfterRestart());
+        Assert.Equal(DownloadState.Waiting, Assert.Single(_jobs.ListRecent(5)).State);
     }
 
     // ───────────────────────────── Fakes ─────────────────────────────

@@ -18,7 +18,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
 
-    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null)
+    public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null, DownloadsViewModel? downloads = null)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -43,18 +43,29 @@ public sealed class ShellViewModel : ObservableObject
                 PageKey.Games => games,
                 PageKey.MyMods => myMods,
                 PageKey.NexusMods => nexus,
+                PageKey.Downloads => downloads,
                 _ => null,
             })));
         _currentPage = Pages[0];
         Nexus = nexus;
+        Downloads = downloads;
+
+        // A downloaded or found archive goes to My Mods for the normal check, preview and approval.
+        async void CheckInMyMods(object? sender, string path)
+        {
+            NavigateTo(PageKey.MyMods);
+            await myMods.CheckAsync(path).ConfigureAwait(true);
+        }
+
         if (nexus is not null)
         {
-            // A finished download goes to My Mods for the normal check, preview and approval.
-            nexus.ArchiveReady += async (_, path) =>
-            {
-                NavigateTo(PageKey.MyMods);
-                await myMods.CheckAsync(path).ConfigureAwait(true);
-            };
+            nexus.ArchiveReady += CheckInMyMods;
+            nexus.ShowDownloads += (_, _) => NavigateTo(PageKey.Downloads);
+        }
+
+        if (downloads is not null)
+        {
+            downloads.ArchiveReady += CheckInMyMods;
         }
 
         NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
@@ -80,6 +91,8 @@ public sealed class ShellViewModel : ObservableObject
     public MyModsViewModel MyMods { get; }
 
     public NexusViewModel? Nexus { get; }
+
+    public DownloadsViewModel? Downloads { get; }
 
     public IRelayCommand<PageKey> NavigateCommand { get; }
 

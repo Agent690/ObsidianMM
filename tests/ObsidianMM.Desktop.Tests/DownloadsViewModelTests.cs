@@ -1,0 +1,140 @@
+using ObsidianMM.Core.Downloads;
+using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Providers.Nexus;
+
+namespace ObsidianMM.Desktop.Tests;
+
+public class DownloadsViewModelTests
+{
+    private static DownloadJob Job(long id, DownloadState state, string? sha = null, string? error = null) =>
+        new(id, "nexus", $"nxm://blackmythwukong/mods/1/files/{id}", $"File{id}.zip", state, 2 * 1024 * 1024, 1024 * 1024, sha, error, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void Rows_offer_the_actions_that_fit_their_state()
+    {
+        var queue = new FakeQueue(
+            Job(1, DownloadState.Running),
+            Job(2, DownloadState.Waiting, error: "Link expired."),
+            Job(3, DownloadState.Completed, sha: new string('a', 64)));
+        var vm = new DownloadsViewModel(queue, new FakeFolders(), null, new FakeFolderPicker());
+
+        var running = vm.Queue.Single(r => r.Job.Id == 1);
+        var waiting = vm.Queue.Single(r => r.Job.Id == 2);
+        var done = vm.Queue.Single(r => r.Job.Id == 3);
+
+        Assert.True(running.CanCancel);
+        Assert.False(running.CanRetry);
+        Assert.Contains("50%", running.Detail, StringComparison.Ordinal);
+        Assert.True(waiting.CanRetry);
+        Assert.Contains("Link expired.", waiting.Detail, StringComparison.Ordinal);
+        Assert.True(done.CanCheck);
+        Assert.Equal("Downloaded", done.State);
+    }
+
+    [Fact]
+    public void Cancel_retry_and_check_go_to_the_queue_and_my_mods()
+    {
+        var queue = new FakeQueue(Job(1, DownloadState.Running), Job(3, DownloadState.Completed, sha: new string('a', 64)));
+        var vm = new DownloadsViewModel(queue, new FakeFolders(), null, new FakeFolderPicker());
+        string? handed = null;
+        vm.ArchiveReady += (_, path) => handed = path;
+
+        vm.Queue.Single(r => r.Job.Id == 1).CancelCommand.Execute(null);
+        vm.Queue.Single(r => r.Job.Id == 3).CheckCommand.Execute(null);
+
+        Assert.Equal(1, queue.Cancelled);
+        Assert.Equal(@"C:\Library\File3.zip", handed);
+    }
+
+    [Fact]
+    public void Progress_updates_do_not_rebuild_the_list()
+    {
+        var queue = new FakeQueue(Job(1, DownloadState.Running));
+        var vm = new DownloadsViewModel(queue, new FakeFolders(), null, new FakeFolderPicker());
+        var row = vm.Queue[0];
+
+        queue.Raise(new QueueUpdate(Job(1, DownloadState.Running), 2 * 1024 * 1024));
+
+        Assert.Same(row, vm.Queue[0]);
+        Assert.Contains("100%", row.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Adding_and_removing_a_watched_folder()
+    {
+        var folders = new FakeFolders();
+        var vm = new DownloadsViewModel(new FakeQueue(), folders, null, new FakeFolderPicker(@"C:\Users\me\Downloads"));
+
+        vm.AddFolderCommand.Execute(null);
+        Assert.Equal(@"C:\Users\me\Downloads", Assert.Single(vm.Folders).Path);
+        Assert.StartsWith("Watching", vm.StatusText, StringComparison.Ordinal);
+
+        vm.RemoveFolderCommand.Execute(vm.Folders[0]);
+        Assert.Empty(vm.Folders);
+    }
+
+    [Fact]
+    public void Cancelled_folder_picker_changes_nothing()
+    {
+        var folders = new FakeFolders();
+        var vm = new DownloadsViewModel(new FakeQueue(), folders, null, new FakeFolderPicker(null));
+
+        vm.AddFolderCommand.Execute(null);
+
+        Assert.Empty(vm.Folders);
+    }
+
+    private sealed class FakeQueue(params DownloadJob[] jobs) : IDownloadQueue
+    {
+        public int Cancelled { get; private set; }
+
+        public event EventHandler<QueueUpdate>? Changed;
+
+        public event EventHandler<NexusDownloadResult>? Completed
+        {
+            add { }
+            remove { }
+        }
+
+        public void Raise(QueueUpdate update) => Changed?.Invoke(this, update);
+
+        public EnqueueResult Enqueue(NxmLink link) => new(EnqueueOutcome.Queued, 1, "ok");
+
+        public bool Cancel(long jobId)
+        {
+            Cancelled++;
+            return true;
+        }
+
+        public EnqueueResult Retry(long jobId) => new(EnqueueOutcome.Queued, jobId, "ok");
+
+        public IReadOnlyList<DownloadJob> Recent(int max) => jobs;
+
+        public string? LibraryPathFor(DownloadJob job) => job.ArchiveSha256 is null ? null : @"C:\Library\" + job.FileName;
+    }
+
+    private sealed class FakeFolders : IWatchedFolderStore
+    {
+        private readonly List<WatchedFolder> _folders = [];
+
+        public IReadOnlyList<WatchedFolder> ListFolders() => _folders.ToList();
+
+        public WatchedFolder AddFolder(string path)
+        {
+            var folder = new WatchedFolder(_folders.Count + 1, path);
+            _folders.Add(folder);
+            return folder;
+        }
+
+        public void RemoveFolder(long id) => _folders.RemoveAll(f => f.Id == id);
+
+        public (FoundArchive Archive, bool IsNew) RecordFound(string folderPath, string fileName, long sizeBytes, string archiveSha256) =>
+            throw new NotSupportedException();
+
+        public IReadOnlyList<FoundArchive> ListFound(int max) => [];
+
+        public void Dismiss(long id)
+        {
+        }
+    }
+}

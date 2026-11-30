@@ -8,9 +8,9 @@ public sealed class DatabaseTests : StorageFixture
     private static readonly string[] ExpectedTables =
     [
         "Archives", "AutomationRules", "Backups", "CompatibilityEvidence", "Dependencies", "Deployments",
-        "DetectionCandidates", "Diagnostics", "DownloadJobs", "FileOwners", "GameVerifications", "Games", "ImportJobs",
+        "DetectionCandidates", "Diagnostics", "DownloadJobs", "FileOwners", "FoundArchives", "GameVerifications", "Games", "ImportJobs",
         "Installations", "LifecycleHistory", "ModFiles", "ModVersions", "Mods", "ProfileMods", "Profiles", "ProviderLinks",
-        "RestorePoints", "Settings", "TaskJobs", "TransactionSteps", "Transactions",
+        "RestorePoints", "Settings", "TaskJobs", "TransactionSteps", "Transactions", "WatchedFolders",
     ];
 
     [Fact]

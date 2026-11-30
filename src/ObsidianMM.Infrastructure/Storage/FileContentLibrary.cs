@@ -142,6 +142,26 @@ public sealed class FileContentLibrary : IContentLibrary
         return string.Equals(actual, archive.Sha256, StringComparison.Ordinal) ? ArchiveIntegrity.Verified : ArchiveIntegrity.Drifted;
     }
 
+    public StoredArchive? Find(string sha256)
+    {
+        if (sha256 is not { Length: 64 } || !sha256.All(char.IsAsciiHexDigitLower))
+        {
+            return null;
+        }
+
+        foreach (var ext in KnownExtensions.Select(e => e.ToLowerInvariant()).Append(".bin").Distinct())
+        {
+            var relative = Path.Combine("archives", sha256[..2], sha256 + ext);
+            var info = new FileInfo(ResolveInsideLibrary(relative));
+            if (info.Exists)
+            {
+                return new StoredArchive(sha256, info.Length, relative);
+            }
+        }
+
+        return null;
+    }
+
     public int ReconcileTemporaryFiles()
     {
         var temp = new DirectoryInfo(_paths.LibraryTempDirectory);
