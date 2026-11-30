@@ -459,15 +459,13 @@ public sealed class ModLifecycleService(
                         : Skipped(mod, action, "Already disabled.");
 
                 case LifecycleAction.Enable:
-                {
                     if (mod.Enabled)
                     {
                         return Skipped(mod, action, "Already enabled.");
                     }
 
-                    (staging, var deployment) = await StageAsync(mod.ModVersionId, files, cancellationToken).ConfigureAwait(false);
-                    return Change(mod, action, coordinator.PlanInstall(game.Target, game.Profile.ModsRelativePath, deployment), staging, []) with { Files = deployment };
-                }
+                    (staging, var enableFiles) = await StageAsync(mod.ModVersionId, files, cancellationToken).ConfigureAwait(false);
+                    return Change(mod, action, coordinator.PlanInstall(game.Target, game.Profile.ModsRelativePath, enableFiles), staging, []) with { Files = enableFiles };
 
                 case LifecycleAction.Uninstall:
                     return Change(mod, action,
@@ -481,7 +479,6 @@ public sealed class ModLifecycleService(
                         : Refused(mod, action, "Reinstall needs an enabled mod. Enable it instead.");
 
                 default: // Repair
-                {
                     if (!mod.Enabled)
                     {
                         return Skipped(mod, action, "Disabled mods have no files in the game to repair.");
@@ -493,12 +490,11 @@ public sealed class ModLifecycleService(
                         return Skipped(mod, action, "All files are as installed.");
                     }
 
-                    (staging, var deployment) = await StageAsync(mod.ModVersionId, damaged.Select(d => d.File).ToList(), cancellationToken).ConfigureAwait(false);
+                    (staging, var repairFiles) = await StageAsync(mod.ModVersionId, damaged.Select(d => d.File).ToList(), cancellationToken).ConfigureAwait(false);
                     var notes = damaged.Select(d => d.Health == FileHealth.Missing
                         ? $"{d.File.TargetRelativePath}: missing; it will be put back."
                         : $"{d.File.TargetRelativePath}: changed outside ObsidianMM. The changed copy will be backed up, then replaced with the installed version.").ToList();
-                    return Change(mod, action, coordinator.PlanRepair(game.Target, game.Profile.ModsRelativePath, deployment), staging, notes) with { Files = deployment };
-                }
+                    return Change(mod, action, coordinator.PlanRepair(game.Target, game.Profile.ModsRelativePath, repairFiles), staging, notes) with { Files = repairFiles };
             }
         }
         catch (Exception ex) when (IsExpected(ex))
