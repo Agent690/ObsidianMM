@@ -5,9 +5,35 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 ## Unreleased
 
 ### Repository
+- Desktop app organised by role: one XAML view per page in `Views/` (the main window went from about 1,200 lines to about 200), Windows adapters in `Platform/`, the password box helper in `Controls/`, and the CI self-check and screenshot run in `Harness/`.
+- The lifecycle service is split into focused files: public contracts, the service, dependency rules and profiles. No behaviour change.
+- CI caches NuGet packages, keyed on the committed lock files.
+- README updated for Phases 13–16, with Profiles and Frameworks screenshots; docs index links the Wukong smoke-test guide.
 - Clearer README with screenshots, roadmap and repository layout; docs index; issue and PR templates; Dependabot; CODEOWNERS; `.gitattributes`.
 - `build_exe.bat` renamed to `build.bat` (it builds and tests; it never produced an exe). `.gitignore` is now .NET-only.
 - CI actions moved off deprecated Node.js 20 (checkout v5, setup-dotnet v5, upload-artifact v6).
+
+### Phase 16 — Profiles
+- Several profiles per game; previewed, all-or-nothing switching with undo; the top bar shows the active profile.
+- Test profiles that remember where you came from ("Go back").
+- "Needs" and "conflicts with" relationships between mods; cycles are refused and changes run in dependency order.
+- Last Known Good: mark a setup that works and restore it later, only from mods still installed with a verified library copy.
+- Profile metadata export/import: versioned, strictly validated JSON with no archives or paths; import never installs or switches. Schema v8.
+
+### Phase 15 — Frameworks (real-game check pending)
+- UE4SS and CSharpLoader for Wukong, plus UE4SS Lua/C++ mods and CSharpLoader C# mods, in exact known layouts only.
+- Code installs need the framework folder check, a separate consent each time and Balanced security; they are never auto-approved.
+- Frameworks are enabled before their mods and removed after them; a hand-installed proxy DLL is never replaced. Frameworks page. Schema v7.
+
+### Phase 14 — Updates (live check pending)
+- Version per Nexus-downloaded mod, pins, opt-in update checks (off by default) following the author's replacement chain.
+- A newer file is added as a disabled version; a previewed version switch deploys it, and switching back or Undo rolls back.
+- Compatibility notes per game build, cleared when the game updates. Schema v6.
+
+### Phase 13 — Downloads (real browser check pending)
+- Persistent download queue: one at a time, retries with backoff, rate-limit waits, cancel and retry, restart reconciliation, no duplicate downloads.
+- Validated resume (size, ETag/Last-Modified, `If-Range`).
+- Optional watched download folders: only finished archives are taken, copied into the library and never moved. Schema v5.
 
 ### Phase 12 — Nexus Mods (live check pending)
 - Opt-in connection with your personal API key, checked with Nexus Mods and stored with DPAPI. Requests identify ObsidianMM as the API Acceptable Use Policy requires, respect rate limits and never follow redirects.

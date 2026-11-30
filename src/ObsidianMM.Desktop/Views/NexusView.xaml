@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels"
+                    xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls">
+  <!-- Nexus Mods (Phase 12): opt-in account, nxm links, downloads into the library. -->
+  <DataTemplate DataType="{x:Type vm:NexusViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+        <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Nexus Mods account">
+          <StackPanel>
+            <TextBlock Text="Account" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{Binding AccountText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding QuotaText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0"
+                       Visibility="{Binding HasQuota, Converter={StaticResource BoolToVisibility}}" />
+
+            <StackPanel Margin="0,10,0,0" Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}">
+              <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6"
+                         Text="Paste your personal API key from Nexus Mods (Account settings → API Keys). It is checked with Nexus Mods, then stored encrypted for your Windows user. ObsidianMM never sends it anywhere else." />
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Connect" Command="{Binding ConnectCommand}" Style="{StaticResource AccentButton}" MinWidth="110" Margin="8,0,0,0" />
+                <PasswordBox Style="{StaticResource InputPasswordBox}" ctl:PasswordBoxBinding.Secret="{Binding ApiKey, Mode=TwoWay}"
+                             AutomationProperties.Name="Nexus Mods API key" />
+              </DockPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
+              <Button Content="Check the key" Command="{Binding RecheckCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" />
+              <Button Content="Disconnect" Command="{Binding DisconnectCommand}" Style="{StaticResource SubtleButton}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding StatusText}" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+
+            <StackPanel Margin="0,12,0,0" Visibility="{Binding ProtocolAvailable, Converter={StaticResource BoolToVisibility}}">
+              <CheckBox IsChecked="{Binding HandlesProtocol, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}"
+                        FocusVisualStyle="{StaticResource AccentFocusVisual}">
+                <TextBlock Text="Open &quot;Mod Manager Download&quot; links with ObsidianMM" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+              </CheckBox>
+              <TextBlock Text="{Binding ProtocolText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="24,2,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" AutomationProperties.Name="Download from Nexus Mods">
+          <StackPanel>
+            <TextBlock Text="Download" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,6"
+                       Text="Click &quot;Mod Manager Download&quot; on a mod's Files tab, or paste the nxm:// link here. Downloads run in the queue on the Downloads page and end up in ObsidianMM's library; installing still needs a check and your approval." />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Add to queue" Command="{Binding DownloadLinkCommand}" Style="{StaticResource AccentButton}" MinWidth="110" Margin="8,0,0,0" />
+              <TextBox Style="{StaticResource InputTextBox}" Text="{Binding LinkInput, UpdateSourceTrigger=PropertyChanged}"
+                       AutomationProperties.Name="Nexus Mods download link" />
+            </DockPanel>
+            <TextBlock Text="{Binding DownloadText}" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasDownloadText, Converter={StaticResource BoolToVisibility}}" />
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <Button Content="Check it in My Mods" Command="{Binding CheckInMyModsCommand}" Style="{StaticResource AccentButton}" Margin="0,0,8,0"
+                      Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}" />
+              <Button Content="Open the mod page in your browser" Command="{Binding OpenInBrowserCommand}" Style="{StaticResource SubtleButton}"
+                      Margin="0,0,8,0" Visibility="{Binding HasFallback, Converter={StaticResource BoolToVisibility}}" />
+              <Button Content="Open Downloads" Command="{Binding OpenDownloadsCommand}" Style="{StaticResource SubtleButton}" />
+            </StackPanel>
+
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

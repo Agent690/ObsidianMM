@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using ObsidianMM.Desktop.ViewModels;
 
-namespace ObsidianMM.Desktop;
+namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>Standard Windows folder picker. Returns null when the user cancels.</summary>
 internal sealed class WpfFolderPicker : IFolderPicker

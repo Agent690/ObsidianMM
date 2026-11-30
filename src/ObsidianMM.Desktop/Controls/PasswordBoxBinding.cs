@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ObsidianMM.Desktop.Nexus;
+namespace ObsidianMM.Desktop.Controls;
 
 /// <summary>
 /// One-way bridge from a PasswordBox to a view model string (WPF does not bind PasswordBox.Password, on purpose).

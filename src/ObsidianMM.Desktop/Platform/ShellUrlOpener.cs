@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using ObsidianMM.Desktop.ViewModels;
 
-namespace ObsidianMM.Desktop.Nexus;
+namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>Opens only https://www.nexusmods.com pages in the default browser, after a user click.</summary>
 public sealed class ShellUrlOpener : IUrlOpener

@@ -14,4 +14,8 @@
 | [Test plan](TEST_PLAN.md) | Required tests and release gates |
 | [Game compatibility](GAME_COMPATIBILITY.md) | Supported and candidate games and their evidence |
 
+| Guides | |
+|---|---|
+| [Wukong smoke test](SMOKE_TEST_WUKONG.md) | The owner's first real-game check, with a backup and an undo path |
+
 Screenshots in [`images/`](images) are rendered by CI from synthetic data.

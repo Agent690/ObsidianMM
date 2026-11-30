@@ -9,3 +9,9 @@ Phase 11: the bundled Wukong profile stays `IsVerified = false`. Each installati
 - proves that every other file in `~mods` is byte-for-byte unchanged.
 
 The result is recorded per installation and bound to the build ID plus the size and timestamp of the game executable, so a game update voids it. Whether the game actually loads a PAK from `~mods` is recorded separately, only when the owner confirms it. Status: fixture-tested only, with no real-game result yet. See SMOKE_TEST_WUKONG.md.
+
+Phase 15: the Wukong profile lists two frameworks, both **not verified** on a recorded build:
+- **UE4SS** in its current layout: `b1\Binaries\Win64\dwmapi.dll` plus `b1\Binaries\Win64\ue4ss\`, with mods in `ue4ss\Mods`. The older layout (UE4SS.dll and Mods next to the executable) is refused.
+- **CSharpLoader**: `b1\Binaries\Win64\version.dll` plus `b1\Binaries\Win64\CSharpLoader\`, with mods in `CSharpLoader\Mods`.
+
+They can be installed only after the verification check has also covered the framework folder, and only with the owner's consent each time. Whether they work on the owner's build is recorded per build with "It works in game". Status: fixture-tested only.

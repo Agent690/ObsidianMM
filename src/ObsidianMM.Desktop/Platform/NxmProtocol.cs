@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace ObsidianMM.Desktop.Nexus;
+namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>Who opens nxm:// ("Mod Manager Download") links for the current Windows user.</summary>
 public interface INxmProtocolRegistration

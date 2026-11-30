@@ -15,7 +15,7 @@ using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
-using ObsidianMM.Desktop.Nexus;
+using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.Updates;
 using ObsidianMM.Desktop.ViewModels;

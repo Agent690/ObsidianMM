@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using ObsidianMM.Desktop.ViewModels;
 
-namespace ObsidianMM.Desktop;
+namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>Standard Windows open-file dialog. Returns null when the user cancels. Never follows shortcuts.</summary>
 internal sealed class WpfFilePicker : IFilePicker

@@ -13,7 +13,7 @@ using ObsidianMM.Core.Updates;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 
-namespace ObsidianMM.Desktop;
+namespace ObsidianMM.Desktop.Harness;
 
 /// <summary>
 /// Non-interactive checks used by CI. Shows the shell off-screen, exercises it and optionally writes PNG evidence.

@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using ObsidianMM.Desktop.ViewModels;
 
-namespace ObsidianMM.Desktop;
+namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>Standard Windows save-file dialog. Returns null when the user cancels. Asks before replacing a file.</summary>
 internal sealed class WpfSaveFilePicker : ISaveFilePicker

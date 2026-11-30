@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Pre-alpha, not yet tested on a real game.** ObsidianMM can check, install and manage PAK mods for Black Myth: Wukong, and download from Nexus Mods with your own API key. Every step has been tested only on throwaway copies of the game's folder layout. Your game folder changes only after you run the verification check on your PC and approve each change. The first real-game smoke test is still pending ([guide](docs/SMOKE_TEST_WUKONG.md)).
+> **Pre-alpha, not yet tested on a real game.** ObsidianMM can check, install and manage PAK mods, UE4SS and CSharpLoader for Black Myth: Wukong, keep several profiles, and download and update from Nexus Mods with your own API key. Every step has been tested only on throwaway copies of the game's folder layout. Your game folder changes only after you run the verification check on your PC and approve each change. The first real-game smoke test is still pending ([guide](docs/SMOKE_TEST_WUKONG.md)).
 
 ## Contents
 
@@ -36,13 +36,25 @@
 | **Themes** | Seven palettes with live preview, glow control and reduced-effects mode. Every theme is contrast-tested to WCAG 2.2 AA |
 | **Storage** | SQLite with safe migrations, immutable SHA-256 mod library, private folders, DPAPI-encrypted secrets, crash-safe task queue |
 | **Game detection** | Black Myth: Wukong via Steam, Epic or a folder you choose. Detects moved and missing installs and never guesses between two |
-| **Archive checking** | ZIP, 7z and RAR unpacked into a private folder, with safety limits and a Microsoft Defender scan, then classified (PAK/IoStore, options, code mods refused) |
+| **Archive checking** | ZIP, 7z and RAR unpacked into a private folder, with safety limits and a Microsoft Defender scan, then classified (PAK/IoStore, options, frameworks and their mods in known layouts only) |
 | **Installing** | Exact plan preview and approval; Safe Install, opt-in Smart Auto and Advanced Manual modes; journaled, crash-safe deployment with backups and file ownership |
 | **Managing mods** | Enable, disable, uninstall, reinstall, repair, bulk actions, Vanilla Mode and undo |
 | **Real game** | Off until the per-PC verification check passes on the current game build; the real-game smoke test is still pending |
 | **Nexus Mods** | Opt-in with your personal API key; "Mod Manager Download" links; resumable downloads into the library (tested only with simulated Nexus responses so far) |
+| **Downloads** | Persistent queue with retries, rate-limit waits and validated resume; optional watched download folders (finished archives are copied, never moved) |
+| **Updates** | Version per mod, pins, opt-in update checks (off by default), new versions added disabled, previewed version switch with rollback, compatibility notes per game build |
+| **Frameworks** | UE4SS and CSharpLoader plus their Lua, C++ and C# mods, in exact known layouts only; separate consent for code; never auto-approved; dependency order and undo |
+| **Profiles** | Several setups per game, test profiles with "Go back", Last Known Good, "needs/conflicts" relationships (cycles refused), metadata-only export/import |
 
 <table>
+  <tr>
+    <td><img src="docs/images/profiles.png" alt="Profiles page with three profiles, Last Known Good and one mod relationship (test fixture)"></td>
+    <td><img src="docs/images/frameworks.png" alt="Frameworks page with UE4SS installed and CSharpLoader not installed (test fixture)"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Profiles (CI test fixture)</sub></td>
+    <td align="center"><sub>Frameworks (CI test fixture, synthetic stand-in files)</sub></td>
+  </tr>
   <tr>
     <td><img src="docs/images/games.png" alt="Games page after adding a detected Black Myth: Wukong install (test fixture)"></td>
     <td><img src="docs/images/command-palette.png" alt="Command palette open with navigation commands"></td>
@@ -72,8 +84,12 @@ Development follows 20 reviewed phases ([full list](docs/CODEX_PHASES.md), [evid
 | 10 | Lifecycle: enable/disable/uninstall/repair, Vanilla Mode, undo | ✅ Merged |
 | 11 | Wukong verification check and full local workflow | ✅ Merged · ⏸ real-game smoke test pending |
 | 12 | Nexus Mods: opt-in account, nxm links, safe downloads | ✅ Merged · ⏸ live check pending |
-| 13–14 | Download manager, updates | Planned |
-| 15–19 | Frameworks, profiles, diagnostics, more games, release | Planned |
+| 13 | Download queue and watched download folders | ✅ Merged · ⏸ real browser check pending |
+| 14 | Updates: versions, pins, opt-in checks, version switch and rollback | ✅ Merged · ⏸ live check pending |
+| 15 | Frameworks: UE4SS and CSharpLoader with consent and rollback | ✅ Merged · ⏸ real-game check pending |
+| 16 | Profiles: switching, test profiles, Last Known Good, export/import | ✅ Merged |
+| 17 | Diagnostics: Mod Doctor, save snapshots, storage, pre-launch checks | Next |
+| 18–19 | More games, release | Planned |
 
 ## Getting started
 
@@ -105,12 +121,17 @@ App data lives in `%LOCALAPPDATA%\ObsidianMM` (`State`, `Library` and `appearanc
 ObsidianMM/
 ├─ src/
 │  ├─ ObsidianMM.Core/            Domain models, ports and policies (no WPF, no I/O)
-│  ├─ ObsidianMM.Application/     Use cases that orchestrate Core ports
+│  ├─ ObsidianMM.Application/     Startup self-check (reserved for use cases)
 │  ├─ ObsidianMM.Infrastructure/  SQLite, library, DPAPI, ACLs, settings
-│  ├─ ObsidianMM.Deployment/      Deployment engine, install, lifecycle, verification
+│  ├─ ObsidianMM.Deployment/      Deployment engine, install, lifecycle, verification, profiles
 │  ├─ ObsidianMM.Games/           Game profiles, validation, Steam/Epic detection
-│  ├─ ObsidianMM.Providers/       Nexus Mods API client, nxm links, safe downloader
-│  └─ ObsidianMM.Desktop/         WPF app: views, view models, themes
+│  ├─ ObsidianMM.Providers/       Nexus Mods API client, nxm links, download queue, update checks
+│  └─ ObsidianMM.Desktop/         WPF app
+│     ├─ Views/                   One XAML view per page (MyModsView, ProfilesView, …)
+│     ├─ ViewModels/              Page view models (no WPF types; fully unit-tested)
+│     ├─ Themes/                  Control styles and the seven palettes
+│     ├─ Platform/                Windows adapters: file dialogs, nxm protocol, single instance
+│     └─ Harness/                 CI-only self-check and screenshot run on synthetic fixtures
 ├─ tests/
 │  ├─ ObsidianMM.Core.Tests/
 │  ├─ ObsidianMM.Integration.Tests/   Storage, archives, deployment, crash recovery, Nexus (mocked)
@@ -125,8 +146,9 @@ Layering is enforced by tests. Core never references WPF or packages, and only t
 
 ## Safety principles
 
-- **Local-first.** No telemetry, no cloud, no account required. Network access will be opt-in and limited to explicit Nexus Mods actions.
-- **Nothing happens silently.** Scans are read-only. Every change to a game folder will be previewed, journaled, backed up and reversible.
+- **Local-first.** No telemetry, no cloud, no account required. Network access is opt-in and limited to explicit Nexus Mods actions.
+- **Nothing happens silently.** Scans are read-only. Every change to a game folder is previewed, journaled, backed up and reversible.
+- **Code needs consent.** Frameworks and code mods install only in exact known layouts, after the framework folder check, with a separate consent each time. ObsidianMM never runs them.
 - **Untrusted input stays untrusted.** Archives, launcher files and metadata are size-bounded and validated. Links, junctions and path tricks are refused. Downloaded code is never executed.
 - **No anti-cheat bypasses, no online cheating.** Supported games are offline single-player titles only.
 - **Evidence over claims.** Every phase records real CI results in [`docs/PROGRESS.md`](docs/PROGRESS.md). Unverified things are labelled unverified.
@@ -142,6 +164,7 @@ Layering is enforced by tests. Core never references WPF or packages, and only t
 | [Test plan](docs/TEST_PLAN.md) | Acceptance gates for every phase |
 | [Game compatibility](docs/GAME_COMPATIBILITY.md) | Supported and candidate games |
 | [Phase prompts](docs/CODEX_PHASES.md) | The 20-phase roadmap |
+| [Wukong smoke test](docs/SMOKE_TEST_WUKONG.md) | Step-by-step owner check on a real, backed-up install |
 | [Progress ledger](docs/PROGRESS.md) | Evidence, commands and results for each phase |
 
 ## Contributing and security
