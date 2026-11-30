@@ -446,6 +446,7 @@ public sealed partial class MyModsViewModel
             _preview = null;
             PlanLines.Clear();
             HasPreview = false;
+            RefreshInstalled();
         }
         catch (Exception ex) when (ex is DeploymentRefusedException or DeploymentFailedException or InvalidOperationException or IOException)
         {

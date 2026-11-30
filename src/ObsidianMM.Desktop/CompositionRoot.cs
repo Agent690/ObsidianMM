@@ -6,6 +6,7 @@ using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Deployment;
@@ -89,6 +90,14 @@ internal static class CompositionRoot
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IInstallSettingsStore>(sp => new SqliteInstallSettingsStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<ILifecycleHistory>(sp => new SqliteLifecycleHistory(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IModLifecycle>(sp => new ModLifecycleService(
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<IArchiveStager>(),
+            sp.GetRequiredService<DeploymentCoordinator>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<ILifecycleHistory>(),
+            sp.GetRequiredService<StoragePaths>()));
         services.AddSingleton<IInstallService>(sp => new InstallService(
             sp.GetRequiredService<IContentLibrary>(),
             sp.GetRequiredService<IArchiveStager>(),
@@ -97,7 +106,8 @@ internal static class CompositionRoot
             sp.GetRequiredService<ConflictScanner>(),
             sp.GetRequiredService<IModRepository>(),
             sp.GetRequiredService<IInstallSettingsStore>(),
-            sp.GetRequiredService<StoragePaths>()));
+            sp.GetRequiredService<StoragePaths>(),
+            sp.GetRequiredService<ILifecycleHistory>()));
 
         services.AddSingleton<TaskCenterViewModel>();
         services.AddSingleton<AppearanceViewModel>();
