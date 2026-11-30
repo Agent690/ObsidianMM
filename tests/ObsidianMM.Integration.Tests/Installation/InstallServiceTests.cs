@@ -7,6 +7,7 @@ using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Storage;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
