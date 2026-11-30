@@ -4,6 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Application;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Desktop.Nexus;
+using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games.Epic;
 using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Archives;
@@ -21,6 +24,7 @@ public partial class App
 
     private ServiceProvider? _services;
     private string? _scratchRoot;
+    private SingleInstance? _instance;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -60,11 +64,22 @@ public partial class App
             return;
         }
 
+        // Windows starts a new process for each "Mod Manager Download" click; hand the link to the open window instead.
+        var nxm = e.Args.FirstOrDefault(a => a.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase));
+        if (nxm is not null && SingleInstance.TrySend(nxm))
+        {
+            Shutdown(0);
+            return;
+        }
+
         _services = CompositionRoot.Build(new AppEnvironment(
             StoragePaths.CreateDefault(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
             JsonAppearanceSettingsStore.DefaultDirectory,
             [new SteamDetector(new RegistrySteamRootLocator()), new EpicDetector(EpicDetector.DefaultManifestsDirectory)],
-            new DefenderScanner()));
+            new DefenderScanner())
+        {
+            ManageProtocol = true,
+        });
 
         try
         {
@@ -82,6 +97,25 @@ public partial class App
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
+
+        var shell = _services.GetRequiredService<ShellViewModel>();
+        _instance = new SingleInstance();
+        _instance.Listen(link => Dispatcher.InvokeAsync(() => OpenNxm(shell, link)));
+        if (nxm is not null)
+        {
+            OpenNxm(shell, nxm);
+        }
+    }
+
+    private static void OpenNxm(ShellViewModel shell, string link)
+    {
+        if (shell.Nexus is null)
+        {
+            return;
+        }
+
+        shell.NavigateTo(PageKey.NexusMods);
+        _ = shell.Nexus.HandleLinkAsync(link);
     }
 
     private static int RunScreenshots(IServiceProvider services, string? directory)
@@ -99,6 +133,7 @@ public partial class App
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _instance?.Dispose();
         _services?.Dispose();
         if (_scratchRoot is not null)
         {

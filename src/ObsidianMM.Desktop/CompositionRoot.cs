@@ -1,15 +1,19 @@
 using System.IO;
+using System.Net.Http;
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core;
 using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Deployment;
+using ObsidianMM.Desktop.Nexus;
 using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
@@ -18,10 +22,14 @@ using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Deployment;
+using ObsidianMM.Infrastructure.Downloads;
 using ObsidianMM.Infrastructure.Games;
 using ObsidianMM.Infrastructure.Installation;
+using ObsidianMM.Infrastructure.Security;
 using ObsidianMM.Infrastructure.Settings;
 using ObsidianMM.Infrastructure.Storage;
+using ObsidianMM.Providers.Downloads;
+using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop;
 
@@ -30,7 +38,11 @@ namespace ObsidianMM.Desktop;
 /// <param name="SettingsDirectory">Folder for appearance.json.</param>
 /// <param name="Detectors">Game detectors. Empty for CI checks so nothing on the runner is scanned.</param>
 /// <param name="Scanner">Malware scanner for staged archives. A no-op scanner for CI checks.</param>
-internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirectory, IReadOnlyList<IGameDetector> Detectors, IMalwareScanner Scanner);
+internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirectory, IReadOnlyList<IGameDetector> Detectors, IMalwareScanner Scanner)
+{
+    /// <summary>Whether the Nexus page may read or change the per-user nxm:// handler. Off for CI checks.</summary>
+    public bool ManageProtocol { get; init; }
+}
 
 /// <summary>What startup recovery found, shown in the Diagnostics panel.</summary>
 internal sealed class StartupStatus
@@ -91,6 +103,32 @@ internal static class CompositionRoot
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IInstallSettingsStore>(sp => new SqliteInstallSettingsStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<ISecretStore>(sp => new DpapiSecretStore(sp.GetRequiredService<StoragePaths>().SecretsDirectory));
+        services.AddSingleton<IDownloadJobStore>(sp => new SqliteDownloadJobStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton(_ => new HttpClient(new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false, // Redirects are handled by hand so keys never leave api.nexusmods.com.
+            AutomaticDecompression = System.Net.DecompressionMethods.All,
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+            UseCookies = false,
+        })
+        {
+            Timeout = TimeSpan.FromMinutes(30),
+        });
+        services.AddSingleton(sp => new NexusApiClient(sp.GetRequiredService<HttpClient>(), AppInfo.Version));
+        services.AddSingleton<INexus>(sp => new NexusService(
+            sp.GetRequiredService<NexusApiClient>(),
+            new SafeDownloader(sp.GetRequiredService<HttpClient>(), SafeDownloader.NexusHosts, 8L * 1024 * 1024 * 1024),
+            sp.GetRequiredService<ISecretStore>(),
+            sp.GetRequiredService<IContentLibrary>(),
+            sp.GetRequiredService<IDownloadJobStore>(),
+            sp.GetRequiredService<StoragePaths>(),
+            domain => GameProfiles.FindByNexusDomain(domain) is not null));
+        services.AddSingleton(sp => new NexusViewModel(
+            sp.GetRequiredService<INexus>(),
+            sp.GetRequiredService<IDownloadJobStore>(),
+            environment.ManageProtocol ? new WindowsNxmProtocolRegistration(Environment.ProcessPath ?? "ObsidianMM.exe") : null,
+            new ShellUrlOpener()));
         services.AddSingleton<IGameBuildReader, SteamBuildReader>();
         services.AddSingleton<IGameVerificationStore>(sp => new SqliteGameVerificationStore(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IGameVerification>(sp => new GameVerificationService(
@@ -164,6 +202,9 @@ internal static class CompositionRoot
 
         // Install previews register their mod as "pending" until installed or cancelled; drop any a crash left behind.
         services.GetRequiredService<IModRepository>().CleanupOrphans();
+
+        // Downloads cut off by closing the app are kept as resumable partial files.
+        services.GetRequiredService<IDownloadJobStore>().PauseInterrupted();
         return report;
     }
 }

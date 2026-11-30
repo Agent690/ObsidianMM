@@ -310,6 +310,21 @@ internal sealed class ShellHarness : IDisposable
             CheckFixtures.TryDelete(fixtures);
         }
 
+        // Nexus Mods page: not connected, so a clicked link is not downloaded and the browser is offered instead.
+        if (Shell.Nexus is { } nexus)
+        {
+            Shell.NavigateTo(PageKey.NexusMods);
+            Resize(1280, 720);
+            written.Add(Save(directory, "nexus-1-not-connected.png", 1.0));
+            Await(() => nexus.HandleLinkAsync("nxm://blackmythwukong/mods/19/files/100?key=fixture&expires=4102444800"));
+            if (nexus.IsConnected || !nexus.HasFallback)
+            {
+                throw new InvalidOperationException("A link without a connected account must not start a download.");
+            }
+
+            written.Add(Save(directory, "nexus-2-link-without-account.png", 1.0));
+        }
+
         Shell.NavigateTo(PageKey.Overview);
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));

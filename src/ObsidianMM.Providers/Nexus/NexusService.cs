@@ -1,0 +1,219 @@
+using System.Globalization;
+using ObsidianMM.Core.Downloads;
+using ObsidianMM.Core.Storage;
+using ObsidianMM.Providers.Downloads;
+
+namespace ObsidianMM.Providers.Nexus;
+
+/// <summary>A finished Nexus download, imported into the immutable library and ready to be checked.</summary>
+public sealed record NexusDownloadResult(long JobId, StoredArchive Archive, string LibraryPath, string FileName, string ModName, NxmLink Link);
+
+/// <summary>Nexus Mods integration as the UI sees it. See <see cref="NexusService"/>.</summary>
+public interface INexus
+{
+    bool IsConnected { get; }
+
+    string? AccountSummary { get; }
+
+    NexusRateLimit? RateLimit { get; }
+
+    Task<NexusUser> ConnectAsync(string apiKey, CancellationToken cancellationToken);
+
+    Task<NexusUser> RecheckAsync(CancellationToken cancellationToken);
+
+    void Disconnect();
+
+    Task<NexusDownloadResult> DownloadAsync(NxmLink link, IProgress<long>? progress, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Nexus Mods integration (Phase 12). Opt-in: nothing contacts Nexus until the user connects with their own personal API
+/// key, which is kept only in the DPAPI-protected secret store. Downloads start only from a user action (a "Mod Manager
+/// Download" link or a pasted link), go to a private temporary file, are resumable, and are then imported into the
+/// library. Installing still needs the normal check, preview and approval.
+/// </summary>
+public sealed class NexusService(
+    NexusApiClient api,
+    SafeDownloader downloader,
+    ISecretStore secrets,
+    IContentLibrary library,
+    IDownloadJobStore jobs,
+    StoragePaths paths,
+    Func<string, bool> isSupportedGame,
+    TimeProvider? time = null) : INexus
+{
+    public const string ApiKeySecret = "nexus.apikey";
+    public const string AccountSecret = "nexus.account";
+    public const string Provider = "nexus";
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    public bool IsConnected => secrets.TryGet(ApiKeySecret, out _);
+
+    public NexusRateLimit? RateLimit => api.LastRateLimit;
+
+    /// <summary>Name and premium state from the last successful check. Not secret, but kept with the key.</summary>
+    public string? AccountSummary => secrets.TryGet(AccountSecret, out var summary) ? summary : null;
+
+    /// <summary>Checks the key with Nexus Mods, then stores it. A rejected key is never stored.</summary>
+    public async Task<NexusUser> ConnectAsync(string apiKey, CancellationToken cancellationToken)
+    {
+        apiKey = (apiKey ?? string.Empty).Trim();
+        if (apiKey.Length is < 16 or > 1024 || apiKey.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
+        {
+            throw new ArgumentException("That does not look like a Nexus Mods API key. Copy it from your Nexus Mods account settings (API Keys).");
+        }
+
+        var user = await api.ValidateAsync(apiKey, cancellationToken).ConfigureAwait(false);
+        secrets.Set(ApiKeySecret, apiKey);
+        secrets.Set(AccountSecret, Summary(user));
+        return user;
+    }
+
+    /// <summary>Checks the stored key again. A rejected (revoked) key is removed.</summary>
+    public async Task<NexusUser> RecheckAsync(CancellationToken cancellationToken)
+    {
+        var key = RequireKey();
+        try
+        {
+            var user = await api.ValidateAsync(key, cancellationToken).ConfigureAwait(false);
+            secrets.Set(AccountSecret, Summary(user));
+            return user;
+        }
+        catch (NexusAuthException)
+        {
+            Disconnect();
+            throw;
+        }
+    }
+
+    /// <summary>Forgets the key and cached data on this PC. (Revoke the key itself on the Nexus Mods website.)</summary>
+    public void Disconnect()
+    {
+        secrets.Remove(ApiKeySecret);
+        secrets.Remove(AccountSecret);
+        api.ClearCache();
+    }
+
+    /// <summary>The mod's files page on Nexus Mods, for downloading manually in the browser.</summary>
+    public static Uri BrowserFallback(string gameDomain, long modId) =>
+        new(string.Create(CultureInfo.InvariantCulture, $"https://www.nexusmods.com/{Uri.EscapeDataString(gameDomain)}/mods/{modId}?tab=files"));
+
+    /// <summary>
+    /// Downloads the file a "Mod Manager Download" link points to and imports it into the library.
+    /// A partial file from an earlier attempt of the same file is resumed.
+    /// </summary>
+    public async Task<NexusDownloadResult> DownloadAsync(NxmLink link, IProgress<long>? progress, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(link);
+        if (!isSupportedGame(link.GameDomain))
+        {
+            throw new NotSupportedException($"ObsidianMM does not support \"{link.GameDomain}\" yet, so this link was not opened.");
+        }
+
+        if (link.IsExpired(_time.GetUtcNow()))
+        {
+            throw new DownloadLinkExpiredException("This download link has expired. Click \"Mod Manager Download\" on Nexus Mods again.");
+        }
+
+        var key = RequireKey();
+        var mod = await api.GetModAsync(key, link.GameDomain, link.ModId, cancellationToken).ConfigureAwait(false);
+        var files = await api.GetFilesAsync(key, link.GameDomain, link.ModId, cancellationToken).ConfigureAwait(false);
+        var file = files.FirstOrDefault(f => f.FileId == link.FileId)
+            ?? throw new NexusApiException("This file is not listed on the mod's page. It may have been removed.");
+        var fileName = SafeFileName(file.FileName, link);
+
+        var job = jobs.Create(Provider, link.Redacted, fileName, file.SizeBytes);
+        var partial = Path.Combine(paths.LibraryTempDirectory, string.Create(CultureInfo.InvariantCulture,
+            $"nexus-{link.GameDomain}-{link.ModId}-{link.FileId}.part"));
+        long done = File.Exists(partial) ? new FileInfo(partial).Length : 0;
+        try
+        {
+            var links = await api.GetDownloadLinksAsync(key, link.GameDomain, link.ModId, link.FileId, link.Key, link.Expires, cancellationToken)
+                .ConfigureAwait(false);
+            if (links.Count == 0)
+            {
+                throw new NexusApiException("Nexus Mods did not return a download location for this file.");
+            }
+
+            jobs.Update(job.Id, DownloadState.Running, done);
+            var tracker = new Progress<long>(bytes =>
+            {
+                done = bytes;
+                progress?.Report(bytes);
+            });
+
+            Exception? last = null;
+            var finished = false;
+            foreach (var cdn in links.Where(l => downloader.IsAllowed(l.Uri)).Take(3))
+            {
+                try
+                {
+                    done = await downloader.DownloadAsync(cdn.Uri, partial, file.SizeBytes, tracker, cancellationToken).ConfigureAwait(false);
+                    finished = true;
+                    break;
+                }
+                catch (DownloadException ex) when (ex is not DownloadLinkExpiredException)
+                {
+                    last = ex; // Try the next mirror; the partial file is resumed.
+                }
+            }
+
+            if (!finished)
+            {
+                throw last ?? new DownloadException("None of the download locations is an allowed Nexus Mods address.");
+            }
+
+            // Import under the real file name so the library keeps the right extension.
+            var named = Path.Combine(paths.LibraryTempDirectory, string.Create(CultureInfo.InvariantCulture, $"nexus-{job.Id}"), fileName);
+            Directory.CreateDirectory(Path.GetDirectoryName(named)!);
+            File.Move(partial, named, overwrite: true);
+            StoredArchive stored;
+            try
+            {
+                stored = library.Import(named, cancellationToken);
+            }
+            finally
+            {
+                File.Delete(named);
+                Directory.Delete(Path.GetDirectoryName(named)!);
+            }
+
+            jobs.Update(job.Id, DownloadState.Completed, done, stored.Sha256);
+            var libraryPath = Path.Combine(paths.LibraryRoot, stored.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            return new NexusDownloadResult(job.Id, stored, libraryPath, fileName, mod.Name, link);
+        }
+        catch (OperationCanceledException)
+        {
+            jobs.Update(job.Id, DownloadState.Cancelled, done, error: "Cancelled. Start it again to resume.");
+            throw;
+        }
+        catch (Exception ex) when (ex is NexusApiException or DownloadException or IOException or UnauthorizedAccessException)
+        {
+            jobs.Update(job.Id, ex is DownloadLinkExpiredException ? DownloadState.Failed : DownloadState.Paused, done, error: ex.Message);
+            throw;
+        }
+    }
+
+    private string RequireKey() =>
+        secrets.TryGet(ApiKeySecret, out var key) ? key : throw new NexusAuthException("Connect your Nexus Mods account first.");
+
+    private static string Summary(NexusUser user) =>
+        user.Name + (user.IsPremium ? " (Premium)" : user.IsSupporter ? " (Supporter)" : string.Empty);
+
+    /// <summary>A plain file name: no folders, no characters Windows rejects, never empty, never a device name.</summary>
+    public static string SafeFileName(string? name, NxmLink link)
+    {
+        var candidate = Path.GetFileName((name ?? string.Empty).Replace('\\', '/').Split('/').Last()).Trim().TrimEnd('.');
+        candidate = new string(candidate.Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c) && c is not ':' and not '*' and not '?' and not '"' and not '<' and not '>' and not '|').ToArray());
+        var stem = Path.GetFileNameWithoutExtension(candidate).ToUpperInvariant();
+        string[] reserved = ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
+        if (candidate.Length == 0 || reserved.Contains(stem) || candidate.Length > 150)
+        {
+            var ext = Path.GetExtension(candidate);
+            candidate = string.Create(CultureInfo.InvariantCulture, $"nexus-{link.ModId}-{link.FileId}{(ext.Length is > 0 and <= 8 ? ext : ".bin")}");
+        }
+
+        return candidate;
+    }
+}
