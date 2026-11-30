@@ -25,7 +25,7 @@ ObsidianMM.exe --self-check
 ### Results
 - Run 46402914901 (commit a48cd75, unlocked restore because lock files did not exist yet): build succeeded, 0 warnings, 0 errors; format check passed; tests 20 passed / 0 failed / 0 skipped (Integration.Tests 14, Core.Tests 6); self-check exit code 0.
 - Run 46403310104: same results; generated lock files emitted to the log and committed in the following commit.
-- Locked-mode run: see the PR checks for the commit that adds the lock files.
+- Run 46403863959 (commit 78392ea, **locked-mode restore**): build succeeded, 0 warnings, 0 errors; format check passed; tests 20 passed / 0 failed / 0 skipped; self-check exit code 0.
 
 ### Not verified / risks
 - Build was not run in the authoring workspace (no .NET SDK or NuGet access there); all evidence is from GitHub Actions Windows runners.
