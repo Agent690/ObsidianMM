@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SQLite, secrets (DPAPI), storage and HTTP implementations of Core ports. Added from Phase 04. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ObsidianMM.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
+    <ProjectReference Include="..\ObsidianMM.Application\ObsidianMM.Application.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+    <PlatformTarget>x64</PlatformTarget>
+
+    <!-- Reproducible dependency graph: lock files are committed and CI restores in locked mode. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!-- Lets non-Windows hosts compile (not run) the WPF project for review tooling. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <Product>ObsidianMM</Product>
+    <Company>ObsidianMM contributors</Company>
+    <Copyright>Copyright (C) ObsidianMM contributors. Licensed under GPL-3.0-or-later.</Copyright>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <Version>0.1.0</Version>
+    <InformationalVersion>0.1.0-prealpha.phase01</InformationalVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,40 @@
+<Window x:Class="ObsidianMM.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}"
+        Width="1280" Height="720" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource CanvasBrush}"
+        FontFamily="{DynamicResource BodyFont}"
+        FontSize="14">
+  <Grid Margin="32">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Bottom">
+      <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold"
+                 Foreground="{DynamicResource TextPrimaryBrush}" />
+      <TextBlock Text="{Binding Version}" Margin="12,0,0,4" VerticalAlignment="Bottom"
+                 Foreground="{DynamicResource AccentBrush}" />
+    </StackPanel>
+
+    <TextBlock Grid.Row="1" Text="{Binding Subtitle}" Margin="0,4,0,24"
+               Foreground="{DynamicResource TextSecondaryBrush}" />
+
+    <Border Grid.Row="2" VerticalAlignment="Top" MaxWidth="720" HorizontalAlignment="Left"
+            Padding="24"
+            Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+            CornerRadius="{DynamicResource PanelCornerRadius}">
+      <StackPanel>
+        <TextBlock Text="{Binding StatusHeading}" FontSize="18" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+        <TextBlock Text="{Binding StatusMessage}" Margin="0,8,0,0" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextSecondaryBrush}" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

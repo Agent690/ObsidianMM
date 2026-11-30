@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Staging, ownership, journal and recovery. The only component allowed to mutate game files (Phase 07). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ObsidianMM.Deployment</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
+  </ItemGroup>
+</Project>

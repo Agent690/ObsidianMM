@@ -18,3 +18,10 @@ SaveGames/
 .ruff_cache/
 .DS_Store
 Thumbs.db
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+TestResults/

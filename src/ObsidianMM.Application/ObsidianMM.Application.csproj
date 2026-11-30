@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Use cases that orchestrate Core ports. No WPF and no concrete infrastructure. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ObsidianMM.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ObsidianMM.Core\ObsidianMM.Core.csproj" />
+  </ItemGroup>
+</Project>
