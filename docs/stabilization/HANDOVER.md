@@ -4,7 +4,9 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 
 ## Where things stand (end of S06, 2026-12-02)
 
-- **Branch:** `stabilization/s06-mod-lifecycle`, PR #51. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s06-mod-lifecycle`. PR #51 was merged at 723a1d3, an intermediate commit whose build fails
+  (CS8602, `main` run 46715361297). PR #52 carries the rest: the build fix, split step 4 and these documents. Not merged;
+  waiting for owner approval.
 - **Partial bulk runs (BUG-006, found by the tests first).** Every stop point of a four-mod run was tested (run
   46706696659, 9 failing cases). Before the fix, the mods after a stop were not reported as not attempted, there was no
   "N of M changed" summary, cancelling did not stop the run, and the run carried on after a change it could not undo.
@@ -134,7 +136,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 
 ## Next, after the owner approves S06
 
-S01–S06 are complete once #51 is merged. What is left, in roadmap order:
+S01–S06 are complete once #52 is merged (it also makes `main` build again). What is left, in roadmap order:
 1. **S07 installer repairs** (ROADMAP.md, "S07"): pin Inno Setup by version and hash (RISK-008); on upgrade, remove
    only files the previous version listed in `FILES.sha256` that the new one no longer ships (RISK-007). No owner input
    is needed for these two. The installer icon waits for S08.
@@ -175,7 +177,7 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S06 | `stabilization/s06-mod-lifecycle` (#51) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
+| S06 | `stabilization/s06-mod-lifecycle` (#51, merged at 723a1d3; #52) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
 | S05 | `stabilization/s05-database-reliability` (#50, merged) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |
 | S04 | `stabilization/s04-nexus-reliability` (#49, merged) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |
 | S03 | `stabilization/s03-archive-security` (#48) | RISK-003 not reproducible as written; process-wide limit gap fixed; corpus in CI | Before: run 46681351490 (3 of 11 new cases fail). After: run 46682926920 (897 pass) |
