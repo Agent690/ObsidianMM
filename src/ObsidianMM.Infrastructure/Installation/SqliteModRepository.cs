@@ -188,6 +188,35 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         return list;
     }
 
+    public IReadOnlyDictionary<long, IReadOnlyList<ModFileRecord>> GetInstalledFiles(long installationId)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT f.mod_version_id, f.id, f.relative_path, f.sha256, f.size_bytes
+              FROM Profiles p
+              JOIN ProfileMods pm ON pm.profile_id = p.id
+              JOIN ModFiles f ON f.mod_version_id = pm.mod_version_id
+             WHERE p.installation_id = $i AND p.is_active = 1
+             ORDER BY f.mod_version_id, f.id;
+            """;
+        command.Parameters.AddWithValue("$i", installationId);
+        using var reader = command.ExecuteReader();
+        var byVersion = new Dictionary<long, List<ModFileRecord>>();
+        while (reader.Read())
+        {
+            var versionId = reader.GetInt64(0);
+            if (!byVersion.TryGetValue(versionId, out var files))
+            {
+                byVersion[versionId] = files = [];
+            }
+
+            files.Add(new ModFileRecord(reader.GetInt64(1), reader.GetString(2), reader.GetString(3), reader.GetInt64(4)));
+        }
+
+        return byVersion.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<ModFileRecord>)kv.Value);
+    }
+
     public StoredArchive GetArchive(long modVersionId)
     {
         using var connection = database.Open();

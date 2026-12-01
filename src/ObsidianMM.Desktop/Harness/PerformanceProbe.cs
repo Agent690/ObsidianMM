@@ -4,19 +4,25 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core.Games;
+using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Games;
+using ObsidianMM.Infrastructure.Database;
 
 namespace ObsidianMM.Desktop.Harness;
 
 /// <summary>
 /// CI and owner measurement (<c>--measure &lt;file.json&gt;</c>) against a throwaway data folder: time from process start to the
 /// first rendered window, memory after the window has settled, average CPU over an idle period, and the time to switch to
-/// each theme. It reports numbers only; the blueprint targets apply to documented reference hardware, which a CI runner is not.
+/// each theme, and (S09) the time to open My Mods and to search with 10,000 synthetic installed mods. It reports numbers
+/// only; the blueprint targets apply to documented reference hardware, which a CI runner is not.
 /// </summary>
 internal static class PerformanceProbe
 {
     private static readonly TimeSpan Settle = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(10);
+    private const int SearchRecords = 10_000;
 
     public static int Run(IServiceProvider services, string? outputFile)
     {
@@ -60,6 +66,7 @@ internal static class PerformanceProbe
         }
 
         appearance.Cancel();
+        var search = MeasureSearch(services, window, shell);
 
         var result = new Dictionary<string, object>
         {
@@ -73,10 +80,91 @@ internal static class PerformanceProbe
             ["idleCpuPercentOfMachine"] = Math.Round(cpuUsed.TotalMilliseconds / elapsed.TotalMilliseconds / Environment.ProcessorCount * 100, 3),
             ["themeSwitchMs"] = switches.Select(s => Math.Round(s, 1)).ToList(),
             ["themeSwitchMaxMs"] = Math.Round(switches.Max(), 1),
+            ["search"] = search,
         };
         File.WriteAllText(outputFile, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
         window.Close();
         return 0;
+    }
+
+    /// <summary>
+    /// S09: a clearly fake game folder in the temp folder, 10,000 synthetic installed mods in the throwaway database, then
+    /// the time to open My Mods with them and the time for each search until the list has rendered again.
+    /// </summary>
+    private static Dictionary<string, object> MeasureSearch(IServiceProvider services, Window window, ShellViewModel shell)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ObsidianMM-measure-game-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var binaries = Path.Combine(root, "b1", "Binaries", "Win64");
+            Directory.CreateDirectory(binaries);
+            Directory.CreateDirectory(Path.Combine(root, "b1", "Content", "Paks"));
+            File.WriteAllText(Path.Combine(binaries, "b1-Win64-Shipping.exe"), "measurement fixture, not a real game");
+            var installation = services.GetRequiredService<IGameRepository>()
+                .AddInstallation(GameProfiles.BlackMythWukong, root, DetectionSource.Manual, "measurement-fixture");
+
+            var watch = Stopwatch.StartNew();
+            SyntheticMods.Seed(services.GetRequiredService<ObsidianDatabase>(), installation.Id, SearchRecords);
+            var seedMs = watch.Elapsed.TotalMilliseconds;
+
+            watch.Restart();
+            shell.Games.Use(installation.Id);
+            shell.NavigateTo(PageKey.MyMods);
+            Render(window);
+            var openMs = watch.Elapsed.TotalMilliseconds;
+            var installed = shell.MyMods.Installed;
+
+            // Where a reload of the list spends its time: the pages that refresh with it, then the whole reload.
+            double Time(Action action)
+            {
+                watch.Restart();
+                action();
+                Render(window);
+                return Math.Round(watch.Elapsed.TotalMilliseconds, 1);
+            }
+
+            var breakdown = new Dictionary<string, object>
+            {
+                ["frameworksRefreshMs"] = Time(services.GetRequiredService<FrameworksViewModel>().Refresh),
+                ["profilesRefreshMs"] = Time(services.GetRequiredService<ProfilesViewModel>().Refresh),
+                ["myModsReloadMs"] = Time(installed.RefreshInstalled), // includes the two above (they follow every reload)
+            };
+
+            var queries = new List<Dictionary<string, object>>();
+            foreach (var query in new[] { "07777", "armor", "synthetic armor 1.7", string.Empty })
+            {
+                watch.Restart();
+                installed.SearchText = query;
+                Render(window);
+                queries.Add(new Dictionary<string, object>
+                {
+                    ["query"] = query,
+                    ["shownRows"] = installed.ShownMods.Count,
+                    ["ms"] = Math.Round(watch.Elapsed.TotalMilliseconds, 1),
+                });
+            }
+
+            return new Dictionary<string, object>
+            {
+                ["records"] = installed.InstalledMods.Count,
+                ["seedMs"] = Math.Round(seedMs),
+                ["openMyModsMs"] = Math.Round(openMs, 1),
+                ["breakdown"] = breakdown,
+                ["queries"] = queries,
+                ["searchMaxMs"] = queries.Max(q => (double)q["ms"]),
+            };
+        }
+        finally
+        {
+            CheckFixtures.TryDelete(root);
+        }
+    }
+
+    private static void Render(Window window)
+    {
+        window.UpdateLayout();
+        window.Dispatcher.Invoke(static () => { }, DispatcherPriority.Render);
+        window.UpdateLayout();
     }
 
     /// <summary>Runs the dispatcher (input, rendering, timers) for the given time without blocking it.</summary>

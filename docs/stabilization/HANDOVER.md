@@ -2,10 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S07 repairs, 2026-12-02)
+## Where things stand (end of S09 without the reference-PC run, 2026-12-02)
 
-- **Branch:** `stabilization/s07-installer-repairs`, PR #53 into `main`. It was started on the S06 branch while #52 was
-  open; #52 is now merged (dedfbe4, `main` green again: run 46725413960). Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s09-performance`, PR #55 into `main`. PR #54 (the same branch, opened while #53 was still
+  open) was merged into the S07 repairs branch at 8b999f9, after #53 had already gone into `main`, so none of S09 reached
+  `main`. #55 carries all of it. Not merged; waiting for owner approval.
+- **MISS-006 done.** Search across installed mods (D-021). `--measure` now writes 10,000 synthetic installed mods to its
+  throwaway database: the slowest search took 57 ms on the CI runner (target < 200 ms on reference hardware).
+- **BUG-007 found and fixed.** Before, opening My Mods with 10,000 mods took 101–121 s: every row was built, and the
+  Frameworks page read each mod's files with its own query after every reload (about 18 s per refresh). Now one query
+  reads them all, and the list is virtualized with at most 200 rows: about 1.0 s.
+- **MAINT-002 done.** `ShellHarness` screenshots are one file per page; same screenshots.
+- **Evidence:** final run **46746668270**: all jobs green, **934 tests pass** (TEST_MATRIX.md, "S09").
+- **Not verified:** `--measure` on the owner's reference PC (the last S09 item; it needs the owner). The installed-row
+  text renders very slightly differently inside the new scroll area (at most 4 of 255 levels, invisible).
+- **Owner, to finish S09:** on the reference PC, unzip the release zip from run 46746668270's artifacts and run
+  `ObsidianMM.exe --measure C:\full\path\measure.json` twice; send both files. It uses a throwaway data folder and touches
+  no game.
+
+## Earlier: end of S07 repairs (2026-12-02)
+
+- **Branch:** `stabilization/s07-installer-repairs`, PR #53 into `main`. Merged (4438484).
 - **RISK-008 fixed.** Tests first (run 46725982746) showed the setup was built with the runner's preinstalled Inno Setup,
   version unknown. CI now installs Inno Setup 6.7.4 from the official release, only with the pinned SHA-256 and a Valid
   Pyrsys B.V. signature; Chocolatey is no longer used (D-020).
@@ -149,14 +166,13 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next, after the owner approves #53
+## Next, after the owner approves #55
 
 What is left, in roadmap order:
 1. **S08 branding** is blocked until the owner provides the logo (or a brief), confirms the rights to it, and names or
    describes the eighth theme (MISS-004, D-005).
    The installer icon (the last S07 item) follows from it.
-2. **S09 performance** can start without owner input: search across installed mods with a 10,000-record measurement
-   (MISS-006), and splitting `ShellHarness` by page (MAINT-002). Running `--measure` on the reference PC needs the owner.
+2. **S09:** only the reference-PC `--measure` run is left (owner).
 3. **S10–S11** follow the roadmap. S10 needs the owner's PC and real games.
 
 ## How to work in this repository
@@ -192,7 +208,8 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S07 repairs | `stabilization/s07-installer-repairs` (#53) | RISK-007 and RISK-008 fixed | Before: run 46725982746 (2 new checks fail). After: run 46727776356 (all green, 917 pass) |
+| S09 | `stabilization/s09-performance` (#54 merged into the S07 branch only; #55) | MISS-006 done (57 ms search, 10k records, CI); BUG-007 fixed; MAINT-002 done; reference PC open | Before: run 46738279783 (8 new cases fail; open 101–121 s). After: run 46746668270 (934 pass; open 1.0 s) |
+| S07 repairs | `stabilization/s07-installer-repairs` (#53, merged) | RISK-007 and RISK-008 fixed | Before: run 46725982746 (2 new checks fail). After: run 46727776356 (all green, 917 pass) |
 | S06 | `stabilization/s06-mod-lifecycle` (#51, merged at 723a1d3; #52, merged) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
 | S05 | `stabilization/s05-database-reliability` (#50, merged) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |
 | S04 | `stabilization/s04-nexus-reliability` (#49, merged) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |

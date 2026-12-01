@@ -4,6 +4,11 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Performance (stabilization S09)
+- My Mods has a search box once a game has ten or more installed mods. It finds mods by name, version or archive file name.
+- My Mods opens in about a second with 10,000 installed mods instead of one to two minutes, and the list shows at most 200 rows at a time.
+- "Enable selected", "Disable selected" and "Uninstall selected" act only on selected mods that are shown in the list.
+
 ### Installer repairs (stabilization S07)
 - Upgrading with the setup now removes program files the previous version installed that the new version no longer ships, if they are unchanged. Files you changed or added are kept.
 - The setup is always built with the same, verified version of Inno Setup (6.7.4).

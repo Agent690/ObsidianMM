@@ -185,3 +185,14 @@ Newest last. Each entry says what was decided, why, and what would change it.
   release download on 2026-12-02, and CI also checks the signature, so a changed file is refused either way.
 - **To update:** change the version, hash, URL and publisher together in `tools/release/build-installer.ps1` and the
   version in `tools/release/test-installer.ps1`; record the new hash here.
+
+## D-021 — How installed-mod search and the long list work (S09, 2026-12-02)
+
+- **Decision:** search matches every word of the query, ignoring case, in a mod's name, version label or archive file
+  name. The search box appears once a game has 10 or more installed mods. The list is virtualized and shows at most 200
+  matching rows, with a line saying what is left out. "Enable/Disable/Uninstall selected" act only on selected rows
+  that are shown; "Repair all" still covers every installed mod. The search is kept when the list reloads and cleared
+  when another game is chosen.
+- **Why:** with 10,000 mods the page took minutes to open (BUG-007). Acting only on visible selections means a hidden
+  selection can never be changed by surprise; every action still shows its exact plan before Apply.
+- **Short lists:** with fewer than 10 mods nothing changes on screen, which keeps the existing screenshots comparable.

@@ -19,9 +19,10 @@ public sealed partial class ModLifecycleService
     {
         var installed = mods.ListInstalled(game.InstallationId);
         var relations = relationStore?.List(game.InstallationId) ?? [];
-        var roles = game.Profile.Frameworks.Count == 0
+        var files = game.Profile.Frameworks.Count == 0 ? null : mods.GetInstalledFiles(game.InstallationId); // one read (S09)
+        var roles = files is null
             ? installed.ToDictionary(m => m.ModVersionId, _ => FrameworkRole.None)
-            : installed.ToDictionary(m => m.ModVersionId, m => Role(game, mods.GetFiles(m.ModVersionId)));
+            : installed.ToDictionary(m => m.ModVersionId, m => Role(game, files.GetValueOrDefault(m.ModVersionId, [])));
         if (relations.Count == 0 && !roles.Values.Any(r => r.IsCode))
         {
             return changes;

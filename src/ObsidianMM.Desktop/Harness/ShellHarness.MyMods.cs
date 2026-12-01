@@ -1,0 +1,126 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Downloads;
+using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Updates;
+using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Games;
+
+namespace ObsidianMM.Desktop.Harness;
+
+internal sealed partial class ShellHarness
+{
+    /// <summary>My Mods with synthetic archives on the fixture game: archive checks, install previews (dry run), the installed list, the verification check, versions and compatibility.</summary>
+    private void MyModsScreens(string directory, List<string> written, ArchiveFixtures archives)
+    {
+        Shell.NavigateTo(PageKey.MyMods);
+        written.Add(Save(directory, "mymods-1-empty.png", 1.0));
+        Await(() => Shell.MyMods.Check.CheckAsync(archives.ScriptMod));
+        written.Add(Save(directory, "mymods-2-script-mod-unsupported.png", 1.0));
+        Await(() => Shell.MyMods.Check.CheckAsync(archives.Traversal));
+        written.Add(Save(directory, "mymods-3-archive-refused.png", 1.0));
+        Await(() => Shell.MyMods.Check.CheckAsync(archives.PakMod));
+        written.Add(Save(directory, "mymods-4-iostore-ready-with-conflict.png", 1.0));
+        Await(() => Shell.MyMods.Check.CheckAsync(archives.Options));
+        written.Add(Save(directory, "mymods-5-options.png", 1.0));
+
+        // Install preview against the fixture game. Its Wukong profile is unverified, so this must be a dry run.
+        Await(() => Shell.MyMods.Check.CheckAsync(archives.PakMod));
+        Await(Shell.MyMods.Install.PreviewInstallAsync);
+        if (!Shell.MyMods.Install.HasPreview || !Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.InstallCommand.CanExecute(null))
+        {
+            throw new InvalidOperationException("Install preview for an unverified game was not a dry run: " + Shell.MyMods.Install.DecisionText + " " + Shell.MyMods.Install.InstallResultText);
+        }
+
+        // Tall layout so the whole report, including the install panel below the fold, is visible in one image.
+        Resize(1280, 1500);
+        written.Add(Save(directory, "mymods-6-install-preview-dry-run.png", 1.0));
+        Shell.MyMods.Install.DiscardPreview();
+
+        // Options archive with one option chosen: no collision, so the dry run shows the exact plan.
+        Await(() => Shell.MyMods.Check.CheckAsync(archives.Options));
+        Await(Shell.MyMods.Install.PreviewInstallAsync);
+        Shell.MyMods.Install.VariantChoices[^1].IsSelected = true;
+        if (!Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.PlanLines.Count != 1 || Shell.MyMods.Install.CanInstall)
+        {
+            throw new InvalidOperationException("Dry-run preview of a chosen option did not show exactly one planned file.");
+        }
+
+        written.Add(Save(directory, "mymods-7-install-dry-run-plan.png", 1.0));
+        Shell.MyMods.Install.DiscardPreview();
+
+        // Installed-mods list. Screenshot fixture only: a disabled mod is registered straight into this throwaway
+        // database (the unverified fixture game cannot receive a real install). Enabling it must stay blocked.
+        SeedDisabledFixtureMod(archives.Options);
+        Shell.MyMods.Installed.RefreshInstalled();
+        Await(() => Shell.MyMods.Installed.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
+        if (Shell.MyMods.Installed.CanApplyPending || !Shell.MyMods.Installed.HasPendingBlockers)
+        {
+            throw new InvalidOperationException("Enabling a mod on an unverified game was not blocked.");
+        }
+
+        written.Add(Save(directory, "mymods-8-installed-enable-blocked.png", 1.0));
+        Shell.MyMods.Installed.CancelPendingCommand.Execute(null);
+
+        // Verification check on the throwaway fixture game (never a real game here): preview, approve, run.
+        Shell.MyMods.Verification.PreviewVerificationCommand.Execute(null);
+        written.Add(Save(directory, "mymods-9-verification-preview.png", 1.0));
+        Shell.MyMods.Verification.VerificationApproved = true;
+        Await(() => Shell.MyMods.Verification.RunVerificationCommand.ExecuteAsync(null));
+        if (!Shell.MyMods.Verification.IsVerifiedByCheck)
+        {
+            throw new InvalidOperationException("The verification check failed on the fixture game: " + string.Join(" | ", Shell.MyMods.Verification.VerificationSteps));
+        }
+
+        written.Add(Save(directory, "mymods-10-verification-passed.png", 1.0));
+
+        // With the fixture game verified, enabling the fixture mod is a real, applied plan.
+        Await(() => Shell.MyMods.Installed.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
+        if (!Shell.MyMods.Installed.CanApplyPending)
+        {
+            throw new InvalidOperationException("Enabling on the verified fixture game was still blocked.");
+        }
+
+        Await(() => Shell.MyMods.Installed.ApplyPendingCommand.ExecuteAsync(null));
+        if (!Shell.MyMods.Installed.InstalledMods[0].IsEnabled)
+        {
+            throw new InvalidOperationException("Enabling the fixture mod did not apply: " + string.Join(" | ", Shell.MyMods.Installed.ResultLines));
+        }
+
+        written.Add(Save(directory, "mymods-11-enabled-after-verification.png", 1.0));
+
+        // Versions and compatibility: the fixture mod linked to a fixture Nexus file, then confirmed on this build.
+        var fixtureVersion = Shell.MyMods.Installed.InstalledMods[0].Mod.ModVersionId;
+        _services.GetRequiredService<IProviderLinkStore>().Link(fixtureVersion, new ProviderFileRef(ProviderFileRef.Nexus, "blackmythwukong", 1, 1), "1.0");
+        Shell.MyMods.Installed.RefreshInstalled();
+        Shell.MyMods.Installed.InstalledMods[0].WorksCommand.Execute(null);
+        if (!Shell.MyMods.Installed.InstalledMods[0].HasPage || Shell.MyMods.Installed.InstalledMods[0].CompatibilityText?.Contains("confirmed it works", StringComparison.Ordinal) != true)
+        {
+            throw new InvalidOperationException("The version and compatibility details did not show: " + Shell.MyMods.Installed.InstalledMods[0].CompatibilityText);
+        }
+
+        written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
+    }
+
+    private void SeedDisabledFixtureMod(string archivePath)
+    {
+        var installation = _services.GetRequiredService<IActiveGame>().ActiveInstallation
+            ?? throw new InvalidOperationException("The fixture game is not active.");
+        var stored = _services.GetRequiredService<IContentLibrary>().Import(archivePath);
+        var content = System.Text.Encoding.UTF8.GetBytes("light");
+        var file = new TargetFile(@"Option B - Light\Cloak_P.pak", @"b1\Content\Paks\~mods\Cloak_P.pak",
+            Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content)), content.Length);
+        var mods = _services.GetRequiredService<IModRepository>();
+        var registration = mods.RegisterPending(installation.Id, "Cloak (fixture)", stored, Path.GetFileName(archivePath), [file]);
+        mods.MarkInstalled(installation.Id, registration.ModVersionId);
+        mods.SetEnabled(installation.Id, registration.ModVersionId, false);
+    }
+}
