@@ -19,6 +19,16 @@ public sealed class MigrationFailedException(int version, Exception inner)
     public int Version { get; } = version;
 }
 
+/// <summary>The database file is damaged. Nothing was written to it (S05, RISK-004).</summary>
+public sealed class DatabaseDamagedException(string detail, string? latestBackup)
+    : InvalidOperationException("ObsidianMM's database is damaged, so nothing was written to it. " + detail)
+{
+    public string Detail { get; } = detail;
+
+    /// <summary>The newest migration backup, if any, that could replace the damaged file.</summary>
+    public string? LatestBackup { get; } = latestBackup;
+}
+
 /// <summary>
 /// The local SQLite database. Opens connections with foreign keys enforced and WAL journaling,
 /// and applies forward-only migrations, each atomically, after taking a backup of the existing file.
@@ -60,6 +70,18 @@ public sealed class ObsidianDatabase
     public string BackupDirectory { get; }
 
     public int LatestVersion => _migrations[^1].Version;
+
+    /// <summary>How many migration backups are kept; older ones are removed after a successful migration (S05).</summary>
+    public const int KeepMigrationBackups = 5;
+
+    /// <summary>Null when <c>PRAGMA quick_check</c> passes; otherwise what is wrong. (S05 placeholder.)</summary>
+    public string? IntegrityProblem() => null;
+
+    /// <summary>The newest migration backup, or null. (S05 placeholder.)</summary>
+    public string? LatestBackup() => null;
+
+    /// <summary>Replaces the database with a backup, keeping the damaged file aside. (S05 placeholder.)</summary>
+    public string RestoreFromBackup(string backupPath) => throw new NotSupportedException("Not implemented yet.");
 
     public SqliteConnection Open()
     {
