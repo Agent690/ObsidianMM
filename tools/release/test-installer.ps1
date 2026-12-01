@@ -8,7 +8,10 @@
   2. Installed files match FILES.sha256; the exe identity is right; shortcuts point at it; a per-user Apps entry and
      the "inno" install marker exist; nothing machine-wide.
   3. The installed app passes --self-check, starts for real and closes cleanly.
-  4. Repair: a deleted program file is restored by running the setup again. Upgrade: running it over the install works.
+  4. Repair: a deleted program file is restored by running the setup again. Upgrade: running it over the install works,
+     and removes only the files the previous version's FILES.sha256 listed that this version no longer ships, and only
+     if they are unchanged (RISK-007). Changed files, files the user added and paths outside the folder are kept.
+  The setup must have been built with the pinned Inno Setup, installed from a hash-checked download (RISK-008).
   5. Conflicts: while installed, the MSI (if built) refuses to install and changes nothing.
   6. Uninstall removes the program, shortcuts, Apps entry, marker and our nxm:// handler; user data is kept throughout.
   7. After uninstall, a copy unpacked from the zip into the install folder makes the setup refuse.
@@ -25,6 +28,10 @@ Set-StrictMode -Version Latest
 
 function Fail([string] $message) { Write-Host "::error::$message"; throw $message }
 function Pass([string] $message) { Write-Host "PASS $message" }
+# Checks added in S07 report at the end, so that one of them failing doesn't hide the others.
+$script:late = [Collections.Generic.List[string]]::new()
+function Check([bool] $ok, [string] $message) { if ($ok) { Pass $message } else { Write-Host "::error::$message"; $script:late.Add($message) } }
+$PinnedInno = '6.7.4'
 
 $appId = '{6F0C2B7E-3D4A-4E59-9B1E-0B6C5A8D2F31}_is1'
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$appId"
@@ -56,6 +63,9 @@ if (($signing.signed -and $setupSig -ne 'Valid') -or (-not $signing.signed -and 
     Fail "Setup signature '$setupSig' does not match the build ($(if ($signing.signed) { 'signed' } else { 'unsigned' }))."
 }
 Pass "setup $($setup.Name): checksum, icon, version details; signature '$setupSig' matches the build"
+$inno = Get-Content (Join-Path $ReleaseDirectory 'inno-setup.json') -Raw | ConvertFrom-Json
+Check ($inno.pinned -eq $true -and $inno.version -eq $PinnedInno -and "$($inno.installerSha256)".Length -eq 64) `
+    "setup built with the pinned Inno Setup $PinnedInno from a hash-checked download (used: $($inno.version) at $($inno.iscc); pinned: $($inno.pinned))"
 
 function Invoke-Setup([string] $logName) {
     $log = Join-Path $ReleaseDirectory $logName
@@ -106,10 +116,35 @@ if (-not (Test-Path $victim.FullName)) { Fail "Repair did not restore $($victim.
 Pass "repair restored $($victim.Name); $(Test-InstalledFiles $installDir) file(s) match"
 Assert-UserDataKept $sentinel 'repair'
 
+# Make the install look like a previous version (RISK-007): its FILES.sha256 lists files this version doesn't ship.
+function Add-OldFile([string] $Rel, [string] $Content, [switch] $ListWithOtherHash) {
+    $path = [IO.Path]::GetFullPath((Join-Path $installDir $Rel))
+    New-Item -ItemType Directory -Path (Split-Path $path -Parent) -Force | Out-Null
+    Set-Content -Path $path -Value $Content -Encoding utf8 -NoNewline
+    $hash = if ($ListWithOtherHash) { 'f' * 64 } else { (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+    Add-Content -Path (Join-Path $installDir 'FILES.sha256') -Value "$hash  $Rel" -Encoding utf8
+    return $path
+}
+$gone = Add-OldFile 'runtimes\old-only\ObsidianMM.Removed.dll' 'shipped by the previous version only'
+$changed = Add-OldFile 'ObsidianMM.Changed.dll' 'changed after it was installed' -ListWithOtherHash
+$outside = Add-OldFile '..\ObsidianMM-outside-test.txt' 'outside the program folder'
+$absolute = Join-Path $env:TEMP 'ObsidianMM-absolute-test.txt'
+Set-Content -Path $absolute -Value 'absolute path' -Encoding utf8 -NoNewline
+Add-Content -Path (Join-Path $installDir 'FILES.sha256') -Value "$((Get-FileHash $absolute -Algorithm SHA256).Hash.ToLowerInvariant())  $absolute" -Encoding utf8
+$userFile = Join-Path $installDir 'my-notes.txt'
+Set-Content -Path $userFile -Value 'added by the user' -Encoding utf8
+
 $r = Invoke-Setup 'install-upgrade.log'
 if ($r.ExitCode -ne 0) { Fail "Upgrade run exited with code $($r.ExitCode)." }
 if (@(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { $_.PSChildName -eq $appId }).Count -ne 1) { Fail 'Expected exactly one Apps entry after the upgrade.' }
 Pass "upgrade over the existing install; $(Test-InstalledFiles $installDir) file(s) match"
+Check (-not (Test-Path $gone) -and -not (Test-Path (Split-Path $gone -Parent))) 'upgrade removed a file only the previous version shipped, and its emptied folder'
+Check (Test-Path $changed) 'upgrade kept a no-longer-shipped file that changed after it was installed'
+Check (Test-Path $userFile) 'upgrade kept a file the user added'
+Check ((Test-Path $outside) -and (Test-Path $absolute)) 'upgrade ignored manifest paths outside the program folder'
+foreach ($leftover in $gone, $changed, $userFile, $outside, $absolute) { Remove-Item $leftover -Force -ErrorAction SilentlyContinue }
+Remove-Item (Split-Path $gone -Parent) -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $installDir 'runtimes\old-only') -Recurse -Force -ErrorAction SilentlyContinue
 Assert-UserDataKept $sentinel 'upgrade'
 
 # 5. The MSI must refuse while the setup's installation exists.
@@ -154,3 +189,4 @@ Remove-Item $installDir -Recurse -Force
 
 Remove-Item $dataRoot -Recurse -Force
 Pass 'test clean-up: data folder removed'
+if ($script:late.Count -gt 0) { throw "$($script:late.Count) check(s) failed: $($script:late -join ' | ')" }

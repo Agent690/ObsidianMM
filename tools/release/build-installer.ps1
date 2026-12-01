@@ -50,7 +50,20 @@ if (-not $iscc -and $InstallInnoSetup) {
     $iscc = Find-Iscc
 }
 if (-not $iscc) { throw 'Inno Setup 6 (ISCC.exe) was not found. Install it from https://jrsoftware.org/isdl.php or run with -InstallInnoSetup.' }
-Write-Host "Using $iscc ($((Get-Item $iscc).VersionInfo.ProductVersion))"
+
+# Which Inno Setup built this setup (S07, RISK-008): recorded next to the setup and checked by test-installer.ps1.
+function Get-InnoVersion([string] $IsccPath) {
+    $dir = (Split-Path $IsccPath -Parent).TrimEnd('\')
+    foreach ($hive in 'HKCU:', 'HKLM:', 'HKLM:\Software\WOW6432Node') {
+        $key = "$hive\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1"
+        $entry = Get-ItemProperty $key -ErrorAction SilentlyContinue
+        if ($entry -and $entry.PSObject.Properties['InstallLocation'] -and "$($entry.InstallLocation)".TrimEnd('\') -eq $dir) { return "$($entry.DisplayVersion)" }
+    }
+    return "$((Get-Item $IsccPath).VersionInfo.FileVersion)"
+}
+$innoRecord = [ordered]@{ iscc = $iscc; version = (Get-InnoVersion $iscc); pinned = $false; installerSha256 = $null }
+$innoRecord | ConvertTo-Json | Set-Content -Path (Join-Path $ReleaseDirectory 'inno-setup.json') -Encoding utf8
+Write-Host "Using $iscc (Inno Setup $($innoRecord.version); pinned: $($innoRecord.pinned))"
 
 . (Join-Path $PSScriptRoot 'signing.ps1')
 $signingInfo = Get-Content (Join-Path $ReleaseDirectory 'signing.json') -Raw | ConvertFrom-Json
