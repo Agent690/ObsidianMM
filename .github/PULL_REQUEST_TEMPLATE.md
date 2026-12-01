@@ -2,7 +2,7 @@
 
 <!-- What does this change and why? One or two sentences. -->
 
-**Phase:** <!-- e.g. Phase 06 — Archives, or "not phase work" -->
+**Phase:** <!-- e.g. S01 — Deployment safety, or "not phase work" -->
 
 ## Changes
 
@@ -22,7 +22,7 @@
 - [ ] Tests added or updated, using synthetic fixtures in temp folders (no real game folders)
 - [ ] `dotnet format ObsidianMM.slnx` run; CI green
 - [ ] New packages pinned in `Directory.Packages.props`, lock files committed, license recorded in `NOTICE.md`
-- [ ] `docs/PROGRESS.md` updated with commands, results, risks and PASS/HOLD (phase work)
+- [ ] Stabilization docs updated with the CI run, results and risks (HANDOVER, BUG_TRACKER, TEST_MATRIX; phase work)
 - [ ] No security control weakened, no downloaded code executed, no unverified claims
 
 ## Risks and follow-ups

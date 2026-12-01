@@ -19,7 +19,7 @@ Pinned in Directory.Packages.props. Licenses below are compatible with GPL-3.0-o
 | xunit | 2.9.3 | Apache-2.0 | Tests only (not shipped) |
 | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 | Tests only (not shipped) |
 
-Release packages also ship these transitive components, all checked by `tools/release-inventory.ps1` against an allow-list:
+Release packages also ship these transitive components, all checked by `tools/release/release-inventory.ps1` against an allow-list:
 
 | Component | Version | License | Use |
 |---|---|---|---|

@@ -149,8 +149,10 @@ ObsidianMM/
 │  ├─ ObsidianMM.Core.Tests/
 │  ├─ ObsidianMM.Integration.Tests/   Storage, archives, deployment, crash recovery, Nexus (mocked)
 │  └─ ObsidianMM.Desktop.Tests/
-├─ docs/                          Blueprint, design system, threat model, progress
-├─ tools/                         setup-dev.ps1, release packaging, SBOM/licence inventory, clean-install test
+├─ docs/                          Architecture, specs, release policy, stabilization track (index: docs/README.md)
+├─ installer/                     Inno Setup script and WiX MSI source
+├─ branding/                      Icon source (placeholder until the final logo)
+├─ tools/                         dev/ (setup, doc-link check) and release/ (packaging, signing, install tests); see tools/README.md
 ├─ build.bat                      Local build + test + self-check
 └─ ObsidianMM.slnx                Solution
 ```
@@ -164,13 +166,16 @@ Layering is enforced by tests. Core never references WPF or packages, and only t
 - **Code needs consent.** Frameworks and code mods install only in exact known layouts, after the framework folder check, with a separate consent each time. ObsidianMM never runs them.
 - **Untrusted input stays untrusted.** Archives, launcher files and metadata are size-bounded and validated. Links, junctions and path tricks are refused. Downloaded code is never executed.
 - **No anti-cheat bypasses, no online cheating.** Supported games are offline single-player titles only.
-- **Evidence over claims.** Every phase records real CI results in [`docs/PROGRESS.md`](docs/PROGRESS.md). Unverified things are labelled unverified.
+- **Evidence over claims.** Phases 00–19 recorded real CI results in [`docs/PROGRESS.md`](docs/PROGRESS.md); the stabilization track records them in [`docs/stabilization/`](docs/stabilization/HANDOVER.md). Unverified things are labelled unverified.
 
 ## Documentation
 
 | Document | What it covers |
 |---|---|
+| [Documentation index](docs/README.md) | Every document, grouped by purpose |
 | [Architecture](docs/ARCHITECTURE.md) | Projects and layering, conventions, recipes for extending the app |
+| [Stabilization](docs/stabilization/HANDOVER.md) | Current hardening track (S00–S11): status, bug tracker, decisions, test matrix |
+| [Release policy](docs/RELEASE.md) | Packages, signing, the release folder and the owner's steps |
 | [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) | Architecture, data model, deployment workflow, scope |
 | [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, accessibility |
 | [Smart Mod Engine](docs/SMART_MOD_ENGINE.md) | Detection, classification, install modes, task queue |

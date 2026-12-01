@@ -13,14 +13,14 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $OutputDirectory = (Join-Path $PSScriptRoot '..\artifacts\release'),
+    [string] $OutputDirectory = (Join-Path $PSScriptRoot '..\..\artifacts\release'),
     [string] $Commit = ''
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 if (-not $Commit) { $Commit = (& git -C $root rev-parse --short=12 HEAD).Trim() }
 [xml] $props = Get-Content (Join-Path $root 'Directory.Build.props') -Raw
 $version = $props.Project.PropertyGroup.InformationalVersion | Where-Object { $_ } | Select-Object -First 1

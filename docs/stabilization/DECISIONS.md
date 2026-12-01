@@ -83,7 +83,7 @@ Newest last. Each entry says what was decided, why, and what would change it.
 
 - **Decision:** a release is one folder, `ObsidianMM/`, holding exactly `ObsidianMM-Setup-x64.exe`,
   `ObsidianMM-Setup-x64.msi`, `ObsidianMM-x64.zip`, `SHA256SUMS.txt`, `ObsidianMM.sbom.cdx.json`, `README.txt`, `LICENSE`
-  and `THIRD-PARTY-NOTICES.md`. `tools/assemble-release.ps1` builds it from the tested packages and fails if a copy
+  and `THIRD-PARTY-NOTICES.md`. `tools/release/assemble-release.ps1` builds it from the tested packages and fails if a copy
   differs from what was tested or if the folder holds anything else.
 - **What moved:** the version, commit and the word "unsigned" leave the file names. README.txt states them, generated
   from `signing.json`, and the exe and installers still carry the version in their version details. An unsigned build

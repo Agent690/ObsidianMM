@@ -6,7 +6,7 @@
   The inventory is read from the published ObsidianMM.deps.json, which lists exactly what ships: NuGet packages, the .NET
   runtime packs (self-contained build) and ObsidianMM's own projects. Package licenses come from each package's .nuspec in
   the local NuGet folder. A shipped component whose license is missing or not on the allow-list stops the script, unless it
-  has a reviewed entry in tools/license-review.json. Nothing is downloaded.
+  has a reviewed entry in tools/release/license-review.json. Nothing is downloaded.
 #>
 [CmdletBinding()]
 param(
@@ -102,7 +102,7 @@ foreach ($property in $deps.libraries.PSObject.Properties) {
                 $entry.Source = 'reviewed: ' + $review[$name].note
             }
             if (-not $entry.License) {
-                $problems.Add("$name $version has no license expression (licenseUrl: $($nuspec.Url)). Review it and add it to tools/license-review.json.")
+                $problems.Add("$name $version has no license expression (licenseUrl: $($nuspec.Url)). Review it and add it to tools/release/license-review.json.")
             }
         }
     }
@@ -124,7 +124,7 @@ $bom = [ordered]@{
     version      = 1
     metadata     = [ordered]@{
         timestamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-        tools     = @([ordered]@{ vendor = 'ObsidianMM'; name = 'tools/release-inventory.ps1'; version = '1' })
+        tools     = @([ordered]@{ vendor = 'ObsidianMM'; name = 'tools/release/release-inventory.ps1'; version = '1' })
         component = [ordered]@{
             type     = 'application'
             name     = 'ObsidianMM'
@@ -154,7 +154,7 @@ $lines = @(
     '# Third-party notices',
     '',
     "ObsidianMM $Version (commit $Commit) is licensed under GPL-3.0-or-later (see LICENSE). It ships the components below,",
-    'each under its own license. This list is generated from the published ObsidianMM.deps.json by tools/release-inventory.ps1.',
+    'each under its own license. This list is generated from the published ObsidianMM.deps.json by tools/release/release-inventory.ps1.',
     'SQLite itself is in the public domain; SQLitePCLRaw packages it. The .NET runtime and Windows Desktop runtime are MIT-licensed.',
     '',
     '| Component | Version | License | Source of the license | Project |',

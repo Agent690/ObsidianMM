@@ -5,7 +5,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 ## Where things stand (end of S07, 2026-12-01)
 
 - **Order:** S07 ran before S01–S06 by owner waiver (DECISIONS D-008). S01–S06 are still open and still block a release.
-- **Branch:** `stabilization/s07-distribution`, PR #41, **merged by the owner**. Follow-up `stabilization/s07-release-folder` adds the evidence docs and the final release folder (D-012).
+- **Merged:** PR #41 (S07), #42 (evidence docs and the final `ObsidianMM/` release folder, D-012) and #43 (one-click draft release workflow, D-013). The repository tidy (`chore/repo-organize`) changes no app code.
 - **Result:** one self-contained Release build, three packages from the same files: the setup (Inno Setup, primary), the
   portable zip, and an optional per-user MSI (WiX 5.0.2, D-010). Placeholder icon (D-009) and version details on every
   package. One installation per user across formats (D-011). Signing only with the owner's certificate, and only if
@@ -48,7 +48,7 @@ The detailed plan is in ROADMAP.md, "S01". In short:
 - tests only in temporary fixture folders;
 - no fabricated evidence.
 
-**Building:** the assistant's workspace has no .NET SDK. Push the branch, and GitHub Actions (`.github/workflows/ci.yml`, `windows-latest`) is the compiler and test runner. Read the results from the job logs:
+**Building:** the assistant's workspace has no .NET SDK. Push the branch and open a (draft) pull request; GitHub Actions (`.github/workflows/ci.yml`, `windows-latest`) is the compiler and test runner. Read the results from the job logs:
 
 ```
 gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAIL\]|Passed:|Failed:"

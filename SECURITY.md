@@ -1,7 +1,10 @@
 # Security policy
 
 ## Scope and status
-ObsidianMM is intended for supported offline single-player game modding. It is **pre-alpha and cannot install mods yet**. Implemented so far: bounded parsing of launcher files, link/junction refusal, private per-user folders, DPAPI-protected secrets, an immutable hashed archive library and crash-safe task recovery (see [docs/PROGRESS.md](docs/PROGRESS.md)). The remaining controls below are requirements for later phases, not working protections. Do not use ObsidianMM to evade anti-cheat or modify online multiplayer sessions.
+ObsidianMM is intended for supported offline single-player game modding. It is **pre-alpha** and unreleased. It can install, enable, disable and remove mods through one journaled, backed-up deployment path, and it is being hardened in the stabilization track (S00–S11). Do not use ObsidianMM to evade anti-cheat or modify online multiplayer sessions.
+
+- **What is in place, and the known gaps:** the S00 security self-review, [docs/stabilization/SECURITY_AUDIT.md](docs/stabilization/SECURITY_AUDIT.md), maps each control below to its code and tests. Open findings (no Critical or High) are in [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md).
+- **Not independently reviewed yet:** that review was written by the same assistant that wrote much of the code. An independent audit (S11) is required before any public release.
 
 ## Supported versions
 No release has been published. Only the `main` branch is supported.
@@ -18,4 +21,4 @@ No release has been published. Only the `main` branch is supported.
 Use **Security → Report a vulnerability** (private vulnerability reporting) on GitHub. If that is unavailable, contact the maintainer privately. Do not open a public issue with exploit details, credentials or personal paths.
 
 ## V3.3 normative extension
-See docs/THREAT_MODEL.md and docs/TEST_PLAN.md for mandatory Obsidian Shield policies, scanner failure handling, security profiles and release gates. These are unimplemented requirements. No automatic updates without authenticated signatures and user approval.
+See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/TEST_PLAN.md](docs/TEST_PLAN.md) for mandatory Obsidian Shield policies, scanner failure handling, security profiles and release gates; SECURITY_AUDIT.md records which are implemented. ObsidianMM has no automatic updates, and won't get any without authenticated signatures and user approval.

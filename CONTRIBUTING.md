@@ -9,10 +9,11 @@ Thanks for helping. ObsidianMM changes files inside people's game folders, so ev
 
 ## Workflow
 
-- **One phase or one fix per branch.** Use `feature/phase-NN-name`, `fix/short-name` or `chore/short-name`. Never commit directly to `main`.
+- **One phase or one fix per branch.** Use `stabilization/sNN-name`, `fix/short-name` or `chore/short-name`. Never commit directly to `main`.
+- **CI runs on pull requests.** Open a draft pull request to get CI for a branch.
 - **Small, reviewable pull requests.** Fill in the PR template. Keep unrelated changes out.
 - **Tests come with the code.** Use synthetic fixtures in temporary folders, and never touch a real game directory in automated tests.
-- **Record real evidence.** For phase work, update [`docs/PROGRESS.md`](docs/PROGRESS.md) with the commands you ran, the actual results, open risks and a PASS or HOLD status.
+- **Record real evidence.** For stabilization work, update [HANDOVER.md](docs/stabilization/HANDOVER.md), [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md) and [TEST_MATRIX.md](docs/stabilization/TEST_MATRIX.md) with the CI run, the actual results and open risks. ([`docs/PROGRESS.md`](docs/PROGRESS.md) is the record of phases 00–19.)
 - **CI must be green.** It runs a locked restore, Release build with warnings as errors, `dotnet format --verify-no-changes`, all tests, the startup self-check and UI screenshots on `windows-latest`.
 
 ## Dependencies
