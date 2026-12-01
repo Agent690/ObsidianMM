@@ -28,7 +28,7 @@ public class InstallFlowTests
         var settings = new FakeInstallSettings();
         var vm = new MyModsViewModel(new FakeStager { OnStage = _ => Staged(paths) }, new FakeFilePicker(), new UnrealPackageClassifier(),
             new TestActiveGame(Game), null, installer, settings);
-        await vm.CheckAsync(@"C:\Downloads\Cool.zip");
+        await vm.Check.CheckAsync(@"C:\Downloads\Cool.zip");
         return (vm, installer, settings);
     }
 
@@ -129,7 +129,7 @@ public class InstallFlowTests
         var (vm, installer, _) = await Checked();
         await vm.Install.PreviewInstallAsync();
 
-        await vm.CheckAsync(@"C:\Downloads\Other.zip");
+        await vm.Check.CheckAsync(@"C:\Downloads\Other.zip");
 
         Assert.Equal(1, installer.Cancelled);
         Assert.False(vm.Install.HasPreview);
@@ -215,7 +215,7 @@ public class InstallFlowTests
         var (_, approval) = Assert.Single(installer.Installed);
         Assert.True(approval.CodeConsent);
 
-        await vm.CheckAsync(@"C:\Downloads\Cool.zip");
+        await vm.Check.CheckAsync(@"C:\Downloads\Cool.zip");
         await vm.Install.PreviewInstallAsync();
         Assert.False(vm.Install.CodeConsent);
         Assert.False(vm.Install.InstallCommand.CanExecute(null));

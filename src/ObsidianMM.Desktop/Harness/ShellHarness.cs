@@ -130,29 +130,29 @@ internal sealed class ShellHarness : IDisposable
         {
             var archives = CheckFixtures.CreateArchives(scratch);
             Shell.NavigateTo(PageKey.MyMods);
-            Await(() => Shell.MyMods.CheckAsync(archives.ScriptMod));
-            if (Shell.MyMods.HasError || Shell.MyMods.Files.Count != 3 || Shell.MyMods.Excluded.Count != 1
-                || Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.Unsupported)
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.ScriptMod));
+            if (Shell.MyMods.Check.HasError || Shell.MyMods.Check.Files.Count != 3 || Shell.MyMods.Check.Excluded.Count != 1
+                || Shell.MyMods.Check.ClassificationStatus != Core.Classification.ClassificationStatus.Unsupported)
             {
-                throw new InvalidOperationException($"Archive check gave an unexpected result: {Shell.MyMods.ErrorText}");
+                throw new InvalidOperationException($"Archive check gave an unexpected result: {Shell.MyMods.Check.ErrorText}");
             }
 
             // No game is chosen in the self-check: the report names the games the archive fits and shows no target paths.
-            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
-            if (Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.Ready || Shell.MyMods.Targets.Count != 0
-                || !Shell.MyMods.StatusText.StartsWith("Fits Black Myth: Wukong, Stellar Blade.", StringComparison.Ordinal))
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.PakMod));
+            if (Shell.MyMods.Check.ClassificationStatus != Core.Classification.ClassificationStatus.Ready || Shell.MyMods.Check.Targets.Count != 0
+                || !Shell.MyMods.Check.StatusText.StartsWith("Fits Black Myth: Wukong, Stellar Blade.", StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("A complete IoStore fixture was not reported as fitting every supported game: " + Shell.MyMods.StatusText);
+                throw new InvalidOperationException("A complete IoStore fixture was not reported as fitting every supported game: " + Shell.MyMods.Check.StatusText);
             }
 
-            Await(() => Shell.MyMods.CheckAsync(archives.Options));
-            if (Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.NeedsChoice || Shell.MyMods.Options.Count != 2)
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.Options));
+            if (Shell.MyMods.Check.ClassificationStatus != Core.Classification.ClassificationStatus.NeedsChoice || Shell.MyMods.Check.Options.Count != 2)
             {
                 throw new InvalidOperationException("An archive with alternatives was not offered as a choice.");
             }
 
-            Await(() => Shell.MyMods.CheckAsync(archives.Traversal));
-            if (!Shell.MyMods.HasError)
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.Traversal));
+            if (!Shell.MyMods.Check.HasError)
             {
                 throw new InvalidOperationException("A path-traversal archive was not refused.");
             }
@@ -233,17 +233,17 @@ internal sealed class ShellHarness : IDisposable
             var archives = CheckFixtures.CreateArchives(fixtures);
             Shell.NavigateTo(PageKey.MyMods);
             written.Add(Save(directory, "mymods-1-empty.png", 1.0));
-            Await(() => Shell.MyMods.CheckAsync(archives.ScriptMod));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.ScriptMod));
             written.Add(Save(directory, "mymods-2-script-mod-unsupported.png", 1.0));
-            Await(() => Shell.MyMods.CheckAsync(archives.Traversal));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.Traversal));
             written.Add(Save(directory, "mymods-3-archive-refused.png", 1.0));
-            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.PakMod));
             written.Add(Save(directory, "mymods-4-iostore-ready-with-conflict.png", 1.0));
-            Await(() => Shell.MyMods.CheckAsync(archives.Options));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.Options));
             written.Add(Save(directory, "mymods-5-options.png", 1.0));
 
             // Install preview against the fixture game. Its Wukong profile is unverified, so this must be a dry run.
-            Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.PakMod));
             Await(Shell.MyMods.Install.PreviewInstallAsync);
             if (!Shell.MyMods.Install.HasPreview || !Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.InstallCommand.CanExecute(null))
             {
@@ -256,7 +256,7 @@ internal sealed class ShellHarness : IDisposable
             Shell.MyMods.Install.DiscardPreview();
 
             // Options archive with one option chosen: no collision, so the dry run shows the exact plan.
-            Await(() => Shell.MyMods.CheckAsync(archives.Options));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.Options));
             Await(Shell.MyMods.Install.PreviewInstallAsync);
             Shell.MyMods.Install.VariantChoices[^1].IsSelected = true;
             if (!Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.PlanLines.Count != 1 || Shell.MyMods.Install.CanInstall)
@@ -329,7 +329,7 @@ internal sealed class ShellHarness : IDisposable
 
             written.Add(Save(directory, "frameworks-1-folder-checked.png", 1.0));
             Shell.NavigateTo(PageKey.MyMods);
-            Await(() => Shell.MyMods.CheckAsync(archives.Ue4ss));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.Ue4ss));
             Await(Shell.MyMods.Install.PreviewInstallAsync);
             if (!Shell.MyMods.Install.CodeConsentRequired || Shell.MyMods.Install.InstallCommand.CanExecute(null))
             {
@@ -550,7 +550,7 @@ internal sealed class ShellHarness : IDisposable
         {
             var archives = CheckFixtures.CreateArchives(scratch);
             Shell.NavigateTo(PageKey.MyMods);
-            Await(() => Shell.MyMods.CheckAsync(archives.StellarBladePak));
+            Await(() => Shell.MyMods.Check.CheckAsync(archives.StellarBladePak));
             Await(Shell.MyMods.Install.PreviewInstallAsync);
             if (!Shell.MyMods.Install.HasPreview || !Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.InstallCommand.CanExecute(null)
                 || !Shell.MyMods.Install.PlanLines.Any(l => l.Contains(@"SB\Content\Paks\~mods\SuitMod_P.pak", StringComparison.OrdinalIgnoreCase)))

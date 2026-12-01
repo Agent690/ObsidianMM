@@ -8,7 +8,7 @@
         <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,0,0,12" />
         <StackPanel Orientation="Horizontal">
           <Button Content="Check a mod archive…" Style="{StaticResource AccentButton}" MinWidth="170"
-                  Command="{Binding CheckArchiveCommand}" AutomationProperties.Name="Check a mod archive" />
+                  Command="{Binding Check.CheckArchiveCommand}" AutomationProperties.Name="Check a mod archive" />
           <Button Content="Cancel" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" MinWidth="90"
                   Command="{Binding CancelCommand}"
                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
@@ -205,7 +205,7 @@
           </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
+        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" DataContext="{Binding Check}"
                 Visibility="{Binding HasReport, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Archive check result">
           <StackPanel>
@@ -289,7 +289,7 @@
             </Border>
 
             <!-- Install preview (Phase 09): exact plan, blockers, review items, approval -->
-            <Border Margin="0,14,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}" DataContext="{Binding Install}"
+            <Border Margin="0,14,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}" DataContext="{Binding DataContext.Install, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                     Visibility="{Binding InstallAvailable, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="Install">
               <StackPanel>
@@ -449,7 +449,7 @@
       </StackPanel>
     </ScrollViewer>
     <DataTemplate.Triggers>
-      <DataTrigger Binding="{Binding ClassificationStatus}" Value="Ready">
+      <DataTrigger Binding="{Binding Check.ClassificationStatus}" Value="Ready">
         <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding Verification.IsVerifiedByCheck}" Value="True">
@@ -458,19 +458,19 @@
       <DataTrigger Binding="{Binding Verification.NeedsVerification}" Value="True">
         <Setter TargetName="VerificationLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding ClassificationStatus}" Value="Unknown">
+      <DataTrigger Binding="{Binding Check.ClassificationStatus}" Value="Unknown">
         <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding ClassificationStatus}" Value="Unsupported">
+      <DataTrigger Binding="{Binding Check.ClassificationStatus}" Value="Unsupported">
         <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding Verdict}" Value="NoThreatsDetected">
+      <DataTrigger Binding="{Binding Check.Verdict}" Value="NoThreatsDetected">
         <Setter TargetName="ScanLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding Verdict}" Value="Failed">
+      <DataTrigger Binding="{Binding Check.Verdict}" Value="Failed">
         <Setter TargetName="ScanLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding Verdict}" Value="Unavailable">
+      <DataTrigger Binding="{Binding Check.Verdict}" Value="Unavailable">
         <Setter TargetName="ScanLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
       </DataTrigger>
     </DataTemplate.Triggers>

@@ -250,7 +250,7 @@ public sealed partial class MyModsViewModel
 
         Verification.ClearPerGameState();
 
-        ReclassifyForActiveGame();
+        Check.ReclassifyForActiveGame();
     }
 
     private LifecycleGame? CurrentGame()
