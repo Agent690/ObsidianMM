@@ -10,106 +10,68 @@ using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
+using ObsidianMM.Desktop.Updates;
+using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.ViewModels;
-
-/// <summary>Version, pin, compatibility and update details for one row (Phase 14).</summary>
-public sealed record InstalledRowInfo(
-    string? CompatibilityText,
-    bool CanMarkWorks,
-    UpdateCheckResult? Update,
-    long? SwitchFromVersionId,
-    LinkedVersion? Linked);
-
-/// <summary>One installed mod version in the list, with its own actions.</summary>
-public sealed class InstalledModRow : ObservableObject
-{
-    private bool _isSelected;
-
-    public InstalledModRow(InstalledMod mod, Func<LifecycleAction, long, Task> act, InstalledRowInfo? info = null, MyModsViewModel? owner = null)
-    {
-        Mod = mod;
-        Info = info ?? new InstalledRowInfo(null, false, null, null, null);
-        ToggleCommand = new AsyncRelayCommand(() => act(mod.Enabled ? LifecycleAction.Disable : LifecycleAction.Enable, mod.ModVersionId));
-        UninstallCommand = new AsyncRelayCommand(() => act(LifecycleAction.Uninstall, mod.ModVersionId));
-        ReinstallCommand = new AsyncRelayCommand(() => act(LifecycleAction.Reinstall, mod.ModVersionId));
-        RepairCommand = new AsyncRelayCommand(() => act(LifecycleAction.Repair, mod.ModVersionId));
-        PinCommand = new RelayCommand(() => owner?.TogglePin(this), () => owner is not null);
-        WorksCommand = new RelayCommand(() => owner?.MarkWorks(this), () => owner is not null && Info.CanMarkWorks);
-        SwitchCommand = new AsyncRelayCommand(() => owner?.SwitchToAsync(this) ?? Task.CompletedTask, () => owner is not null && Info.SwitchFromVersionId is not null);
-        GetUpdateCommand = new RelayCommand(() => owner?.GetUpdate(this), () => owner is not null && Info.Update?.Status == UpdateStatus.UpdateAvailable);
-        OpenPageCommand = new RelayCommand(() => owner?.OpenPage(this), () => owner is not null && Info.Linked is not null);
-    }
-
-    public InstalledMod Mod { get; }
-
-    public InstalledRowInfo Info { get; }
-
-    public string Name => Mod.Name + (Mod.VersionLabel is { Length: > 0 } v ? " " + v : string.Empty);
-
-    public string Details => string.Create(CultureInfo.CurrentCulture,
-        $"{(Mod.Enabled ? "Enabled" : "Disabled")}{(Mod.Pinned ? " · Pinned" : string.Empty)} · {Mod.FileCount} file(s) · {Mod.OriginalFileName}");
-
-    public string? CompatibilityText => Info.CompatibilityText;
-
-    public bool HasCompatibilityText => !string.IsNullOrEmpty(Info.CompatibilityText);
-
-    public string? UpdateText => Info.Update?.Message;
-
-    public bool HasUpdateText => Info.Update is { Status: not UpdateStatus.UpToDate };
-
-    public bool HasUpdate => Info.Update?.Status == UpdateStatus.UpdateAvailable;
-
-    public bool CanSwitch => Info.SwitchFromVersionId is not null;
-
-    public bool CanMarkWorks => Info.CanMarkWorks;
-
-    public bool HasPage => Info.Linked is not null;
-
-    public string PinText => Mod.Pinned ? "Unpin" : "Pin";
-
-    public bool IsEnabled => Mod.Enabled;
-
-    public string ToggleText => Mod.Enabled ? "Disable" : "Enable";
-
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set => SetProperty(ref _isSelected, value);
-    }
-
-    public IAsyncRelayCommand ToggleCommand { get; }
-
-    public IAsyncRelayCommand UninstallCommand { get; }
-
-    public IAsyncRelayCommand ReinstallCommand { get; }
-
-    public IAsyncRelayCommand RepairCommand { get; }
-
-    public IRelayCommand PinCommand { get; }
-
-    public IRelayCommand WorksCommand { get; }
-
-    public IAsyncRelayCommand SwitchCommand { get; }
-
-    public IRelayCommand GetUpdateCommand { get; }
-
-    public IRelayCommand OpenPageCommand { get; }
-}
 
 /// <summary>
 /// Installed mods (Phase 10): enable, disable, uninstall, reinstall, repair, bulk actions, Vanilla Mode and undo.
 /// Every action first shows its exact plan; nothing changes until Apply. The list only shows mods ObsidianMM manages.
+/// Also versions, pins, compatibility notes and updates (Phase 14). Checking is opt-in: only on click, or once a day if the
+/// user turned automatic checks on. A newer file is downloaded into the queue, checked in My Mods, registered as a
+/// disabled version, and then switched to with a preview; switching back is a rollback.
+/// Part of the My Mods page since S06 (moved unchanged from <see cref="MyModsViewModel"/>).
 /// </summary>
-public sealed partial class MyModsViewModel
+public sealed class InstalledModsViewModel : ObservableObject
 {
+    private readonly MyModsContext _context;
     private readonly IModLifecycle? _lifecycle;
+    private readonly VerificationPanelViewModel _verification;
     private LifecyclePlan? _pending;
     private long? _shownInstallationId;
     private string _pendingTitle = string.Empty;
     private string _lifecycleStatus = string.Empty;
     private bool _isVanilla;
     private string _undoText = string.Empty;
+    private readonly IModUpdates? _updates;
+    private readonly IUrlOpener? _browser;
+    private readonly Dictionary<long, UpdateCheckResult> _updateResults = [];
+    private string _updateStatus = string.Empty;
+
+    internal InstalledModsViewModel(
+        MyModsContext context,
+        IModLifecycle? lifecycle,
+        IModUpdates? updates,
+        IUrlOpener? browser,
+        VerificationPanelViewModel verification)
+    {
+        _context = context;
+        _lifecycle = lifecycle;
+        _updates = updates;
+        _browser = browser;
+        _verification = verification;
+        _context.BusyChanged += (_, _) => RaiseLifecycleCommands();
+        InitializeUpdates();
+
+        bool Ready() => _lifecycle is not null && _context.ActiveGame.ActiveInstallation is not null && !_context.IsBusy && _pending is null;
+        bool AnySelected() => Ready() && InstalledMods.Any(m => m.IsSelected);
+
+        EnableSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Enable), AnySelected);
+        DisableSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Disable), AnySelected);
+        UninstallSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Uninstall), AnySelected);
+        CheckFilesCommand = new RelayCommand(CheckFiles, Ready);
+        RepairAllCommand = new AsyncRelayCommand(
+            () => PlanAsync(g => _lifecycle!.PlanAsync(g, LifecycleAction.Repair, InstalledMods.Select(m => m.Mod.ModVersionId).ToList(), CancellationToken.None)),
+            Ready);
+        VanillaCommand = new AsyncRelayCommand(() => PlanAsync(g => _lifecycle!.PlanVanillaAsync(g, !IsVanilla, CancellationToken.None)), Ready);
+        UndoCommand = new AsyncRelayCommand(() => PlanAsync(g => _lifecycle!.PlanUndoAsync(g, CancellationToken.None)), () => Ready() && CanUndo);
+        ApplyPendingCommand = new AsyncRelayCommand(ApplyPendingAsync, () => CanApplyPending);
+        CancelPendingCommand = new RelayCommand(CancelPending, () => _pending is not null && !_context.IsBusy);
+
+        _shownInstallationId = _context.ActiveGame.ActiveInstallation?.Id;
+        RefreshInstalled();
+    }
 
     public ObservableCollection<InstalledModRow> InstalledMods { get; } = [];
 
@@ -139,13 +101,13 @@ public sealed partial class MyModsViewModel
 
     public IRelayCommand CancelPendingCommand { get; private set; } = null!;
 
-    public bool LifecycleAvailable => _lifecycle is not null && _activeGame.ActiveInstallation is not null;
+    public bool LifecycleAvailable => _lifecycle is not null && _context.ActiveGame.ActiveInstallation is not null;
 
     public bool HasInstalledMods => InstalledMods.Count > 0;
 
     public bool HasPending => _pending is not null;
 
-    public bool CanApplyPending => _pending?.CanApply == true && !IsBusy;
+    public bool CanApplyPending => _pending?.CanApply == true && !_context.IsBusy;
 
     public bool HasPendingBlockers => PendingBlockers.Count > 0;
 
@@ -201,66 +163,41 @@ public sealed partial class MyModsViewModel
 
     public bool CanUndo => UndoText.Length > 0;
 
-    private void InitializeLifecycle()
+    /// <summary>
+    /// True when the game in use is another one than the list shows (S06: the page then drops everything that belonged to the
+    /// old game). Records the new game as shown.
+    /// </summary>
+    internal bool TakeGameChange()
     {
-        bool Ready() => _lifecycle is not null && _activeGame.ActiveInstallation is not null && !IsBusy && _pending is null;
-        bool AnySelected() => Ready() && InstalledMods.Any(m => m.IsSelected);
-
-        EnableSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Enable), AnySelected);
-        DisableSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Disable), AnySelected);
-        UninstallSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Uninstall), AnySelected);
-        CheckFilesCommand = new RelayCommand(CheckFiles, Ready);
-        RepairAllCommand = new AsyncRelayCommand(
-            () => PlanAsync(g => _lifecycle!.PlanAsync(g, LifecycleAction.Repair, InstalledMods.Select(m => m.Mod.ModVersionId).ToList(), CancellationToken.None)),
-            Ready);
-        VanillaCommand = new AsyncRelayCommand(() => PlanAsync(g => _lifecycle!.PlanVanillaAsync(g, !IsVanilla, CancellationToken.None)), Ready);
-        UndoCommand = new AsyncRelayCommand(() => PlanAsync(g => _lifecycle!.PlanUndoAsync(g, CancellationToken.None)), () => Ready() && CanUndo);
-        ApplyPendingCommand = new AsyncRelayCommand(ApplyPendingAsync, () => CanApplyPending);
-        CancelPendingCommand = new RelayCommand(CancelPending, () => _pending is not null && !IsBusy);
-
-        _activeGame.ActiveGameChanged += (_, _) =>
+        var id = _context.ActiveGame.ActiveInstallation?.Id;
+        if (id == _shownInstallationId)
         {
-            if (_activeGame.ActiveInstallation?.Id != _shownInstallationId)
-            {
-                _shownInstallationId = _activeGame.ActiveInstallation?.Id;
-                ClearPerGameState();
-            }
+            return false;
+        }
 
-            Verification.RefreshVerification();
-            RefreshInstalled();
-        };
-
-        _shownInstallationId = _activeGame.ActiveInstallation?.Id;
-        RefreshInstalled();
+        _shownInstallationId = id;
+        return true;
     }
 
-    /// <summary>
-    /// Everything on this page that belongs to one game is dropped when another game is chosen: a pending change plan or an
-    /// install preview built for the old game's folder can no longer be applied, and old results are not shown under the new name.
-    /// </summary>
-    private void ClearPerGameState()
+    /// <summary>Drops the pending plan and the results that belonged to the previous game.</summary>
+    internal void ClearPerGameState()
     {
         CancelPending();
-        Install.DiscardPreview();
         ResultLines.Clear();
         IntegrityLines.Clear();
         LifecycleStatus = string.Empty;
         OnPropertyChanged(nameof(HasResults));
         OnPropertyChanged(nameof(HasIntegrityLines));
-
-        Verification.ClearPerGameState();
-
-        Check.ReclassifyForActiveGame();
     }
 
     private LifecycleGame? CurrentGame()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         return installation is null
             ? null
-            : new LifecycleGame(installation.Id, installation.RootPath, Verification.ResolveProfile(installation))
+            : new LifecycleGame(installation.Id, installation.RootPath, _verification.ResolveProfile(installation))
             {
-                FrameworksAllowed = Verification.Status?.AllowsFrameworks == true,
+                FrameworksAllowed = _verification.Status?.AllowsFrameworks == true,
             };
     }
 
@@ -268,7 +205,7 @@ public sealed partial class MyModsViewModel
     public event EventHandler? InstalledRefreshed;
 
     /// <summary>The active installation's verification status, or null before it is known.</summary>
-    internal VerificationStatus? CurrentVerification => Verification.Status;
+    internal VerificationStatus? CurrentVerification => _verification.Status;
 
     /// <summary>The active game as the lifecycle sees it (with the verified profile), or null without a game.</summary>
     internal LifecycleGame? CurrentLifecycleGame => CurrentGame();
@@ -341,7 +278,7 @@ public sealed partial class MyModsViewModel
         CancelPending();
         ResultLines.Clear();
         OnPropertyChanged(nameof(HasResults));
-        IsBusy = true;
+        _context.IsBusy = true;
         RaiseLifecycleCommands();
         try
         {
@@ -353,7 +290,7 @@ public sealed partial class MyModsViewModel
         }
         finally
         {
-            IsBusy = false;
+            _context.IsBusy = false;
             RaiseLifecycleCommands();
         }
     }
@@ -417,7 +354,7 @@ public sealed partial class MyModsViewModel
             return;
         }
 
-        IsBusy = true;
+        _context.IsBusy = true;
         RaiseLifecycleCommands();
         try
         {
@@ -435,18 +372,18 @@ public sealed partial class MyModsViewModel
             LifecycleStatus = result.AllSucceeded
                 ? plan.Title + ": done."
                 : plan.Title + (result.Stopped ? ", stopped early: " : ", finished with problems: ") + result.Summary;
-            _log.Log(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
+            _context.Log.Log(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
                 LifecycleStatus + " " + string.Join("; ", result.Outcomes.Select(o => (o.Succeeded ? "ok " : "FAILED ") + o.ModName + ": " + o.Message)));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or DeploymentRefusedException)
         {
-            _log.Error("lifecycle", plan.Title + " was refused.", ex);
+            _context.Log.Error("lifecycle", plan.Title + " was refused.", ex);
             LifecycleStatus = ex.Message;
             CancelPending();
         }
         finally
         {
-            IsBusy = false;
+            _context.IsBusy = false;
             OnPropertyChanged(nameof(HasResults));
             RefreshInstalled();
         }
@@ -515,5 +452,183 @@ public sealed partial class MyModsViewModel
         ApplyPendingCommand.NotifyCanExecuteChanged();
         CancelPendingCommand.NotifyCanExecuteChanged();
         CheckUpdatesCommand?.NotifyCanExecuteChanged();
+    }
+
+    // ---- Versions, pins, compatibility notes and updates (Phase 14) ----
+
+    public IAsyncRelayCommand CheckUpdatesCommand { get; private set; } = null!;
+
+    public bool UpdatesAvailable => _updates is not null;
+
+    public bool AutomaticUpdateChecks
+    {
+        get => _updates?.AutomaticChecks == true;
+        set
+        {
+            if (_updates is null || _updates.AutomaticChecks == value)
+            {
+                return;
+            }
+
+            _updates.AutomaticChecks = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string UpdateStatusText
+    {
+        get => _updateStatus;
+        private set
+        {
+            if (SetProperty(ref _updateStatus, value))
+            {
+                OnPropertyChanged(nameof(HasUpdateStatus));
+            }
+        }
+    }
+
+    public bool HasUpdateStatus => UpdateStatusText.Length > 0;
+
+    private void InitializeUpdates()
+    {
+        CheckUpdatesCommand = new AsyncRelayCommand(() => CheckForUpdatesAsync(automatic: false),
+            () => _updates is not null && _context.ActiveGame.ActiveInstallation is not null && !_context.IsBusy);
+    }
+
+    /// <summary>Called at startup: checks only if automatic checks are on and the last check is a day old.</summary>
+    public Task MaybeCheckAutomaticallyAsync() =>
+        _updates is not null && UpdateRules.ShouldCheckAutomatically(_updates.AutomaticChecks, _updates.LastCheckedUtc, DateTimeOffset.UtcNow)
+            ? CheckForUpdatesAsync(automatic: true)
+            : Task.CompletedTask;
+
+    public async Task CheckForUpdatesAsync(bool automatic)
+    {
+        var installation = _context.ActiveGame.ActiveInstallation;
+        if (_updates is null || installation is null)
+        {
+            return;
+        }
+
+        UpdateStatusText = "Checking Nexus Mods for updates…";
+        try
+        {
+            var results = await Task.Run(() => _updates.CheckAsync(installation.Id, CancellationToken.None)).ConfigureAwait(true);
+            _updateResults.Clear();
+            foreach (var result in results)
+            {
+                _updateResults[result.Installed.ModVersionId] = result;
+            }
+
+            var available = results.Count(r => r.Status == UpdateStatus.UpdateAvailable);
+            UpdateStatusText = results.Count == 0
+                ? "No installed mods came from Nexus Mods, so there is nothing to check."
+                : string.Create(CultureInfo.CurrentCulture, $"{available} update(s) available · checked {results.Count} mod(s){(automatic ? " automatically" : string.Empty)}.");
+        }
+        catch (NexusApiException ex)
+        {
+            UpdateStatusText = ex.Message;
+        }
+
+        RefreshInstalled();
+    }
+
+    private Dictionary<long, InstalledRowInfo> BuildRowInfos(long installationId, IReadOnlyList<InstalledMod> installed)
+    {
+        var infos = new Dictionary<long, InstalledRowInfo>();
+        if (_updates is null)
+        {
+            return infos;
+        }
+
+        var currentBuild = _verification.Status?.CurrentFingerprint;
+        var canChange = _verification.Status?.AllowsChanges == true;
+        var linked = _updates.Linked(installationId).ToDictionary(l => l.ModVersionId);
+        var compatibility = _updates.Compatibility(installationId, currentBuild).ToDictionary(c => c.ModVersionId);
+        foreach (var mod in installed)
+        {
+            var enabledSibling = installed.FirstOrDefault(m => m.ModId == mod.ModId && m.ModVersionId != mod.ModVersionId && m.Enabled);
+            string? compatText = null;
+            if (mod.Enabled)
+            {
+                compatText = compatibility.TryGetValue(mod.ModVersionId, out var record) && !record.Invalidated
+                    ? record.State switch
+                    {
+                        CompatibilityState.Tested => "You confirmed it works on this game build.",
+                        CompatibilityState.Incompatible => "Marked as not working on this game build.",
+                        _ => "Needs review on this game build.",
+                    }
+                    : compatibility.ContainsKey(mod.ModVersionId)
+                        ? "Confirmed on an earlier game build only. Check it again after the update."
+                        : "Not yet confirmed on this game build.";
+            }
+
+            infos[mod.ModVersionId] = new InstalledRowInfo(
+                compatText,
+                mod.Enabled && canChange && currentBuild is not null,
+                _updateResults.GetValueOrDefault(mod.ModVersionId),
+                !mod.Enabled && enabledSibling is not null ? enabledSibling.ModVersionId : null,
+                linked.GetValueOrDefault(mod.ModVersionId));
+        }
+
+        return infos;
+    }
+
+    internal void TogglePin(InstalledModRow row)
+    {
+        _updates?.SetPinned(row.Mod.ModVersionId, !row.Mod.Pinned);
+        LifecycleStatus = row.Mod.Pinned
+            ? row.Name + " is no longer pinned."
+            : row.Name + " is pinned: no updates are offered and it is not switched away from.";
+        _updateResults.Remove(row.Mod.ModVersionId);
+        RefreshInstalled();
+    }
+
+    internal void MarkWorks(InstalledModRow row)
+    {
+        var installation = _context.ActiveGame.ActiveInstallation;
+        if (_updates is null || installation is null || !row.CanMarkWorks)
+        {
+            return;
+        }
+
+        _updates.RecordWorks(row.Mod.ModVersionId, installation.Id, _verification.Status?.CurrentFingerprint);
+        LifecycleStatus = "Recorded: " + row.Name + " works on this game build.";
+        RefreshInstalled();
+    }
+
+    internal Task SwitchToAsync(InstalledModRow row)
+    {
+        if (_lifecycle is null || row.Info.SwitchFromVersionId is not { } from)
+        {
+            return Task.CompletedTask;
+        }
+
+        return PlanAsync(g => _lifecycle.PlanSwitchAsync(g, from, row.Mod.ModVersionId, CancellationToken.None));
+    }
+
+    internal void GetUpdate(InstalledModRow row)
+    {
+        if (_updates is null || row.Info.Update is not { } update)
+        {
+            return;
+        }
+
+        var result = _updates.GetUpdate(update);
+        LifecycleStatus = result.Outcome switch
+        {
+            EnqueueOutcome.Queued or EnqueueOutcome.AlreadyQueued =>
+                result.Message + " When it has downloaded, check it in My Mods; it is added as a new, disabled version you can switch to. "
+                + "(Without Nexus Mods Premium, use \"Mod Manager Download\" on the mod page instead.)",
+            EnqueueOutcome.AlreadyDownloaded => result.Message + " Check it from the Downloads page.",
+            _ => result.Message,
+        };
+    }
+
+    internal void OpenPage(InstalledModRow row)
+    {
+        if (_updates is not null && _browser is not null && row.Info.Linked is { } linked)
+        {
+            _browser.Open(_updates.FilesPage(linked));
+        }
     }
 }

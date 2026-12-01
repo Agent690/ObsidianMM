@@ -77,7 +77,7 @@ public sealed class FrameworksViewModel : ObservableObject
         InstallFromArchiveCommand = new RelayCommand(() => InstallRequested?.Invoke(this, EventArgs.Empty), () => _activeGame.ActiveInstallation is not null);
         OpenMyModsCommand = new RelayCommand(() => ShowMyMods?.Invoke(this, EventArgs.Empty));
 
-        myMods.InstalledRefreshed += (_, _) => Refresh();
+        myMods.Installed.InstalledRefreshed += (_, _) => Refresh();
         myMods.Verification.PropertyChanged += OnVerificationChanged;
         activeGame.ActiveGameChanged += (_, _) => Refresh();
 
@@ -125,7 +125,7 @@ public sealed class FrameworksViewModel : ObservableObject
             return;
         }
 
-        var status = _myMods.CurrentVerification;
+        var status = _myMods.Installed.CurrentVerification;
         FrameworksAllowed = status?.AllowsFrameworks == true;
         FolderCheckText = FrameworksAllowed
             ? "The framework folder check passed on this game build. Frameworks and their mods can be installed on My Mods, each with your separate consent."
@@ -152,7 +152,7 @@ public sealed class FrameworksViewModel : ObservableObject
                     + (dependents.Count > 5 ? " …" : string.Empty);
             var compatibility = enabled is null
                 ? null
-                : _myMods.InstalledMods.FirstOrDefault(r => r.Mod.ModVersionId == enabled.ModVersionId)?.CompatibilityText;
+                : _myMods.Installed.InstalledMods.FirstOrDefault(r => r.Mod.ModVersionId == enabled.ModVersionId)?.CompatibilityText;
             Frameworks.Add(new FrameworkRow(framework, state, compatibility, dependentsText, versions.Count > 0, _browser));
         }
 

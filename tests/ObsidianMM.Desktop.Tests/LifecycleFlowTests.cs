@@ -31,11 +31,11 @@ public class LifecycleFlowTests
     {
         var (vm, _) = Create(Mod(1), Mod(2, enabled: false));
 
-        Assert.True(vm.LifecycleAvailable);
-        Assert.Equal(2, vm.InstalledMods.Count);
-        Assert.Equal("Disable", vm.InstalledMods[0].ToggleText);
-        Assert.Equal("Enable", vm.InstalledMods[1].ToggleText);
-        Assert.StartsWith("Disabled", vm.InstalledMods[1].Details, StringComparison.Ordinal);
+        Assert.True(vm.Installed.LifecycleAvailable);
+        Assert.Equal(2, vm.Installed.InstalledMods.Count);
+        Assert.Equal("Disable", vm.Installed.InstalledMods[0].ToggleText);
+        Assert.Equal("Enable", vm.Installed.InstalledMods[1].ToggleText);
+        Assert.StartsWith("Disabled", vm.Installed.InstalledMods[1].Details, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -43,8 +43,8 @@ public class LifecycleFlowTests
     {
         var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new NoActiveGame(), null, null, null, new FakeLifecycle([]));
 
-        Assert.False(vm.LifecycleAvailable);
-        Assert.Empty(vm.InstalledMods);
+        Assert.False(vm.Installed.LifecycleAvailable);
+        Assert.Empty(vm.Installed.InstalledMods);
     }
 
     [Fact]
@@ -52,20 +52,20 @@ public class LifecycleFlowTests
     {
         var (vm, lifecycle) = Create(Mod(1));
 
-        await vm.InstalledMods[0].ToggleCommand.ExecuteAsync(null);
+        await vm.Installed.InstalledMods[0].ToggleCommand.ExecuteAsync(null);
 
-        Assert.True(vm.HasPending);
-        Assert.Equal("Disable Mod 1", vm.PendingTitle);
-        Assert.Contains(vm.PendingLines, l => l.Contains(@"Remove  b1\Content\Paks\~mods\Mod1_P.pak", StringComparison.Ordinal));
+        Assert.True(vm.Installed.HasPending);
+        Assert.Equal("Disable Mod 1", vm.Installed.PendingTitle);
+        Assert.Contains(vm.Installed.PendingLines, l => l.Contains(@"Remove  b1\Content\Paks\~mods\Mod1_P.pak", StringComparison.Ordinal));
         Assert.Empty(lifecycle.Applied);
-        Assert.True(vm.ApplyPendingCommand.CanExecute(null));
+        Assert.True(vm.Installed.ApplyPendingCommand.CanExecute(null));
 
-        await vm.ApplyPendingCommand.ExecuteAsync(null);
+        await vm.Installed.ApplyPendingCommand.ExecuteAsync(null);
 
         Assert.Single(lifecycle.Applied);
-        Assert.False(vm.HasPending);
-        Assert.Contains(vm.ResultLines, l => l.StartsWith("Done: Mod 1", StringComparison.Ordinal));
-        Assert.Equal("Enable", vm.InstalledMods[0].ToggleText); // list refreshed
+        Assert.False(vm.Installed.HasPending);
+        Assert.Contains(vm.Installed.ResultLines, l => l.StartsWith("Done: Mod 1", StringComparison.Ordinal));
+        Assert.Equal("Enable", vm.Installed.InstalledMods[0].ToggleText); // list refreshed
     }
 
     [Fact]
@@ -74,36 +74,36 @@ public class LifecycleFlowTests
         var (vm, lifecycle) = Create(Mod(1));
         lifecycle.Blocker = "Black Myth: Wukong support has not been verified on a real install yet.";
 
-        await vm.InstalledMods[0].UninstallCommand.ExecuteAsync(null);
+        await vm.Installed.InstalledMods[0].UninstallCommand.ExecuteAsync(null);
 
-        Assert.True(vm.HasPendingBlockers);
-        Assert.False(vm.CanApplyPending);
-        Assert.False(vm.ApplyPendingCommand.CanExecute(null));
+        Assert.True(vm.Installed.HasPendingBlockers);
+        Assert.False(vm.Installed.CanApplyPending);
+        Assert.False(vm.Installed.ApplyPendingCommand.CanExecute(null));
     }
 
     [Fact]
     public async Task Cancel_discards_the_plan()
     {
         var (vm, lifecycle) = Create(Mod(1));
-        await vm.InstalledMods[0].ReinstallCommand.ExecuteAsync(null);
+        await vm.Installed.InstalledMods[0].ReinstallCommand.ExecuteAsync(null);
 
-        vm.CancelPendingCommand.Execute(null);
+        vm.Installed.CancelPendingCommand.Execute(null);
 
         Assert.Equal(1, lifecycle.Discarded);
-        Assert.False(vm.HasPending);
-        Assert.Empty(vm.PendingLines);
+        Assert.False(vm.Installed.HasPending);
+        Assert.Empty(vm.Installed.PendingLines);
     }
 
     [Fact]
     public async Task Bulk_actions_use_the_selected_mods()
     {
         var (vm, lifecycle) = Create(Mod(1), Mod(2), Mod(3));
-        Assert.False(vm.DisableSelectedCommand.CanExecute(null));
+        Assert.False(vm.Installed.DisableSelectedCommand.CanExecute(null));
 
-        vm.InstalledMods[0].IsSelected = true;
-        vm.InstalledMods[2].IsSelected = true;
-        Assert.True(vm.DisableSelectedCommand.CanExecute(null));
-        await vm.DisableSelectedCommand.ExecuteAsync(null);
+        vm.Installed.InstalledMods[0].IsSelected = true;
+        vm.Installed.InstalledMods[2].IsSelected = true;
+        Assert.True(vm.Installed.DisableSelectedCommand.CanExecute(null));
+        await vm.Installed.DisableSelectedCommand.ExecuteAsync(null);
 
         Assert.Equal(new long[] { 1, 3 }, lifecycle.LastIds);
         Assert.Equal(LifecycleAction.Disable, lifecycle.LastAction);
@@ -113,30 +113,30 @@ public class LifecycleFlowTests
     public async Task Vanilla_button_toggles_its_label_with_the_state()
     {
         var (vm, lifecycle) = Create(Mod(1));
-        Assert.Equal("Vanilla Mode", vm.VanillaButtonText);
+        Assert.Equal("Vanilla Mode", vm.Installed.VanillaButtonText);
 
-        await vm.VanillaCommand.ExecuteAsync(null);
-        Assert.Equal("Turn on Vanilla Mode", vm.PendingTitle);
-        await vm.ApplyPendingCommand.ExecuteAsync(null);
+        await vm.Installed.VanillaCommand.ExecuteAsync(null);
+        Assert.Equal("Turn on Vanilla Mode", vm.Installed.PendingTitle);
+        await vm.Installed.ApplyPendingCommand.ExecuteAsync(null);
 
         Assert.True(lifecycle.Vanilla);
-        Assert.True(vm.IsVanilla);
-        Assert.Equal("Leave Vanilla Mode", vm.VanillaButtonText);
+        Assert.True(vm.Installed.IsVanilla);
+        Assert.Equal("Leave Vanilla Mode", vm.Installed.VanillaButtonText);
     }
 
     [Fact]
     public async Task Undo_is_offered_for_the_last_change()
     {
         var (vm, lifecycle) = Create(Mod(1));
-        Assert.False(vm.CanUndo);
+        Assert.False(vm.Installed.CanUndo);
 
         lifecycle.Last = new HistoryEntry(9, Game.Id, HistoryKind.Disable, [1], [], DateTimeOffset.UtcNow);
-        vm.RefreshInstalled();
+        vm.Installed.RefreshInstalled();
 
-        Assert.True(vm.CanUndo);
-        Assert.Equal("Undo disable", vm.UndoText);
-        await vm.UndoCommand.ExecuteAsync(null);
-        Assert.Equal("Undo", vm.PendingTitle);
+        Assert.True(vm.Installed.CanUndo);
+        Assert.Equal("Undo disable", vm.Installed.UndoText);
+        await vm.Installed.UndoCommand.ExecuteAsync(null);
+        Assert.Equal("Undo", vm.Installed.PendingTitle);
     }
 
     [Fact]
@@ -145,10 +145,10 @@ public class LifecycleFlowTests
         var (vm, lifecycle) = Create(Mod(1));
         lifecycle.Checks = [new FileCheck(1, "Mod 1", new ModFileRecord(1, @"b1\Content\Paks\~mods\Mod1_P.pak", new string('a', 64), 1), FileHealth.Changed)];
 
-        vm.CheckFilesCommand.Execute(null);
+        vm.Installed.CheckFilesCommand.Execute(null);
 
-        Assert.Contains("changed outside ObsidianMM", Assert.Single(vm.IntegrityLines), StringComparison.Ordinal);
-        Assert.Contains("1 need attention", vm.LifecycleStatus, StringComparison.Ordinal);
+        Assert.Contains("changed outside ObsidianMM", Assert.Single(vm.Installed.IntegrityLines), StringComparison.Ordinal);
+        Assert.Contains("1 need attention", vm.Installed.LifecycleStatus, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -159,15 +159,15 @@ public class LifecycleFlowTests
         updates.Results.Add(new UpdateCheckResult(updates.Link(1), UpdateStatus.UpdateAvailable, "Update available: 1.0 → 3.0.") { NewFileId = 30, NewVersion = "3.0" });
         var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null, lifecycle, null, updates);
 
-        await vm.CheckUpdatesCommand.ExecuteAsync(null);
-        var current = vm.InstalledMods.Single(r => r.Mod.ModVersionId == 1);
-        var newer = vm.InstalledMods.Single(r => r.Mod.ModVersionId == 2);
+        await vm.Installed.CheckUpdatesCommand.ExecuteAsync(null);
+        var current = vm.Installed.InstalledMods.Single(r => r.Mod.ModVersionId == 1);
+        var newer = vm.Installed.InstalledMods.Single(r => r.Mod.ModVersionId == 2);
 
         Assert.Equal("Mod 1 1.0", current.Name);
         Assert.True(current.HasUpdate);
         Assert.False(current.CanSwitch);
         Assert.True(newer.CanSwitch);
-        Assert.StartsWith("1 update(s) available", vm.UpdateStatusText, StringComparison.Ordinal);
+        Assert.StartsWith("1 update(s) available", vm.Installed.UpdateStatusText, StringComparison.Ordinal);
 
         await newer.SwitchCommand.ExecuteAsync(null);
         Assert.Equal(new long[] { 1, 2 }, lifecycle.Switched);
@@ -175,7 +175,7 @@ public class LifecycleFlowTests
         current.GetUpdateCommand.Execute(null);
         Assert.Equal(30, updates.Requested);
 
-        vm.InstalledMods.Single(r => r.Mod.ModVersionId == 1).PinCommand.Execute(null);
+        vm.Installed.InstalledMods.Single(r => r.Mod.ModVersionId == 1).PinCommand.Execute(null);
         Assert.Equal((1L, true), updates.Pinned);
     }
 
@@ -186,11 +186,11 @@ public class LifecycleFlowTests
         var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
             null, null, null, new FakeLifecycle([Mod(1)]), null, updates);
 
-        await vm.MaybeCheckAutomaticallyAsync();
+        await vm.Installed.MaybeCheckAutomaticallyAsync();
         Assert.Equal(0, updates.Checks);
 
-        vm.AutomaticUpdateChecks = true;
-        await vm.MaybeCheckAutomaticallyAsync();
+        vm.Installed.AutomaticUpdateChecks = true;
+        await vm.Installed.MaybeCheckAutomaticallyAsync();
         Assert.Equal(1, updates.Checks);
     }
 
@@ -251,16 +251,16 @@ public class LifecycleFlowTests
         await vm.Check.CheckAsync(@"C:\Downloads\Suit.zip");
         Assert.Equal("Recognised for Black Myth: Wukong.", vm.Check.StatusText);
         Assert.Contains(vm.Check.Targets, t => t.Contains(@"b1\Content\Paks\~mods\Suit_P.pak", StringComparison.Ordinal));
-        await vm.InstalledMods[0].ToggleCommand.ExecuteAsync(null);
-        Assert.True(vm.HasPending);
+        await vm.Installed.InstalledMods[0].ToggleCommand.ExecuteAsync(null);
+        Assert.True(vm.Installed.HasPending);
 
         active.Switch(new KnownInstallation(9, GameProfiles.StellarBlade.AdapterId, @"C:\Games\StellarBlade", DetectionSource.Manual, "sb"));
 
-        Assert.False(vm.HasPending);
-        Assert.False(vm.ApplyPendingCommand.CanExecute(null));
+        Assert.False(vm.Installed.HasPending);
+        Assert.False(vm.Installed.ApplyPendingCommand.CanExecute(null));
         Assert.Equal(1, lifecycle.Discarded);
         Assert.Empty(lifecycle.Applied);
-        Assert.False(vm.HasResults);
+        Assert.False(vm.Installed.HasResults);
         Assert.False(vm.Verification.HasVerificationSteps);
         Assert.Equal("Recognised for Stellar Blade.", vm.Check.StatusText);
         Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Check.Targets));

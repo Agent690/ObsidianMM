@@ -239,7 +239,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public async Task RunChecksAsync()
     {
-        if (_myMods.CurrentLifecycleGame is not { } game || _activeGame.ActiveInstallation is not { } installation)
+        if (_myMods.Installed.CurrentLifecycleGame is not { } game || _activeGame.ActiveInstallation is not { } installation)
         {
             return;
         }
@@ -247,7 +247,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         SetBusy(true);
         try
         {
-            _report = await _doctor.ExamineAsync(game, installation, _myMods.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
+            _report = await _doctor.ExamineAsync(game, installation, _myMods.Installed.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
             Findings.Clear();
             foreach (var finding in _report.Findings)
             {
@@ -274,7 +274,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         {
             case FindingAction.CheckFiles:
                 NavigateRequested?.Invoke(this, PageKey.MyMods);
-                _myMods.CheckFilesCommand.Execute(null);
+                _myMods.Installed.CheckFilesCommand.Execute(null);
                 break;
             case FindingAction.RunVerification:
                 NavigateRequested?.Invoke(this, PageKey.MyMods);
@@ -457,9 +457,9 @@ public sealed class DiagnosticsViewModel : ObservableObject
         if (_activeGame.ActiveInstallation is { } installation)
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"Game: {installation.AdapterId}, build {installation.BuildId ?? "unknown"}, found by {installation.Source}, at {installation.RootPath}");
-            text.AppendLine(CultureInfo.InvariantCulture, $"Verification: {_myMods.CurrentVerification?.State.ToString() ?? "unknown"} — {_myMods.CurrentVerification?.Message}");
+            text.AppendLine(CultureInfo.InvariantCulture, $"Verification: {_myMods.Installed.CurrentVerification?.State.ToString() ?? "unknown"} — {_myMods.Installed.CurrentVerification?.Message}");
             text.AppendLine("Installed mods:");
-            foreach (var row in _myMods.InstalledMods)
+            foreach (var row in _myMods.Installed.InstalledMods)
             {
                 text.AppendLine(CultureInfo.InvariantCulture, $"  {(row.Mod.Enabled ? "on " : "off")} {row.Name} ({row.Mod.FileCount} file(s), archive {row.Mod.ArchiveSha256[..12]})");
             }
