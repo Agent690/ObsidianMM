@@ -1,7 +1,9 @@
+using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Downloads;
+using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
@@ -49,9 +51,29 @@ internal static class CompositionRoot
 
         // Finish or undo any game-folder change interrupted by a crash, before anything else can touch a game.
         var recovery = services.GetRequiredService<DeploymentCoordinator>().Recover();
-        services.GetRequiredService<StartupStatus>().Apply(recovery);
-        services.GetRequiredService<IAppLog>().Write(recovery.NeedsAttention ? LogLevel.Error : LogLevel.Info, "recovery",
-            services.GetRequiredService<StartupStatus>().DiagnosticsText);
+        var status = services.GetRequiredService<StartupStatus>();
+        status.Apply(recovery);
+
+        // Finish any save restore a crash interrupted, from its verified snapshot, and say where the previous saves are.
+        var saves = services.GetRequiredService<ISaveBackups>();
+        var resumed = new List<SaveRestoreResult>();
+        foreach (var installation in services.GetRequiredService<IGameRepository>().ListInstallations())
+        {
+            try
+            {
+                if (saves.ResumeInterrupted(installation) is { } result)
+                {
+                    resumed.Add(result);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException or InvalidOperationException)
+            {
+                resumed.Add(new SaveRestoreResult(false, "An interrupted save restore could not be checked: " + ex.Message, null));
+            }
+        }
+
+        status.Apply(resumed);
+        services.GetRequiredService<IAppLog>().Write(status.NeedsAttention ? LogLevel.Error : LogLevel.Info, "recovery", status.DiagnosticsText);
 
         // Install previews register their mod as "pending" until installed or cancelled; drop any a crash left behind.
         services.GetRequiredService<IModRepository>().CleanupOrphans();

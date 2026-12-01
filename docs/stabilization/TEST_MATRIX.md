@@ -11,6 +11,24 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S02 crash recovery: runs 46659930061 (before) and 46661188296 (after)
+
+Tests first (commit 1627a43, with test hooks only), then the fix. Before: all 13 new cases fail, 873 existing pass.
+
+| Test | Before (run 46659930061) | After (run 46661188296) |
+|---|---|---|
+| `SaveBackupTests.A_restore_interrupted_at_any_point_is_finished_at_the_next_start` (6 crash points) | **FAIL** ×6: nothing finishes the restore | PASS ×6 |
+| `SaveBackupTests.A_file_cut_short_by_power_loss_after_the_rename_is_rewritten_when_the_restore_is_finished` | **FAIL** | PASS |
+| `SaveBackupTests.No_backup_captures_an_unfinished_restore_and_the_previous_saves_can_still_be_put_back` | **FAIL** | PASS |
+| `SaveBackupTests.A_file_changed_after_the_preview_is_not_deleted_and_nothing_is_changed` | **FAIL**: restore succeeded and deleted the changed file | PASS |
+| `SaveBackupTests.The_restore_preview_mentions_Steam_Cloud_for_a_Steam_game` | **FAIL** | PASS |
+| `JournalDamageTests.Damage_in_the_middle_of_a_journal_blocks_for_review_instead_of_reporting_it_undone` | **FAIL**: reported undone | PASS |
+| `JournalDamageTests.A_journal_whose_only_line_is_damaged_is_closed_as_undone` | **FAIL**: left `running` | PASS |
+| `JournalDamageTests.A_journal_whose_begin_is_damaged_but_has_later_steps_blocks_for_review` | **FAIL**: left `running` | PASS |
+
+Totals after: **886 passed / 0 failed** (Integration 547, Core 188, Desktop 151). `CrashRecoveryTests` (37),
+`RepairRecoveryTests` (20) and `SwapTests` (5) unchanged and green; zip, setup, MSI and signing tests PASS.
+
 ## S01 deployment safety: runs 46654832425 (before) and 46656058378 (after)
 
 Tests were written first and pushed alone (commit 20d42d0, with the `BeforeWrite` test hook), then the fix.
@@ -70,8 +88,8 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Area | Existing tests | Gap → phase |
 |---|---|---|
 | Deployment planning and execution | `DeploymentTests` 20 (6); `InstallServiceTests` 31 (3); `SwapTests` 4 (5) | — (S01 added swap tests) |
-| Crash recovery (deployment) | `CrashRecoveryTests` 7 (3): every fault point, crash during recovery, repeated crashes, drift, missing backup, temp ownership; `RepairRecoveryTests` 6; `DeploymentTests.Torn_final_journal_line_is_ignored` | Journal corrupted in the middle; journal without "begin" → S02 |
-| Save backups and restore | `SaveBackupTests` 10 | Crash during restore; power loss after the rename; re-hash before delete → S02 |
+| Crash recovery (deployment) | `CrashRecoveryTests` 7 (3): every fault point, crash during recovery, repeated crashes, drift, missing backup, temp ownership; `RepairRecoveryTests` 6; `JournalDamageTests` 3; `DeploymentTests.Torn_final_journal_line_is_ignored` | — (S02 added damaged-journal tests) |
+| Save backups and restore | `SaveBackupTests` 15 (6) | A real power cut (only simulated) |
 | Archive staging | `ArchiveStagerTests` 26 (12); `ArchiveRulesTests` 11 (59); `SecurityTests` 12 (6) | Decoder dictionary memory; adversarial corpus → S03 |
 | Classification | `ClassifierTests` 35 (6) | — |
 | Nexus API and links | `NexusTests` 37 (28) | Provider hash (if the API offers one) → S04 |

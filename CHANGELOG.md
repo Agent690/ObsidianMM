@@ -4,6 +4,13 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Crash recovery (stabilization S02)
+- A save restore interrupted by a crash or power cut is finished at the next start from its verified snapshot, and ObsidianMM says where your previous saves are. Until then, no new backup is made of half-restored saves.
+- Restored save files are flushed to disk and checked before they replace your saves.
+- A restore no longer deletes a save file that changed after the preview; it stops and changes nothing.
+- A change journal damaged on disk now locks that game for review instead of being reported as undone.
+- The restore preview mentions Steam Cloud for Steam games.
+
 ### Deployment safety (stabilization S01)
 - While a file in a game folder is written, deleted or repaired, ObsidianMM keeps every folder on the way open so another program cannot swap one for a junction. Before, such a swap could put a file outside the game folder.
 - A bulk change (several mods, a profile switch) now stops if a mod's change no longer matches its preview, and asks you to preview again. Before, it could delete a shared file the preview said would be kept.

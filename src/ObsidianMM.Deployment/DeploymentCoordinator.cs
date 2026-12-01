@@ -418,11 +418,33 @@ public sealed class DeploymentCoordinator
 
         foreach (var orphan in _store.GetRunningTransactionIds())
         {
-            if (!File.Exists(_journal.PathFor(orphan)))
+            var path = _journal.PathFor(orphan);
+            if (!File.Exists(path))
             {
                 // Crashed after the database row was created but before anything was journaled: nothing on disk changed.
                 _store.SetState(orphan, TransactionState.RolledBack);
                 rolledBack++;
+                continue;
+            }
+
+            var contents = _journal.Inspect(path);
+            if (contents.State is not null)
+            {
+                continue; // Handled below.
+            }
+
+            if (contents.ReadableRecords == 0 && contents.DamagedRecords == 0)
+            {
+                // Only a torn or damaged "begin" line. It is flushed before any change, so nothing on disk changed (BUG-004).
+                _store.SetState(orphan, TransactionState.RolledBack);
+                _journal.Complete(orphan);
+                rolledBack++;
+            }
+            else
+            {
+                _store.SetState(orphan, TransactionState.RecoveryBlocked);
+                blocked++;
+                problems.Add($"An interrupted change (#{orphan}) has a damaged journal: its first record cannot be read, so ObsidianMM cannot tell which files it changed. Nothing was undone; review it in Diagnostics.");
             }
         }
 
@@ -440,6 +462,12 @@ public sealed class DeploymentCoordinator
             }
 
             var issues = Undo(state);
+            if (state.DamagedRecords > 0)
+            {
+                // Steps after the damage were undone where they could be read, but unreadable ones may still be on disk (BUG-002).
+                issues.Add($"The journal of an interrupted change (#{tx}) is damaged ({state.DamagedRecords} unreadable record(s)), so some of its steps may not have been undone. Review it in Diagnostics.");
+            }
+
             if (issues.Count == 0)
             {
                 _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.RolledBack });

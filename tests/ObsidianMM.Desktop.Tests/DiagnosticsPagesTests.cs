@@ -324,6 +324,8 @@ public sealed class DiagnosticsPagesTests : IDisposable
             return Task.FromResult(new SaveRestoreResult(true, "Restored.", null));
         }
 
+        public SaveRestoreResult? ResumeInterrupted(KnownInstallation installation) => null;
+
         public void SetPinned(long snapshotId, bool pinned)
         {
             var index = _snapshots.FindIndex(s => s.Id == snapshotId);
