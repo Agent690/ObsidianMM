@@ -51,8 +51,8 @@ public sealed class NexusTests : StorageFixture
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms", Justification = "Nexus Mods identifies files by MD5; this only mirrors its record.")]
     private static readonly string ArchiveMd5 = Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(Archive));
 
-    private static HttpResponseMessage Md5Match(long modId = 123, long fileId = 456) => Json($$"""
-        [{"mod":{"mod_id":{{modId}},"name":"Cloak","game_id":1},"file_details":{"file_id":{{fileId}},"name":"Main","size_in_bytes":{{Archive.Length}},"md5":"{{ArchiveMd5}}"}}]
+    private static HttpResponseMessage Md5Match(long modId = 123, long fileId = 456) => Json($$$"""
+        [{"mod":{"mod_id":{{{modId}}},"name":"Cloak","game_id":1},"file_details":{"file_id":{{{fileId}}},"name":"Main","size_in_bytes":{{{Archive.Length}}},"md5":"{{{ArchiveMd5}}}"}}]
         """);
 
     private void ServeNexus(long size = -1, string links = $$"""[{"name":"CDN","short_name":"cdn","URI":"{{Cdn}}"}]""",
