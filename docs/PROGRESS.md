@@ -986,7 +986,7 @@ Branch: `feature/phase-18-stellar-blade` (PR #35, merged before the last fix). T
   - Tests: **859 passed / 0 failed / 0 skipped** (Integration.Tests 521, Core.Tests 188, Desktop.Tests 150).
   - Self-check exit code 0.
   - All Wukong tests pass unchanged (regression).
-- **StellarBladeTests (14 tests, 19 cases):**
+- **StellarBladeTests (14 tests, 18 cases):**
   - the profile is bundled and unverified, with no overlap with Wukong (ids, store ids, Nexus domain, required files);
   - save locations resolve outside the game folder;
   - Steam and Epic installs are detected alongside Wukong without mixing them up; two Stellar Blade installs are ambiguous;
