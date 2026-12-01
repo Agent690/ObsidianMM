@@ -2,7 +2,21 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S00, 2026-12-01)
+## Where things stand (end of S07, 2026-12-01)
+
+- **Order:** S07 ran before S01–S06 by owner waiver (DECISIONS D-008). S01–S06 are still open and still block a release.
+- **Branch:** `stabilization/s07-distribution`, PR #41. Not merged; waiting for owner approval.
+- **Result:** one self-contained Release build, three packages from the same files: the setup (Inno Setup, primary), the
+  portable zip, and an optional per-user MSI (WiX 5.0.2, D-010). Placeholder icon (D-009) and version details on every
+  package. One installation per user across formats (D-011). Signing only with the owner's certificate, and only if
+  Windows reports the signature Valid; otherwise every file is named `-unsigned`. `release-manifest.json` records hashes
+  and signature state.
+- **Evidence:** CI run **46641886712** (commit a60d77f27b50): all three jobs green; 868 tests pass; zip, setup, MSI and signing
+  self-tests all PASS (TEST_MATRIX.md, "S07").
+- **Still open:** RISK-007 (stale files after an upgrade), RISK-008 (Inno Setup not pinned), the final logo (MISS-004),
+  a real certificate (MISS-003), and checks on a real Windows 10/11 PC (S10).
+
+## Earlier: end of S00 (2026-12-01)
 
 - **Code:** `main` at **521b14e**. All 20 build phases (00–19) are merged, plus the cleanup (#38) and the one-click installer (#39). Nothing has been released.
 - **Branch:** `stabilization/s00-baseline` contains documentation only: `CLAUDE.md` and this folder. No runtime code changed (D-001).
@@ -15,10 +29,10 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next: S01 (Deployment safety)
+## Next: S01 (Deployment safety), after the owner approves S07
 
 The detailed plan is in ROADMAP.md, "S01". In short:
-1. Branch `stabilization/s01-deployment-safety` from `main`, after S00 is merged.
+1. Branch `stabilization/s01-deployment-safety` from `main`, after S07 is merged.
 2. Write tests first, in `tests/ObsidianMM.Integration.Tests/Deployment/`:
    - a junction or hard link swapped in between the check and the rename;
    - a bulk-run plan that differs from its preview.
@@ -58,4 +72,5 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
-| S00 | `stabilization/s00-baseline` | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
+| S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
+| S07 | `stabilization/s07-distribution` (#41) | Setup, zip and MSI from one build; branding placeholder; signing path; packaging tests in CI | Run 46641886712 |

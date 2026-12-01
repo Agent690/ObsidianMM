@@ -94,9 +94,12 @@ Development follows 20 reviewed phases ([full list](docs/CODEX_PHASES.md), [evid
 
 ## Trying it out
 
-Every CI run builds an **unsigned** test version, but nothing has been released yet. Open the latest green run on `main` under Actions and download the `release-candidate-unsigned` artifact. Inside are:
-- `ObsidianMM-Setup-…-unsigned.exe`: one-click, per-user install with a Start menu shortcut, no administrator rights, and uninstall from Settings → Apps;
-- the same app as a zip.
+Every CI run builds an **unsigned** test version, but nothing has been released yet. Open the latest green run on `main` under Actions and download the `release-candidate` artifact. Inside are three packages of the same build:
+- `ObsidianMM-Setup-…-unsigned.exe` (recommended): one-click, per-user install with a Start menu shortcut, no administrator rights, and uninstall from Settings → Apps;
+- the same app as a portable zip;
+- an optional per-user `.msi` for managed deployment.
+
+Use one installation at a time: the setup and the MSI each refuse to install over the other. Uninstalling keeps your data and backups in `%LOCALAPPDATA%\ObsidianMM`. The icon is a placeholder until the final logo arrives.
 
 Windows SmartScreen will warn because the files aren't signed: choose **More info → Run anyway**. Check the SHA-256 against `SHA256SUMS.txt` first. Your game folders change only after the verification check and your approval.
 

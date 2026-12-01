@@ -11,6 +11,30 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S07 distribution: run 46641886712 (branch `stabilization/s07-distribution`, commit a60d77f27b50)
+
+All three jobs green. Unit tests: **868 passed / 0 failed** (Integration 529, Core 188, Desktop 151), unchanged from the
+baseline. Every line below is a `PASS` line in the "Release candidate" job log.
+
+| Script | What it proved |
+|---|---|
+| `test-clean-install.ps1` (zip) | Checksums; 263 files match `FILES.sha256`; self-contained; exe identity (ObsidianMM 0.1.0-prealpha+a60d77f27b50, file 0.1.0.0, 1 icon, NotSigned); self-check; two `--measure` runs; two real starts (115.6 / 110.3 MB); no writes into the app folder; clean removal |
+| `test-installer.ps1` (setup) | Checksum, icon, version details, signature state matches the build; silent per-user install; 263 files match; exe identity; shortcuts, Apps entry with icon, marker `inno`; self-check and real start; **repair** restored a deleted `ObsidianMM.Application.dll`; **upgrade**; **MSI refused** over it (msiexec 1603, nothing changed); **uninstall** removed program, shortcuts, Apps entry, marker and our `nxm://` handler; **user data kept** after repair, upgrade and uninstall; **setup refused** over an unpacked zip copy (exit 1) and left it untouched |
+| `test-msi.ps1` (MSI) | Checksum and signature state; silent per-user install; 263 files match; exe identity; Start menu shortcut, marker `msi`, one installed product; self-check; **repair** (`/fa`) restored a deleted dll; **major upgrade** replaced the product code with a new one, 263 files match; **setup refused** over it (exit 1); **uninstall** removed program, shortcut, marker, product registration and our `nxm://` handler; **user data kept** throughout |
+| `test-signing.ps1` | No certificate means no signing configuration; `signing.ps1` signs a copy with a throwaway self-signed certificate, Windows reports it not trusted, and `Assert-ReleaseSigned` **refuses** to call it signed; the certificate and copy are removed |
+| `write-release-manifest.ps1` | `SHA256SUMS.txt` matches every artifact; every exe and MSI is `unsigned` in an unsigned build |
+
+Artifacts of that run (workflow artifact `release-candidate`, not published):
+
+| File | SHA-256 | Size |
+|---|---|---|
+| `ObsidianMM-Setup-0.1.0-prealpha-a60d77f27b50-win-x64-unsigned.exe` | `8a1d017ab46e67ef04573ea0470308c2f0371163b5fb8c66cebd149bec1d8a9e` | 45.5 MB |
+| `ObsidianMM-0.1.0-prealpha-a60d77f27b50-win-x64-unsigned.msi` | `4eaa76fe8a208aabd495582d88d3209cf45225d9f18bb6f3958a0b5933973669` | 49.2 MB |
+| `ObsidianMM-0.1.0-prealpha-a60d77f27b50-win-x64-unsigned.zip` | `9e58c3bf52ecf65f89a9e8927276316821a339382d5fb0100d7b274981dd5ddf` | 61.8 MB |
+
+**Not verified:** a real code-signing certificate (none exists); Windows 10/11 desktop editions (CI is Windows Server);
+an upgrade from a version that ships fewer files (RISK-007); a pinned Inno Setup version (RISK-008).
+
 **Commands** (CI is the only build environment; there is no local SDK in the assistant's workspace):
 
 ```
@@ -20,7 +44,8 @@ dotnet test ObsidianMM.slnx -c Release --no-build
 dotnet format ObsidianMM.slnx --verify-no-changes
 ObsidianMM.exe --self-check
 ObsidianMM.exe --measure <file.json>
-tools/package-release.ps1; tools/test-clean-install.ps1; tools/build-installer.ps1; tools/test-installer.ps1
+tools/package-release.ps1; tools/test-clean-install.ps1; tools/build-installer.ps1; tools/build-msi.ps1
+tools/write-release-manifest.ps1; tools/test-installer.ps1; tools/test-msi.ps1 -UpgradeMsi <msi>; tools/test-signing.ps1
 ```
 
 ## Coverage by area
@@ -46,6 +71,6 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Desktop pages | `AppearanceViewModelTests` 16; `GamesViewModelTests` 14; `MyModsViewModelTests` 13; `InstallFlowTests` 13; `ShellViewModelTests` 9; `ProfilesViewModelTests` 9; `NexusViewModelTests` 8; `DownloadsViewModelTests` 6; `CommandPaletteViewModelTests` 6; `FrameworksViewModelTests` 5; `VerificationFlowTests` 5; `PageCatalogTests` 4 | — |
 | Themes and appearance | `ThemeTests` 14 (15); `JsonAppearanceSettingsStoreTests` 8 | An eighth theme → S08 |
 | Architecture rules | `ArchitectureTests` 4 (6) | — |
-| Packaging and installer | CI scripts (see above) | Upgrade that removes files; pinned Inno Setup → S07 |
+| Packaging and installer | CI scripts: zip, setup, MSI, signing self-test, manifest (S07 section) | Upgrade that removes files (RISK-007); pinned Inno Setup (RISK-008); real certificate (MISS-003) |
 | Performance | `--measure` in CI | 10k-record search; reference hardware → S09 |
 | Real-world | — | Owner smoke tests on Windows 10/11 → S10 |

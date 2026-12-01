@@ -11,7 +11,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [ ] **S04** Nexus reliability: RISK-005 and RISK-006 resolved; registration path decided
 - [ ] **S05** database reliability: RISK-004 closed
 - [ ] **S06** mod lifecycle: partial runs explicit and tested; MAINT-001 done
-- [ ] **S07** installer: pinned toolchain; safe stale-file removal; icon
+- [ ] **S07** distribution: setup, zip and MSI from one build, placeholder icon, signing path, packaging tests (PR #41, run 46641886712). Still open: pinned Inno Setup (RISK-008); stale-file removal (RISK-007)
 - [ ] **S08** OG logo and eighth theme, with artwork rights confirmed
 - [ ] **S09** performance: search target measured; reference-PC `--measure`
 - [ ] **S10** real-world: Wukong smoke test passed on the owner's PC; Windows 10 and 11 install checks
@@ -24,8 +24,10 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [ ] gitleaks reports no leaks; no High or Critical vulnerable packages
 - [ ] SBOM and licence allow-list pass
 - [ ] Zip clean-install test: all PASS
-- [ ] Installer test (install, upgrade, uninstall): all PASS
-- [ ] SHA-256 for zip, setup and SBOM recorded in the release notes
+- [ ] Setup test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS
+- [ ] MSI test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS
+- [ ] Signing self-test: PASS; `release-manifest.json` lists every artifact with its signature state
+- [ ] SHA-256 for zip, setup, MSI and SBOM recorded in the release notes
 
 ## Owner gates
 
