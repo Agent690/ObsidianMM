@@ -62,9 +62,9 @@ public static partial class LogRedactor
         var result = new string(text.Select(c => char.IsControl(c) && c is not '\t' ? ' ' : c).ToArray());
 
         // Secrets first, so a later rule cannot leave part of one behind.
+        result = UrlQuery().Replace(result, m => m.Groups[1].Value + "?" + Secret);
         result = Bearer().Replace(result, "Bearer " + Secret);
         result = SecretParameter().Replace(result, m => m.Groups[1].Value + m.Groups[2].Value + Secret);
-        result = UrlQuery().Replace(result, m => m.Groups[1].Value + "?" + Secret);
         result = Email().Replace(result, "<email>");
         result = SteamId().Replace(result, "<steam-id>");
         result = LongToken().Replace(result, m => LooksLikeToken(m.Value) ? Secret : m.Value);
