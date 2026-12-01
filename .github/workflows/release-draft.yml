@@ -1,0 +1,96 @@
+name: Draft release
+
+# One click for the owner: Actions -> "Draft release" -> Run workflow (on main).
+# Builds and tests the packages exactly like CI (release-build.yml), then attaches the final ObsidianMM/ folder to a
+# DRAFT pre-release. A draft is visible only to repository collaborators. Nothing is public until the owner reviews the
+# draft on the Releases page and presses "Publish release". This workflow never publishes (docs/RELEASE.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-draft
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package and test
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release-build.yml
+    secrets: inherit
+
+  draft:
+    name: Create the draft pre-release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write    # only this job may create the draft release
+      actions: read      # to check that CI passed on this commit
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Require a green CI run on this exact commit
+        run: |
+          ok=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count')
+          if [ "$ok" -lt 1 ]; then
+            echo "::error::CI (ci.yml) has not passed on $GITHUB_SHA. Wait for it to finish green, then run this again."
+            exit 1
+          fi
+          echo "CI passed on $GITHUB_SHA."
+
+      - name: Download the tested release folder
+        uses: actions/download-artifact@v5
+        with:
+          name: ObsidianMM
+          path: ObsidianMM
+
+      - name: Create the draft (never published here)
+        run: |
+          set -euo pipefail
+          cd ObsidianMM
+          expected="LICENSE ObsidianMM-Setup-x64.exe ObsidianMM-Setup-x64.msi ObsidianMM-x64.zip ObsidianMM.sbom.cdx.json README.txt SHA256SUMS.txt THIRD-PARTY-NOTICES.md"
+          actual=$(ls -A | sort | tr '\n' ' ' | sed 's/ $//')
+          [ "$actual" = "$expected" ] || { echo "::error::Unexpected release folder: $actual"; exit 1; }
+          # Written on Windows with CRLF line endings; strip them before checking.
+          tr -d '\r' < SHA256SUMS.txt | sha256sum -c -
+
+          version=$(head -1 README.txt | awk '{print $2}')
+          short=${GITHUB_SHA:0:12}
+          tag="v${version}-build.${GITHUB_RUN_NUMBER}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::A release or draft named $tag already exists. Nothing was changed."; exit 1
+          fi
+          signed=$(grep -q '^Signature: SIGNED' README.txt && echo yes || echo no)
+
+          {
+            echo "**ObsidianMM ${version}**, build \`${short}\`, Windows 10/11 x64. **Pre-release: for testing only.**"
+            echo
+            if [ "$signed" = yes ]; then
+              echo "The setup, MSI and program files are code-signed."
+            else
+              echo "> [!WARNING]"
+              echo "> **Unsigned.** Windows SmartScreen will warn. Check the SHA-256 below first, then choose **More info → Run anyway**."
+            fi
+            echo
+            echo "### Which file?"
+            echo "- **ObsidianMM-Setup-x64.exe**: recommended. Per-user install, no administrator prompt, Start menu entry; remove it from Settings → Apps."
+            echo "- **ObsidianMM-Setup-x64.msi**: the same install as an MSI, for managed deployment."
+            echo "- **ObsidianMM-x64.zip**: portable; unpack to a folder you own and run ObsidianMM.exe."
+            echo
+            echo "Use one at a time: the setup and the MSI refuse to install over each other. Uninstalling keeps your data and backups in \`%LOCALAPPDATA%\\ObsidianMM\`."
+            echo
+            echo "### SHA-256"
+            echo '```'
+            tr -d '\r' < SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "Built and tested by [this workflow run](${GITHUB_SERVER_URL}/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}). Changes: [CHANGELOG.md](${GITHUB_SERVER_URL}/${GH_REPO}/blob/${GITHUB_SHA}/CHANGELOG.md). Not affiliated with or endorsed by Nexus Mods or any game publisher."
+          } > ../notes.md
+
+          gh release create "$tag" ./* --draft --prerelease --target "$GITHUB_SHA" \
+            --title "ObsidianMM ${version} (build ${GITHUB_RUN_NUMBER})" --notes-file ../notes.md
+          echo "Draft created: $tag. Review it on the Releases page; publishing is the owner's decision." >> "$GITHUB_STEP_SUMMARY"

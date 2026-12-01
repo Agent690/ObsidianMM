@@ -9,6 +9,7 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 - The app, window, shortcuts, setup and MSI carry an icon (a placeholder until the final logo) and version details.
 - The setup and the MSI repair and upgrade in place, and refuse to install over each other or over an unpacked copy. Uninstalling always keeps `%LOCALAPPDATA%\ObsidianMM`.
 - Signing runs only with the owner's certificate and only counts if Windows reports the signature Valid; otherwise files stay named `-unsigned`.
+- One-click **Draft release** workflow: builds and tests like CI, then attaches the release folder to a draft pre-release that only the owner publishes.
 - `release-manifest.json` lists every file with its SHA-256 and signature state. CI tests install, repair, upgrade, conflicts and uninstall for every package.
 
 ### Repository
