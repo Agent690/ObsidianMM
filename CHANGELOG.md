@@ -4,6 +4,13 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Distribution (stabilization S07)
+- One Release build, three packages: the setup (recommended), a portable zip, and an optional per-user MSI.
+- The app, window, shortcuts, setup and MSI carry an icon (a placeholder until the final logo) and version details.
+- The setup and the MSI repair and upgrade in place, and refuse to install over each other or over an unpacked copy. Uninstalling always keeps `%LOCALAPPDATA%\ObsidianMM`.
+- Signing runs only with the owner's certificate and only counts if Windows reports the signature Valid; otherwise files stay named `-unsigned`.
+- `release-manifest.json` lists every file with its SHA-256 and signature state. CI tests install, repair, upgrade, conflicts and uninstall for every package.
+
 ### Repository
 - Code organised for growth (no behaviour change except the first point):
   - With no game chosen, My Mods no longer assumes Black Myth: Wukong. It names every supported game an archive fits and asks you to choose one before showing target paths.
