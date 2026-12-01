@@ -4,6 +4,10 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Deployment safety (stabilization S01)
+- While a file in a game folder is written, deleted or repaired, ObsidianMM keeps every folder on the way open so another program cannot swap one for a junction. Before, such a swap could put a file outside the game folder.
+- A bulk change (several mods, a profile switch) now stops if a mod's change no longer matches its preview, and asks you to preview again. Before, it could delete a shared file the preview said would be kept.
+
 ### Distribution (stabilization S07)
 - One Release build, three packages: the setup (recommended), a portable zip, and an optional per-user MSI.
 - The app, window, shortcuts, setup and MSI carry an icon (a placeholder until the final logo) and version details.

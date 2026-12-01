@@ -17,8 +17,8 @@
 - **Lockdown:** any `recovery_blocked` transaction stops all further changes to that game (`EnsureNotBlocked`).
 
 **Risks:**
-- RISK-001: link checks are by path, not by handle (TOCTOU).
-- RISK-002: bulk runs execute rebuilt plans rather than the previewed ones.
+- RISK-001: link checks are by path, not by handle (TOCTOU). **Fixed in S01** (folders held during writes; run 46656058378).
+- RISK-002: bulk runs execute rebuilt plans rather than the previewed ones. **Fixed in S01** (compared with the preview; run 46656058378).
 
 **Tests:** `DeploymentTests` (20), `CrashRecoveryTests` (7), `RepairRecoveryTests` (6), `InstallServiceTests` (31), `LifecycleTests` (22), plus the Wukong and Stellar Blade workflow tests.
 
@@ -124,7 +124,7 @@ On run 46617634522:
 
 | THREAT_MODEL control | Status |
 |---|---|
-| Journaled, verified deployment; no unmanaged overwrite | In place (RISK-001 hardening open) |
+| Journaled, verified deployment; no unmanaged overwrite | In place; folders held against swaps since S01 |
 | Strict archive validation and limits | In place (RISK-003 open) |
 | HTTPS, approved endpoints, no credential forwarding on redirects | In place |
 | Strict NXM parsing; signed values redacted | In place |
