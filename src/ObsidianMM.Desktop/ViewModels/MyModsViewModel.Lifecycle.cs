@@ -248,16 +248,7 @@ public sealed partial class MyModsViewModel
         OnPropertyChanged(nameof(HasResults));
         OnPropertyChanged(nameof(HasIntegrityLines));
 
-        _verificationPreview = null;
-        VerificationApproved = false;
-        VerificationLines.Clear();
-        VerificationBlockers.Clear();
-        VerificationSteps.Clear();
-        VerificationResult = string.Empty;
-        OnPropertyChanged(nameof(HasVerificationPreview));
-        OnPropertyChanged(nameof(HasVerificationBlockers));
-        OnPropertyChanged(nameof(HasVerificationSteps));
-        Verification.RaiseVerificationCommands();
+        Verification.ClearPerGameState();
 
         ReclassifyForActiveGame();
     }

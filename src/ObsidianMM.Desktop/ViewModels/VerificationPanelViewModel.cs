@@ -256,6 +256,21 @@ public sealed class VerificationPanelViewModel : ObservableObject
         RefreshVerification();
     }
 
+    /// <summary>Another game was chosen: a preview or results for the old game are dropped.</summary>
+    internal void ClearPerGameState()
+    {
+        _verificationPreview = null;
+        VerificationApproved = false;
+        VerificationLines.Clear();
+        VerificationBlockers.Clear();
+        VerificationSteps.Clear();
+        VerificationResult = string.Empty;
+        OnPropertyChanged(nameof(HasVerificationPreview));
+        OnPropertyChanged(nameof(HasVerificationBlockers));
+        OnPropertyChanged(nameof(HasVerificationSteps));
+        RaiseVerificationCommands();
+    }
+
     internal void RaiseVerificationCommands()
     {
         PreviewVerificationCommand.NotifyCanExecuteChanged();
