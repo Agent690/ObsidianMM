@@ -11,9 +11,9 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [ ] **S04** Nexus reliability: RISK-005 and RISK-006 fixed (PR #49, runs 46688008436 before / 46689520759 after; awaiting owner approval); sign-in design note written. **Registration path still to be decided by the owner** (MISS-002)
 - [x] **S05** database reliability: RISK-004 fixed (PR #50, runs 46698152089 before / 46699516285 after; awaiting owner approval)
 - [x] **S06** mod lifecycle: partial runs explicit and tested (BUG-006, runs 46706696659 before / 46708136949 after); MAINT-001 done, screenshots unchanged (run 46718337261) (PR #51 merged at an intermediate commit; PR #52 completed it, merged; `main` run 46725413960 green)
-- [ ] **S07** distribution: setup, zip and MSI from one build, placeholder icon, signing path, packaging tests (PR #41, run 46641886712). **Repairs:** pinned Inno Setup 6.7.4 (RISK-008) and stale-file removal on upgrade (RISK-007), PR #53, runs 46725982746 before / 46727776356 after; awaiting owner approval. Still open: the final installer icon (after S08)
+- [ ] **S07** distribution: setup, zip and MSI from one build, placeholder icon, signing path, packaging tests (PR #41, run 46641886712). **Repairs:** pinned Inno Setup 6.7.4 (RISK-008) and stale-file removal on upgrade (RISK-007), PR #53 merged, runs 46725982746 before / 46727776356 after. Still open: the final installer icon (after S08)
 - [ ] **S08** OG logo and eighth theme, with artwork rights confirmed
-- [ ] **S09** performance: search target measured on CI (57 ms with 10,000 mods, run 46746668270); BUG-007 fixed; MAINT-002 done (PR #54; awaiting owner approval). **Still open:** `--measure` on the owner's reference PC
+- [ ] **S09** performance: search target measured on CI (57 ms with 10,000 mods, run 46746668270); BUG-007 fixed; MAINT-002 done (PR #55; awaiting owner approval). **Still open:** `--measure` on the owner's reference PC
 - [ ] **S10** real-world: Wukong smoke test passed on the owner's PC; Windows 10 and 11 install checks
 - [ ] **S11** independent audit signed off
 
