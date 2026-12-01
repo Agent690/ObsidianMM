@@ -4,6 +4,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Diagnostics;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Deployment;
 
 namespace ObsidianMM.Desktop.ViewModels;
@@ -23,7 +24,7 @@ public sealed class SnapshotRow
     public string Label => Snapshot.Label;
 
     public string Details => string.Create(CultureInfo.CurrentCulture,
-        $"{Snapshot.CreatedUtc.ToLocalTime():g} · {Snapshot.FileCount} file(s) · {BackupsViewModel.Size(Snapshot.TotalBytes)} · ")
+        $"{Snapshot.CreatedUtc.ToLocalTime():g} · {Snapshot.FileCount} file(s) · {ByteSize.Format(Snapshot.TotalBytes)} · ")
         + Snapshot.Kind switch
         {
             SnapshotKind.BeforeRestore => "taken before a restore",
@@ -153,7 +154,7 @@ public sealed class BackupsViewModel : ObservableObject
             LocationsText = roots.Count == 0
                 ? "ObsidianMM does not know where this game keeps its saves, so save backups are not offered."
                 : "Save locations: " + string.Join("; ", roots.Select(r => $"{r.Description} — {(r.Exists ? "found" : "not found")}"))
-                    + string.Create(CultureInfo.CurrentCulture, $". Current saves: {Size(_saves.CurrentBytes(installation))}.")
+                    + string.Create(CultureInfo.CurrentCulture, $". Current saves: {ByteSize.Format(_saves.CurrentBytes(installation))}.")
                     + " Where this game keeps its saves is not yet confirmed on a real install; every location that exists is backed up.";
         }
 
@@ -175,7 +176,7 @@ public sealed class BackupsViewModel : ObservableObject
             var label = Label.Trim().Length > 0 ? Label : "Save backup";
             var snapshot = await _saves.CreateAsync(installation, label, SnapshotKind.Manual, CancellationToken.None).ConfigureAwait(true);
             Label = string.Empty;
-            StatusText = string.Create(CultureInfo.CurrentCulture, $"Backed up {snapshot.FileCount} save file(s) ({Size(snapshot.TotalBytes)}); every copy was verified.");
+            StatusText = string.Create(CultureInfo.CurrentCulture, $"Backed up {snapshot.FileCount} save file(s) ({ByteSize.Format(snapshot.TotalBytes)}); every copy was verified.");
         }
         catch (SaveBackupException ex)
         {
@@ -290,14 +291,6 @@ public sealed class BackupsViewModel : ObservableObject
 
         Refresh();
     }
-
-    internal static string Size(long bytes) => bytes switch
-    {
-        < 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes} B"),
-        < 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0:0.#} KB"),
-        < 1024L * 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0 / 1024:0.#} MB"),
-        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0 / 1024 / 1024:0.##} GB"),
-    };
 
     private void ClearPreview()
     {

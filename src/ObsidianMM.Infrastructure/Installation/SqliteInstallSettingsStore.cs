@@ -12,31 +12,20 @@ namespace ObsidianMM.Infrastructure.Installation;
 /// </summary>
 public sealed class SqliteInstallSettingsStore(ObsidianDatabase database, TimeProvider? time = null) : IInstallSettingsStore
 {
-    private const string ModeKey = "install.mode";
-    private const string SecurityKey = "install.security";
-
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     public InstallSettings Load()
     {
         using var connection = database.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT key, value FROM Settings WHERE key IN ($m, $s);";
-        command.Parameters.AddWithValue("$m", ModeKey);
-        command.Parameters.AddWithValue("$s", SecurityKey);
-        using var reader = command.ExecuteReader();
         var settings = InstallSettings.Default;
-        while (reader.Read())
+        if (Enum.TryParse<InstallMode>(SettingsTable.Get(connection, null, SettingKeys.InstallMode), out var mode) && Enum.IsDefined(mode))
         {
-            var value = reader.GetString(1);
-            if (reader.GetString(0) == ModeKey && Enum.TryParse<InstallMode>(value, out var mode) && Enum.IsDefined(mode))
-            {
-                settings = settings with { Mode = mode };
-            }
-            else if (reader.GetString(0) == SecurityKey && Enum.TryParse<SecurityProfile>(value, out var security) && Enum.IsDefined(security))
-            {
-                settings = settings with { Security = security };
-            }
+            settings = settings with { Mode = mode };
+        }
+
+        if (Enum.TryParse<SecurityProfile>(SettingsTable.Get(connection, null, SettingKeys.InstallSecurity), out var security) && Enum.IsDefined(security))
+        {
+            settings = settings with { Security = security };
         }
 
         return settings;
@@ -47,20 +36,9 @@ public sealed class SqliteInstallSettingsStore(ObsidianDatabase database, TimePr
         ArgumentNullException.ThrowIfNull(settings);
         using var connection = database.Open();
         using var tx = connection.BeginTransaction();
-        foreach (var (key, value) in new[] { (ModeKey, settings.Mode.ToString()), (SecurityKey, settings.Security.ToString()) })
-        {
-            using var command = connection.CreateCommand();
-            command.Transaction = tx;
-            command.CommandText = """
-                INSERT INTO Settings (key, value, updated_utc) VALUES ($k, $v, $now)
-                ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_utc = excluded.updated_utc;
-                """;
-            command.Parameters.AddWithValue("$k", key);
-            command.Parameters.AddWithValue("$v", value);
-            command.Parameters.AddWithValue("$now", Now());
-            command.ExecuteNonQuery();
-        }
-
+        var now = _time.GetUtcNow();
+        SettingsTable.Set(connection, tx, SettingKeys.InstallMode, settings.Mode.ToString(), now);
+        SettingsTable.Set(connection, tx, SettingKeys.InstallSecurity, settings.Security.ToString(), now);
         tx.Commit();
     }
 

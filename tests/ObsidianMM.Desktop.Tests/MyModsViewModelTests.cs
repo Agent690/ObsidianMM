@@ -1,5 +1,6 @@
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 
@@ -132,7 +133,7 @@ public class MyModsViewModelTests
     [InlineData(2048, "2 KB")]
     [InlineData(5 * 1024 * 1024, "5 MB")]
     public void Sizes_are_human_readable(long bytes, string expected) =>
-        Assert.Equal(expected, MyModsViewModel.FormatSize(bytes).Replace(',', '.'));
+        Assert.Equal(expected, ByteSize.Format(bytes).Replace(',', '.'));
 
     [Fact]
     public async Task Report_explains_what_the_archive_is_and_where_files_would_go()

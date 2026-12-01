@@ -81,10 +81,7 @@ public sealed class SqliteLifecycleHistory(ObsidianDatabase database, TimeProvid
     public IReadOnlyList<long>? GetVanillaSet(long installationId)
     {
         using var connection = database.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT value FROM Settings WHERE key = $k;";
-        command.Parameters.AddWithValue("$k", VanillaKey(installationId));
-        if (command.ExecuteScalar() is not string value)
+        if (SettingsTable.Get(connection, null, SettingKeys.VanillaSet(installationId)) is not { } value)
         {
             return null;
         }
@@ -102,26 +99,9 @@ public sealed class SqliteLifecycleHistory(ObsidianDatabase database, TimeProvid
     public void SetVanillaSet(long installationId, IReadOnlyList<long>? modVersionIds)
     {
         using var connection = database.Open();
-        using var command = connection.CreateCommand();
-        if (modVersionIds is null)
-        {
-            command.CommandText = "DELETE FROM Settings WHERE key = $k;";
-        }
-        else
-        {
-            command.CommandText = """
-                INSERT INTO Settings (key, value, updated_utc) VALUES ($k, $v, $now)
-                ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_utc = excluded.updated_utc;
-                """;
-            command.Parameters.AddWithValue("$v", JsonSerializer.Serialize(modVersionIds, Json));
-            command.Parameters.AddWithValue("$now", _time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
-        }
-
-        command.Parameters.AddWithValue("$k", VanillaKey(installationId));
-        command.ExecuteNonQuery();
+        SettingsTable.Set(connection, null, SettingKeys.VanillaSet(installationId),
+            modVersionIds is null ? null : JsonSerializer.Serialize(modVersionIds, Json), _time.GetUtcNow());
     }
-
-    private static string VanillaKey(long installationId) => string.Create(CultureInfo.InvariantCulture, $"vanilla.{installationId}");
 
     private static string KindName(HistoryKind kind) => kind switch
     {

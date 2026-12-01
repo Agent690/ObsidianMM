@@ -8,6 +8,7 @@ using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Updates;
 using ObsidianMM.Games;
@@ -297,7 +298,7 @@ public sealed partial class MyModsViewModel : ObservableObject
     private void ShowResult(StagingResult result)
     {
         var summary = string.Create(CultureInfo.CurrentCulture,
-            $"{FormatName(result.Format)} · {result.Files.Count:N0} files · {FormatSize(result.TotalBytes)} unpacked");
+            $"{FormatName(result.Format)} · {result.Files.Count:N0} files · {ByteSize.Format(result.TotalBytes)} unpacked");
         if (result.Excluded.Count > 0)
         {
             summary += string.Create(CultureInfo.CurrentCulture, $" · {result.Excluded.Count:N0} blocked");
@@ -321,7 +322,7 @@ public sealed partial class MyModsViewModel : ObservableObject
 
         foreach (var file in result.Files.Take(MaxRowsShown))
         {
-            Files.Add(new ArchiveFileRow(file.RelativePath, FormatSize(file.SizeBytes), file.Risk switch
+            Files.Add(new ArchiveFileRow(file.RelativePath, ByteSize.Format(file.SizeBytes), file.Risk switch
             {
                 FileRisk.GameLoadedCode => "Code",
                 _ => "Data",
@@ -449,13 +450,5 @@ public sealed partial class MyModsViewModel : ObservableObject
         ArchiveFormat.SevenZip => "7-Zip archive",
         ArchiveFormat.Rar => "RAR archive",
         _ => "Single .pak file",
-    };
-
-    internal static string FormatSize(long bytes) => bytes switch
-    {
-        < 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes} B"),
-        < 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0:0.#} KB"),
-        < 1024L * 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024):0.#} MB"),
-        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024 * 1024):0.##} GB"),
     };
 }

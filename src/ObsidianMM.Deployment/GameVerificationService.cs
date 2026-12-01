@@ -7,6 +7,7 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Text;
 
 namespace ObsidianMM.Deployment;
 
@@ -112,7 +113,7 @@ public sealed class GameVerificationService(
             : $"Game build: {buildId}.");
         lines.Add(count == 0
             ? $"Back up {profile.ModsRelativePath}: it is empty or does not exist yet."
-            : string.Create(CultureInfo.CurrentCulture, $"Back up the {count} file(s) ({Size(bytes)}) in {profile.ModsRelativePath} to ObsidianMM's backup folder, and verify every copy."));
+            : string.Create(CultureInfo.CurrentCulture, $"Back up the {count} file(s) ({ByteSize.Format(bytes)}) in {profile.ModsRelativePath} to ObsidianMM's backup folder, and verify every copy."));
         lines.Add("Write one small text file into the mods folder through the normal install pipeline, verify it, then remove it again. The game ignores .txt files.");
         lines.Add("Check that every other file in the mods folder is byte-for-byte unchanged.");
         foreach (var folder in profile.Frameworks.Select(f => f.InstallRelativePath).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -271,13 +272,6 @@ public sealed class GameVerificationService(
         return findProfile(installation.AdapterId)
             ?? throw new InvalidOperationException("This game is not supported by this version of ObsidianMM.");
     }
-
-    private static string Size(long bytes) => bytes switch
-    {
-        < 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{Math.Max(1, bytes / 1024.0):0.#} KB"),
-        < 1024L * 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024):0.#} MB"),
-        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024 * 1024):0.##} GB"),
-    };
 
     private static string ModsDirectory(GameProfile profile, string root) => Path.Combine(root, SafeFiles.ToPlatform(profile.ModsRelativePath));
 
