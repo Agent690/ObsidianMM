@@ -1,0 +1,6 @@
+# Secret scan configuration (release gate, docs/RELEASE.md). Starts from gitleaks' default rules.
+# Any exception below must name the file and say why the match is not a real secret.
+title = "ObsidianMM gitleaks config"
+
+[extend]
+useDefault = true
