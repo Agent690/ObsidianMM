@@ -11,6 +11,22 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S03 archive security: runs 46681351490 (before) and 46682926920 (after)
+
+Tests first (commit e2a444a), then the fix. Each case is measured: under 256 MiB allocated on the staging thread and 60 s.
+
+| Test (`ArchiveCorpusTests`) | Before (run 46681351490) | After (run 46682926920) |
+|---|---|---|
+| `A_7z_is_staged_within_budget_whatever_LZMA2_dictionary_it_declares` ×4 (2 controls; 1.5 GiB on data; 1.5 GiB on the header) | PASS ×4 (not reproducible) | PASS ×4 |
+| `A_7z_asking_for_a_huge_LZMA_dictionary_is_refused_and_says_why` ×2 (data; header) | **FAIL** ×2: refused, but as `Unreadable` ("damaged") | PASS ×2 (`TooMuchMemory`) |
+| `ObsidianMM_keeps_its_own_decoder_memory_limits_even_if_something_else_raised_them` | **FAIL**: the 1.5 GiB LZMA archive was accepted | PASS |
+| `Deeply_nested_folders_are_refused_before_anything_is_written` (200 levels) | PASS | PASS |
+| `A_hundred_thousand_empty_entries_are_refused_within_budget` | PASS (0.4 s) | PASS |
+| `Overlapping_entries_that_reuse_one_compressed_block_are_refused` (64 × 8 MB from one block) | PASS | PASS |
+| `An_entry_that_lies_about_its_size_never_writes_past_the_limits` (8 MB claiming 100 bytes) | PASS | PASS |
+
+Totals after: **897 passed / 0 failed** (Integration 558, Core 188, Desktop 151). Zip, setup, MSI and signing tests PASS.
+
 ## S02 crash recovery: runs 46659930061 (before) and 46661188296 (after)
 
 Tests first (commit 1627a43, with test hooks only), then the fix. Before: all 13 new cases fail, 873 existing pass.
@@ -90,7 +106,7 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Deployment planning and execution | `DeploymentTests` 20 (6); `InstallServiceTests` 31 (3); `SwapTests` 4 (5) | — (S01 added swap tests) |
 | Crash recovery (deployment) | `CrashRecoveryTests` 7 (3): every fault point, crash during recovery, repeated crashes, drift, missing backup, temp ownership; `RepairRecoveryTests` 6; `JournalDamageTests` 3; `DeploymentTests.Torn_final_journal_line_is_ignored` | — (S02 added damaged-journal tests) |
 | Save backups and restore | `SaveBackupTests` 15 (6) | A real power cut (only simulated) |
-| Archive staging | `ArchiveStagerTests` 26 (12); `ArchiveRulesTests` 11 (59); `SecurityTests` 12 (6) | Decoder dictionary memory; adversarial corpus → S03 |
+| Archive staging | `ArchiveStagerTests` 26 (12); `ArchiveCorpusTests` 7 (11); `ArchiveRulesTests` 11 (59); `SecurityTests` 12 (6) | Crafted RAR archives (no RAR writer) |
 | Classification | `ClassifierTests` 35 (6) | — |
 | Nexus API and links | `NexusTests` 37 (28) | Provider hash (if the API offers one) → S04 |
 | Downloads | `DownloadQueueTests` 15; `DownloadFolderWatcherTests` 12 (8) | A slow stream over 30 minutes → S04 |

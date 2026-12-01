@@ -23,6 +23,9 @@ public sealed class ArchiveStager : IArchiveStager
 {
     public const string MarkerFileName = ".obsidianmm-staging";
 
+    /// <summary>Most memory one decoder may use for its dictionary or history (S03, RISK-003).</summary>
+    public const long MaxDecoderMemoryBytes = 64L * 1024 * 1024;
+
     private const int BufferSize = 256 * 1024;
 
     // FILE_ATTRIBUTE_REPARSE_POINT, and the Unix symlink file type stored in the high 16 bits of zip external attributes.
@@ -49,6 +52,7 @@ public sealed class ArchiveStager : IArchiveStager
 
     public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
+        ApplyDecoderLimits();
         var source = CheckSource(sourcePath);
         var format = DetectFormat(source);
         var clock = Stopwatch.StartNew();
@@ -190,7 +194,7 @@ public sealed class ArchiveStager : IArchiveStager
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
-            throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive is damaged or could not be read.");
+            throw Rejection(ex, "The archive is damaged or could not be read.");
         }
 
         using (archive)
@@ -203,7 +207,7 @@ public sealed class ArchiveStager : IArchiveStager
             }
             catch (Exception ex) when (ex is not ArchiveRejectedException and not OperationCanceledException and not OutOfMemoryException)
             {
-                throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive is damaged or its file list could not be read.");
+                throw Rejection(ex, "The archive is damaged or its file list could not be read.");
             }
 
             EnsureSpace(plan.DeclaredBytes);
@@ -253,7 +257,7 @@ public sealed class ArchiveStager : IArchiveStager
             }
             catch (Exception ex) when (ex is not ArchiveRejectedException and not OperationCanceledException and not IOException and not OutOfMemoryException)
             {
-                throw new ArchiveRejectedException(RejectReason.Unreadable, $"The archive is damaged or could not be extracted ({ex.GetType().Name}).");
+                throw Rejection(ex, $"The archive is damaged or could not be extracted ({ex.GetType().Name}).");
             }
 
             if (files.Count != plan.Files.Count)
@@ -264,6 +268,30 @@ public sealed class ArchiveStager : IArchiveStager
             return (files, plan.ExcludedEntries);
         }
     }
+
+    /// <summary>
+    /// Sets SharpCompress's decoder memory limits to ObsidianMM's own values before every staging (S03, RISK-003).
+    /// SharpCompress checks a declared LZMA, PPMd or RAR dictionary against these limits before allocating it, and grows
+    /// LZMA2 history only from data actually decoded, up to the limit. The limits are process-wide settings, so they are
+    /// put back each time in case anything else (or a library upgrade) changed them.
+    /// </summary>
+    private static void ApplyDecoderLimits()
+    {
+        DictionarySizeLimits.Lzma = MaxDecoderMemoryBytes;
+        DictionarySizeLimits.Lzma2 = MaxDecoderMemoryBytes;
+        DictionarySizeLimits.Ppmd = MaxDecoderMemoryBytes;
+        DictionarySizeLimits.Rar5 = MaxDecoderMemoryBytes;
+        DictionarySizeLimits.Rar4 = 4L * 1024 * 1024;           // the RAR4 format maximum
+        DictionarySizeLimits.ZStandard = 2 * MaxDecoderMemoryBytes; // SharpCompress's own default
+    }
+
+    /// <summary>A decoder refusing a dictionary over the limit gets its own reason; anything else is "damaged".</summary>
+    private static ArchiveRejectedException Rejection(Exception ex, string damaged) =>
+        ex is InvalidFormatException && ex.Message.Contains("dictionary", StringComparison.OrdinalIgnoreCase)
+            ? new ArchiveRejectedException(RejectReason.TooMuchMemory,
+                $"This archive needs more memory to unpack than ObsidianMM allows ({MaxDecoderMemoryBytes / (1024 * 1024)} MiB per file). "
+                + "It may be crafted to exhaust memory, or packed with an unusually large dictionary. Re-pack it with a dictionary of 64 MB or less.")
+            : new ArchiveRejectedException(RejectReason.Unreadable, damaged);
 
     private sealed record ExtractionPlan(
         Dictionary<string, string> Files,

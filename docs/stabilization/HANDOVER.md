@@ -2,9 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S02, 2026-12-01)
+## Where things stand (end of S03, 2026-12-01)
 
-- **Branch:** `stabilization/s02-crash-recovery`, PR #47. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s03-archive-security`, PR #48. Not merged; waiting for owner approval.
+- **RISK-003 as written is not reproducible** with the pinned SharpCompress 0.50.11 (read from its source at tag
+  0.50.11, `Common/DictionarySizeLimits.cs` and `Compressors/LZMA/LZ/LzOutWindow.cs`, and confirmed by tests). It refuses
+  declared LZMA, PPMd and RAR dictionaries over its limits before allocating, and grows LZMA2 history only from data
+  actually decoded. A 7z declaring a 1.5 GiB LZMA2 dictionary, on the data or on the compressed header, staged within
+  the test budget (256 MiB allocated, 60 s).
+- **The real gap, fixed:** those limits are process-wide settings. With them raised elsewhere, a 1.5 GiB LZMA dictionary
+  was accepted; and a refusal was reported as "damaged" (run 46681351490). `ArchiveStager` now re-applies ObsidianMM's own limits
+  before every staging (64 MiB per decoder, D-016) and reports `TooMuchMemory` with a plain message.
+- **Corpus in CI:** `ArchiveCorpusTests`: 6 crafted 7z archives (from `Corpus/make_7z_corpus.py`, checked with py7zr),
+  200-deep nesting, 100,000 empty entries, 64 overlapping zip entries sharing one compressed block, and an entry that
+  lies about its size. All are refused or staged safely within budget.
+- **Evidence:** run **46682926920**: all jobs green, **897 tests pass** (886 + 11) (TEST_MATRIX.md, "S03").
+- **Not verified:** RAR archives (no RAR writer available to build a crafted one; SharpCompress applies the same limit
+  check to RAR4/RAR5 by its source), and memory used on other threads (the budget measures the staging thread).
+
+## Earlier: end of S02 (2026-12-01)
+
+- **Branch:** `stabilization/s02-crash-recovery`, PR #47 (merged).
 - **All five S00 defects fixed (BUG-001 to BUG-005).** Every one was first shown failing (run 46659930061, 13 new test cases):
   - **Save restore is crash-safe.** A flushed `restore-in-progress.json` marker is written before saves are touched. The
     next start (and any new backup) finishes the restore from its verified snapshot, removes leftover temp files and
@@ -63,15 +81,15 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next: S03 (Archive security), after the owner approves S02
+## Next: S04 (Nexus reliability), after the owner approves S03
 
-The plan is in ROADMAP.md, "S03". In short:
-1. Branch `stabilization/s03-archive-security` from `main`, after S02 is merged.
-2. Tests first: a crafted-archive corpus (a huge LZMA dictionary, deep nesting, very many empty entries, overlapping zip
-   entries, wrong declared sizes), with staging run under a memory and time budget.
-3. Fix RISK-003: if SharpCompress can't cap dictionary memory, read the dictionary size from the 7z header and refuse it
-   before opening.
-4. Exit: new tests pass with the 886 or more; BUG_TRACKER updated with evidence; an "End of S03" section here.
+The plan is in ROADMAP.md, "S04". In short:
+1. Branch `stabilization/s04-nexus-reliability` from `main`, after S03 is merged.
+2. Check the official Nexus Mods API documentation for a file hash. If one exists, verify downloads against it (tests
+   first, with a fake HTTP handler); if not, record that downloads are verified by size and ObsidianMM's own SHA-256.
+3. Replace the 30-minute total download timeout with a per-download read timeout (no data for N seconds), tests first.
+4. Write a design note for SSO or app registration; that needs the owner's Nexus registration, so it stays a note.
+5. Exit: new tests pass with the 897 or more; RISK-004 and RISK-005 rows updated with evidence; an "End of S04" section here.
 
 ## How to work in this repository
 
@@ -106,6 +124,7 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S02 | `stabilization/s02-crash-recovery` (#47) | BUG-001 to BUG-005 fixed | Before: run 46659930061 (13 new cases fail). After: run 46661188296 (886 pass) |
+| S03 | `stabilization/s03-archive-security` (#48) | RISK-003 not reproducible as written; process-wide limit gap fixed; corpus in CI | Before: run 46681351490 (3 of 11 new cases fail). After: run 46682926920 (897 pass) |
+| S02 | `stabilization/s02-crash-recovery` (#47, merged) | BUG-001 to BUG-005 fixed | Before: run 46659930061 (13 new cases fail). After: run 46661188296 (886 pass) |
 | S01 | `stabilization/s01-deployment-safety` (#46, merged) | RISK-001 and RISK-002 fixed; hard links not reproducible | Before: run 46654832425 (3 new tests fail). After: run 46656058378 (873 pass) |
 | S07 | `stabilization/s07-distribution` (#41, merged); `stabilization/s07-release-folder` | Setup, zip and MSI from one build; branding placeholder; signing path; packaging tests in CI | Run 46641886712 |

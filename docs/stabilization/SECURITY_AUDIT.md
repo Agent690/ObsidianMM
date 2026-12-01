@@ -58,7 +58,7 @@
 - **Clean-up** removes a folder only if it is directly in the staging root and carries the marker file.
 - **Malware scan:** Microsoft Defender runs on the staged folder, and a detection deletes everything. The app never claims a scan passed when the scanner was unavailable.
 
-**Risk:** RISK-003, decoder dictionary memory for crafted 7z/RAR archives.
+**Risk:** RISK-003, decoder dictionary memory for crafted 7z/RAR archives. **S03:** not reproducible as written with SharpCompress 0.50.11; ObsidianMM now sets the decoder limits itself before every staging, and a crafted-archive corpus runs in CI (`ArchiveCorpusTests`, run 46682926920).
 
 **Tests:** `ArchiveStagerTests` (26 tests, 12 cases), `ArchiveRulesTests` (11 tests, 59 cases), `SecurityTests` (12).
 
@@ -125,7 +125,7 @@ On run 46617634522:
 | THREAT_MODEL control | Status |
 |---|---|
 | Journaled, verified deployment; no unmanaged overwrite | In place; folders held against swaps since S01 |
-| Strict archive validation and limits | In place (RISK-003 open) |
+| Strict archive validation and limits | In place; decoder memory limits pinned since S03 |
 | HTTPS, approved endpoints, no credential forwarding on redirects | In place |
 | Strict NXM parsing; signed values redacted | In place |
 | DPAPI user-scope secrets; revoke and logout | In place |

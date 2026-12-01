@@ -4,6 +4,10 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Archive security (stabilization S03)
+- An archive that would need more than 64 MiB of memory to unpack one file is refused with a clear reason instead of "damaged". ObsidianMM now sets this limit itself every time, so nothing else can loosen it.
+- A set of deliberately malformed archives (huge dictionaries, deep folders, 100,000 entries, overlapping or lying zip entries) is tested in CI against memory and time limits.
+
 ### Crash recovery (stabilization S02)
 - A save restore interrupted by a crash or power cut is finished at the next start from its verified snapshot, and ObsidianMM says where your previous saves are. Until then, no new backup is made of half-restored saves.
 - Restored save files are flushed to disk and checked before they replace your saves.

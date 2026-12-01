@@ -60,6 +60,9 @@ public enum RejectReason
     TimedOut,
     Inconsistent,
     MalwareDetected,
+
+    /// <summary>Unpacking would need more memory than allowed (for example a huge declared LZMA dictionary).</summary>
+    TooMuchMemory,
 }
 
 /// <summary>The whole archive was refused. Nothing from it remains on disk.</summary>
