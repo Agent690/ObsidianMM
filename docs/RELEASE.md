@@ -28,9 +28,29 @@ Names end in `-unsigned` unless the build was signed (see "Signing").
   - `README-FIRST.txt`: the unsigned notice, how to run it, where data lives and how to remove it;
   - `FILES.sha256`: the hash of every file.
 
+### The final release folder (D-012)
+
+What gets attached to a release is one folder, assembled by `tools/assemble-release.ps1` (CI artifact `ObsidianMM`):
+
+```
+ObsidianMM/
+├── ObsidianMM-Setup-x64.exe      setup (recommended)
+├── ObsidianMM-Setup-x64.msi      per-user MSI (optional)
+├── ObsidianMM-x64.zip            portable zip
+├── SHA256SUMS.txt                SHA-256 of the three packages and the SBOM
+├── ObsidianMM.sbom.cdx.json      SBOM (CycloneDX 1.5)
+├── README.txt                    version, commit, signature state, install, verify, remove
+├── LICENSE                       GPL-3.0-or-later
+└── THIRD-PARTY-NOTICES.md
+```
+
+The packages are byte-identical copies of the tested, versioned ones above (checked by SHA-256). The plain names carry no
+version or "unsigned"; README.txt states both. The versioned files stay in the CI artifact `release-candidate` as the
+build record.
+
 ## Signing and updates
 
-- **Unsigned, and visibly so:** releases are **not code-signed** today. There is no signing certificate, and the docs require visible disclosure instead of pretending. The file name says `unsigned`, `README-FIRST.txt` explains the SmartScreen warning, and users are told to check the SHA-256.
+- **Unsigned, and visibly so:** releases are **not code-signed** today. There is no signing certificate, and the docs require visible disclosure instead of pretending. The final folder's `README.txt` says UNSIGNED at the top, `README-FIRST.txt` inside the zip explains the SmartScreen warning, and users are told to check the SHA-256. The versioned build-record files also say `unsigned` in their names.
 - **Signing, when the owner provides a certificate:** add three repository secrets: `OBSIDIANMM_SIGN_PFX_BASE64` (the .pfx, base64), `OBSIDIANMM_SIGN_PFX_PASSWORD` and `OBSIDIANMM_SIGN_TIMESTAMP_URL` (the CA's RFC 3161 timestamp server). CI then signs `ObsidianMM*.exe`/`.dll`, the setup and its uninstaller, and the MSI with SHA-256 and a timestamp (`tools/signing.ps1`).
   - A build counts as signed **only if Windows reports every signature Valid**; otherwise the build fails. Names drop `-unsigned` only then.
   - The certificate is removed from the runner's store after use. The assistant never handles the certificate or its password.
@@ -61,7 +81,8 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - the other format refuses to install over it; the setup refuses over an unpacked zip copy;
    - uninstall, after which only the data folder is left; a test file in the data folder survives every step.
 8. **Signing self-test:** `tools/test-signing.ps1` (see "Signing").
-9. **Upload:** everything goes up as the workflow artifact `release-candidate`. **Nothing is published.**
+9. **Final folder:** `tools/assemble-release.ps1` copies the tested packages into the release layout and checks it.
+10. **Upload:** the final folder as the workflow artifact `ObsidianMM`, and the build record as `release-candidate`. **Nothing is published.**
 
 ## Owner steps before the first release
 
@@ -76,10 +97,10 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - click through the pages with the keyboard at 100% and 150–200% scaling;
    - run `ObsidianMM.exe --measure C:\temp\measure.json` on your reference PC.
 5. **Version:** set `InformationalVersion` in `Directory.Build.props` (for example `0.1.0-alpha.1`) and move the CHANGELOG "Unreleased" entries under it, in a PR.
-6. **Approval and publishing:** after merging, download `release-candidate` from the CI run on `main` and check its SHA-256 against the log. Create the GitHub release yourself, as a draft first, and attach the setup, the zip, the MSI (if wanted), `SHA256SUMS.txt`, `release-manifest.json` and the SBOM. Claude never publishes releases.
+6. **Approval and publishing:** after merging, download the `ObsidianMM` artifact from the CI run on `main` and check its SHA-256 against the log. Create the GitHub release yourself, as a draft first, and attach the eight files of that folder. Claude never publishes releases.
 
 ## For users: checking a download
 
 ```powershell
-Get-FileHash .\ObsidianMM-Setup-*-win-x64*.exe -Algorithm SHA256   # compare with SHA256SUMS.txt
+Get-FileHash .\ObsidianMM-Setup-x64.exe -Algorithm SHA256   # compare with SHA256SUMS.txt
 ```
