@@ -4,7 +4,7 @@ Thanks for helping. ObsidianMM changes files inside people's game folders, so ev
 
 ## Before you start
 
-1. Read [AGENTS.md](AGENTS.md) and the [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md).
+1. Read [AGENTS.md](AGENTS.md), the [architecture guide](docs/ARCHITECTURE.md) (layers, conventions and recipes) and the [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md).
 2. Install the tools with [`setup-dev.bat`](setup-dev.bat), then run [`build.bat`](build.bat) once to confirm everything passes.
 
 ## Workflow

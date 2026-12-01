@@ -125,9 +125,10 @@ ObsidianMM/
 │  ├─ ObsidianMM.Application/     Startup self-check (reserved for use cases)
 │  ├─ ObsidianMM.Infrastructure/  SQLite, library, DPAPI, ACLs, settings
 │  ├─ ObsidianMM.Deployment/      Deployment engine, install, lifecycle, verification, profiles
-│  ├─ ObsidianMM.Games/           Game profiles, validation, Steam/Epic detection
+│  ├─ ObsidianMM.Games/           Game profiles (one class per game in Profiles/), validation, Steam/Epic detection
 │  ├─ ObsidianMM.Providers/       Nexus Mods API client, nxm links, download queue, update checks
 │  └─ ObsidianMM.Desktop/         WPF app
+│     ├─ Composition/             Dependency wiring, one *Services.cs file per area
 │     ├─ Views/                   One XAML view per page (MyModsView, ProfilesView, …)
 │     ├─ ViewModels/              Page view models (no WPF types; fully unit-tested)
 │     ├─ Themes/                  Control styles and the seven palettes
@@ -138,12 +139,12 @@ ObsidianMM/
 │  ├─ ObsidianMM.Integration.Tests/   Storage, archives, deployment, crash recovery, Nexus (mocked)
 │  └─ ObsidianMM.Desktop.Tests/
 ├─ docs/                          Blueprint, design system, threat model, progress
-├─ tools/setup-dev.ps1            Developer tool installer (used by setup-dev.bat)
+├─ tools/                         setup-dev.ps1, release packaging, SBOM/licence inventory, clean-install test
 ├─ build.bat                      Local build + test + self-check
 └─ ObsidianMM.slnx                Solution
 ```
 
-Layering is enforced by tests. Core never references WPF or packages, and only the deployment coordinator may ever write game files.
+Layering is enforced by tests. Core never references WPF or packages, and only the deployment coordinator may ever write game files. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers and has step-by-step recipes for adding a game, a page, a setting, a database change or a provider.
 
 ## Safety principles
 
@@ -158,6 +159,7 @@ Layering is enforced by tests. Core never references WPF or packages, and only t
 
 | Document | What it covers |
 |---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Projects and layering, conventions, recipes for extending the app |
 | [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) | Architecture, data model, deployment workflow, scope |
 | [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, accessibility |
 | [Smart Mod Engine](docs/SMART_MOD_ENGINE.md) | Detection, classification, install modes, task queue |
