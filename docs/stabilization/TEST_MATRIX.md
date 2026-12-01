@@ -14,7 +14,8 @@
 ## S04 Nexus reliability: runs 46688008436 (before) and 46689520759 (after)
 
 Tests first (commits c081459 and 5b9591d, with declarations only), then the fix (6bf0b9a). Both runs were started by
-hand on the branch, because the PR targets the S03 branch.
+hand on the branch while the PR targeted the S03 branch. Run 46688008436 shows as "cancelled" overall: its "Windows
+build and test" job finished (6 failed, as below), and the next run on the branch cancelled its remaining jobs.
 
 | Test (`NexusTests`) | Before (run 46688008436) | After (run 46689520759) |
 |---|---|---|
