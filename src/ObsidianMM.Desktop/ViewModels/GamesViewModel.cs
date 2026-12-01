@@ -20,9 +20,20 @@ public interface IFolderPicker
     string? PickFolder(string title);
 }
 
-public sealed class InstalledGameItem(GamesViewModel owner, KnownInstallation installation, InstallationStatus status, IReadOnlyList<string> problems, string? newRoot)
+public sealed class InstalledGameItem(GamesViewModel owner, KnownInstallation installation, InstallationStatus status, IReadOnlyList<string> problems, string? newRoot,
+    bool isActive = false, bool canChoose = false)
 {
     public KnownInstallation Installation { get; } = installation;
+
+    /// <summary>The game every page works on (My Mods, Profiles, Backups, Diagnostics, Frameworks).</summary>
+    public bool IsActive { get; } = isActive;
+
+    /// <summary>Shown when more than one game is added and this one is present but not in use.</summary>
+    public bool CanUse { get; } = canChoose && !isActive && status == InstallationStatus.Present;
+
+    public IRelayCommand UseCommand { get; } = new RelayCommand(() => owner.Use(installation.Id), () => canChoose && !isActive && status == InstallationStatus.Present);
+
+    public bool ShowActiveChip => IsActive && canChoose;
 
     public string Name => GameProfiles.Find(Installation.AdapterId)?.DisplayName ?? Installation.AdapterId;
 
@@ -79,12 +90,14 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
     private readonly GameScanner _scanner;
     private readonly IFolderPicker _folderPicker;
     private readonly TimeProvider _time;
+    private readonly IActiveGameStore? _activeStore;
+    private long? _chosenId;
     private bool _isScanning;
     private string _statusMessage = string.Empty;
     private string _lastScanText = "Not scanned yet. Scanning only reads Steam and Epic launcher files for supported games.";
     private string? _suggestedRoot;
 
-    public GamesViewModel(IGameRepository repository, GameScanner scanner, IFolderPicker folderPicker, TimeProvider? time = null)
+    public GamesViewModel(IGameRepository repository, GameScanner scanner, IFolderPicker folderPicker, TimeProvider? time = null, IActiveGameStore? activeStore = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(scanner);
@@ -93,6 +106,8 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         _scanner = scanner;
         _folderPicker = folderPicker;
         _time = time ?? TimeProvider.System;
+        _activeStore = activeStore;
+        _chosenId = activeStore?.ActiveInstallationId;
 
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsScanning);
         AddFolderCommand = new RelayCommand(AddFolder, () => !IsScanning);
@@ -158,10 +173,25 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         private set => SetProperty(ref _lastScanText, value);
     }
 
-    /// <summary>The first game whose folder is present; shown in the shell's game context bar.</summary>
-    public string? ActiveGameName => Installed.FirstOrDefault(i => i.Status == InstallationStatus.Present)?.Name;
+    /// <summary>The chosen game if its folder is present, otherwise the first present game; shown in the shell's game context bar.</summary>
+    public string? ActiveGameName => ActiveItem?.Name;
 
-    public KnownInstallation? ActiveInstallation => Installed.FirstOrDefault(i => i.Status == InstallationStatus.Present)?.Installation;
+    public KnownInstallation? ActiveInstallation => ActiveItem?.Installation;
+
+    private InstalledGameItem? ActiveItem => Installed.FirstOrDefault(i => i.IsActive);
+
+    /// <summary>Makes another added game the one every page works on. Remembered across restarts.</summary>
+    internal void Use(long installationId)
+    {
+        _chosenId = installationId;
+        if (_activeStore is not null)
+        {
+            _activeStore.ActiveInstallationId = installationId;
+        }
+
+        RefreshInstalled();
+        StatusMessage = $"Now working on {ActiveGameName}. My Mods, Profiles, Backups, Diagnostics and Frameworks show this game.";
+    }
 
     public async Task ScanAsync()
     {
@@ -266,17 +296,21 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
 
     public void AddManual(string folder)
     {
-        // One supported game today; with more games the user picks which one first.
-        var candidate = GameScanner.ValidateManual(GameProfiles.BlackMythWukong, folder);
-        if (candidate.Validation.IsValid)
+        // Every supported game is tried; their required files never overlap, so at most one can match.
+        var candidates = GameProfiles.All.Select(p => GameScanner.ValidateManual(p, folder)).ToList();
+        if (candidates.FirstOrDefault(c => c.Validation.IsValid) is { } valid)
         {
-            Add(candidate);
+            Add(valid);
             return;
         }
 
-        SetSuggestion(candidate.Validation.SuggestedRoot);
-        StatusMessage = "That folder is not a Black Myth: Wukong install. " + string.Join(" ", candidate.Validation.Problems)
-            + (candidate.Validation.SuggestedRoot is null ? string.Empty : " It looks like a folder inside the game.");
+        var inside = candidates.FirstOrDefault(c => c.Validation.SuggestedRoot is not null);
+        SetSuggestion(inside?.Validation.SuggestedRoot);
+        StatusMessage = inside is not null
+            ? $"That folder is inside a {GameProfiles.Find(inside.AdapterId)?.DisplayName} install, not its main folder. "
+                + string.Join(" ", inside.Validation.Problems) + " It looks like a folder inside the game."
+            : "That folder is not an install of a supported game (" + string.Join(", ", GameProfiles.All.Select(p => p.DisplayName)) + "). "
+                + "Choose the folder that contains the game's project folder, for example the one with b1 (Black Myth: Wukong) or SB (Stellar Blade).";
     }
 
     private void UseSuggestion()
@@ -300,9 +334,12 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
     private void Apply(ScanResult result)
     {
         Installed.Clear();
+        var present = result.Known.Where(k => k.Status == InstallationStatus.Present).Select(k => k.Installation.Id).ToList();
+        long? active = _chosenId is { } chosen && present.Contains(chosen) ? chosen : present.Count > 0 ? present[0] : null;
         foreach (var check in result.Known)
         {
-            Installed.Add(new InstalledGameItem(this, check.Installation, check.Status, check.Problems, check.NewRootPath));
+            Installed.Add(new InstalledGameItem(this, check.Installation, check.Status, check.Problems, check.NewRootPath,
+                check.Installation.Id == active, result.Known.Count > 1));
         }
 
         Found.Clear();
@@ -329,14 +366,24 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
     private void RefreshInstalled()
     {
         Installed.Clear();
-        foreach (var installation in _repository.ListInstallations())
+        var rows = _repository.ListInstallations().Select(installation =>
         {
             var profile = GameProfiles.Find(installation.AdapterId);
             var validation = profile is null
                 ? new InstallValidation(false, installation.RootPath, ["This game is no longer supported by this build."], null)
                 : InstallValidator.Validate(profile, installation.RootPath);
+            return (installation, validation);
+        }).ToList();
+
+        // The chosen game if it is still added and present; otherwise the first present one.
+        var present = rows.Where(r => r.validation.IsValid).Select(r => r.installation.Id).ToList();
+        long? active = _chosenId is { } chosen && present.Contains(chosen) ? chosen : present.Count > 0 ? present[0] : null;
+        var canChoose = rows.Count > 1;
+        foreach (var (installation, validation) in rows)
+        {
             Installed.Add(new InstalledGameItem(this, installation,
-                validation.IsValid ? InstallationStatus.Present : InstallationStatus.Missing, validation.Problems, null));
+                validation.IsValid ? InstallationStatus.Present : InstallationStatus.Missing, validation.Problems, null,
+                installation.Id == active, canChoose));
         }
 
         RaiseListsChanged();
@@ -359,5 +406,6 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         OnPropertyChanged(nameof(HasRejected));
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(ActiveGameName));
+        OnPropertyChanged(nameof(ActiveInstallation));
     }
 }

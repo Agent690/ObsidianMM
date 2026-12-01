@@ -155,7 +155,7 @@ public sealed class UnrealPackageClassifier : IPackageClassifier
         // Several payload folders: the archive offers options. Exclusive if any two options install the same file name.
         var variants = groups.Select((g, i) => new PackageVariant(
             string.Create(CultureInfo.InvariantCulture, $"v{i + 1}"),
-            DisplayName(g.Key),
+            DisplayName(g.Key, ProjectFolder(profile)),
             g.Value)).ToList();
         var exclusive = variants
             .SelectMany(v => v.Files.Select(f => (v.Id, Key: ArchivePathRules.CollisionKey(f.TargetRelativePath))))
@@ -183,14 +183,21 @@ public sealed class UnrealPackageClassifier : IPackageClassifier
         return (string.Join('\\', segments[..^1]), segments[^1], outside);
     }
 
-    /// <summary>Human name for an option folder: "OptionA\\b1\\Content\\Paks" becomes "OptionA".</summary>
-    internal static string DisplayName(string group)
+    /// <summary>
+    /// Human name for an option folder: "OptionA\\b1\\Content\\Paks" becomes "OptionA" for Wukong, and
+    /// "OptionA\\SB\\Content\\Paks" becomes "OptionA" for Stellar Blade.
+    /// </summary>
+    internal static string DisplayName(string group, string projectFolder = "b1")
     {
+        var project = System.Text.RegularExpressions.Regex.Escape(projectFolder);
         var trimmed = System.Text.RegularExpressions.Regex.Replace(
-            group, @"(^|\\)(b1\\)?Content(\\Paks)?$", string.Empty, System.Text.RegularExpressions.RegexOptions.IgnoreCase,
+            group, @"(^|\\)(" + project + @"\\)?Content(\\Paks)?$", string.Empty, System.Text.RegularExpressions.RegexOptions.IgnoreCase,
             TimeSpan.FromMilliseconds(100));
         return trimmed.Length == 0 ? "Main files" : trimmed.Replace('\\', '/');
     }
+
+    /// <summary>The Unreal project folder, the first segment of the mods path ("b1", "SB").</summary>
+    internal static string ProjectFolder(GameProfile profile) => profile.ModsRelativePath.Split('\\', 2)[0];
 
     private static bool IsNative(string path)
     {

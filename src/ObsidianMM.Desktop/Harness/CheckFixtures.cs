@@ -5,7 +5,7 @@ using ObsidianMM.Games.Steam;
 namespace ObsidianMM.Desktop.Harness;
 
 /// <summary>Paths of the synthetic archives used by the CI checks and screenshots.</summary>
-internal sealed record ArchiveFixtures(string ScriptMod, string Traversal, string PakMod, string Options, string Ue4ss);
+internal sealed record ArchiveFixtures(string ScriptMod, string Traversal, string PakMod, string Options, string Ue4ss, string StellarBladePak);
 
 /// <summary>Synthetic, clearly fake game folders used only by the CI screenshot run.</summary>
 internal static class CheckFixtures
@@ -20,6 +20,20 @@ internal static class CheckFixtures
         File.WriteAllText(Path.Combine(game, "b1", "Binaries", "Win64", "b1-Win64-Shipping.exe"), "fixture, not a real game");
         Directory.CreateDirectory(Path.Combine(game, "b1", "Content", "Paks", "~mods"));
         File.WriteAllText(Path.Combine(game, "b1", "Content", "Paks", "~mods", "ExampleMod_P.pak"), "placed by hand earlier");
+
+        // A second supported game in the same library (Phase 18), clearly a fixture as well.
+        var sb = Path.Combine(apps, "common", "StellarBlade");
+        Directory.CreateDirectory(Path.Combine(sb, "SB", "Binaries", "Win64"));
+        Directory.CreateDirectory(Path.Combine(sb, "SB", "Content", "Paks", "~mods"));
+        File.WriteAllText(Path.Combine(sb, "SB", "Binaries", "Win64", "SB-Win64-Shipping.exe"), "fixture, not a real game");
+        File.WriteAllText(Path.Combine(apps, "appmanifest_3489700.acf"), """
+            "AppState"
+            {
+                "appid" "3489700"
+                "installdir" "StellarBlade"
+                "buildid" "fixture"
+            }
+            """);
 
         var escaped = steam.Replace("\\", "\\\\", StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(apps, "libraryfolders.vdf"), $$"""
@@ -74,7 +88,11 @@ internal static class CheckFixtures
             ("ue4ss/UE4SS-settings.ini", "[General]"),
             ("ue4ss/Mods/mods.txt", "Keybinds : 1"));
 
-        return new ArchiveFixtures(script, traversal, pak, options, ue4ss);
+        var stellarBlade = Zip(dir, "SuitMod-StellarBlade-fixture.zip",
+            ("SuitMod/SB/Content/Paks/~mods/SuitMod_P.pak", new string('s', 12_000)),
+            ("SuitMod/Readme.txt", "Synthetic Stellar Blade fixture."));
+
+        return new ArchiveFixtures(script, traversal, pak, options, ue4ss, stellarBlade);
     }
 
     private static string Zip(string dir, string name, params (string Entry, string Content)[] entries)

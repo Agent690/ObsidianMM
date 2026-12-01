@@ -37,6 +37,32 @@ public sealed class GameFixture : IDisposable
         return gameRoot;
     }
 
+    /// <summary>Creates the required Stellar Blade files under <paramref name="gameRoot"/>.</summary>
+    public static string CreateStellarBladeFiles(string gameRoot)
+    {
+        Directory.CreateDirectory(Path.Combine(gameRoot, "SB", "Binaries", "Win64"));
+        Directory.CreateDirectory(Path.Combine(gameRoot, "SB", "Content", "Paks"));
+        File.WriteAllText(Path.Combine(gameRoot, "SB", "Binaries", "Win64", "SB-Win64-Shipping.exe"), "fixture");
+        return gameRoot;
+    }
+
+    /// <summary>Adds a Stellar Blade appmanifest (app 3489700) and game files to an existing or new Steam library.</summary>
+    public string AddSteamStellarBlade(string name, string buildId = "654321")
+    {
+        var apps = Path.Combine(Root, name, "steamapps");
+        Directory.CreateDirectory(apps);
+        File.WriteAllText(Path.Combine(apps, "appmanifest_3489700.acf"), $$"""
+            "AppState"
+            {
+                "appid"      "3489700"
+                "name"       "Stellar Blade"
+                "installdir" "StellarBlade"
+                "buildid"    "{{buildId}}"
+            }
+            """);
+        return CreateStellarBladeFiles(Path.Combine(apps, "common", "StellarBlade"));
+    }
+
     /// <summary>Writes libraryfolders.vdf listing the given library folders (modern format).</summary>
     public void WriteLibraryFolders(params string[] libraries)
     {
@@ -70,12 +96,12 @@ public sealed class GameFixture : IDisposable
         return gameRoot;
     }
 
-    public string AddEpicInstall(string folderName, string displayName = "Black Myth: Wukong", bool withGameFiles = true)
+    public string AddEpicInstall(string folderName, string displayName = "Black Myth: Wukong", bool withGameFiles = true, Func<string, string>? createFiles = null)
     {
         var gameRoot = Path.Combine(Root, "EpicGames", folderName);
         if (withGameFiles)
         {
-            CreateGameFiles(gameRoot);
+            (createFiles ?? CreateGameFiles)(gameRoot);
         }
 
         var manifest = new Dictionary<string, object>
