@@ -41,7 +41,7 @@
 - BUG-004: a journal without its first line leaves a stale `running` row.
 - BUG-005: restore deletes without re-hashing.
 
-**Untested:** corruption in the middle of a journal, a journal without "begin", and a crash during save restore.
+**S02:** BUG-001 to BUG-005 fixed and tested (`JournalDamageTests`, `SaveBackupTests`; run 46661188296). Still untested: a real power cut.
 
 ## 3. Archive security
 

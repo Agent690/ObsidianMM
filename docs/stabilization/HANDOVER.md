@@ -2,9 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S01, 2026-12-01)
+## Where things stand (end of S02, 2026-12-01)
 
-- **Branch:** `stabilization/s01-deployment-safety`, PR #46. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s02-crash-recovery`, PR #47. Not merged; waiting for owner approval.
+- **All five S00 defects fixed (BUG-001 to BUG-005).** Every one was first shown failing (run 46659930061, 13 new test cases):
+  - **Save restore is crash-safe.** A flushed `restore-in-progress.json` marker is written before saves are touched. The
+    next start (and any new backup) finishes the restore from its verified snapshot, removes leftover temp files and
+    says where the previous saves are. While it can't be finished, new backups are refused; restoring another snapshot
+    stays possible (D-015).
+  - **Restored files are flushed and hash-checked** before the rename.
+  - **Files to delete are re-checked:** a file changed since the preview stops the restore before anything is written.
+  - **Damaged journals block for review** instead of being reported undone (damage in the middle) or skipped (damaged
+    first line with later records). A journal whose only line is torn is closed safely.
+  - The restore preview mentions Steam Cloud for Steam games.
+- **Evidence:** run **46661188296**: all jobs green, **886 tests pass** (873 + 13), crash, repair and swap recovery tests
+  unchanged and green (TEST_MATRIX.md, "S02").
+- **Not verified:** a real power cut (simulated by truncating files after the rename), and Steam Cloud's actual
+  behaviour after a restore (the note is advice, not tested against Steam).
+
+## Earlier: end of S01 (2026-12-01)
+
+- **Branch:** `stabilization/s01-deployment-safety`, PR #46 (merged).
 - **RISK-001 fixed.** A test showed that a folder swapped for a junction just before the temp write put a file
   **outside** the game folder (run 46654832425). Now `SafeFiles.HoldFolders` keeps every folder from the game root to the
   target open, without delete sharing and without following reparse points, for the whole write, delete, repair or
@@ -45,14 +63,15 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next: S02 (Crash recovery), after the owner approves S01
+## Next: S03 (Archive security), after the owner approves S02
 
-The detailed plan is in ROADMAP.md, "S02". In short:
-1. Branch `stabilization/s02-crash-recovery` from `main`, after S01 is merged.
-2. Tests first: a journal corrupted in the middle; a journal without "begin"; a crash at every point of a save restore
-   (`IFaultInjector`); a temp file deleted or truncated after the rename.
-3. Fix BUG-001 to BUG-005 (save restore journaled and flushed, re-hash before delete, unreadable journals block).
-4. Exit: new tests pass with the 873 or more; BUG_TRACKER rows updated with evidence; an "End of S02" section here.
+The plan is in ROADMAP.md, "S03". In short:
+1. Branch `stabilization/s03-archive-security` from `main`, after S02 is merged.
+2. Tests first: a crafted-archive corpus (a huge LZMA dictionary, deep nesting, very many empty entries, overlapping zip
+   entries, wrong declared sizes), with staging run under a memory and time budget.
+3. Fix RISK-003: if SharpCompress can't cap dictionary memory, read the dictionary size from the 7z header and refuse it
+   before opening.
+4. Exit: new tests pass with the 886 or more; BUG_TRACKER updated with evidence; an "End of S03" section here.
 
 ## How to work in this repository
 
@@ -87,5 +106,6 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S01 | `stabilization/s01-deployment-safety` (#46) | RISK-001 and RISK-002 fixed; hard links not reproducible | Before: run 46654832425 (3 new tests fail). After: run 46656058378 (873 pass) |
+| S02 | `stabilization/s02-crash-recovery` (#47) | BUG-001 to BUG-005 fixed | Before: run 46659930061 (13 new cases fail). After: run 46661188296 (886 pass) |
+| S01 | `stabilization/s01-deployment-safety` (#46, merged) | RISK-001 and RISK-002 fixed; hard links not reproducible | Before: run 46654832425 (3 new tests fail). After: run 46656058378 (873 pass) |
 | S07 | `stabilization/s07-distribution` (#41, merged); `stabilization/s07-release-folder` | Setup, zip and MSI from one build; branding placeholder; signing path; packaging tests in CI | Run 46641886712 |

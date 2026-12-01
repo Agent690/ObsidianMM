@@ -109,3 +109,14 @@ Newest last. Each entry says what was decided, why, and what would change it.
 - **Why:** the roadmap wording ("refuse anything but ownership-only differences") would refuse the case the code exists
   for: disabling two mods that share a file, where the second must delete what the preview showed as kept. Tying the
   exception to files touched in the same run keeps that case and refuses changes from outside the run.
+
+## D-015 — An interrupted save restore is finished, not undone (S02, 2026-12-01)
+
+- **Decision:** if ObsidianMM stops part-way through a save restore, the next start finishes that restore from the
+  snapshot the user chose, verifies every file, and says which "Before restoring…" snapshot holds the previous saves.
+  If it can't be finished (the game is running, the snapshot was damaged), nothing is guessed: the message says so, and
+  new backups are refused so none captures half-restored saves. Restoring any snapshot, including "Before restoring…",
+  stays possible as the way out.
+- **Why:** both outcomes come from verified snapshots, so either is safe. Finishing matches what the user asked for and
+  also works when there were no saves before the restore (no "before" snapshot exists then). Undoing stays one click
+  away in Backups.
