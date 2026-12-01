@@ -25,6 +25,12 @@ public interface ISaveBackups
 
     Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Finishes a restore that was interrupted (the app closed or crashed part-way). Returns null when nothing was
+    /// interrupted; otherwise what happened, including where the previous saves are. Run at startup (S02, BUG-001).
+    /// </summary>
+    SaveRestoreResult? ResumeInterrupted(KnownInstallation installation);
+
     void SetPinned(long snapshotId, bool pinned);
 
     /// <summary>Deletes an unpinned snapshot. Pinned snapshots must be unpinned first.</summary>
@@ -59,10 +65,12 @@ public sealed class SaveBackupService : ISaveBackups
     private readonly TimeProvider _time;
     private readonly Func<string, long> _freeSpace;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly IFaultInjector _faults;
 
     public SaveBackupService(ISaveSnapshotStore store, StoragePaths paths, IGameRunningProbe probe, Func<string, GameProfile?> findProfile, string localAppData,
-        IAppLog? log = null, TimeProvider? time = null, Func<string, long>? freeSpace = null, int keepUnpinned = 10)
+        IAppLog? log = null, TimeProvider? time = null, Func<string, long>? freeSpace = null, int keepUnpinned = 10, IFaultInjector? faults = null)
     {
+        _faults = faults ?? NoFaults.Instance;
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _probe = probe ?? throw new ArgumentNullException(nameof(probe));
@@ -403,6 +411,7 @@ public sealed class SaveBackupService : ISaveBackups
 
         try
         {
+            _faults.Hit(FaultPoint.AfterBegin, -1);
             Write(files, removeTargets);
             _log.Info("saves", $"Restored save snapshot \"{preview.Snapshot.Label}\": {preview.Replaced.Count} replaced, {preview.Added.Count} added, {preview.Removed.Count} removed.");
             return new SaveRestoreResult(true, string.Create(CultureInfo.CurrentCulture,
@@ -431,7 +440,10 @@ public sealed class SaveBackupService : ISaveBackups
         }
     }
 
-    private static void Write(List<(SaveFileEntry Entry, string Source, string Target)> files, List<string> removeTargets)
+    public SaveRestoreResult? ResumeInterrupted(KnownInstallation installation) => null;
+
+    /// <remarks>Fault points (tests only): AfterTempWrite and AfterMove for each file written, AfterMove after each delete.</remarks>
+    private void Write(List<(SaveFileEntry Entry, string Source, string Target)> files, List<string> removeTargets)
     {
         foreach (var (entry, source, target) in files)
         {
@@ -449,12 +461,15 @@ public sealed class SaveBackupService : ISaveBackups
                 throw new SaveBackupException($"{entry.RelativePath} did not verify after copying.");
             }
 
+            _faults.Hit(FaultPoint.AfterTempWrite, -1);
             File.Move(temporary, target, overwrite: true);
+            _faults.Hit(FaultPoint.AfterMove, -1);
         }
 
         foreach (var target in removeTargets)
         {
             File.Delete(target);
+            _faults.Hit(FaultPoint.AfterMove, -1);
         }
 
         foreach (var (entry, _, target) in files)

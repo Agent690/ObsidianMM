@@ -33,8 +33,8 @@ public sealed class SaveBackupTests : DeploymentFixture
         _known = new KnownInstallation(Installation.Id, GameProfiles.BlackMythWukong.AdapterId, GameRoot, DetectionSource.Steam, "b1");
     }
 
-    private SaveBackupService Service(int keep = 10, long free = long.MaxValue) =>
-        new(_store, Paths, Probe, GameProfiles.Find, _localAppData, null, null, _ => free, keep);
+    private SaveBackupService Service(int keep = 10, long free = long.MaxValue, IFaultInjector? faults = null) =>
+        new(_store, Paths, Probe, GameProfiles.Find, _localAppData, null, null, _ => free, keep, faults);
 
     private static void Write(string root, string relative, string content)
     {
@@ -116,6 +116,150 @@ public sealed class SaveBackupTests : DeploymentFixture
         // The pre-restore snapshot holds what was there, so the restore itself can be undone.
         Assert.True((await service.RestoreAsync(_known, result.Before.Id, CancellationToken.None)).Succeeded);
         Assert.Equal(broken.Item1, Folder(_gameSaves));
+    }
+
+    // ───────────────────────────── S02: interrupted restores (BUG-001, BUG-003, BUG-005) ─────────────────────────────
+
+    /// <summary>"Good" snapshot, then the saves change: file 1 replaced, file 2 deleted, file 3 new. Returns the good state.</summary>
+    private async Task<(SaveSnapshot Good, Dictionary<string, string> Game, Dictionary<string, string> AppData)> Diverged()
+    {
+        var good = await Service().CreateAsync(_known, "Good", SnapshotKind.Manual, CancellationToken.None);
+        var state = (Folder(_gameSaves), Folder(_appDataSaves));
+        Write(_gameSaves, $@"{SteamId}\ArchiveSaveFile.1.sav", "corrupted");
+        File.Delete(Path.Combine(_gameSaves, SteamId, "ArchiveSaveFile.2.sav"));
+        Write(_gameSaves, $@"{SteamId}\ArchiveSaveFile.3.sav", "new after the snapshot");
+        return (good, state.Item1, state.Item2);
+    }
+
+    private int LeftoverTemps() =>
+        new[] { _gameSaves, _appDataSaves }.Where(Directory.Exists)
+            .Sum(r => Directory.EnumerateFiles(r, "*.obsidianmm-restore", SearchOption.AllDirectories).Count());
+
+    public static TheoryData<FaultPoint, int> RestoreCrashes() => new()
+    {
+        { FaultPoint.AfterBegin, 1 },       // backed up, nothing written yet
+        { FaultPoint.AfterTempWrite, 1 },   // first file copied, not yet renamed
+        { FaultPoint.AfterMove, 1 },        // first file in place
+        { FaultPoint.AfterTempWrite, 2 },
+        { FaultPoint.AfterMove, 2 },        // both files in place, extra file not yet deleted
+        { FaultPoint.AfterMove, 3 },        // extra file deleted, final check not done
+    };
+
+    [Theory]
+    [MemberData(nameof(RestoreCrashes))]
+    public async Task A_restore_interrupted_at_any_point_is_finished_at_the_next_start(FaultPoint point, int hit)
+    {
+        var (good, game, appData) = await Diverged();
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            Service(faults: new CrashOnHit(point, hit)).RestoreAsync(_known, good.Id, CancellationToken.None));
+
+        var resumed = Service().ResumeInterrupted(_known); // the next start
+
+        Assert.NotNull(resumed);
+        Assert.True(resumed.Succeeded, resumed.Message);
+        Assert.Contains("Before restoring", resumed.Message, StringComparison.Ordinal); // says where the previous saves are
+        Assert.Equal(game, Folder(_gameSaves));
+        Assert.Equal(appData, Folder(_appDataSaves));
+        Assert.Equal(0, LeftoverTemps());
+        Assert.Null(Service().ResumeInterrupted(_known)); // done once, not again
+    }
+
+    [Fact]
+    public async Task A_file_cut_short_by_power_loss_after_the_rename_is_rewritten_when_the_restore_is_finished()
+    {
+        var (good, game, _) = await Diverged();
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            Service(faults: new CrashOnHit(FaultPoint.AfterMove, 2)).RestoreAsync(_known, good.Id, CancellationToken.None));
+        foreach (var file in Directory.EnumerateFiles(_gameSaves, "*.sav", SearchOption.AllDirectories))
+        {
+            File.WriteAllText(file, string.Empty); // what an unflushed write can look like after power loss
+        }
+
+        var resumed = Service().ResumeInterrupted(_known);
+
+        Assert.True(resumed?.Succeeded, resumed?.Message);
+        Assert.Equal(game, Folder(_gameSaves));
+    }
+
+    [Fact]
+    public async Task No_backup_captures_an_unfinished_restore_and_the_previous_saves_can_still_be_put_back()
+    {
+        var (good, _, _) = await Diverged();
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            Service(faults: new CrashOnHit(FaultPoint.AfterMove, 1)).RestoreAsync(_known, good.Id, CancellationToken.None));
+        var broken = (Folder(_gameSaves), Folder(_appDataSaves)); // half restored
+        File.Delete(Path.Combine(SnapshotFolder(good), "appdata", "settings.sav")); // and the snapshot is damaged meanwhile
+        var snapshots = _store.List(Installation.Id).Count;
+
+        var resumed = Service().ResumeInterrupted(_known);
+
+        Assert.False(resumed?.Succeeded);
+        Assert.Contains("Before restoring", resumed!.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<SaveBackupException>(() => Service().CreateAsync(_known, "Half restored", SnapshotKind.Manual, CancellationToken.None));
+        Assert.Equal(snapshots, _store.List(Installation.Id).Count); // nothing captured the half-restored saves
+        Assert.Equal(broken.Item1, Folder(_gameSaves));
+        Assert.Equal(broken.Item2, Folder(_appDataSaves));
+
+        // The way out: restore the pre-restore snapshot.
+        var before = _store.List(Installation.Id).Single(x => x.Kind == SnapshotKind.BeforeRestore);
+        Assert.True((await Service().RestoreAsync(_known, before.Id, CancellationToken.None)).Succeeded);
+        Assert.Null(Service().ResumeInterrupted(_known));
+    }
+
+    [Fact]
+    public async Task A_file_changed_after_the_preview_is_not_deleted_and_nothing_is_changed()
+    {
+        var (good, _, _) = await Diverged();
+        var extra = Path.Combine(_gameSaves, SteamId, "ArchiveSaveFile.3.sav");
+        var service = Service(faults: new DoOnHit(FaultPoint.AfterBegin, () => File.WriteAllText(extra, "played on after the preview")));
+        var expected = Folder(_gameSaves);
+        expected[Path.Combine(SteamId, "ArchiveSaveFile.3.sav")] = "played on after the preview";
+
+        var result = await service.RestoreAsync(_known, good.Id, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("ArchiveSaveFile.3.sav", result.Message, StringComparison.Ordinal);
+        Assert.Equal(expected, Folder(_gameSaves)); // the newer file is kept and nothing else was written
+        Assert.Null(Service().ResumeInterrupted(_known));
+    }
+
+    [Fact]
+    public async Task The_restore_preview_mentions_Steam_Cloud_for_a_Steam_game()
+    {
+        var (good, _, _) = await Diverged();
+
+        var preview = await Service().PreviewRestoreAsync(_known, good.Id, CancellationToken.None);
+
+        Assert.Contains(preview.Notes, n => n.Contains("Steam Cloud", StringComparison.Ordinal));
+    }
+
+    /// <summary>Simulates a crash on the n-th time the fault point is reached.</summary>
+    private sealed class CrashOnHit(FaultPoint point, int hit) : IFaultInjector
+    {
+        private int _count;
+
+        public void Hit(FaultPoint p, int seq)
+        {
+            if (p == point && ++_count == hit)
+            {
+                throw new SimulatedCrashException(p, _count);
+            }
+        }
+    }
+
+    /// <summary>Runs an action the first time the fault point is reached, like another program acting at that moment.</summary>
+    private sealed class DoOnHit(FaultPoint point, Action action) : IFaultInjector
+    {
+        private bool _done;
+
+        public void Hit(FaultPoint p, int seq)
+        {
+            if (p == point && !_done)
+            {
+                _done = true;
+                action();
+            }
+        }
     }
 
     [Fact]
