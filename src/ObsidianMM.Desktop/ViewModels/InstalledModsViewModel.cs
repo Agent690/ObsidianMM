@@ -34,6 +34,8 @@ public sealed class InstalledModsViewModel : ObservableObject
     private string _lifecycleStatus = string.Empty;
     private bool _isVanilla;
     private string _undoText = string.Empty;
+    private string _searchText = string.Empty;
+    private string _shownSummary = string.Empty;
     private readonly IModUpdates? _updates;
     private readonly IUrlOpener? _browser;
     private readonly Dictionary<long, UpdateCheckResult> _updateResults = [];
@@ -55,7 +57,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         InitializeUpdates();
 
         bool Ready() => _lifecycle is not null && _context.ActiveGame.ActiveInstallation is not null && !_context.IsBusy && _pending is null;
-        bool AnySelected() => Ready() && InstalledMods.Any(m => m.IsSelected);
+        bool AnySelected() => Ready() && ShownMods.Any(m => m.IsSelected); // only rows the user can see
 
         EnableSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Enable), AnySelected);
         DisableSelectedCommand = new AsyncRelayCommand(() => PlanSelectedAsync(LifecycleAction.Disable), AnySelected);
@@ -75,7 +77,7 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public ObservableCollection<InstalledModRow> InstalledMods { get; } = [];
 
-    // ---- S09 search: tests first, not implemented yet ----
+    // ---- S09: search across installed mods. WPF builds every row it shows, so the list shows at most MaxShown rows. ----
 
     /// <summary>At most this many rows are shown at once; the search finds the others.</summary>
     public const int MaxShown = 200;
@@ -86,13 +88,35 @@ public sealed class InstalledModsViewModel : ObservableObject
     /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
     public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
 
-    public string SearchText { get; set; } = string.Empty;
+    /// <summary>Words to find in a mod's name, version or archive file name. Kept when the list is reloaded.</summary>
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value ?? string.Empty))
+            {
+                ApplySearch();
+            }
+        }
+    }
 
-    public bool CanSearch => false;
+    public bool CanSearch => InstalledMods.Count >= SearchFrom;
 
-    public string ShownSummary => string.Empty;
+    /// <summary>What the shown list holds, when it is not simply every installed mod.</summary>
+    public string ShownSummary
+    {
+        get => _shownSummary;
+        private set
+        {
+            if (SetProperty(ref _shownSummary, value))
+            {
+                OnPropertyChanged(nameof(HasShownSummary));
+            }
+        }
+    }
 
-    public bool HasShownSummary => false;
+    public bool HasShownSummary => ShownSummary.Length > 0;
 
     public ObservableCollection<string> PendingLines { get; } = [];
 
@@ -202,6 +226,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     internal void ClearPerGameState()
     {
         CancelPending();
+        SearchText = string.Empty;
         ResultLines.Clear();
         IntegrityLines.Clear();
         LifecycleStatus = string.Empty;
@@ -262,8 +287,33 @@ public sealed class InstalledModsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(HasInstalledMods));
         OnPropertyChanged(nameof(LifecycleAvailable));
-        RaiseLifecycleCommands();
+        ApplySearch();
         InstalledRefreshed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Fills <see cref="ShownMods"/> from the full list and says what is left out.</summary>
+    private void ApplySearch()
+    {
+        var query = CanSearch ? SearchText.Trim() : string.Empty; // without a search box, nothing is hidden
+        var matches = query.Length == 0 ? InstalledMods.ToList() : InstalledMods.Where(r => InstalledModSearch.Matches(r.Mod, query)).ToList();
+        ShownMods.Clear();
+        foreach (var row in matches.Take(MaxShown))
+        {
+            ShownMods.Add(row);
+        }
+
+        var total = InstalledMods.Count;
+        ShownSummary = query.Length == 0
+            ? total > MaxShown
+                ? string.Create(CultureInfo.CurrentCulture, $"Showing the first {MaxShown:N0} of {total:N0} installed mods. Search to find the others.")
+                : string.Empty
+            : matches.Count == 0
+                ? "No installed mod matches \"" + query + "\"."
+                : matches.Count > MaxShown
+                    ? string.Create(CultureInfo.CurrentCulture, $"Showing the first {MaxShown:N0} of {matches.Count:N0} matching mods. Refine the search to see the others.")
+                    : string.Create(CultureInfo.CurrentCulture, $"Showing {matches.Count:N0} of {total:N0} installed mods.");
+        OnPropertyChanged(nameof(CanSearch));
+        RaiseLifecycleCommands();
     }
 
     private static string Describe(HistoryKind kind) => kind switch
@@ -282,7 +332,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         PlanAsync(g => _lifecycle!.PlanAsync(g, action, [versionId], CancellationToken.None));
 
     private Task PlanSelectedAsync(LifecycleAction action) =>
-        PlanAsync(g => _lifecycle!.PlanAsync(g, action, InstalledMods.Where(m => m.IsSelected).Select(m => m.Mod.ModVersionId).ToList(), CancellationToken.None));
+        PlanAsync(g => _lifecycle!.PlanAsync(g, action, ShownMods.Where(m => m.IsSelected).Select(m => m.Mod.ModVersionId).ToList(), CancellationToken.None));
 
     /// <summary>Builds a plan and shows it. Nothing in the game folder changes until <see cref="ApplyPendingCommand"/>.</summary>
     public async Task PlanAsync(Func<LifecycleGame, Task<LifecyclePlan>> build)

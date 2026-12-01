@@ -6,5 +6,24 @@ namespace ObsidianMM.Core.Installation;
 /// </summary>
 public static class InstalledModSearch
 {
-    public static bool Matches(InstalledMod mod, string? query) => true; // S09 tests first: not implemented yet.
+    public static bool Matches(InstalledMod mod, string? query)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return true;
+        }
+
+        foreach (var word in query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!Contains(mod.Name, word) && !Contains(mod.VersionLabel, word) && !Contains(mod.OriginalFileName, word))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool Contains(string? text, string word) => text is not null && text.Contains(word, StringComparison.OrdinalIgnoreCase);
 }
