@@ -101,7 +101,15 @@
             <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisibility}}" />
 
-            <ItemsControl ItemsSource="{Binding InstalledMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list">
+            <!-- S09: search appears once a game has ten or more installed mods; the list shows at most 200 rows -->
+            <TextBox Style="{StaticResource InputTextBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
+                     AutomationProperties.Name="Search installed mods by name, version or archive file name"
+                     ToolTip="Search installed mods by name, version or archive file name"
+                     Visibility="{Binding CanSearch, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding ShownSummary}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding HasShownSummary, Converter={StaticResource BoolToVisibility}}" />
+
+            <ItemsControl ItemsSource="{Binding ShownMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:InstalledModRow}">
                   <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">

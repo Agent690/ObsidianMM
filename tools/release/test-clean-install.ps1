@@ -79,7 +79,8 @@ if ((Invoke-App @('--self-check') 90) -ne 0) { Fail 'Self-check failed from the 
 Pass 'self-check from the unpacked package'
 foreach ($i in 1, 2) {
     $out = Join-Path $ReleaseDirectory "measure-$i.json"
-    if ((Invoke-App @('--measure', "`"$out`"") 120) -ne 0 -or -not (Test-Path $out)) { Fail "Measurement run $i failed." }
+    # 300 s: the measurement also opens My Mods with 10,000 synthetic installed mods (S09).
+    if ((Invoke-App @('--measure', "`"$out`"") 300) -ne 0 -or -not (Test-Path $out)) { Fail "Measurement run $i failed." }
     Write-Host "MEASURE $i $((Get-Content $out -Raw) -replace '\s+', ' ')"
 }
 Pass 'two measurement runs'
