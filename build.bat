@@ -1,7 +1,7 @@
 @echo off
 setlocal
 rem Developer build: restore, Release build, tests and startup self-check.
-rem This does NOT produce a release package. Packaging and signing are Phase 19.
+rem This does NOT produce a release package; for that see tools\package-release.ps1 and docs\RELEASE.md.
 
 cd /d "%~dp0"
 

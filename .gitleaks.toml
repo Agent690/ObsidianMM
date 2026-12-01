@@ -1,0 +1,19 @@
+# Secret scan configuration (release gate, docs/RELEASE.md). Starts from gitleaks' default rules.
+# Any exception below must name the file and say why the match is not a real secret.
+title = "ObsidianMM gitleaks config"
+
+[extend]
+useDefault = true
+
+# Made-up keys used by tests to prove that keys are stored with DPAPI and redacted from logs. They were never real
+# credentials. Limited to the test folders and to these exact values, so a real key anywhere still fails the scan.
+[[allowlists]]
+description = "Fake API keys and tokens in tests"
+paths = ['''^tests/''']
+regexTarget = "match"
+regexes = [
+  '''secret-key-1234567890''',
+  '''test-api-key-0123456789abcdef''',
+  '''AbCdEfGh1234567890ZyXwVuTsRqPoNmLk''',
+]
+condition = "AND"

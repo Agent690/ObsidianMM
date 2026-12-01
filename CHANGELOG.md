@@ -13,6 +13,23 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 - `build_exe.bat` renamed to `build.bat` (it builds and tests; it never produced an exe). `.gitignore` is now .NET-only.
 - CI actions moved off deprecated Node.js 20 (checkout v5, setup-dotnet v5, upload-artifact v6).
 
+### Phase 19 — Release candidate (not released)
+- CI builds an unsigned, self-contained win-x64 zip with SHA-256 checksums, a per-file hash manifest, a CycloneDX SBOM and generated third-party notices; licences are checked against an allow-list.
+- Secret scan of the whole history (gitleaks, pinned) and NuGet vulnerability scan on every run.
+- Clean-install test: unpack, self-check, two real starts, nothing written to the app folder, nothing left after removal.
+- `--measure` mode for startup, memory, idle CPU and theme-switch timings. Every project's lock file now includes win-x64.
+- Release policy (docs/RELEASE.md) and gate audit (docs/RELEASE_AUDIT.md): HOLD on owner gates.
+
+### Phase 18 — Stellar Blade (real-game check optional)
+- Second adapter: Stellar Blade PAK and IoStore mods in `SB\Content\Paks\~mods`; scripts, Blueprint and native mods refused.
+- Choose which added game every page works on ("Use this game"), remembered across restarts; switching drops the old game's plan, preview and results.
+- A Nexus file downloaded for one game is refused for another.
+
+### Phase 17 — Diagnostics
+- Mod Doctor with evidence-based findings and no score; pre-launch checks that refuse to launch on blockers.
+- Verified save snapshots with pins, retention, previewed restore and undo. Schema v9.
+- Storage manager with reviewed removal of unused archives; redacted local logs and a redacted report you can save.
+
 ### Phase 16 — Profiles
 - Several profiles per game; previewed, all-or-nothing switching with undo; the top bar shows the active profile.
 - Test profiles that remember where you came from ("Go back").

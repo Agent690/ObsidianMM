@@ -17,5 +17,8 @@
 | Guides | |
 |---|---|
 | [Wukong smoke test](SMOKE_TEST_WUKONG.md) | The owner's first real-game check, with a backup and an undo path |
+| [Stellar Blade smoke test](SMOKE_TEST_STELLAR_BLADE.md) | Optional real-game check for the second adapter |
+| [Release policy](RELEASE.md) | What a release contains, unsigned policy, owner steps |
+| [Release audit](RELEASE_AUDIT.md) | Gate-by-gate status for the first release (currently HOLD) |
 
 Screenshots in [`images/`](images) are rendered by CI from synthetic data.

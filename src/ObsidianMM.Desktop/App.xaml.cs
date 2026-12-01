@@ -26,6 +26,12 @@ public partial class App
     /// <summary>CI only: <c>--screenshots &lt;absolute directory&gt;</c> writes PNG evidence and exits.</summary>
     public const string ScreenshotsArgument = "--screenshots";
 
+    /// <summary>
+    /// <c>--measure &lt;absolute file.json&gt;</c>: startup, memory, idle CPU and theme-switch timings against a throwaway data
+    /// folder (see PerformanceProbe). Used by CI and available to the owner on reference hardware.
+    /// </summary>
+    public const string MeasureArgument = "--measure";
+
     private ServiceProvider? _services;
     private string? _scratchRoot;
     private SingleInstance? _instance;
@@ -36,8 +42,9 @@ public partial class App
 
         var selfCheck = e.Args.Contains(SelfCheckArgument, StringComparer.OrdinalIgnoreCase);
         var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, ScreenshotsArgument, StringComparison.OrdinalIgnoreCase));
+        var measureIndex = Array.FindIndex(e.Args, a => string.Equals(a, MeasureArgument, StringComparison.OrdinalIgnoreCase));
 
-        if (selfCheck || shotIndex >= 0)
+        if (selfCheck || shotIndex >= 0 || measureIndex >= 0)
         {
             // CI checks run against a throwaway folder: real app data and real game folders are never touched.
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -53,7 +60,11 @@ public partial class App
             });
             CompositionRoot.InitializeStorage(_services);
 
-            if (selfCheck)
+            if (measureIndex >= 0)
+            {
+                Shutdown(PerformanceProbe.Run(_services, measureIndex + 1 < e.Args.Length ? e.Args[measureIndex + 1] : null));
+            }
+            else if (selfCheck)
             {
                 var result = StartupSelfCheck.Run(() =>
                 {

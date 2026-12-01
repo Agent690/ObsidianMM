@@ -135,6 +135,90 @@ jobs:
           path: TestResults
           if-no-files-found: warn
 
+  release-candidate:
+    name: Release candidate (unsigned package, SBOM, scans, clean install)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      # Recorded from the first verified download (matched the release checksums file); later downloads must match it.
+      GITLEAKS_PINNED_SHA256: "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
+
+    steps:
+      - name: Checkout (full history for the secret scan)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET (from global.json)
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Secret scan (gitleaks, whole git history)
+        shell: pwsh
+        run: |
+          $v = $env:GITLEAKS_VERSION
+          $dir = Join-Path $env:RUNNER_TEMP 'gitleaks'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $zip = Join-Path $dir "gitleaks_${v}_windows_x64.zip"
+          $sums = Join-Path $dir 'checksums.txt'
+          Invoke-WebRequest "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_windows_x64.zip" -OutFile $zip
+          Invoke-WebRequest "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_checksums.txt" -OutFile $sums
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content $sums | Where-Object { $_ -match "gitleaks_${v}_windows_x64\.zip$" }) -split '\s+' | Select-Object -First 1
+          Write-Host "gitleaks $v windows_x64 SHA-256: $actual (release checksums: $expected)"
+          if ($actual -ne $expected) { throw 'gitleaks download does not match the release checksums.' }
+          if ($env:GITLEAKS_PINNED_SHA256 -and $actual -ne $env:GITLEAKS_PINNED_SHA256) { throw 'gitleaks download does not match the pinned hash.' }
+          Expand-Archive $zip -DestinationPath $dir -Force
+          & (Join-Path $dir 'gitleaks.exe') git . --redact --verbose --no-banner --config .gitleaks.toml --report-path (Join-Path $env:RUNNER_TEMP 'gitleaks.json')
+          if ($LASTEXITCODE -ne 0) { throw "gitleaks reported possible secrets (exit $LASTEXITCODE)." }
+
+      - name: Vulnerability scan (NuGet advisories, all projects, transitive)
+        shell: pwsh
+        run: |
+          dotnet restore ObsidianMM.slnx --locked-mode
+          if ($LASTEXITCODE -ne 0) { throw 'Locked restore failed.' }
+          $json = dotnet list ObsidianMM.slnx package --vulnerable --include-transitive --format json
+          $json | Set-Content (Join-Path $env:RUNNER_TEMP 'vulnerabilities.json')
+          $report = $json | ConvertFrom-Json
+          $found = @()
+          foreach ($p in $report.projects) {
+            foreach ($f in @($p.PSObject.Properties['frameworks'] | ForEach-Object { $_.Value })) {
+              foreach ($pkg in @($f.topLevelPackages) + @($f.transitivePackages)) {
+                if ($pkg -and $pkg.PSObject.Properties['vulnerabilities']) {
+                  foreach ($v in $pkg.vulnerabilities) { $found += "$((Split-Path $p.path -Leaf)) $($pkg.id) $($pkg.resolvedVersion) $($v.severity) $($v.advisoryurl)" }
+                }
+              }
+            }
+          }
+          if ($found.Count -eq 0) { Write-Host 'Vulnerability scan: no known vulnerable packages.' } else { $found | ForEach-Object { Write-Host "VULNERABLE $_" } }
+          if ($found | Where-Object { $_ -match ' (High|Critical) ' }) { throw 'High or critical vulnerabilities found.' }
+
+      - name: Package (self-contained win-x64, unsigned) with SBOM and license review
+        shell: pwsh
+        run: ./tools/package-release.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'release') -Commit ("${{ github.sha }}".Substring(0, 12))
+
+      - name: Clean install, run, measure and uninstall test
+        shell: pwsh
+        run: ./tools/test-clean-install.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
+
+      - name: Upload release candidate (workflow artifact only; nothing is published)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-candidate-unsigned
+          path: |
+            ${{ runner.temp }}/release/*.zip
+            ${{ runner.temp }}/release/SHA256SUMS.txt
+            ${{ runner.temp }}/release/ObsidianMM.sbom.cdx.json
+            ${{ runner.temp }}/release/THIRD-PARTY-NOTICES.md
+            ${{ runner.temp }}/release/measure-*.json
+            ${{ runner.temp }}/vulnerabilities.json
+          if-no-files-found: warn
+
   setup-script:
     name: Developer setup script (dry run)
     runs-on: windows-latest
@@ -150,8 +234,8 @@ jobs:
           if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
             Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion 1.24.0
           }
-          $issues = Invoke-ScriptAnalyzer -Path tools/setup-dev.ps1 -Severity Error, Warning `
-            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns, PSUseApprovedVerbs
+          $issues = Get-ChildItem tools -Filter *.ps1 | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Severity Error, Warning `
+            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns, PSUseApprovedVerbs }
           $issues | Format-Table -AutoSize | Out-String | Write-Host
           if ($issues | Where-Object Severity -eq 'Error') { throw 'PSScriptAnalyzer reported errors.' }
 
