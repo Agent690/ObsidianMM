@@ -309,6 +309,7 @@ public sealed class DeploymentCoordinator
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                _faults.Hit(FaultPoint.BeforeWrite, step.Seq);
                 var temp = TempPathFor(target, tx, step.Seq);
                 SafeFiles.CopyVerified(step.SourcePath!, temp, step.NewSha256!);
                 _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
@@ -359,6 +360,7 @@ public sealed class DeploymentCoordinator
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                _faults.Hit(FaultPoint.BeforeWrite, step.Seq);
                 var restoreTemp = TempPathFor(target, tx, step.Seq);
                 SafeFiles.CopyVerified(step.SourcePath!, restoreTemp, step.NewSha256!);
                 _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);

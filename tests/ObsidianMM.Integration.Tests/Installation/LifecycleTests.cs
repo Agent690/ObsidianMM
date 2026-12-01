@@ -270,6 +270,30 @@ public sealed class LifecycleTests : DeploymentFixture
         Assert.True(Mod(b).Enabled);
     }
 
+    [Fact]
+    public async Task Bulk_run_refuses_a_change_that_no_longer_matches_its_preview()
+    {
+        // S01 / RISK-002. B shares a file with C, so the preview for "disable A and B" keeps that file.
+        var a = await Install("A.zip", ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("Shared_P.pak", "same"));
+        var c = await Install("C.zip", ("Shared_P.pak", "same"));
+        var lifecycle = Lifecycle();
+        var plan = await lifecycle.PlanAsync(Game(), LifecycleAction.Disable, [a, b], CancellationToken.None);
+        var previewB = plan.Changes.Single(ch => ch.Mod.ModVersionId == b).Plan!;
+        Assert.All(previewB.Steps, s => Assert.Equal(StepAction.RemoveOwner, s.Action));
+
+        // Something else changes after the preview: C is disabled, so B would now be the file's last owner.
+        Assert.True((await Run(LifecycleAction.Disable, c)).AllSucceeded);
+        var result = await lifecycle.ApplyAsync(plan, CancellationToken.None);
+
+        Assert.True(Exists("Shared_P.pak")); // the preview promised to keep it, so it is not deleted
+        Assert.True(Mod(b).Enabled);
+        Assert.False(result.Outcomes[^1].Succeeded);
+        Assert.Contains("preview", result.Outcomes[^1].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(result.Stopped);
+        Assert.False(Mod(a).Enabled); // A still matched its preview and was disabled
+    }
+
     // ───────────────────────────── Repair ─────────────────────────────
 
     [Fact]

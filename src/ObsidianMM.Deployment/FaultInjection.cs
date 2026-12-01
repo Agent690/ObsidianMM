@@ -6,6 +6,9 @@ public enum FaultPoint
     AfterBegin,
     AfterBackup,
     AfterIntent,
+
+    /// <summary>The target's folder exists; the temporary file is about to be written into it.</summary>
+    BeforeWrite,
     AfterTempWrite,
     AfterMove,
     AfterDone,
