@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'signing.ps1')
 
-$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 if (-not $Commit) { $Commit = (& git -C $root rev-parse --short=12 HEAD).Trim() }
 [xml] $props = Get-Content (Join-Path $root 'Directory.Build.props') -Raw
 $group = $props.Project.PropertyGroup | Where-Object { $_.PSObject.Properties['InformationalVersion'] } | Select-Object -First 1

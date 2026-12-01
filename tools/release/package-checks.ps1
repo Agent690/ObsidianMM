@@ -13,7 +13,7 @@ public static extern uint ExtractIconEx(string file, int index, IntPtr[] large, 
 }
 
 function Get-ExpectedVersion {
-    [xml] $props = Get-Content (Join-Path $PSScriptRoot '..\Directory.Build.props') -Raw
+    [xml] $props = Get-Content (Join-Path $PSScriptRoot '..\..\Directory.Build.props') -Raw
     $group = $props.Project.PropertyGroup | Where-Object { $_.PSObject.Properties['InformationalVersion'] } | Select-Object -First 1
     return [pscustomobject]@{ Informational = $group.InformationalVersion; Numeric = $group.Version }
 }

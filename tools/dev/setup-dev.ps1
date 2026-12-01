@@ -30,10 +30,10 @@
     Skip Claude Code, Node.js and the Codex CLI.
 
 .EXAMPLE
-    .\tools\setup-dev.ps1 -DryRun
+    .\tools\dev\setup-dev.ps1 -DryRun
 
 .EXAMPLE
-    .\tools\setup-dev.ps1 -IncludeOptional
+    .\tools\dev\setup-dev.ps1 -IncludeOptional
 #>
 [CmdletBinding()]
 param(

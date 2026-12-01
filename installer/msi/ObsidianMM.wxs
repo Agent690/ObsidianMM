@@ -1,5 +1,5 @@
 <!--
-  ObsidianMM MSI (optional package, WiX Toolset 5.0.2). Built by tools/build-msi.ps1 from the SAME published folder as
+  ObsidianMM MSI (optional package, WiX Toolset 5.0.2). Built by tools/release/build-msi.ps1 from the SAME published folder as
   the zip and the Inno Setup installer.
 
   - Per-user: no administrator rights; files go to %LOCALAPPDATA%\Programs\ObsidianMM, like the setup.

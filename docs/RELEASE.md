@@ -30,7 +30,7 @@ Names end in `-unsigned` unless the build was signed (see "Signing").
 
 ### The final release folder (D-012)
 
-What gets attached to a release is one folder, assembled by `tools/assemble-release.ps1` (CI artifact `ObsidianMM`):
+What gets attached to a release is one folder, assembled by `tools/release/assemble-release.ps1` (CI artifact `ObsidianMM`):
 
 ```
 ObsidianMM/
@@ -51,12 +51,12 @@ build record.
 ## Signing and updates
 
 - **Unsigned, and visibly so:** releases are **not code-signed** today. There is no signing certificate, and the docs require visible disclosure instead of pretending. The final folder's `README.txt` says UNSIGNED at the top, `README-FIRST.txt` inside the zip explains the SmartScreen warning, and users are told to check the SHA-256. The versioned build-record files also say `unsigned` in their names.
-- **Signing, when the owner provides a certificate:** add three repository secrets: `OBSIDIANMM_SIGN_PFX_BASE64` (the .pfx, base64), `OBSIDIANMM_SIGN_PFX_PASSWORD` and `OBSIDIANMM_SIGN_TIMESTAMP_URL` (the CA's RFC 3161 timestamp server). CI then signs `ObsidianMM*.exe`/`.dll`, the setup and its uninstaller, and the MSI with SHA-256 and a timestamp (`tools/signing.ps1`).
+- **Signing, when the owner provides a certificate:** add three repository secrets: `OBSIDIANMM_SIGN_PFX_BASE64` (the .pfx, base64), `OBSIDIANMM_SIGN_PFX_PASSWORD` and `OBSIDIANMM_SIGN_TIMESTAMP_URL` (the CA's RFC 3161 timestamp server). CI then signs `ObsidianMM*.exe`/`.dll`, the setup and its uninstaller, and the MSI with SHA-256 and a timestamp (`tools/release/signing.ps1`).
   - A build counts as signed **only if Windows reports every signature Valid**; otherwise the build fails. Names drop `-unsigned` only then.
   - The certificate is removed from the runner's store after use. The assistant never handles the certificate or its password.
-  - `tools/test-signing.ps1` checks this path on every run with a throwaway, untrusted certificate on a copy of the exe, and proves such a signature is refused.
+  - `tools/release/test-signing.ps1` checks this path on every run with a throwaway, untrusted certificate on a copy of the exe, and proves such a signature is refused.
 - **No automatic updates:** ObsidianMM never updates itself, and there is no update code in the app (THREAT_MODEL.md: unsigned means no automatic updates). Mod update checks for Nexus mods are a separate, opt-in feature.
-- **Getting a certificate:** options include buying an OV code-signing certificate or applying to a free open-source signing service. Some services sign in their own cloud instead of handing out a .pfx; that would need a small change to `tools/signing.ps1`.
+- **Getting a certificate:** options include buying an OV code-signing certificate or applying to a free open-source signing service. Some services sign in their own cloud instead of handing out a .pfx; that would need a small change to `tools/release/signing.ps1`.
 
 ## What every CI run already does (job "Release candidate")
 
@@ -65,23 +65,23 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - The tool is pinned by version and SHA-256.
    - Exceptions live in `.gitleaks.toml`: three made-up test keys, limited to `tests/`.
 2. **Vulnerability scan:** `dotnet list package --vulnerable --include-transitive` checks every project. A High or Critical finding fails the build.
-3. **Package:** `tools/package-release.ps1` does a locked restore and a self-contained win-x64 publish, then builds the zip, the checksums, the file manifest and the notices.
-4. **SBOM and licence review:** `tools/release-inventory.ps1` reads the published `ObsidianMM.deps.json`, which lists exactly what ships, and each package's licence from its `.nuspec`.
-   - Anything without a licence, or not on the allow-list (MIT, Apache-2.0, BSD, Zlib, ISC, 0BSD, Unlicense), stops the build unless it has a reviewed entry in `tools/license-review.json`.
-5. **Clean install test:** `tools/test-clean-install.ps1` runs on the unpacked zip:
+3. **Package:** `tools/release/package-release.ps1` does a locked restore and a self-contained win-x64 publish, then builds the zip, the checksums, the file manifest and the notices.
+4. **SBOM and licence review:** `tools/release/release-inventory.ps1` reads the published `ObsidianMM.deps.json`, which lists exactly what ships, and each package's licence from its `.nuspec`.
+   - Anything without a licence, or not on the allow-list (MIT, Apache-2.0, BSD, Zlib, ISC, 0BSD, Unlicense), stops the build unless it has a reviewed entry in `tools/release/license-review.json`.
+5. **Clean install test:** `tools/release/test-clean-install.ps1` runs on the unpacked zip:
    - checksums, self-contained files, self-check and two `--measure` runs;
    - two real starts on a clean profile, which must stay responsive, create no `nxm` handler and exit cleanly;
    - a redacted log, and no writes into the app folder;
    - then removal: nothing may be left behind.
-6. **Setup and MSI:** `tools/build-installer.ps1` and `tools/build-msi.ps1` package the same files; `tools/write-release-manifest.ps1` writes the manifest and cross-checks `SHA256SUMS.txt`.
-7. **Setup test** (`tools/test-installer.ps1`) and **MSI test** (`tools/test-msi.ps1`):
+6. **Setup and MSI:** `tools/release/build-installer.ps1` and `tools/release/build-msi.ps1` package the same files; `tools/release/write-release-manifest.ps1` writes the manifest and cross-checks `SHA256SUMS.txt`.
+7. **Setup test** (`tools/release/test-installer.ps1`) and **MSI test** (`tools/release/test-msi.ps1`):
    - silent install, file hashes, exe version details and icon, shortcuts, Apps entry or product registration;
    - self-check and a real start;
    - repair after a deleted file; upgrade in place;
    - the other format refuses to install over it; the setup refuses over an unpacked zip copy;
    - uninstall, after which only the data folder is left; a test file in the data folder survives every step.
-8. **Signing self-test:** `tools/test-signing.ps1` (see "Signing").
-9. **Final folder:** `tools/assemble-release.ps1` copies the tested packages into the release layout and checks it.
+8. **Signing self-test:** `tools/release/test-signing.ps1` (see "Signing").
+9. **Final folder:** `tools/release/assemble-release.ps1` copies the tested packages into the release layout and checks it.
 10. **Upload:** the final folder as the workflow artifact `ObsidianMM`, and the build record as `release-candidate`. **Nothing is published.**
 
 ## Owner steps before the first release
@@ -93,7 +93,7 @@ Each step runs on a fresh Windows runner, on every push and pull request:
 3. **Signing:** decide whether to stay unsigned (current policy) or to sign.
 4. **Windows check:** on a clean Windows 10 and/or 11 PC or VM (CI uses Windows Server):
    - unpack the release-candidate zip;
-   - run `tools/test-clean-install.ps1` (it deletes `%LOCALAPPDATA%\ObsidianMM`, so use a spare account or VM);
+   - run `tools/release/test-clean-install.ps1` (it deletes `%LOCALAPPDATA%\ObsidianMM`, so use a spare account or VM);
    - click through the pages with the keyboard at 100% and 150–200% scaling;
    - run `ObsidianMM.exe --measure C:\temp\measure.json` on your reference PC.
 5. **Version:** set `InformationalVersion` in `Directory.Build.props` (for example `0.1.0-alpha.1`) and move the CHANGELOG "Unreleased" entries under it, in a PR.

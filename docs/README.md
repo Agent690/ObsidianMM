@@ -1,26 +1,49 @@
 # ObsidianMM documentation
 
-| Start here | |
-|---|---|
-| [Progress ledger](PROGRESS.md) | What each phase delivered, exact commands, CI results, open risks, PASS/HOLD |
-| [Stabilization](stabilization/HANDOVER.md) | S00–S11 hardening track: roadmap, bug tracker, security audit, test matrix, decisions |
-| [Architecture](ARCHITECTURE.md) | How the code is organised, and recipes for adding a game, page, setting, migration or provider |
-| [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, architecture, data model, deployment workflow |
-| [Phase roadmap](CODEX_PHASES.md) | Phases 00–19 and their acceptance gates |
+## Start here
 
-| Specifications | |
+| Document | |
 |---|---|
+| [Stabilization handover](stabilization/HANDOVER.md) | **Current work:** where the S00–S11 hardening track stands and what comes next |
+| [Architecture](ARCHITECTURE.md) | How the code is organised, and recipes for adding a game, page, setting, migration or provider |
+| [Release policy](RELEASE.md) | The three packages, the release folder, signing, the draft-release workflow and the owner's steps |
+
+## Stabilization track (S00–S11)
+
+| Document | |
+|---|---|
+| [Roadmap](stabilization/ROADMAP.md) | What each phase must close |
+| [Bug tracker](stabilization/BUG_TRACKER.md) | Defects, risks, missing items, each with its evidence and target phase |
+| [Security audit](stabilization/SECURITY_AUDIT.md) | S00 self-review of every control against the threat model |
+| [Test matrix](stabilization/TEST_MATRIX.md) | Real CI results per phase, and test coverage by area |
+| [Decisions](stabilization/DECISIONS.md) | Owner and design decisions (D-001 onward) |
+| [Release checklist](stabilization/RELEASE_CHECKLIST.md) | Everything that must be ticked, with evidence, before a release |
+
+## Specifications
+
+| Document | |
+|---|---|
+| [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, data model, deployment workflow |
 | [Design system](DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, layout and accessibility rules |
 | [Smart Mod Engine](SMART_MOD_ENGINE.md) | Detection, classification, Safe Install / Smart Auto / Manual, task queue |
 | [Threat model](THREAT_MODEL.md) | Obsidian Shield: assets, trust boundaries, mandatory controls |
 | [Test plan](TEST_PLAN.md) | Required tests and release gates |
 | [Game compatibility](GAME_COMPATIBILITY.md) | Supported and candidate games and their evidence |
 
-| Guides | |
-|---|---|
-| [Wukong smoke test](SMOKE_TEST_WUKONG.md) | The owner's first real-game check, with a backup and an undo path |
-| [Stellar Blade smoke test](SMOKE_TEST_STELLAR_BLADE.md) | Optional real-game check for the second adapter |
-| [Release policy](RELEASE.md) | What a release contains, unsigned policy, owner steps |
-| [Release audit](RELEASE_AUDIT.md) | Gate-by-gate status for the first release (currently HOLD) |
+## Owner guides
 
-Screenshots in [`images/`](images) are rendered by CI from synthetic data.
+| Document | |
+|---|---|
+| [Wukong smoke test](SMOKE_TEST_WUKONG.md) | The first real-game check, with a backup and an undo path |
+| [Stellar Blade smoke test](SMOKE_TEST_STELLAR_BLADE.md) | Optional real-game check for the second adapter |
+
+## History (kept as written; not updated)
+
+| Document | |
+|---|---|
+| [Progress ledger](PROGRESS.md) | Phases 00–19: what each delivered, commands, CI results, PASS/HOLD |
+| [Phase roadmap](CODEX_PHASES.md) | The original 00–19 phase prompts and acceptance gates |
+| [Release audit](RELEASE_AUDIT.md) | Phase 19 gate-by-gate snapshot (HOLD); superseded by the [release checklist](stabilization/RELEASE_CHECKLIST.md) |
+
+Screenshots in [`images/`](images) are rendered by CI from synthetic data. Every relative link in these documents is
+checked in CI (`tools/dev/test-doc-links.ps1`).

@@ -11,7 +11,7 @@ Instructions for Claude Code in this repository. AGENTS.md is the binding contra
 
 ## Current track
 
-**Stabilization S00–S11.** S00 (baseline audit) is complete and waiting for owner approval. **Do not start S01 until the owner approves.**
+**Stabilization S00–S11.** S00 (baseline audit) and S07 (distribution, run ahead by owner waiver, DECISIONS D-008) are merged. **S01 is next. Do not start it until the owner says so.**
 
 ## Non-negotiables
 
@@ -25,7 +25,7 @@ Instructions for Claude Code in this repository. AGENTS.md is the binding contra
 
 ## Building and testing
 
-There is no .NET SDK in Claude's cloud workspace, so CI on Windows is the compiler. Push the branch, wait for `.github/workflows/ci.yml`, then read the job logs (HANDOVER.md, "How to work in this repository"). Locally on Windows: `build.bat`, or the commands in docs/stabilization/TEST_MATRIX.md.
+There is no .NET SDK in Claude's cloud workspace, so CI on Windows is the compiler. Push the branch, open a (draft) pull request, which is what starts `.github/workflows/ci.yml`, then read the job logs (HANDOVER.md, "How to work in this repository"). Locally on Windows: `build.bat`, or the commands in docs/stabilization/TEST_MATRIX.md.
 
 ## Style
 

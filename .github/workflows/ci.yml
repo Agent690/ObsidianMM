@@ -1,8 +1,10 @@
 name: CI
 
+# Runs once per change: on every pull request to main, and on main after a merge. (Listing branch pushes as well made
+# every PR commit run twice.) To get CI for a branch, open a draft pull request, or use "Run workflow" on the branch.
 on:
   push:
-    branches: [main, "feature/**", "fix/**", "chore/**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -142,7 +144,7 @@ jobs:
     secrets: inherit
 
   setup-script:
-    name: Developer setup script (dry run)
+    name: Developer tools (setup dry run, script lint, doc links)
     runs-on: windows-latest
     timeout-minutes: 15
 
@@ -156,15 +158,19 @@ jobs:
           if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
             Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion 1.24.0
           }
-          $issues = Get-ChildItem tools -Filter *.ps1 | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Severity Error, Warning `
+          $issues = Get-ChildItem tools -Recurse -Filter *.ps1 | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Severity Error, Warning `
             -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns, PSUseApprovedVerbs }
           $issues | Format-Table -AutoSize | Out-String | Write-Host
           if ($issues | Where-Object Severity -eq 'Error') { throw 'PSScriptAnalyzer reported errors.' }
 
+      - name: Documentation links (every relative Markdown link resolves)
+        shell: pwsh
+        run: ./tools/dev/test-doc-links.ps1
+
       - name: Dry run (PowerShell 7)
         shell: pwsh
-        run: ./tools/setup-dev.ps1 -DryRun -IncludeOptional
+        run: ./tools/dev/setup-dev.ps1 -DryRun -IncludeOptional
 
       - name: Dry run (Windows PowerShell 5.1)
         shell: powershell
-        run: ./tools/setup-dev.ps1 -DryRun -IncludeOptional
+        run: ./tools/dev/setup-dev.ps1 -DryRun -IncludeOptional

@@ -1,4 +1,4 @@
-; ObsidianMM one-click installer (Inno Setup 6). Built by tools/build-installer.ps1; see docs/RELEASE.md.
+; ObsidianMM one-click installer (Inno Setup 6). Built by tools/release/build-installer.ps1; see docs/RELEASE.md.
 ;
 ; - Per-user install: no administrator rights, nothing machine-wide. Program files go to
 ;   %LOCALAPPDATA%\Programs\ObsidianMM; ObsidianMM keeps its data in %LOCALAPPDATA%\ObsidianMM.
@@ -20,16 +20,16 @@
   #define Commit "local"
 #endif
 #ifndef SourceDir
-  #error SourceDir must point at the published ObsidianMM folder (tools/build-installer.ps1 sets it).
+  #error SourceDir must point at the published ObsidianMM folder (tools/release/build-installer.ps1 sets it).
 #endif
 #ifndef OutputDir
   #define OutputDir "."
 #endif
 #ifndef IconFile
-  #error IconFile must point at src\ObsidianMM.Desktop\Assets\ObsidianMM.ico (tools/build-installer.ps1 sets it).
+  #error IconFile must point at src\ObsidianMM.Desktop\Assets\ObsidianMM.ico (tools/release/build-installer.ps1 sets it).
 #endif
 #ifndef SignedSuffix
-  ; "-unsigned" unless tools/build-installer.ps1 was told the build is Authenticode-signed (see sign-artifacts.ps1).
+  ; "-unsigned" unless tools/release/build-installer.ps1 was told the build is Authenticode-signed (see tools/release/signing.ps1).
   #define SignedSuffix "-unsigned"
 #endif
 
@@ -66,7 +66,7 @@ OutputDir={#OutputDir}
 OutputBaseFilename=ObsidianMM-Setup-{#AppVersion}-{#Commit}-win-x64{#SignedSuffix}
 SetupIconFile={#IconFile}
 #ifdef UseSignTool
-; Set by tools/build-installer.ps1 only when an owner-provided certificate is configured: signs the setup and the
+; Set by tools/release/build-installer.ps1 only when an owner-provided certificate is configured: signs the setup and the
 ; uninstaller it contains. The result is verified afterwards; nothing is called signed unless Windows says Valid.
 SignTool=obsidianmm
 SignedUninstaller=yes

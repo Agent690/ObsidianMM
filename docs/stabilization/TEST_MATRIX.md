@@ -44,8 +44,8 @@ dotnet test ObsidianMM.slnx -c Release --no-build
 dotnet format ObsidianMM.slnx --verify-no-changes
 ObsidianMM.exe --self-check
 ObsidianMM.exe --measure <file.json>
-tools/package-release.ps1; tools/test-clean-install.ps1; tools/build-installer.ps1; tools/build-msi.ps1
-tools/write-release-manifest.ps1; tools/test-installer.ps1; tools/test-msi.ps1 -UpgradeMsi <msi>; tools/test-signing.ps1
+tools/release/package-release.ps1; tools/release/test-clean-install.ps1; tools/release/build-installer.ps1; tools/release/build-msi.ps1
+tools/release/write-release-manifest.ps1; tools/release/test-installer.ps1; tools/release/test-msi.ps1 -UpgradeMsi <msi>; tools/release/test-signing.ps1
 ```
 
 ## Coverage by area

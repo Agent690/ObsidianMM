@@ -11,7 +11,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $ReleaseDirectory = (Join-Path $PSScriptRoot '..\artifacts\release'),
+    [string] $ReleaseDirectory = (Join-Path $PSScriptRoot '..\..\artifacts\release'),
     [string] $Commit = '',
     [string] $OutputDirectory = '',
     [switch] $NoChecksums,
@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $WixVersion = '5.0.2'
 
-$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $ReleaseDirectory = [IO.Path]::GetFullPath($ReleaseDirectory)
 if (-not $OutputDirectory) { $OutputDirectory = $ReleaseDirectory }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)

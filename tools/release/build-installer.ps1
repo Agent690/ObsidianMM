@@ -11,7 +11,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $ReleaseDirectory = (Join-Path $PSScriptRoot '..\artifacts\release'),
+    [string] $ReleaseDirectory = (Join-Path $PSScriptRoot '..\..\artifacts\release'),
     [string] $Commit = '',
     [switch] $InstallInnoSetup
 )
@@ -19,7 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$root = Resolve-Path (Join-Path $PSScriptRoot '..')
+$root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $ReleaseDirectory = [IO.Path]::GetFullPath($ReleaseDirectory)
 $publish = Join-Path $ReleaseDirectory 'publish\ObsidianMM'
 if (-not (Test-Path (Join-Path $publish 'ObsidianMM.exe'))) { throw "Run package-release.ps1 first: $publish has no ObsidianMM.exe." }
