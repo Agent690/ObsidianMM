@@ -1,0 +1,136 @@
+# Security audit (S00 baseline)
+
+- **Scope:** `main` at **521b14e**, read on 2026-12-01 by Claude Code.
+- **Method:** I read the code in each area against [THREAT_MODEL.md](../THREAT_MODEL.md) and the blueprint, then checked which tests cover each control. No dynamic attack testing was done in S00. Findings are filed in [BUG_TRACKER.md](BUG_TRACKER.md).
+- **Not independent:** the same assistant wrote much of this code. An independent review (S11) is still required before any public release.
+
+**Overall:** no Critical or High issue was found. The main controls are in place and tested. The gaps are about crash-safety outside the deployment coordinator, path-based rather than handle-based link checks, and decoder memory limits.
+
+## 1. Filesystem and deployment safety
+
+**In place (verified by reading the code):**
+- **One writer.** `DeploymentCoordinator` is the only code that changes game files. Every change is planned and sealed with a SHA-256 plan hash, then re-checked step by step before anything runs: `Revalidate` refuses on any difference.
+- **Each step:** journal the intent (fsync) → back up → write to a temp file next to the target → re-check for links → rename without overwrite → verify the hash afterwards.
+- **Never touches what isn't ours:** unmanaged files are never overwritten or deleted. A managed file changed outside the app ("drift") blocks the change.
+- **Strict targets:** `ResolveTarget` keeps every target inside the deploy root, rejects `..`, rooted, device and UNC names, and refuses a path through a link or junction. `EnsurePlainFile` refuses symlinks and files with more than one hard link.
+- **Locks and the game:** one lock file per installation (`FileShare.None`), and no change runs while the game process is running.
+- **Lockdown:** any `recovery_blocked` transaction stops all further changes to that game (`EnsureNotBlocked`).
+
+**Risks:**
+- RISK-001: link checks are by path, not by handle (TOCTOU).
+- RISK-002: bulk runs execute rebuilt plans rather than the previewed ones.
+
+**Tests:** `DeploymentTests` (20), `CrashRecoveryTests` (7), `RepairRecoveryTests` (6), `InstallServiceTests` (31), `LifecycleTests` (22), plus the Wukong and Stellar Blade workflow tests.
+
+## 2. Crash recovery and data-loss prevention
+
+**In place:**
+- **Startup recovery** runs before any page loads (`CompositionRoot.InitializeStorage`):
+  - committed transactions are finalised;
+  - anything else is undone newest-first, checking the disk before each undo;
+  - anything that doesn't match blocks for review instead of guessing.
+  - It is idempotent and survives a crash during recovery itself (tested).
+- **The journal** writes one JSON line per record with `Flush(flushToDisk: true)`, and a torn final line is ignored (tested).
+- **Database:** migrations back the database up first, run each step in a transaction, and a database newer than the app is refused.
+- **Save snapshots** are copied with SHA-256, re-checked against the source, and published by an atomic folder rename. Pinned snapshots are never pruned.
+
+**Defects:**
+- BUG-001: a save restore isn't journaled, so a crash part-way leaves mixed saves.
+- BUG-002: corruption in the middle of a journal stops recovery early.
+- BUG-003: save restore copies without flushing.
+- BUG-004: a journal without its first line leaves a stale `running` row.
+- BUG-005: restore deletes without re-hashing.
+
+**Untested:** corruption in the middle of a journal, a journal without "begin", and a crash during save restore.
+
+## 3. Archive security
+
+**In place (`ArchiveStager`, `ArchivePathRules`, `FileTypePolicy`):**
+- **Format** is recognised by signature bytes; the extension is trusted only for a loose `.pak`.
+- **Entries are validated before anything is written:**
+  - encryption and multi-volume archives are refused;
+  - symlink and junction entries are refused (Windows reparse and Unix mode bits);
+  - unsafe names are refused: absolute, `..`, device names, reserved characters, depth or length limits;
+  - Windows case and look-alike name collisions, and file/folder name clashes, are refused;
+  - the declared size per entry and in total is checked;
+  - installers and scripts are excluded and never extracted.
+- **Live limits during extraction:** 20,000 entries, 2 GiB per file and in total, 15 minutes, a free-space margin, and `CreateNew` writes only, inside a marked private staging folder.
+- **Clean-up** removes a folder only if it is directly in the staging root and carries the marker file.
+- **Malware scan:** Microsoft Defender runs on the staged folder, and a detection deletes everything. The app never claims a scan passed when the scanner was unavailable.
+
+**Risk:** RISK-003, decoder dictionary memory for crafted 7z/RAR archives.
+
+**Tests:** `ArchiveStagerTests` (26 tests, 12 cases), `ArchiveRulesTests` (11 tests, 59 cases), `SecurityTests` (12).
+
+## 4. Nexus download integrity
+
+**In place:**
+- **API key:** stored with DPAPI (current user) and sent per request on `api.nexusmods.com` only, never as a default header (`NexusApiClient` L193).
+- **Redirects:** followed by hand (at most 3). Every hop must be HTTPS on an allow-listed host (`nexus-cdn.com`, `nexusmods.com` and their subdomains), on the default port, with no user-info.
+- **Partial files:** resumed only with `If-Range` (ETag or Last-Modified) and a recorded size; anything not provably the same file starts over. Partial files never install.
+- **Size limits:** an over-limit or longer-than-expected stream is discarded.
+- **NXM links** are parsed strictly: scheme, game, numeric ids, `key` and `expires` together, and an expiry check. Signed query values are redacted from logs.
+- **Cross-game guard:** a file downloaded for one game is refused for another (Phase 18).
+
+**Risks:**
+- RISK-005: downloads are verified by size only, with no provider hash.
+- RISK-006: the 30-minute client timeout interrupts large slow downloads.
+
+**Tests:** `NexusTests` (37 tests, 28 cases), `DownloadQueueTests` (15), `DownloadFolderWatcherTests` (12).
+
+## 5. SQLite reliability
+
+**In place:**
+- WAL journal mode, `busy_timeout = 5000`, foreign keys on, and no connection pooling, so every operation gets a fresh, short-lived connection.
+- Migrations are numbered without gaps; there is a backup before migrating and a `foreign_key_check` after it.
+- Values are always bound as parameters. SQL text is built only from constants (`Columns`, `Select`, `UnusedCondition`) and generated parameter names (`$m0…` in `SqliteDeploymentStore.GetOwnedPaths`). I checked every interpolated `CommandText`.
+
+**Risk:** RISK-004, no startup integrity check, and `synchronous` is not set explicitly.
+
+**Tests:** `DatabaseTests` (12), `TaskQueueTests` (9), and store tests inside each feature suite.
+
+## 6. Mod lifecycle
+
+**In place:**
+- Enable, disable, repair, uninstall and undo all go through the coordinator.
+- Dependency and conflict checks block unsafe changes; a profile switch rolls back the first step if the second fails.
+- Vanilla Mode remembers what to restore.
+
+**Risk:** RISK-002. **Maintainability:** MAINT-001.
+
+## 7. Installer
+
+**In place (`installer/ObsidianMM.iss`):**
+- Per-user install with no administrator rights and nothing machine-wide (tested: no HKLM entry).
+- No wildcard deletes.
+- Uninstall removes the `nxm://` handler only if it points at this install, and keeps user data.
+- Restart Manager closes a running copy before installing.
+- **Tested on every CI run:** install, file hashes, shortcuts, Apps entry, self-check, a real start, upgrade and uninstall.
+
+**Risks:**
+- RISK-007: upgrades leave stale files.
+- RISK-008: the Inno Setup version isn't pinned.
+- MISS-003: releases are unsigned.
+
+## 8. Supply chain and secrets (from Phase 19, re-checked at baseline)
+
+On run 46617634522:
+- Locked restore, pinned SDK and packages.
+- gitleaks found no leaks across the whole history.
+- No known vulnerable packages.
+- SBOM and licence allow-list: 12 third-party components, all MIT or Apache-2.0.
+
+## Threat-model coverage
+
+| THREAT_MODEL control | Status |
+|---|---|
+| Journaled, verified deployment; no unmanaged overwrite | In place (RISK-001 hardening open) |
+| Strict archive validation and limits | In place (RISK-003 open) |
+| HTTPS, approved endpoints, no credential forwarding on redirects | In place |
+| Strict NXM parsing; signed values redacted | In place |
+| DPAPI user-scope secrets; revoke and logout | In place |
+| Redacted, bounded local logs | In place (pattern-based; reports are reviewed before sharing) |
+| Emergency lockdown on unresolved recovery | In place |
+| Pinned dependencies, secret scan, vulnerability scan, SBOM, licence review | In place |
+| Signed releases, or disclosed unsigned with no auto-update | Disclosed unsigned; no auto-update code |
+| Independent security review | **Pending (S11)** |

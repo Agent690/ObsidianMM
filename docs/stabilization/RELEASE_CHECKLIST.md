@@ -1,0 +1,37 @@
+# Release checklist (after stabilization)
+
+Tick an item only with evidence: a run id, a PR or a file. It complements [RELEASE.md](../RELEASE.md) (process) and [RELEASE_AUDIT.md](../RELEASE_AUDIT.md) (Phase 19 gate audit).
+
+## Stabilization phases
+
+- [x] **S00** baseline audit: this folder (awaiting owner approval)
+- [ ] **S01** deployment safety: RISK-001 and RISK-002 closed or shown not reproducible
+- [ ] **S02** crash recovery: BUG-001 to BUG-005 fixed, with tests
+- [ ] **S03** archive security: RISK-003 closed; crafted-archive corpus in CI
+- [ ] **S04** Nexus reliability: RISK-005 and RISK-006 resolved; registration path decided
+- [ ] **S05** database reliability: RISK-004 closed
+- [ ] **S06** mod lifecycle: partial runs explicit and tested; MAINT-001 done
+- [ ] **S07** installer: pinned toolchain; safe stale-file removal; icon
+- [ ] **S08** OG logo and eighth theme, with artwork rights confirmed
+- [ ] **S09** performance: search target measured; reference-PC `--measure`
+- [ ] **S10** real-world: Wukong smoke test passed on the owner's PC; Windows 10 and 11 install checks
+- [ ] **S11** independent audit signed off
+
+## Every release candidate (automated in CI; record the run id)
+
+- [ ] Build has 0 warnings; format passes; all tests pass
+- [ ] `--self-check` exit code 0
+- [ ] gitleaks reports no leaks; no High or Critical vulnerable packages
+- [ ] SBOM and licence allow-list pass
+- [ ] Zip clean-install test: all PASS
+- [ ] Installer test (install, upgrade, uninstall): all PASS
+- [ ] SHA-256 for zip, setup and SBOM recorded in the release notes
+
+## Owner gates
+
+- [ ] No open Critical or High item in BUG_TRACKER.md
+- [ ] Nexus Mods: app registered, **or** Nexus features released as personal-key / testing only, and stated in the release notes
+- [ ] Signing decided: signed, **or** unsigned with visible notice (current policy)
+- [ ] Version set in `Directory.Build.props`; CHANGELOG "Unreleased" moved under it
+- [ ] Owner approval recorded in the release PR
+- [ ] The GitHub release is created by the owner (draft first). The assistant never publishes.
