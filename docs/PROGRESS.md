@@ -903,4 +903,55 @@ Branch: `feature/phase-16-profiles`. Status: **PASS pending owner review**. All 
 - **No rename in the UI:** profile rename exists in the store but is not offered on the page yet.
 - **Only installed mods are imported:** import matches mods you already have, by archive hash. Missing mods must be downloaded by hand (their Nexus page is listed).
 
-Phases 17–19: NOT STARTED.
+## Phase 17 — Diagnostics
+Branch: `feature/phase-17-diagnostics` (PR #33, merged before the last fixes; the follow-up is on `docs/phase-17-progress`). Status: **PASS pending owner review**. All evidence comes from fixtures; no real game or real save was used.
+
+### Implemented
+- **Redacted local logs** (`IAppLog`, `FileAppLog`):
+  - one file per day under `State/logs`, at most 5 MB each, kept for 14 days; logging never throws;
+  - every line is redacted before it is written: URL queries (including `nxm://` keys and expiry), bearer tokens, `key=`/`token=`/`password=`-style values, e-mail addresses, Steam IDs, long secret-looking tokens, the user profile path, the user name and the PC name;
+  - startup, recovery, installs, mod changes, verification and unhandled exceptions are logged.
+- **Save snapshots** (schema **v9**, `SaveSnapshots` table; `SaveBackupService`):
+  - Wukong save locations: the game folder (`b1\Saved\SaveGames`) and Local AppData (`b1\Saved\SaveGames`). Sources disagree, so both are backed up and marked **not confirmed on a real install**;
+  - a snapshot is taken only with the game closed; links are refused; limits of 20,000 files and 8 GB, and free space must cover the copy plus 64 MB;
+  - each file is copied with SHA-256, the source is re-checked for changes, each copy is verified, a `manifest.json` is written, and only then is the snapshot published;
+  - the newest 10 unpinned snapshots are kept; pinned snapshots are never removed automatically, and a pinned snapshot cannot be deleted.
+- **Restore**:
+  - a preview first verifies the snapshot's hashes and safe paths, and lists files to replace, add or remove (only in locations the snapshot covers);
+  - current saves are snapshotted first ("before restore"), so a restore can be undone from the list;
+  - files are written through temporary files and verified afterwards; on failure the pre-restore snapshot is put back.
+- **Mod Doctor** (`ModDoctor`): read-only findings, each with evidence and a next step, sorted Blocker → Warning → Note. **There is no score.** It checks:
+  - blockers: interrupted changes, missing or changed mod files, missing requirements, and conflicting mods both enabled;
+  - warnings: verification not allowing changes, framework checks, outdated compatibility, and less than 2 GB free on the game or library drive;
+  - notes: unconfirmed compatibility, files in the mods folder not installed by ObsidianMM, a manual proxy DLL, failed downloads, saves never backed up or older than 7 days, and the game running.
+- **Pre-launch checks** ("Check and launch the game"): runs Mod Doctor and does not launch if anything blocks, or if the game is already running. It can optionally back up saves first, and does not launch if that backup fails. Steam installs are started through `steam://rungameid/`.
+- **Storage manager**: sizes for mod archives, game file backups, save snapshots, temporary files, database and journal, and logs.
+  - Archives that no installed mod, active import, listed found archive or pending download uses can be reviewed and removed.
+  - Each archive is checked again inside a transaction just before removal, and only files inside the library archives folder are deleted.
+- **Diagnostics page** with Mod Doctor, storage, a log viewer, "Open log folder", and "Save a report..." (a redacted text report you can read before sharing; nothing is ever sent).
+- **Backups page** with the backup label, the launch-backup option, the restore preview, and pin/restore/delete.
+
+### Evidence (TEST_PLAN.md: save restore, doctor findings, redaction, storage cleanup)
+- Run 46593568698 on 330c2a1:
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **835 passed / 0 failed / 0 skipped** (Integration.Tests 503, Core.Tests 188, Desktop.Tests 144).
+  - Self-check exit code 0.
+- **Core DiagnosticsTests (8 tests, 24 cases):** secrets and personal data removed; harmless text, hashes, paths and URLs kept; control characters; short names not over-redacted; save location resolution; unsafe snapshot paths rejected; pre-launch rules.
+- **SaveBackupTests (10):** manifest and verified copies; refused while the game runs; refused on low space; restore preview, restore and undo; a damaged snapshot is refused; a path-traversal manifest is refused; retention keeps pins; the snapshot being restored is never pruned; no saves; the launch-backup setting.
+- **Integration DiagnosticsTests (10):** a healthy fixture has no blockers; changed files, missing requirements and enabled conflicts are blockers; low space, outdated compatibility and a running game are reported; findings are ordered with no score; only unused archives are offered and removed after review (including read-only library archives); archives still in use are skipped; logs are redacted on disk, pruned to 14 files, and never throw.
+- **DiagnosticsPagesTests (12):** backup, preview, confirm and cancel, pin and delete; checks summary; launch blocked by a blocker or a running game; backup-before-launch failure stops the launch; storage review and removal; report export; navigation.
+- **Bug found by CI and fixed:** library archives are stored read-only, so removal failed silently. The fix clears the read-only flag on that file just before deleting it. This fix is **not on main yet** because PR #33 was merged before it.
+- **Screenshots** on the fixture game:
+  - `backups-1-snapshot.png`: one verified snapshot, with the save locations found and not found.
+  - `backups-2-restore-preview.png`: the restore preview lists the one save it will replace. The harness then restores it and checks the content.
+  - `diagnostics-1-doctor-and-storage.png`: nothing blocks launching, with 2 notes (unconfirmed compatibility, and a hand-placed file); storage sizes with 2 unused archives; the redacted log.
+
+### Not verified / risks
+- **Save locations not confirmed:** where Wukong keeps saves has not been checked on a real install. Saves in some other folder would not be backed up.
+- **Not tried on a real game:** no real save has been backed up or restored, and no real launch has gone through the pre-launch checks.
+- **Launching outside ObsidianMM skips the checks:** starting the game from Steam or a shortcut runs none of them.
+- **Steam Cloud** may overwrite a restored save; the page does not warn about this yet.
+- **Redaction is pattern-based:** a secret in an unusual format could be missed. That is why a report is a file you read before sharing.
+- **The log viewer** does not wrap long lines.
+
+Phases 18–19: NOT STARTED.

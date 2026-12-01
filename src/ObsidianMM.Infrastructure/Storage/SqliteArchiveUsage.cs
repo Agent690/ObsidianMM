@@ -31,7 +31,7 @@ public sealed class SqliteArchiveUsage(ObsidianDatabase database) : IArchiveUsag
         while (reader.Read())
         {
             list.Add(new UnusedArchive(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3), reader.GetString(4),
-                DateTimeOffset.Parse(reader.GetString(5), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)));
+                DateTimeOffset.TryParse(reader.GetString(5), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var imported) ? imported : DateTimeOffset.MinValue));
         }
 
         return list;

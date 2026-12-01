@@ -397,6 +397,50 @@ internal sealed class ShellHarness : IDisposable
                 }
             }
 
+            // Backups and Diagnostics (Phase 17): a fixture save is backed up, changed, and restored from a preview.
+            var game = _services.GetRequiredService<IActiveGame>().ActiveInstallation!;
+            var save = Path.Combine(game.RootPath, "b1", "Saved", "SaveGames", "76561198000000000", "ArchiveSaveFile.1.sav");
+            Directory.CreateDirectory(Path.GetDirectoryName(save)!);
+            File.WriteAllText(save, "fixture save: chapter three");
+            Shell.NavigateTo(PageKey.Backups);
+            if (Shell.CurrentPage.Body is not BackupsViewModel backups)
+            {
+                throw new InvalidOperationException("The Backups page is missing.");
+            }
+
+            backups.Refresh();
+            backups.Label = "Before the chapter four boss";
+            Await(() => backups.BackUpCommand.ExecuteAsync(null));
+            if (!backups.HasSnapshots)
+            {
+                throw new InvalidOperationException("The fixture save was not backed up: " + backups.StatusText);
+            }
+
+            Resize(1280, 900);
+            written.Add(Save(directory, "backups-1-snapshot.png", 1.0));
+            File.WriteAllText(save, "fixture save: damaged");
+            Await(() => backups.Snapshots[0].RestoreCommand.ExecuteAsync(null));
+            written.Add(Save(directory, "backups-2-restore-preview.png", 1.0));
+            Await(() => backups.ConfirmRestoreCommand.ExecuteAsync(null));
+            if (File.ReadAllText(save) != "fixture save: chapter three")
+            {
+                throw new InvalidOperationException("The restore did not bring the save back: " + backups.StatusText);
+            }
+
+            Shell.NavigateTo(PageKey.Diagnostics);
+            if (Shell.Diagnostics is { } diagnostics)
+            {
+                Await(diagnostics.RunChecksAsync);
+                Await(() => diagnostics.MeasureStorageCommand.ExecuteAsync(null));
+                if (diagnostics.Findings.Any(f => f.IsBlocker))
+                {
+                    throw new InvalidOperationException("Mod Doctor found a blocker on the fixture game: " + string.Join(" | ", diagnostics.Findings.Where(f => f.IsBlocker).Select(f => f.Title)));
+                }
+
+                Resize(1280, 1500);
+                written.Add(Save(directory, "diagnostics-1-doctor-and-storage.png", 1.0));
+            }
+
             Resize(1280, 720);
 
             // Downloads page: a watched fixture folder with one finished archive, found by two bounded scans.

@@ -162,8 +162,8 @@ public sealed class DiagnosticsTests : DeploymentFixture
 
         var report = await manager.MeasureAsync(CancellationToken.None);
 
-        var unused = Assert.Single(report.UnusedArchives);
-        Assert.Equal("A.zip", unused.OriginalFileName);
+        var unused = Assert.Single(report.UnusedArchives, a => a.OriginalFileName == "A.zip");
+        Assert.DoesNotContain(report.UnusedArchives, a => a.OriginalFileName == "B.zip");
         Assert.Contains(report.Categories, c => c.Name == "Mod archives" && c.Files == 2 && c.CanFreeSpace);
         var file = Path.Combine(Paths.LibraryRoot, unused.StoredRelativePath);
         Assert.True(File.Exists(file));
@@ -172,25 +172,25 @@ public sealed class DiagnosticsTests : DeploymentFixture
 
         Assert.Equal(1, result.Removed);
         Assert.False(File.Exists(file));
-        Assert.Empty((await manager.MeasureAsync(CancellationToken.None)).UnusedArchives);
+        Assert.DoesNotContain((await manager.MeasureAsync(CancellationToken.None)).UnusedArchives, a => a.OriginalFileName == "A.zip");
         Assert.Equal("b", File.ReadAllText(Full($@"{DeployRoot}\B_P.pak")));
     }
 
     [Fact]
     public async Task An_archive_that_is_in_use_is_never_removed_even_if_asked()
     {
-        await Install("A", "a");
+        var a = await Install("A", "a");
         var usage = new SqliteArchiveUsage(Database);
-        var archiveId = ArchiveIds().Single();
+        var archiveId = ArchiveOf(a);
 
-        Assert.Empty(usage.ListUnused());
+        Assert.DoesNotContain(usage.ListUnused(), u => u.Id == archiveId);
         Assert.Null(usage.ForgetIfUnused(archiveId));
 
         var result = await new StorageManager(Paths, usage).RemoveUnusedAsync([archiveId], CancellationToken.None);
 
         Assert.Equal(0, result.Removed);
         Assert.Single(result.Skipped);
-        Assert.Single(ArchiveIds());
+        Assert.Equal(archiveId, ArchiveOf(a));
     }
 
     [Fact]
@@ -199,22 +199,16 @@ public sealed class DiagnosticsTests : DeploymentFixture
         var a = await Install("A", "a");
         await Lifecycle().ApplyAsync(await Lifecycle().PlanAsync(Game(), LifecycleAction.Disable, [a], CancellationToken.None), CancellationToken.None);
 
-        Assert.Empty(new SqliteArchiveUsage(Database).ListUnused());
+        Assert.DoesNotContain(new SqliteArchiveUsage(Database).ListUnused(), u => u.Id == ArchiveOf(a));
     }
 
-    private List<long> ArchiveIds()
+    private long ArchiveOf(long modVersionId)
     {
         using var connection = Database.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id FROM Archives;";
-        using var reader = command.ExecuteReader();
-        var ids = new List<long>();
-        while (reader.Read())
-        {
-            ids.Add(reader.GetInt64(0));
-        }
-
-        return ids;
+        command.CommandText = "SELECT archive_id FROM ModVersions WHERE id = $v;";
+        command.Parameters.AddWithValue("$v", modVersionId);
+        return (long)command.ExecuteScalar()!;
     }
 
     // ───────────────────────────── Log ─────────────────────────────

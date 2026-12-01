@@ -3,6 +3,7 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Storage;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;

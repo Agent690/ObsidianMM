@@ -79,6 +79,7 @@ public sealed class StorageManager(StoragePaths paths, IArchiveUsage usage, IApp
                 if (file.Exists)
                 {
                     freed += file.Length;
+                    file.Attributes &= ~FileAttributes.ReadOnly; // Library archives are stored read-only so nothing changes them by accident.
                     file.Delete();
                 }
 
