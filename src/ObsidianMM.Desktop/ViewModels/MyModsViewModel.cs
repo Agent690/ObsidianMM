@@ -61,8 +61,8 @@ public sealed partial class MyModsViewModel : ObservableObject
         Context = new MyModsContext(activeGame, log);
         Context.BusyChanged += (_, _) => OnBusyChanged();
         Verification = new VerificationPanelViewModel(Context, verification, () => RefreshInstalled());
-        Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, () => Install.DiscardPreview());
-        Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, () => Check.CheckedPath, () => RefreshInstalled());
+        Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, DiscardInstallPreview);
+        Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, CheckedArchive, () => RefreshInstalled());
         CancelCommand = new RelayCommand(CancelRunning, () => IsBusy);
         InitializeUpdates();
         InitializeLifecycle();
@@ -101,6 +101,11 @@ public sealed partial class MyModsViewModel : ObservableObject
         CancelCommand.NotifyCanExecuteChanged();
         RaiseLifecycleCommands();
     }
+
+    // The two parts refer to each other; methods (not lambdas) keep that out of the constructor's null analysis.
+    private void DiscardInstallPreview() => Install.DiscardPreview();
+
+    private string? CheckedArchive() => Check.CheckedPath;
 
     private void CancelRunning()
     {
