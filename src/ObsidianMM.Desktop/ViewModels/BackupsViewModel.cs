@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -63,17 +62,11 @@ public sealed class BackupsViewModel : ObservableObject
         BackUpCommand = new AsyncRelayCommand(BackUpAsync, () => _activeGame.ActiveInstallation is not null && !_busy);
         ConfirmRestoreCommand = new AsyncRelayCommand(RestoreAsync, () => _preview is { CanRestore: true, ChangesNothing: false } && !_busy);
         CancelRestoreCommand = new RelayCommand(ClearPreview, () => _preview is not null);
-        if (activeGame is INotifyPropertyChanged notify)
+        activeGame.ActiveGameChanged += (_, _) =>
         {
-            notify.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
-                {
-                    ClearPreview();
-                    Refresh();
-                }
-            };
-        }
+            ClearPreview();
+            Refresh();
+        };
 
         Refresh();
     }

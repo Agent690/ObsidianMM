@@ -18,7 +18,7 @@ public class FrameworksViewModelTests
     private static (FrameworksViewModel Vm, FakeMods Mods) Create(KnownInstallation? game = null, Func<string, GameProfile?>? find = null)
     {
         var mods = new FakeMods();
-        var active = new ActiveGame(game);
+        var active = new TestActiveGame(game);
         var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active);
         return (new FrameworksViewModel(active, mods, myMods, find ?? GameProfiles.Find), mods);
     }
@@ -74,7 +74,7 @@ public class FrameworksViewModelTests
     [Fact]
     public void The_shell_shows_the_frameworks_page_and_sends_installs_to_my_mods()
     {
-        var active = new ActiveGame(Game);
+        var active = new TestActiveGame(Game);
         var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active);
         var frameworks = new FrameworksViewModel(active, new FakeMods(), myMods, GameProfiles.Find);
         var shell = new ShellViewModel(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()),
@@ -85,11 +85,6 @@ public class FrameworksViewModelTests
 
         frameworks.OpenMyModsCommand.Execute(null);
         Assert.Equal(PageKey.MyMods, shell.CurrentPage.Key);
-    }
-
-    private sealed class ActiveGame(KnownInstallation? installation) : IActiveGame
-    {
-        public KnownInstallation? ActiveInstallation { get; } = installation;
     }
 
     private sealed class FakeMods : IModRepository

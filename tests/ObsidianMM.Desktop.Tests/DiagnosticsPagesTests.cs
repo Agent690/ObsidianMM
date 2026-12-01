@@ -27,7 +27,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
     public async Task Backing_up_shows_the_result_and_lists_the_snapshot()
     {
         var saves = new FakeSaves();
-        var vm = new BackupsViewModel(new ActiveGame(Game), saves) { Label = "Before boss" };
+        var vm = new BackupsViewModel(new TestActiveGame(Game), saves) { Label = "Before boss" };
 
         await vm.BackUpCommand.ExecuteAsync(null);
 
@@ -41,7 +41,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
     public async Task A_restore_is_previewed_and_only_runs_after_confirmation()
     {
         var saves = new FakeSaves();
-        var vm = new BackupsViewModel(new ActiveGame(Game), saves);
+        var vm = new BackupsViewModel(new TestActiveGame(Game), saves);
         await vm.BackUpCommand.ExecuteAsync(null);
 
         await vm.Snapshots[0].RestoreCommand.ExecuteAsync(null);
@@ -61,7 +61,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
     public async Task A_blocked_restore_cannot_be_confirmed()
     {
         var saves = new FakeSaves { Problem = "Close the game first." };
-        var vm = new BackupsViewModel(new ActiveGame(Game), saves);
+        var vm = new BackupsViewModel(new TestActiveGame(Game), saves);
         await vm.BackUpCommand.ExecuteAsync(null);
 
         await vm.Snapshots[0].RestoreCommand.ExecuteAsync(null);
@@ -74,7 +74,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
     public async Task Pinned_snapshots_cannot_be_deleted_from_the_list()
     {
         var saves = new FakeSaves();
-        var vm = new BackupsViewModel(new ActiveGame(Game), saves);
+        var vm = new BackupsViewModel(new TestActiveGame(Game), saves);
         await vm.BackUpCommand.ExecuteAsync(null);
 
         vm.Snapshots[0].PinCommand.Execute(null);
@@ -89,7 +89,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
     private Setup Create(string? savePath = null)
     {
-        var active = new ActiveGame(Game);
+        var active = new TestActiveGame(Game);
         var lifecycle = new LifecycleFlowTests.FakeLifecycle([new InstalledMod(1, 1, "Alpha", new string('a', 64), "Alpha.zip", true, 1)]);
         var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
         var doctor = new FakeDoctor();
@@ -206,7 +206,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
     public void The_shell_shows_both_pages_and_follows_finding_actions()
     {
         var s = Create();
-        var backups = new BackupsViewModel(new ActiveGame(Game), s.Saves);
+        var backups = new BackupsViewModel(new TestActiveGame(Game), s.Saves);
         var shell = new ShellViewModel(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()),
             TestShell.CreateGames(), s.MyMods, null, null, null, null, backups, s.Vm);
 
@@ -217,11 +217,6 @@ public sealed class DiagnosticsPagesTests : IDisposable
     }
 
     // ───────────────────────────── Fakes ─────────────────────────────
-
-    private sealed class ActiveGame(KnownInstallation? installation) : IActiveGame
-    {
-        public KnownInstallation? ActiveInstallation { get; } = installation;
-    }
 
     private sealed class FakeProbe : IGameRunningProbe
     {

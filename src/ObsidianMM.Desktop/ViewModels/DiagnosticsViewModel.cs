@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -127,19 +126,13 @@ public sealed class DiagnosticsViewModel : ObservableObject
         OpenLogFolderCommand = new RelayCommand(() => _shell.OpenFolder(_log.Folder), () => _log.Folder.Length > 0);
         ExportReportCommand = new AsyncRelayCommand(ExportReportAsync, () => !_busy);
 
-        if (activeGame is INotifyPropertyChanged notify)
+        activeGame.ActiveGameChanged += (_, _) =>
         {
-            notify.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
-                {
-                    _report = null;
-                    Findings.Clear();
-                    Summary = "Not checked yet.";
-                    RaiseCommands();
-                }
-            };
-        }
+            _report = null;
+            Findings.Clear();
+            Summary = "Not checked yet.";
+            RaiseCommands();
+        };
 
         RefreshLog();
     }

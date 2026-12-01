@@ -362,18 +362,14 @@ public sealed partial class MyModsViewModel : ObservableObject
     private void ShowClassification(StagingResult staging)
     {
         var installation = _activeGame.ActiveInstallation;
-        var profile = (installation is null ? null : GameProfiles.Find(installation.AdapterId)) ?? GameProfiles.BlackMythWukong;
-        var c = _classifier.Classify(staging, profile);
-
-        KindText = c.Kind switch
+        if ((installation is null ? null : GameProfiles.Find(installation.AdapterId)) is not { } profile)
         {
-            PackageKind.PakMod => "PAK mod",
-            PackageKind.IoStoreMod => "IoStore mod (.pak + .utoc + .ucas)",
-            PackageKind.ScriptMod => "Script mod (UE4SS)",
-            PackageKind.CSharpMod => "C# mod (CSharpLoader)",
-            PackageKind.Framework => c.CanInstall ? "Framework" : "Framework or native code",
-            _ => "Unrecognised layout",
-        };
+            ShowClassificationWithoutGame(staging);
+            return;
+        }
+
+        var c = _classifier.Classify(staging, profile);
+        KindText = KindName(c);
 
         StatusText = c.Status switch
         {
@@ -413,6 +409,44 @@ public sealed partial class MyModsViewModel : ObservableObject
         ClassificationStatus = c.Status;
         RaiseClassificationLists();
     }
+
+    /// <summary>
+    /// No game chosen yet: the archive is checked against every supported game, and the report says which ones it fits.
+    /// Target paths differ per game, so none are shown until a game is chosen.
+    /// </summary>
+    private void ShowClassificationWithoutGame(StagingResult staging)
+    {
+        var results = GameProfiles.All.Select(p => (Profile: p, Result: _classifier.Classify(staging, p))).ToList();
+        var fitting = results.Where(r => r.Result.Status is Core.Classification.ClassificationStatus.Ready or Core.Classification.ClassificationStatus.NeedsChoice).ToList();
+        var shown = fitting.Count > 0 ? fitting[0].Result : results[0].Result;
+
+        KindText = KindName(shown);
+        StatusText = fitting.Count > 0
+            ? "Fits " + string.Join(", ", fitting.Select(r => r.Profile.DisplayName)) + ". Choose the game on the Games page to see exactly where its files would go."
+            : "Not recognised for any supported game. Nothing will be installed, and nothing is guessed.";
+        foreach (var variant in shown.Variants)
+        {
+            Options.Add(string.Create(CultureInfo.CurrentCulture, $"{variant.Name} · {variant.Files.Count} file(s)"));
+        }
+
+        foreach (var note in shown.Problems)
+        {
+            Notes.Add(note);
+        }
+
+        ClassificationStatus = shown.Status;
+        RaiseClassificationLists();
+    }
+
+    private static string KindName(ClassificationResult c) => c.Kind switch
+    {
+        PackageKind.PakMod => "PAK mod",
+        PackageKind.IoStoreMod => "IoStore mod (.pak + .utoc + .ucas)",
+        PackageKind.ScriptMod => "Script mod (UE4SS)",
+        PackageKind.CSharpMod => "C# mod (CSharpLoader)",
+        PackageKind.Framework => c.CanInstall ? "Framework" : "Framework or native code",
+        _ => "Unrecognised layout",
+    };
 
     private void RaiseClassificationLists()
     {

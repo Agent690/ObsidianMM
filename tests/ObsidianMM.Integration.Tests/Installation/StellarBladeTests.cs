@@ -324,13 +324,6 @@ public sealed class StellarBladeTests : DeploymentFixture
         Assert.Null(store.ActiveInstallationId);
     }
 
-    private sealed class FakeBuildReader : IGameBuildReader
-    {
-        public string? BuildId { get; set; }
-
-        public string? ReadBuildId(GameProfile profile, string gameRoot) => BuildId;
-    }
-
     /// <summary>Says every archive came from the given Nexus game domain.</summary>
     private sealed class FixedLinks(string domain) : IProviderLinkStore
     {

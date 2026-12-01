@@ -165,8 +165,15 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $zip = Join-Path $dir "gitleaks_${v}_windows_x64.zip"
           $sums = Join-Path $dir 'checksums.txt'
-          Invoke-WebRequest "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_windows_x64.zip" -OutFile $zip
-          Invoke-WebRequest "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_checksums.txt" -OutFile $sums
+          # GitHub's download CDN occasionally fails a request; retry a few times. The hash checks below still decide.
+          function Get-File([string] $url, [string] $out) {
+            for ($i = 1; $i -le 3; $i++) {
+              try { Invoke-WebRequest $url -OutFile $out; return } catch { Write-Host "Download attempt $i failed: $($_.Exception.Message)"; Start-Sleep -Seconds (5 * $i) }
+            }
+            throw "Could not download $url"
+          }
+          Get-File "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_windows_x64.zip" $zip
+          Get-File "https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_checksums.txt" $sums
           $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           $expected = (Get-Content $sums | Where-Object { $_ -match "gitleaks_${v}_windows_x64\.zip$" }) -split '\s+' | Select-Object -First 1
           Write-Host "gitleaks $v windows_x64 SHA-256: $actual (release checksums: $expected)"

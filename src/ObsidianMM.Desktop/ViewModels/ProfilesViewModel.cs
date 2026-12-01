@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -109,16 +108,7 @@ public sealed class ProfilesViewModel : ObservableObject
         AddRelationCommand = new RelayCommand(AddRelation, () => _relationFrom is not null && _relationTo is not null);
 
         myMods.InstalledRefreshed += (_, _) => Refresh();
-        if (activeGame is INotifyPropertyChanged notify)
-        {
-            notify.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
-                {
-                    Refresh();
-                }
-            };
-        }
+        activeGame.ActiveGameChanged += (_, _) => Refresh();
 
         Refresh();
     }

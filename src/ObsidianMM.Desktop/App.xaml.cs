@@ -6,6 +6,7 @@ using ObsidianMM.Core;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Desktop.Composition;
 using ObsidianMM.Desktop.Harness;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.Platform;

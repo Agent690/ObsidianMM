@@ -99,6 +99,26 @@ internal sealed class FakeStager : IArchiveStager
 internal sealed class NoActiveGame : IActiveGame
 {
     public KnownInstallation? ActiveInstallation => null;
+
+    public event EventHandler? ActiveGameChanged
+    {
+        add { }
+        remove { }
+    }
+}
+
+/// <summary>The game in use for page tests; <see cref="Switch"/> chooses another game the way the Games page does.</summary>
+internal sealed class TestActiveGame(KnownInstallation? installation) : IActiveGame
+{
+    public KnownInstallation? ActiveInstallation { get; private set; } = installation;
+
+    public event EventHandler? ActiveGameChanged;
+
+    public void Switch(KnownInstallation? next)
+    {
+        ActiveInstallation = next;
+        ActiveGameChanged?.Invoke(this, EventArgs.Empty);
+    }
 }
 
 internal sealed class FakeFilePicker(string? result = null) : IFilePicker

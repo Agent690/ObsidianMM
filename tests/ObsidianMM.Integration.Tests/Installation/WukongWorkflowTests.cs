@@ -301,11 +301,4 @@ public sealed class WukongWorkflowTests : DeploymentFixture
         Assert.Equal("18123456", new SteamBuildReader().ReadBuildId(GameProfiles.BlackMythWukong, game));
         Assert.Null(new SteamBuildReader().ReadBuildId(GameProfiles.BlackMythWukong, GameRoot)); // not a Steam layout
     }
-
-    private sealed class FakeBuildReader : IGameBuildReader
-    {
-        public string? BuildId { get; set; }
-
-        public string? ReadBuildId(GameProfile profile, string gameRoot) => BuildId;
-    }
 }

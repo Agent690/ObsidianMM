@@ -79,16 +79,7 @@ public sealed class FrameworksViewModel : ObservableObject
 
         myMods.InstalledRefreshed += (_, _) => Refresh();
         myMods.PropertyChanged += OnMyModsChanged;
-        if (activeGame is INotifyPropertyChanged notify)
-        {
-            notify.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
-                {
-                    Refresh();
-                }
-            };
-        }
+        activeGame.ActiveGameChanged += (_, _) => Refresh();
 
         Refresh();
     }

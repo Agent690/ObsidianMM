@@ -101,11 +101,14 @@ public sealed partial class MyModsViewModel
             }
             catch (InvalidOperationException)
             {
-                // Unknown adapter: fall through to the unverified bundled profile.
+                // No verification record for this adapter: use the unverified bundled profile (dry runs only).
             }
         }
 
-        return GameProfiles.Find(installation.AdapterId) ?? GameProfiles.BlackMythWukong;
+        // A game this build does not know is shown as missing on the Games page and is never the game in use, so this only
+        // fails if that rule is broken. Never fall back to another game's rules.
+        return GameProfiles.Find(installation.AdapterId)
+            ?? throw new InvalidOperationException($"This build of ObsidianMM does not support the game \"{installation.AdapterId}\".");
     }
 
     public void RefreshVerification()

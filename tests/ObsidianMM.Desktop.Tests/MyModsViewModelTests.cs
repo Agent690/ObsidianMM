@@ -1,8 +1,10 @@
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Text;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.Tests;
 
@@ -138,7 +140,8 @@ public class MyModsViewModelTests
     [Fact]
     public async Task Report_explains_what_the_archive_is_and_where_files_would_go()
     {
-        var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 2) });
+        var wukong = new KnownInstallation(1, GameProfiles.BlackMythWukong.AdapterId, @"C:\Games\Wukong", DetectionSource.Manual, null);
+        var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 2) }, activeGame: new TestActiveGame(wukong));
 
         await vm.CheckAsync(@"C:\Cool.zip");
 
@@ -147,7 +150,21 @@ public class MyModsViewModelTests
         Assert.StartsWith("Recognised for Black Myth: Wukong", vm.StatusText, StringComparison.Ordinal);
         Assert.Equal(new[] { @"→ b1\Content\Paks\~mods\file0.pak", @"→ b1\Content\Paks\~mods\file1.pak" }, vm.Targets);
         Assert.Contains(vm.Notes, n => n.Contains("_P", StringComparison.Ordinal)); // missing _P suffix warning
-        Assert.False(vm.HasConflicts); // no game selected, so no conflict scan
+        Assert.False(vm.HasConflicts); // no conflict scanner in this test
+    }
+
+    [Fact]
+    public async Task Without_a_game_the_report_names_every_game_the_archive_fits_and_shows_no_paths()
+    {
+        var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 2) });
+
+        await vm.CheckAsync(@"C:\Cool.zip");
+
+        Assert.Equal(ClassificationStatus.Ready, vm.ClassificationStatus);
+        Assert.Equal("PAK mod", vm.KindText);
+        Assert.Equal("Fits Black Myth: Wukong, Stellar Blade. Choose the game on the Games page to see exactly where its files would go.", vm.StatusText);
+        Assert.Empty(vm.Targets);
+        Assert.DoesNotContain("Recognised for", vm.StatusText, StringComparison.Ordinal);
     }
 
     [Fact]
