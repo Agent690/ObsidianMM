@@ -28,7 +28,9 @@ internal static class NexusServices
             UseCookies = false,
         })
         {
-            Timeout = TimeSpan.FromMinutes(30),
+            // Covers API calls and the wait for a download's response headers. Download bodies are streamed and stop
+            // only when no data arrives for SafeDownloader.DefaultReadTimeout, so large files on slow lines finish (S04).
+            Timeout = TimeSpan.FromMinutes(2),
         });
         services.AddSingleton(sp => new NexusApiClient(sp.GetRequiredService<HttpClient>(), AppInfo.Version));
         services.AddSingleton<INexus>(sp => new NexusService(

@@ -99,7 +99,11 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
             HttpResponseMessage response;
             try
             {
-                response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                // An HttpClient would otherwise read the whole body into memory before returning (S04): stream it, so the
+                // size limit applies as bytes arrive and a partial file is written for resuming.
+                response = http is HttpClient client
+                    ? await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false)
+                    : await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             }
             catch (HttpRequestException ex)
             {
@@ -159,9 +163,28 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                 await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
                 {
                     var buffer = new byte[81920];
-                    int read;
-                    while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    while (true)
                     {
+                        // A stall is judged per read, not by a total time limit, so a large file on a slow line still finishes.
+                        idle.CancelAfter(ReadTimeout);
+                        int read;
+                        try
+                        {
+                            read = await input.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                        {
+                            await output.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+                            throw new DownloadException(string.Create(CultureInfo.InvariantCulture,
+                                $"The download stalled: no data arrived for {ReadTimeout.TotalSeconds:0} seconds. What was downloaded is kept, and the download resumes from there next time."));
+                        }
+
+                        if (read == 0)
+                        {
+                            break;
+                        }
+
                         total += read;
                         if (total > maxBytes || (expectedTotal is { } limit && total > limit))
                         {
