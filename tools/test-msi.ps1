@@ -75,7 +75,7 @@ Assert-ExeIdentity $exe $ReleaseDirectory
 $shell = New-Object -ComObject WScript.Shell
 if (-not (Test-Path $startMenu) -or $shell.CreateShortcut($startMenu).TargetPath -ne $exe) { Fail 'Start menu shortcut missing or wrong.' }
 if ((Get-ItemProperty $markerKey -ErrorAction SilentlyContinue).Kind -ne 'msi') { Fail 'Install marker Kind=msi missing.' }
-$products = Get-InstalledProducts
+$products = @(Get-InstalledProducts)
 if ($products.Count -ne 1) { Fail "Expected one installed ObsidianMM product, found $($products.Count)." }
 $first = $products[0]
 Pass "Start menu shortcut, install marker 'msi', one installed product $first"
@@ -98,7 +98,7 @@ Assert-UserDataKept $sentinel 'MSI repair'
 
 $r = Invoke-Msi @('/i', "`"$UpgradeMsi`"") 'msi-upgrade.log'
 if ($r.ExitCode -ne 0) { Get-Content $r.Log -Tail 60 | Write-Host; Fail "MSI upgrade exited with code $($r.ExitCode)." }
-$products = Get-InstalledProducts
+$products = @(Get-InstalledProducts)
 if ($products.Count -ne 1 -or $products[0] -eq $first) { Fail "After the upgrade expected one, different product; found: $($products -join ', ')" }
 Pass "major upgrade replaced $first with $($products[0]); $(Test-InstalledFiles $installDir) file(s) match"
 Assert-UserDataKept $sentinel 'MSI upgrade'
@@ -122,7 +122,7 @@ if ($r.ExitCode -ne 0) { Fail "MSI uninstall exited with code $($r.ExitCode)." }
 if (Test-Path $installDir) { Fail "The program folder is still there: $(@(Get-ChildItem $installDir -Recurse).Count) item(s)." }
 if (Test-Path $startMenu) { Fail 'Start menu shortcut left behind.' }
 if (Test-Path $markerKey) { Fail 'The install marker is still there.' }
-if ((Get-InstalledProducts).Count -ne 0) { Fail 'Windows Installer still lists ObsidianMM.' }
+if (@(Get-InstalledProducts).Count -ne 0) { Fail 'Windows Installer still lists ObsidianMM.' }
 if (Test-Path $nxmKey) { Fail 'The nxm:// handler pointing at ObsidianMM was not removed.' }
 Pass 'MSI uninstall removed the program folder, shortcut, install marker, product registration and our nxm:// handler'
 Assert-UserDataKept $sentinel 'MSI uninstall'
