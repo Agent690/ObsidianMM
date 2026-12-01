@@ -954,4 +954,69 @@ Branch: `feature/phase-17-diagnostics` (PR #33, merged before the last fixes; th
 - **Redaction is pattern-based:** a secret in an unusual format could be missed. That is why a report is a file you read before sharing.
 - **The log viewer** does not wrap long lines.
 
-Phases 18–19: NOT STARTED.
+## Phase 18 — Expansion: Stellar Blade adapter
+Branch: `feature/phase-18-stellar-blade` (PR #35, merged before the last fix). The fix and these notes are on `fix/phase-18-game-switch`. Status: **PASS pending owner review**. All evidence comes from fixtures; no real game was used. The owner chose Stellar Blade from the P1 candidates as the lowest-risk second adapter. It uses the same plain `~mods` PAK layout as Wukong and needs no loader.
+
+### Implemented
+- **Stellar Blade profile** (`GameProfiles.StellarBlade`, `IsVerified = false`):
+  - Steam app 3489700; Epic matched by display name only.
+  - Required files: `SB\Binaries\Win64\SB-Win64-Shipping.exe` and `SB\Content\Paks`.
+  - Mods go into `SB\Content\Paks\~mods`. Nexus domain `stellarblade`.
+  - Save locations: `%LOCALAPPDATA%\SB\Saved\SaveGames`, and `%LOCALAPPDATA%\StellarBlade\Saved\SaveGames`, which a few guides give instead. Both are backed up when they exist.
+  - No framework is offered, so script, Blueprint (`LogicMods`) and native mods are refused.
+  - Sources: SteamDB, Nexus Mods install notes and save guides (details in GAME_COMPATIBILITY.md).
+- **Everything else is shared with Wukong:** detection, validation, classification, the per-build verification check (with no framework step), install, lifecycle, profiles, save backups and Mod Doctor all read the game's profile.
+  - Fixed the one Wukong-only rule: option names now strip the game's own project folder (`b1` or `SB`).
+- **Adding a game by hand** tries every supported game:
+  - A folder inside a game names that game and suggests its real root.
+  - Any other folder lists the supported games.
+- **Choosing the game in use** (new; needed as soon as two games are added):
+  - The Games page shows **Use this game** and an **In use** chip. Every page follows the chosen game, and the choice is remembered (`games.active_installation` setting).
+  - If the chosen game's folder is gone, the first present game is used. Adding a game does not switch to it.
+- **When the game in use changes, My Mods drops everything that belongs to the old game:**
+  - the pending change plan (discarded, so it cannot be applied);
+  - the install preview;
+  - lifecycle results, the file check and the verification report.
+  - The checked archive is classified again for the new game, so it never shows the old game's name or paths. Backups and Diagnostics already reset on a game change.
+- **Cross-game guard:** an archive downloaded from Nexus for another game is blocked at install preview, naming both games.
+
+### Evidence (TEST_PLAN.md: adapter regression, detection, classification, lifecycle on fixtures)
+- Run 46597758879 on f3b13e5:
+  - Build: 0 warnings / 0 errors; format passed.
+  - Tests: **859 passed / 0 failed / 0 skipped** (Integration.Tests 521, Core.Tests 188, Desktop.Tests 150).
+  - Self-check exit code 0.
+  - All Wukong tests pass unchanged (regression).
+- **StellarBladeTests (14 tests, 19 cases):**
+  - the profile is bundled and unverified, with no overlap with Wukong (ids, store ids, Nexus domain, required files);
+  - save locations resolve outside the game folder;
+  - Steam and Epic installs are detected alongside Wukong without mixing them up; two Stellar Blade installs are ambiguous;
+  - a Stellar Blade folder is not a Wukong folder, and the reverse;
+  - the build ID is read from the app manifest;
+  - PAKs map into `SB\Content\Paks\~mods` (3 layouts); IoStore sets and option names work; main-Paks files get a warning;
+  - `LogicMods`, UE4SS scripts and DLLs are refused (3 cases);
+  - the verification check passes with no framework step and both games' folders unchanged; a missing executable fails it;
+  - **full workflow:** dry run before the check; then install, disable, enable, repair, uninstall and undo; a game update voids the check. Wukong's folder and the hand-placed files are untouched throughout;
+  - a Nexus file for Wukong is refused for Stellar Blade, and the matching game is allowed;
+  - the chosen game is stored and cleared.
+- **GamesViewModelTests (+5):**
+  - adding a folder by hand finds Stellar Blade;
+  - a folder inside it is named, with the real root suggested;
+  - an unrelated folder lists both games;
+  - choosing the game in use, which is remembered across sessions;
+  - a missing chosen game falls back to a present one.
+- **LifecycleFlowTests (+1):** switching games discards the pending plan (it cannot be applied), clears the results and verification report, and classifies the checked archive again: "Recognised for Stellar Blade." with an `SB\...` target.
+- **Screenshots** (fixture library holding both games):
+  - `games-2-fixture-found.png`: both games are found.
+  - `stellar-blade-1-two-games.png`: Stellar Blade is in use, and Wukong offers **Use this game**.
+  - `stellar-blade-2-install-preview-dry-run.png`: a fixture PAK is recognised for Stellar Blade, with the exact plan `Add SB\Content\Paks\~mods\SuitMod_P.pak` and a dry run, because the build is not verified.
+  - The harness then switches back to Wukong.
+- **Bug found by CI screenshot and fixed:** the first run showed Wukong's verification report and lifecycle results under Stellar Blade. **This fix is not on main yet**, because PR #35 was merged before it.
+
+### Not verified / risks
+- **Not tried on a real game:** nothing has been checked on a real Stellar Blade install; see SMOKE_TEST_STELLAR_BLADE.md. The executable name, folder layout and save locations come from public sources, not a recorded build.
+- **Epic matching** uses the display name only; the Epic app id is unknown.
+- **Mods that need UE4SS are refused.** Many popular Stellar Blade mods need it. Supporting it would need a reviewed framework profile and its own verification.
+- **Switching games mid-operation:** an operation already running when the game is switched finishes on the game it started with. Its result is then not shown.
+- **Steam Cloud** may restore saves of its own after a save restore.
+
+Phase 19: NOT STARTED.
