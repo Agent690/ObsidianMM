@@ -29,7 +29,7 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 
 `ArchitectureTests` enforces these rules on every build. It checks project references, keeps WPF out of everything but Desktop, keeps packages out of Core and requires central version pinning.
 
-**The UI never writes a game file.** View models call Deployment services. Those plan a change, show it, and run it through `DeploymentCoordinator`, which holds the lock, writes the journal, takes backups and checks ownership.
+**The UI never writes a game file.** View models call Deployment services. Those plan a change, show it, and run it through `DeploymentCoordinator`, which holds the lock, writes the journal, takes backups and checks ownership. Every write, delete or repair in a game folder runs inside `SafeFiles.HoldFolders`, which keeps the folders on the way open so none can be swapped for a junction; new writing code must do the same. A bulk run must still match its preview (`ModLifecycleService.PreviewDifference`, DECISIONS D-014).
 
 ## Desktop folders
 

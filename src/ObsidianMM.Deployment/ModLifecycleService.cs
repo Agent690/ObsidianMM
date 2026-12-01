@@ -243,8 +243,10 @@ public sealed partial class ModLifecycleService(
 
         // In a bulk run each mod's plan is rebuilt right before it runs, so it reflects the mods already changed in the
         // same run (for example two mods sharing one file: the first only releases ownership, the last removes it).
-        // A single change runs exactly the plan that was shown.
+        // The rebuilt plan must still match the preview apart from such effects, or that change is refused and the run
+        // stops (PreviewDifference). A single change runs exactly the plan that was shown.
         var bulk = plan.Changes.Count(c => c.CanApply) > 1;
+        var touched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         try
         {
@@ -261,10 +263,21 @@ public sealed partial class ModLifecycleService(
                 {
                     if (bulk)
                     {
-                        change = Rebuild(game, change);
+                        var rebuilt = Rebuild(game, change);
+                        if (PreviewDifference(change, rebuilt.Plan, touched) is { } difference)
+                        {
+                            throw new PreviewMismatchException(
+                                $"Not changed: {difference}. Something changed after the preview, so preview this again.");
+                        }
+
+                        change = rebuilt;
                     }
 
                     var message = await ApplyChangeAsync(game, change, snapshots, cancellationToken).ConfigureAwait(false);
+                    if (change.Plan is { } done)
+                    {
+                        touched.UnionWith(done.Steps.Select(s => s.RelativePath));
+                    }
                     succeeded.Add(change.Mod.ModVersionId);
                     outcomes.Add(new ModOutcome(change.Mod.Name, true, message));
                 }
@@ -642,6 +655,7 @@ public sealed partial class ModLifecycleService(
     {
         DeploymentRefusedException r => r.Reason is RefusalReason.GameRunning or RefusalReason.RecoveryPending or RefusalReason.Busy,
         DeploymentFailedException f => !f.RolledBack,
+        PreviewMismatchException => true,
         OperationCanceledException => true,
         _ => false,
     };

@@ -99,3 +99,13 @@ Newest last. Each entry says what was decided, why, and what would change it.
 - **Why:** the owner asked for a download page. Drafts aren't public, so publishing stays a deliberate owner action, as
   AGENTS.md requires.
 - **Note:** S01–S06 are still open (D-008). Until they close, publish only as a pre-release for testers.
+
+## D-014 — What a bulk run may change after the preview (S01, 2026-12-01)
+
+- **Decision:** in a bulk run each mod's rebuilt plan must match its preview step for step (same files, actions and
+  hashes), with one exception. On a file that an earlier change **in the same run** already touched, "write" may become
+  "share with another mod" (and back), and "keep for another mod" may become "delete" (and back). Anything else refuses
+  that change with a message to preview again, and stops the run.
+- **Why:** the roadmap wording ("refuse anything but ownership-only differences") would refuse the case the code exists
+  for: disabling two mods that share a file, where the second must delete what the preview showed as kept. Tying the
+  exception to files touched in the same run keeps that case and refuses changes from outside the run.

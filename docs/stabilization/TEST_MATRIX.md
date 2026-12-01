@@ -11,6 +11,21 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S01 deployment safety: runs 46654832425 (before) and 46656058378 (after)
+
+Tests were written first and pushed alone (commit 20d42d0, with the `BeforeWrite` test hook), then the fix.
+
+| Test | Before the fix (run 46654832425) | After (run 46656058378) |
+|---|---|---|
+| `SwapTests.Folder_swapped_for_a_junction_during_a_write_cannot_redirect_it(BeforeWrite)` | **FAIL**: a file was written in the folder outside the game (`Assert.Empty` failed) | PASS: Windows refused the swap; file installed in the real folder |
+| `SwapTests.Folder_swapped_for_a_junction_during_a_write_cannot_redirect_it(AfterTempWrite)` | **FAIL**: nothing escaped, but the swap was not prevented (`Assert.NotNull` failed) | PASS |
+| `SwapTests.Hard_link_placed_at_the_target_before_a_write_leaves_the_other_file_alone` | PASS (not reproducible) | PASS |
+| `SwapTests.Hard_link_swapped_in_before_a_delete_is_refused_and_the_other_file_kept` | PASS (not reproducible) | PASS |
+| `LifecycleTests.Bulk_run_refuses_a_change_that_no_longer_matches_its_preview` | **FAIL**: the shared file was deleted against the preview (`Assert.True` failed) | PASS |
+
+Totals after the fix: **873 passed / 0 failed** (Integration 534, Core 188, Desktop 151). `CrashRecoveryTests` (37 cases)
+unchanged and green. Zip, setup, MSI and signing tests all PASS in the same run.
+
 ## S07 distribution: run 46641886712 (branch `stabilization/s07-distribution`, commit a60d77f27b50)
 
 All three jobs green. Unit tests: **868 passed / 0 failed** (Integration 529, Core 188, Desktop 151), unchanged from the
@@ -54,7 +69,7 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 
 | Area | Existing tests | Gap → phase |
 |---|---|---|
-| Deployment planning and execution | `DeploymentTests` 20 (6); `InstallServiceTests` 31 (3) | Junction or hard link swapped between check and write → S01 |
+| Deployment planning and execution | `DeploymentTests` 20 (6); `InstallServiceTests` 31 (3); `SwapTests` 4 (5) | — (S01 added swap tests) |
 | Crash recovery (deployment) | `CrashRecoveryTests` 7 (3): every fault point, crash during recovery, repeated crashes, drift, missing backup, temp ownership; `RepairRecoveryTests` 6; `DeploymentTests.Torn_final_journal_line_is_ignored` | Journal corrupted in the middle; journal without "begin" → S02 |
 | Save backups and restore | `SaveBackupTests` 10 | Crash during restore; power loss after the rename; re-hash before delete → S02 |
 | Archive staging | `ArchiveStagerTests` 26 (12); `ArchiveRulesTests` 11 (59); `SecurityTests` 12 (6) | Decoder dictionary memory; adversarial corpus → S03 |
@@ -62,7 +77,7 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Nexus API and links | `NexusTests` 37 (28) | Provider hash (if the API offers one) → S04 |
 | Downloads | `DownloadQueueTests` 15; `DownloadFolderWatcherTests` 12 (8) | A slow stream over 30 minutes → S04 |
 | Database | `DatabaseTests` 12; `TaskQueueTests` 9 | Startup integrity check; damaged database → S05 |
-| Mod lifecycle and profiles | `LifecycleTests` 22; `ProfileTests` 18; `LifecycleFlowTests` 12 | Bulk-run preview fidelity → S01; stop points in partial runs → S06 |
+| Mod lifecycle and profiles | `LifecycleTests` 23; `ProfileTests` 18; `LifecycleFlowTests` 12 | Stop points in partial runs → S06 |
 | Updates | `UpdateTests` 15 (5) | — |
 | Frameworks | `FrameworkTests` 17 | — |
 | Games and detection | `DetectionTests` 23 (12); `GameProfilesTests` 5 (shared rules for every game); `GameRepositoryTests` 4 | — |

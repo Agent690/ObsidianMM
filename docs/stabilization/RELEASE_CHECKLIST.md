@@ -5,7 +5,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 ## Stabilization phases
 
 - [x] **S00** baseline audit: this folder (awaiting owner approval)
-- [ ] **S01** deployment safety: RISK-001 and RISK-002 closed or shown not reproducible
+- [x] **S01** deployment safety: RISK-001 and RISK-002 fixed, hard links not reproducible (PR #46, runs 46654832425 before / 46656058378 after; awaiting owner approval)
 - [ ] **S02** crash recovery: BUG-001 to BUG-005 fixed, with tests
 - [ ] **S03** archive security: RISK-003 closed; crafted-archive corpus in CI
 - [ ] **S04** Nexus reliability: RISK-005 and RISK-006 resolved; registration path decided

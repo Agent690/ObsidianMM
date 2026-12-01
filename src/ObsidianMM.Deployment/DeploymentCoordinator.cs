@@ -309,18 +309,24 @@ public sealed class DeploymentCoordinator
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                var temp = TempPathFor(target, tx, step.Seq);
-                SafeFiles.CopyVerified(step.SourcePath!, temp, step.NewSha256!);
-                _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
 
-                // Re-check right before the rename: no link may have appeared on the way.
-                SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
-                File.Move(temp, target, overwrite: false);
-                _faults.Hit(FaultPoint.AfterMove, step.Seq);
-
-                if (SafeFiles.Sha256OrNull(target) != step.NewSha256)
+                // From here to the verified rename, every folder from the game root to the target is held open so it
+                // cannot be swapped for a junction (RISK-001). The path re-check below stays as a second layer.
+                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!))
                 {
-                    throw new IOException($"{step.RelativePath} did not verify after writing.");
+                    _faults.Hit(FaultPoint.BeforeWrite, step.Seq);
+                    var temp = TempPathFor(target, tx, step.Seq);
+                    SafeFiles.CopyVerified(step.SourcePath!, temp, step.NewSha256!);
+                    _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
+
+                    SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
+                    File.Move(temp, target, overwrite: false);
+                    _faults.Hit(FaultPoint.AfterMove, step.Seq);
+
+                    if (SafeFiles.Sha256OrNull(target) != step.NewSha256)
+                    {
+                        throw new IOException($"{step.RelativePath} did not verify after writing.");
+                    }
                 }
 
                 break;
@@ -334,13 +340,17 @@ public sealed class DeploymentCoordinator
                 _journal.Append(tx, Intent(step, pre: step.ExpectedSha256, post: null, backup: backup));
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
-                SafeFiles.EnsurePlainFile(target);
-                if (SafeFiles.Sha256OrNull(target) != step.ExpectedSha256)
+                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!))
                 {
-                    throw new IOException($"{step.RelativePath} changed while the uninstall was running.");
+                    SafeFiles.EnsurePlainFile(target);
+                    if (SafeFiles.Sha256OrNull(target) != step.ExpectedSha256)
+                    {
+                        throw new IOException($"{step.RelativePath} changed while the uninstall was running.");
+                    }
+
+                    File.Delete(target);
                 }
 
-                File.Delete(target);
                 _faults.Hit(FaultPoint.AfterMove, step.Seq);
                 break;
 
@@ -359,23 +369,27 @@ public sealed class DeploymentCoordinator
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                var restoreTemp = TempPathFor(target, tx, step.Seq);
-                SafeFiles.CopyVerified(step.SourcePath!, restoreTemp, step.NewSha256!);
-                _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
-
-                SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
-                SafeFiles.EnsurePlainFile(target);
-                if (SafeFiles.Sha256OrNull(target) != step.ExpectedSha256)
+                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!))
                 {
-                    throw new IOException($"{step.RelativePath} changed while the repair was running.");
-                }
+                    _faults.Hit(FaultPoint.BeforeWrite, step.Seq);
+                    var restoreTemp = TempPathFor(target, tx, step.Seq);
+                    SafeFiles.CopyVerified(step.SourcePath!, restoreTemp, step.NewSha256!);
+                    _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
 
-                File.Move(restoreTemp, target, overwrite: step.ExpectedSha256 is not null);
-                _faults.Hit(FaultPoint.AfterMove, step.Seq);
+                    SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
+                    SafeFiles.EnsurePlainFile(target);
+                    if (SafeFiles.Sha256OrNull(target) != step.ExpectedSha256)
+                    {
+                        throw new IOException($"{step.RelativePath} changed while the repair was running.");
+                    }
 
-                if (SafeFiles.Sha256OrNull(target) != step.NewSha256)
-                {
-                    throw new IOException($"{step.RelativePath} did not verify after repair.");
+                    File.Move(restoreTemp, target, overwrite: step.ExpectedSha256 is not null);
+                    _faults.Hit(FaultPoint.AfterMove, step.Seq);
+
+                    if (SafeFiles.Sha256OrNull(target) != step.NewSha256)
+                    {
+                        throw new IOException($"{step.RelativePath} did not verify after repair.");
+                    }
                 }
 
                 break;
@@ -475,15 +489,23 @@ public sealed class DeploymentCoordinator
             _faults.Hit(FaultPoint.DuringRecovery, intent.Seq!.Value);
             var relative = intent.RelativePath!;
             string target;
+            FolderHold? hold;
             try
             {
                 target = SafeFiles.ResolveTarget(root, deployRoot, relative);
+
+                // Hold the folders while undoing, like the forward step (RISK-001). A missing folder means nothing of
+                // ours is in it; the Remove undo below recreates it.
+                var parent = Path.GetDirectoryName(target)!;
+                hold = Directory.Exists(parent) ? SafeFiles.HoldFolders(root, parent) : null;
             }
-            catch (DeploymentRefusedException ex)
+            catch (Exception ex) when (ex is DeploymentRefusedException or IOException)
             {
                 issues.Add($"{relative}: {ex.Message}");
                 continue;
             }
+
+            using var held = hold;
 
             var temp = TempPathFor(target, tx, intent.Seq.Value);
             if (File.Exists(temp))
