@@ -78,3 +78,15 @@ Newest last. Each entry says what was decided, why, and what would change it.
   entries. Refusing is predictable and loses nothing.
 - **Also:** both uninstallers remove the `nxm://` handler only if it points at their copy (the app's own
   `--unregister-nxm-handler` for the MSI, the same rule in the setup's script).
+
+## D-012 — Final release folder with plain file names (owner request, 2026-12-01)
+
+- **Decision:** a release is one folder, `ObsidianMM/`, holding exactly `ObsidianMM-Setup-x64.exe`,
+  `ObsidianMM-Setup-x64.msi`, `ObsidianMM-x64.zip`, `SHA256SUMS.txt`, `ObsidianMM.sbom.cdx.json`, `README.txt`, `LICENSE`
+  and `THIRD-PARTY-NOTICES.md`. `tools/assemble-release.ps1` builds it from the tested packages and fails if a copy
+  differs from what was tested or if the folder holds anything else.
+- **What moved:** the version, commit and the word "unsigned" leave the file names. README.txt states them, generated
+  from `signing.json`, and the exe and installers still carry the version in their version details. An unsigned build
+  is never called signed: README.txt says UNSIGNED and explains the SmartScreen warning.
+- **Kept:** the versioned `-unsigned` packages, `release-manifest.json`, logs and measurements stay in the CI artifact
+  `release-candidate` as the build record.

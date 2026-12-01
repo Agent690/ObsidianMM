@@ -94,10 +94,10 @@ Development follows 20 reviewed phases ([full list](docs/CODEX_PHASES.md), [evid
 
 ## Trying it out
 
-Every CI run builds an **unsigned** test version, but nothing has been released yet. Open the latest green run on `main` under Actions and download the `release-candidate` artifact. Inside are three packages of the same build:
-- `ObsidianMM-Setup-…-unsigned.exe` (recommended): one-click, per-user install with a Start menu shortcut, no administrator rights, and uninstall from Settings → Apps;
-- the same app as a portable zip;
-- an optional per-user `.msi` for managed deployment.
+Every CI run builds an **unsigned** test version, but nothing has been released yet. Open the latest green run on `main` under Actions and download the `ObsidianMM` artifact. Inside are three packages of the same build, plus `README.txt`, checksums, the SBOM and licences:
+- `ObsidianMM-Setup-x64.exe` (recommended): one-click, per-user install with a Start menu shortcut, no administrator rights, and uninstall from Settings → Apps;
+- `ObsidianMM-x64.zip`: the same app, portable;
+- `ObsidianMM-Setup-x64.msi`: an optional per-user MSI for managed deployment.
 
 Use one installation at a time: the setup and the MSI each refuse to install over the other. Uninstalling keeps your data and backups in `%LOCALAPPDATA%\ObsidianMM`. The icon is a placeholder until the final logo arrives.
 

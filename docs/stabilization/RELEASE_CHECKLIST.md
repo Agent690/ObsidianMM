@@ -27,6 +27,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [ ] Setup test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS
 - [ ] MSI test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS
 - [ ] Signing self-test: PASS; `release-manifest.json` lists every artifact with its signature state
+- [ ] Final folder assembled (`assemble-release.ps1` PASS: exactly 8 files, packages byte-identical to the tested ones)
 - [ ] SHA-256 for zip, setup, MSI and SBOM recorded in the release notes
 
 ## Owner gates
