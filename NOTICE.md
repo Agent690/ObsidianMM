@@ -31,7 +31,7 @@ Release packages also ship these transitive components, all checked by `tools/re
 Each release zip carries the generated `THIRD-PARTY-NOTICES.md` and a CycloneDX SBOM (`ObsidianMM.sbom.cdx.json`) listing exactly what it contains. See docs/RELEASE.md.
 
 ## Installer
-The setup program (`ObsidianMM-Setup-*.exe`) is built with Inno Setup 6 by Jordan Russell and Martijn Laan (https://jrsoftware.org/isinfo.php), whose licence allows free use and distribution of installers made with it. Inno Setup is a build tool and is not part of ObsidianMM itself; the installer's own code runs only while installing or uninstalling.
+The setup program (`ObsidianMM-Setup-*.exe`) is built with Inno Setup 6 (version 6.7.4, pinned; DECISIONS D-020) by Jordan Russell and Martijn Laan (https://jrsoftware.org/isinfo.php), whose licence allows free use and distribution of installers made with it. Inno Setup is a build tool and is not part of ObsidianMM itself; the installer's own code runs only while installing or uninstalling.
 
 The optional MSI is built with the WiX Toolset 5.0.2 (https://wixtoolset.org), licensed MS-RL. WiX is a build tool; the MSI contains ObsidianMM's files and standard Windows Installer tables, and no WiX code runs on the user's PC.
 

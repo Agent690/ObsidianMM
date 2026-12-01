@@ -11,6 +11,27 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S07 installer repairs: runs 46725982746 (before) and 46727776356 (after)
+
+Tests first (commit cc1ff21), then the fix (commit fa53a91). Branch `stabilization/s07-installer-repairs`, built on the
+S06 branch; CI started by hand. Checks in `tools/release/test-installer.ps1` (release-candidate job):
+
+| Check | Before (run 46725982746) | After (run 46727776356) |
+|---|---|---|
+| Setup built with the pinned Inno Setup 6.7.4 from a hash-checked download | **FAIL**: built with the runner's preinstalled `Inno Setup 6\ISCC.exe`, version unknown (reported 0.0.0.0) | PASS: 6.7.4 from the official GitHub release, SHA-256 `a549929…0e8c`, signature Valid (Pyrsys B.V.); version confirmed from its Apps entry |
+| Upgrade removes a file only the previous `FILES.sha256` listed, and the folders it emptied | **FAIL**: the file was still there | PASS |
+| Upgrade keeps a no-longer-listed file that changed after it was installed | PASS | PASS |
+| Upgrade keeps a file the user added | PASS | PASS |
+| Upgrade ignores manifest lines outside the program folder (`..\…`, an absolute path) | PASS | PASS |
+
+The upgrade is simulated: the installed `FILES.sha256` is extended with the lines a previous version would have had,
+then the same setup is run over it. Not verified: an upgrade between two real released versions (none has been
+released). In the before run, the uninstall check also failed, because the test's own clean-up left an empty folder;
+the test was corrected in the fix commit (the planted file now sits in a folder of its own).
+
+Totals after: all three jobs green; **917 tests pass** (Integration 578, Core 188, Desktop 151); every other setup, MSI,
+zip and signing check passes as before.
+
 ## S06 mod lifecycle: runs 46706696659 (before) and 46708136949 (after), then the My Mods split
 
 Tests first (commit 2f9fcd2), then the fix (commit 9e9a6ad).
@@ -151,7 +172,8 @@ Artifacts of that run (workflow artifact `release-candidate`, not published):
 | `ObsidianMM-0.1.0-prealpha-a60d77f27b50-win-x64-unsigned.zip` | `9e58c3bf52ecf65f89a9e8927276316821a339382d5fb0100d7b274981dd5ddf` | 61.8 MB |
 
 **Not verified:** a real code-signing certificate (none exists); Windows 10/11 desktop editions (CI is Windows Server);
-an upgrade from a version that ships fewer files (RISK-007); a pinned Inno Setup version (RISK-008).
+an upgrade from a version that ships fewer files (RISK-007) and a pinned Inno Setup version (RISK-008): both added in S07
+repairs (section above).
 
 **Commands** (CI is the only build environment; there is no local SDK in the assistant's workspace):
 
@@ -189,6 +211,6 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Desktop pages | `AppearanceViewModelTests` 16; `GamesViewModelTests` 14; `MyModsViewModelTests` 13; `InstallFlowTests` 13; `ShellViewModelTests` 9; `ProfilesViewModelTests` 9; `NexusViewModelTests` 8; `DownloadsViewModelTests` 6; `CommandPaletteViewModelTests` 6; `FrameworksViewModelTests` 5; `VerificationFlowTests` 5; `PageCatalogTests` 4 | — |
 | Themes and appearance | `ThemeTests` 14 (15); `JsonAppearanceSettingsStoreTests` 8 | An eighth theme → S08 |
 | Architecture rules | `ArchitectureTests` 4 (6) | — |
-| Packaging and installer | CI scripts: zip, setup, MSI, signing self-test, manifest (S07 section) | Upgrade that removes files (RISK-007); pinned Inno Setup (RISK-008); real certificate (MISS-003) |
+| Packaging and installer | CI scripts: zip, setup, MSI, signing self-test, manifest (S07 section) | Upgrade between two real released versions (simulated only, S07); real certificate (MISS-003) |
 | Performance | `--measure` in CI | 10k-record search; reference hardware → S09 |
 | Real-world | — | Owner smoke tests on Windows 10/11 → S10 |

@@ -4,6 +4,10 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Installer repairs (stabilization S07)
+- Upgrading with the setup now removes program files the previous version installed that the new version no longer ships, if they are unchanged. Files you changed or added are kept.
+- The setup is always built with the same, verified version of Inno Setup (6.7.4).
+
 ### Mod lifecycle (stabilization S06)
 - When a change to several mods stops part-way, ObsidianMM now says exactly what happened, for example "2 of 4 changed; 0 failed, 2 not attempted. Undo restores all 2.", and marks each mod as done, not changed or failed.
 - Cancelling a change to several mods now stops before the next mod; what already changed can be undone.
