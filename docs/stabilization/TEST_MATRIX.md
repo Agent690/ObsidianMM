@@ -11,6 +11,43 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S06 mod lifecycle: runs 46706696659 (before) and 46708136949 (after), then the My Mods split
+
+Tests first (commit 2f9fcd2), then the fix (commit 9e9a6ad).
+
+| Test (`LifecycleTests`) | Before (run 46706696659) | After (run 46708136949) |
+|---|---|---|
+| `A_bulk_run_stopped_because_the_game_started_says_what_changed_and_undo_restores_exactly_that` (stop at mod 1, 2, 3, 4) | **FAIL** ×4: stops at mods 1–3: the mods after the stop were not marked not attempted (expected 3, 2, 1; actual 0); stop at mod 4: no "3 of 4 changed" summary | PASS ×4 |
+| `A_cancelled_bulk_run_keeps_what_changed_undoable` (cancel at mod 1, 2, 3, 4) | **FAIL** ×4: the change after the cancel was not reported as cancelled | PASS ×4 |
+| `A_change_that_could_not_be_undone_stops_the_run_and_says_it_needs_review` | **FAIL**: `result.Stopped` was false: the run went on after the change it could not undo | PASS |
+
+Totals after: **917 passed / 0 failed** (Integration 578, Core 188, Desktop 151). The existing `LifecycleTests`,
+`ProfileTests` and `LifecycleFlowTests` pass unchanged.
+
+**My Mods split (MAINT-001).** Done in four steps, each verified on its own CI run. Every run passed all 917 tests, so
+the member names the tests and the harness use are unchanged apart from the part they now live in (`MyMods.Check`,
+`.Install`, `.Verification`, `.Installed`).
+
+| Step | Part moved out of `MyModsViewModel` | Run | Tests | Screenshots vs S05 (run 46701266761) |
+|---|---|---|---|---|
+| 1 | `VerificationPanelViewModel` | 46710310567 | 917 pass | unchanged |
+| 2 | `InstallPreviewViewModel` | 46713456510 | 917 pass | unchanged |
+| 3 | `ArchiveCheckViewModel` | 46716117607 | 917 pass | unchanged, except Games-page noise (below) |
+| 4 | `InstalledModsViewModel` (lifecycle and updates) | 46718337261 | 917 pass | unchanged, except Games-page noise (below) |
+
+Failed runs on the way (compile errors only, fixed in the next commit): 46712327644 (a test reference missed in step
+2) and 46715337597 (a nullable warning in step 3).
+
+**How the screenshots were compared.** The harness writes each screenshot into the CI job log as base64. A script
+outside the repository rebuilt the 43 PNGs from each log and compared them pixel by pixel with the S05 run 46701266761.
+It ignored only the text lines that also differ between two S05 runs of identical code (46699516285 and 46701266761):
+clock times and temporary folder names. Every My Mods, Profiles, Backups, Diagnostics, Frameworks, Downloads, Nexus,
+theme and Stellar Blade install screenshot was identical outside those lines. In steps 3 and 4, `games-2`,
+`games-3` and `stellar-blade-1` (the Games page, which the split doesn't touch) differed further: the fixture path
+contains a random temporary folder id, and a different id wraps the path at another point, which moves the card
+heights. That was checked by eye on cropped before/after images, not by the script. Not verified: the script is not
+in the repository, so CI does not repeat the comparison.
+
 ## S05 database reliability: runs 46698152089 (before) and 46699516285 (after)
 
 Tests first (commit e3a6ff1, with placeholder declarations only), then the fix.
@@ -143,7 +180,7 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Nexus API and links | `NexusTests` 37 (28) | Provider hash (if the API offers one) → S04 |
 | Downloads | `DownloadQueueTests` 15; `DownloadFolderWatcherTests` 12 (8) | A slow stream over 30 minutes → S04 |
 | Database | `DatabaseTests` 12; `DatabaseIntegrityTests` 5; `TaskQueueTests` 9 | Real disk damage (only simulated); the restore dialog (UI) |
-| Mod lifecycle and profiles | `LifecycleTests` 23; `ProfileTests` 18; `LifecycleFlowTests` 12 | Stop points in partial runs → S06 |
+| Mod lifecycle and profiles | `LifecycleTests` 26 (9 for stop points); `ProfileTests` 18; `LifecycleFlowTests` 12 | — (S06 added every stop point of a partial run) |
 | Updates | `UpdateTests` 15 (5) | — |
 | Frameworks | `FrameworkTests` 17 | — |
 | Games and detection | `DetectionTests` 23 (12); `GameProfilesTests` 5 (shared rules for every game); `GameRepositoryTests` 4 | — |

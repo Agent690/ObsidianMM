@@ -156,3 +156,16 @@ Newest last. Each entry says what was decided, why, and what would change it.
   and mod files installed after the backup show as files ObsidianMM doesn't manage, so they are never overwritten.
 - **Retention:** the 5 newest migration backups are kept; only files matching ObsidianMM's backup name pattern are ever
   removed.
+
+## D-019 — How the My Mods page was split (S06, 2026-12-02)
+
+- **Decision:** `MyModsViewModel` keeps its public surface as four child view models: `Check`, `Install`,
+  `Verification` and `Installed`. Members keep their names; callers change only by the part they go through
+  (`MyMods.Install.InstallCommand`). Shared state is one `MyModsContext`: the game in use, the log and a single
+  busy flag, so only one thing runs on the page at a time, as before. The page view model creates the parts, owns
+  Cancel, and on a game change resets every part in the old order.
+- **Why:** moving members unchanged lets the existing 151 desktop tests and the screenshot harness prove that behaviour
+  did not change; renaming at the same time would have hidden real changes among mechanical ones. Updates stay with
+  the installed list (`Installed`) because they fill the same rows.
+- **How it was checked:** one part per commit and CI run; CI screenshots compared pixel by pixel with S05, ignoring only
+  text that differs between two runs of identical code (TEST_MATRIX.md, "S06").
