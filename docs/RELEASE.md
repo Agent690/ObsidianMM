@@ -97,7 +97,13 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - click through the pages with the keyboard at 100% and 150–200% scaling;
    - run `ObsidianMM.exe --measure C:\temp\measure.json` on your reference PC.
 5. **Version:** set `InformationalVersion` in `Directory.Build.props` (for example `0.1.0-alpha.1`) and move the CHANGELOG "Unreleased" entries under it, in a PR.
-6. **Approval and publishing:** after merging, download the `ObsidianMM` artifact from the CI run on `main` and check its SHA-256 against the log. Create the GitHub release yourself, as a draft first, and attach the eight files of that folder. Claude never publishes releases.
+6. **Draft release (one click):** on GitHub, open **Actions → Draft release → Run workflow** (branch `main`). It:
+   - refuses to run unless CI has already passed on that exact commit;
+   - builds and tests the packages with the same steps as CI (`.github/workflows/release-build.yml`);
+   - attaches the 8 files of the final folder to a **draft pre-release** named `v<version>-build.<run>`, with install notes and the SHA-256 list.
+
+   A draft is visible only to repository collaborators. Review it on the **Releases** page, then press **Publish release** yourself. The workflow never publishes, and never replaces an existing release.
+7. **Approval and publishing (manual alternative):** after merging, download the `ObsidianMM` artifact from the CI run on `main` and check its SHA-256 against the log. Create the GitHub release yourself, as a draft first, and attach the eight files of that folder. Claude never publishes releases.
 
 ## For users: checking a download
 

@@ -90,3 +90,12 @@ Newest last. Each entry says what was decided, why, and what would change it.
   is never called signed: README.txt says UNSIGNED and explains the SmartScreen warning.
 - **Kept:** the versioned `-unsigned` packages, `release-manifest.json`, logs and measurements stay in the CI artifact
   `release-candidate` as the build record.
+
+## D-013 — Releases are drafted by a workflow and published only by the owner (2026-12-01)
+
+- **Decision:** `.github/workflows/release-draft.yml` (manual trigger, `main` only) builds and tests with the same
+  reusable workflow as CI (`release-build.yml`) and creates a **draft** pre-release. Only that job has
+  `contents: write`. It needs a green CI run on the same commit and never overwrites an existing release.
+- **Why:** the owner asked for a download page. Drafts aren't public, so publishing stays a deliberate owner action, as
+  AGENTS.md requires.
+- **Note:** S01–S06 are still open (D-008). Until they close, publish only as a pre-release for testers.
