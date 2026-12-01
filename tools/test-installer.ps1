@@ -46,7 +46,9 @@ if (-not $setup) { Fail 'No setup found.' }
 $expected = (Get-Content (Join-Path $ReleaseDirectory 'SHA256SUMS.txt') | Where-Object { $_ -like "*  $($setup.Name)" }) -split '\s+' | Select-Object -First 1
 if ((Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { Fail 'The setup does not match SHA256SUMS.txt.' }
 $setupInfo = $setup.VersionInfo
-if ($setupInfo.ProductName -ne 'ObsidianMM' -or $setupInfo.CompanyName -ne 'ObsidianMM contributors') { Fail "Setup version details are wrong: $($setupInfo.ProductName) / $($setupInfo.CompanyName)" }
+# Inno Setup pads its version strings with trailing spaces; compare the trimmed values.
+$setupProduct = "$($setupInfo.ProductName)".Trim(); $setupCompany = "$($setupInfo.CompanyName)".Trim()
+if ($setupProduct -ne 'ObsidianMM' -or $setupCompany -ne 'ObsidianMM contributors') { Fail "Setup version details are wrong: '$setupProduct' / '$setupCompany'" }
 if ([ObsidianMM.PackageChecks.Native]::ExtractIconEx($setup.FullName, -1, $null, $null, 0) -lt 1) { Fail 'The setup has no icon.' }
 $signing = Get-Content (Join-Path $ReleaseDirectory 'signing.json') -Raw | ConvertFrom-Json
 $setupSig = (Get-AuthenticodeSignature $setup.FullName).Status
