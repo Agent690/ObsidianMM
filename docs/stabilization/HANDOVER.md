@@ -4,9 +4,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 
 ## Where things stand (end of S07 repairs, 2026-12-02)
 
-- **Branch:** `stabilization/s07-installer-repairs`, PR #53, built on the S06 branch because #52 (which makes `main`
-  build again) is not merged yet. Its PR targets that branch; GitHub retargets it to `main` when #52 is merged. CI was
-  started by hand. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s07-installer-repairs`, PR #53 into `main`. It was started on the S06 branch while #52 was
+  open; #52 is now merged (dedfbe4, `main` green again: run 46725413960). Not merged; waiting for owner approval.
 - **RISK-008 fixed.** Tests first (run 46725982746) showed the setup was built with the runner's preinstalled Inno Setup,
   version unknown. CI now installs Inno Setup 6.7.4 from the official release, only with the pinned SHA-256 and a Valid
   Pyrsys B.V. signature; Chocolatey is no longer used (D-020).
@@ -21,8 +20,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 ## Earlier: end of S06 (2026-12-02)
 
 - **Branch:** `stabilization/s06-mod-lifecycle`. PR #51 was merged at 723a1d3, an intermediate commit whose build fails
-  (CS8602, `main` run 46715361297). PR #52 carries the rest: the build fix, split step 4 and these documents. Not merged;
-  waiting for owner approval.
+  (CS8602, `main` run 46715361297). PR #52 carried the rest (the build fix, split step 4 and the documents). Merged
+  (dedfbe4; `main` run 46725413960 green).
 - **Partial bulk runs (BUG-006, found by the tests first).** Every stop point of a four-mod run was tested (run
   46706696659, 9 failing cases). Before the fix, the mods after a stop were not reported as not attempted, there was no
   "N of M changed" summary, cancelling did not stop the run, and the run carried on after a change it could not undo.
@@ -150,9 +149,9 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next, after the owner approves #52 and #53
+## Next, after the owner approves #53
 
-Merge #52 first (it makes `main` build again), then #53. What is left, in roadmap order:
+What is left, in roadmap order:
 1. **S08 branding** is blocked until the owner provides the logo (or a brief), confirms the rights to it, and names or
    describes the eighth theme (MISS-004, D-005).
    The installer icon (the last S07 item) follows from it.
@@ -194,7 +193,7 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
 | S07 repairs | `stabilization/s07-installer-repairs` (#53) | RISK-007 and RISK-008 fixed | Before: run 46725982746 (2 new checks fail). After: run 46727776356 (all green, 917 pass) |
-| S06 | `stabilization/s06-mod-lifecycle` (#51, merged at 723a1d3; #52) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
+| S06 | `stabilization/s06-mod-lifecycle` (#51, merged at 723a1d3; #52, merged) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
 | S05 | `stabilization/s05-database-reliability` (#50, merged) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |
 | S04 | `stabilization/s04-nexus-reliability` (#49, merged) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |
 | S03 | `stabilization/s03-archive-security` (#48) | RISK-003 not reproducible as written; process-wide limit gap fixed; corpus in CI | Before: run 46681351490 (3 of 11 new cases fail). After: run 46682926920 (897 pass) |
