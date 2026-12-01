@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
@@ -183,9 +184,12 @@ public sealed partial class MyModsViewModel
             VerificationResult = report.Passed
                 ? "Verification passed. Mod installs are now enabled for this game build. Install one mod, launch the game, and confirm below that it worked."
                 : "Verification did not pass. Nothing was recorded, and installs stay dry runs.";
+            _log.Log(report.Passed ? LogLevel.Info : LogLevel.Warning, "verification",
+                VerificationResult + " " + string.Join("; ", report.Steps.Select(s => (s.Passed ? "passed " : "FAILED ") + s.Name + ": " + s.Detail)));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
+            _log.Error("verification", "The verification check could not run.", ex);
             VerificationResult = ex.Message;
         }
         finally

@@ -20,6 +20,7 @@ public static class Schema
         new Migration(6, "Mod updates: version switch history and download versions", V6),
         new Migration(7, "Frameworks: framework folder check per verification", V7),
         new Migration(8, "Profiles: active profile, test profiles, Last Known Good members, profile switch history", V8),
+        new Migration(9, "Diagnostics: save snapshots", V9),
     ];
 
     public static int LatestVersion => Migrations[^1].Version;
@@ -442,5 +443,21 @@ public static class Schema
         ALTER TABLE LifecycleHistory_v8 RENAME TO LifecycleHistory;
         CREATE INDEX IX_LifecycleHistory_Installation ON LifecycleHistory(installation_id, id);
         CREATE INDEX IX_Dependencies_Version ON Dependencies(mod_version_id);
+        """;
+
+    // Phase 17: verified save-game snapshots. The files and their hash manifest live in the snapshot folder.
+    private const string V9 = """
+        CREATE TABLE SaveSnapshots (
+            id              INTEGER PRIMARY KEY,
+            installation_id INTEGER NOT NULL REFERENCES Installations(id),
+            created_utc     TEXT NOT NULL,
+            label           TEXT NOT NULL,
+            kind            TEXT NOT NULL CHECK (kind IN ('manual','before_restore','before_launch')),
+            pinned          INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0,1)),
+            file_count      INTEGER NOT NULL CHECK (file_count >= 0),
+            total_bytes     INTEGER NOT NULL CHECK (total_bytes >= 0),
+            folder_name     TEXT NOT NULL UNIQUE
+        );
+        CREATE INDEX IX_SaveSnapshots_Installation ON SaveSnapshots(installation_id, created_utc);
         """;
 }

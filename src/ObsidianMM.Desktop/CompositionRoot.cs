@@ -6,6 +6,7 @@ using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
@@ -25,6 +26,7 @@ using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Deployment;
+using ObsidianMM.Infrastructure.Diagnostics;
 using ObsidianMM.Infrastructure.Downloads;
 using ObsidianMM.Infrastructure.Games;
 using ObsidianMM.Infrastructure.Installation;
@@ -45,6 +47,9 @@ internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirecto
 {
     /// <summary>Whether the Nexus page may read or change the per-user nxm:// handler. Off for CI checks.</summary>
     public bool ManageProtocol { get; init; }
+
+    /// <summary>The user's local application data folder, used to find save games. A scratch folder in CI checks.</summary>
+    public string LocalAppData { get; init; } = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 }
 
 /// <summary>What startup recovery found, shown in the Diagnostics panel.</summary>
@@ -103,6 +108,18 @@ internal static class CompositionRoot
             Path.Combine(environment.Paths.StateRoot, "locks"),
             sp.GetRequiredService<IGameRunningProbe>()));
         services.AddSingleton<StartupStatus>();
+        services.AddSingleton<IAppLog>(_ => new FileAppLog(environment.Paths.LogsDirectory));
+        services.AddSingleton<ISaveSnapshotStore>(sp => new SqliteSaveSnapshotStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<ISaveBackups>(sp => new SaveBackupService(
+            sp.GetRequiredService<ISaveSnapshotStore>(),
+            environment.Paths,
+            sp.GetRequiredService<IGameRunningProbe>(),
+            GameProfiles.Find,
+            environment.LocalAppData,
+            sp.GetRequiredService<IAppLog>()));
+        services.AddSingleton<IArchiveUsage>(sp => new SqliteArchiveUsage(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IStorageManager>(sp => new StorageManager(environment.Paths, sp.GetRequiredService<IArchiveUsage>(), sp.GetRequiredService<IAppLog>()));
+        services.AddSingleton<IShellActions, ShellActions>();
         services.AddSingleton<IPackageClassifier, UnrealPackageClassifier>();
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
@@ -216,6 +233,29 @@ internal static class CompositionRoot
             sp.GetRequiredService<IFolderPicker>()));
         services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
+        services.AddSingleton<IModDoctor>(sp => new ModDoctor(
+            sp.GetRequiredService<IModLifecycle>(),
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<IDeploymentStore>(),
+            sp.GetRequiredService<IGameRunningProbe>(),
+            environment.Paths,
+            sp.GetRequiredService<IModRelationStore>(),
+            sp.GetRequiredService<ICompatibilityStore>(),
+            sp.GetRequiredService<IDownloadJobStore>(),
+            sp.GetRequiredService<ISaveBackups>()));
+        services.AddSingleton(sp => new BackupsViewModel(sp.GetRequiredService<IActiveGame>(), sp.GetRequiredService<ISaveBackups>()));
+        services.AddSingleton(sp => new DiagnosticsViewModel(
+            sp.GetRequiredService<IActiveGame>(),
+            sp.GetRequiredService<MyModsViewModel>(),
+            sp.GetRequiredService<IModDoctor>(),
+            sp.GetRequiredService<IGameRunningProbe>(),
+            sp.GetRequiredService<IShellActions>(),
+            sp.GetRequiredService<IStorageManager>(),
+            sp.GetRequiredService<IAppLog>(),
+            sp.GetRequiredService<ISaveFilePicker>(),
+            GameProfiles.Find,
+            sp.GetRequiredService<ISaveBackups>(),
+            sp.GetRequiredService<StartupStatus>().DiagnosticsText));
         services.AddSingleton(sp => new ProfilesViewModel(
             sp.GetRequiredService<IActiveGame>(),
             sp.GetRequiredService<IProfileStore>(),
@@ -264,6 +304,8 @@ internal static class CompositionRoot
         // Finish or undo any game-folder change interrupted by a crash, before anything else can touch a game.
         var recovery = services.GetRequiredService<DeploymentCoordinator>().Recover();
         services.GetRequiredService<StartupStatus>().Apply(recovery);
+        services.GetRequiredService<IAppLog>().Write(recovery.NeedsAttention ? LogLevel.Error : LogLevel.Info, "recovery",
+            services.GetRequiredService<StartupStatus>().DiagnosticsText);
 
         // Install previews register their mod as "pending" until installed or cancelled; drop any a crash left behind.
         services.GetRequiredService<IModRepository>().CleanupOrphans();

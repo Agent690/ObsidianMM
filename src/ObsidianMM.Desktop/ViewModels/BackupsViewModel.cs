@@ -1,0 +1,323 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Core.Diagnostics;
+using ObsidianMM.Deployment;
+
+namespace ObsidianMM.Desktop.ViewModels;
+
+public sealed class SnapshotRow
+{
+    public SnapshotRow(SaveSnapshot snapshot, BackupsViewModel owner)
+    {
+        Snapshot = snapshot;
+        PinCommand = new RelayCommand(() => owner.TogglePin(this));
+        RestoreCommand = new AsyncRelayCommand(() => owner.PreviewRestoreAsync(this));
+        DeleteCommand = new RelayCommand(() => owner.Delete(this), () => !snapshot.Pinned);
+    }
+
+    public SaveSnapshot Snapshot { get; }
+
+    public string Label => Snapshot.Label;
+
+    public string Details => string.Create(CultureInfo.CurrentCulture,
+        $"{Snapshot.CreatedUtc.ToLocalTime():g} · {Snapshot.FileCount} file(s) · {BackupsViewModel.Size(Snapshot.TotalBytes)} · ")
+        + Snapshot.Kind switch
+        {
+            SnapshotKind.BeforeRestore => "taken before a restore",
+            SnapshotKind.BeforeLaunch => "taken before launching",
+            _ => "made by you",
+        }
+        + (Snapshot.Pinned ? " · Pinned: never removed automatically" : string.Empty);
+
+    public string PinText => Snapshot.Pinned ? "Unpin" : "Pin";
+
+    public IRelayCommand PinCommand { get; }
+
+    public IAsyncRelayCommand RestoreCommand { get; }
+
+    public IRelayCommand DeleteCommand { get; }
+}
+
+/// <summary>
+/// Backups page (Phase 17): verified save snapshots, pins, retention and restore. A restore always shows what changes,
+/// takes a snapshot of the current saves first, and needs the game closed.
+/// </summary>
+public sealed class BackupsViewModel : ObservableObject
+{
+    private readonly IActiveGame _activeGame;
+    private readonly ISaveBackups _saves;
+    private string _status = string.Empty;
+    private string _locationsText = string.Empty;
+    private string _label = string.Empty;
+    private SaveRestorePreview? _preview;
+    private bool _busy;
+
+    public BackupsViewModel(IActiveGame activeGame, ISaveBackups saves)
+    {
+        _activeGame = activeGame ?? throw new ArgumentNullException(nameof(activeGame));
+        _saves = saves ?? throw new ArgumentNullException(nameof(saves));
+        BackUpCommand = new AsyncRelayCommand(BackUpAsync, () => _activeGame.ActiveInstallation is not null && !_busy);
+        ConfirmRestoreCommand = new AsyncRelayCommand(RestoreAsync, () => _preview is { CanRestore: true, ChangesNothing: false } && !_busy);
+        CancelRestoreCommand = new RelayCommand(ClearPreview, () => _preview is not null);
+        if (activeGame is INotifyPropertyChanged notify)
+        {
+            notify.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
+                {
+                    ClearPreview();
+                    Refresh();
+                }
+            };
+        }
+
+        Refresh();
+    }
+
+    public ObservableCollection<SnapshotRow> Snapshots { get; } = [];
+
+    public ObservableCollection<string> PreviewLines { get; } = [];
+
+    public bool HasSnapshots => Snapshots.Count > 0;
+
+    public bool HasPreview => _preview is not null;
+
+    public string PreviewTitle => _preview is null ? string.Empty : $"Restore \"{_preview.Snapshot.Label}\"?";
+
+    public string Label
+    {
+        get => _label;
+        set => SetProperty(ref _label, value);
+    }
+
+    public string StatusText
+    {
+        get => _status;
+        private set
+        {
+            if (SetProperty(ref _status, value))
+            {
+                OnPropertyChanged(nameof(HasStatus));
+            }
+        }
+    }
+
+    public bool HasStatus => StatusText.Length > 0;
+
+    public string LocationsText
+    {
+        get => _locationsText;
+        private set => SetProperty(ref _locationsText, value);
+    }
+
+    public string RetentionText => $"The newest {_saves.KeepUnpinned} unpinned snapshots are kept; older ones are removed only after a new snapshot is verified. Pinned snapshots are never removed automatically.";
+
+    public bool BackupBeforeLaunch
+    {
+        get => _saves.BackupBeforeLaunch;
+        set
+        {
+            if (_saves.BackupBeforeLaunch != value)
+            {
+                _saves.BackupBeforeLaunch = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public IAsyncRelayCommand BackUpCommand { get; }
+
+    public IAsyncRelayCommand ConfirmRestoreCommand { get; }
+
+    public IRelayCommand CancelRestoreCommand { get; }
+
+    public void Refresh()
+    {
+        Snapshots.Clear();
+        var installation = _activeGame.ActiveInstallation;
+        if (installation is null)
+        {
+            LocationsText = "Choose a game on the Games page first.";
+        }
+        else
+        {
+            foreach (var snapshot in _saves.List(installation))
+            {
+                Snapshots.Add(new SnapshotRow(snapshot, this));
+            }
+
+            var roots = _saves.Roots(installation);
+            LocationsText = roots.Count == 0
+                ? "ObsidianMM does not know where this game keeps its saves, so save backups are not offered."
+                : "Save locations: " + string.Join("; ", roots.Select(r => $"{r.Description} — {(r.Exists ? "found" : "not found")}"))
+                    + string.Create(CultureInfo.CurrentCulture, $". Current saves: {Size(_saves.CurrentBytes(installation))}.")
+                    + " Where this game keeps its saves is not yet confirmed on a real install; every location that exists is backed up.";
+        }
+
+        OnPropertyChanged(nameof(HasSnapshots));
+        BackUpCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task BackUpAsync()
+    {
+        var installation = _activeGame.ActiveInstallation;
+        if (installation is null)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            var label = Label.Trim().Length > 0 ? Label : "Save backup";
+            var snapshot = await _saves.CreateAsync(installation, label, SnapshotKind.Manual, CancellationToken.None).ConfigureAwait(true);
+            Label = string.Empty;
+            StatusText = string.Create(CultureInfo.CurrentCulture, $"Backed up {snapshot.FileCount} save file(s) ({Size(snapshot.TotalBytes)}); every copy was verified.");
+        }
+        catch (SaveBackupException ex)
+        {
+            StatusText = ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+            Refresh();
+        }
+    }
+
+    internal async Task PreviewRestoreAsync(SnapshotRow row)
+    {
+        var installation = _activeGame.ActiveInstallation;
+        if (installation is null)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            _preview = await _saves.PreviewRestoreAsync(installation, row.Snapshot.Id, CancellationToken.None).ConfigureAwait(true);
+            PreviewLines.Clear();
+            foreach (var problem in _preview.Problems)
+            {
+                PreviewLines.Add("Blocked: " + problem);
+            }
+
+            if (_preview.ChangesNothing && _preview.CanRestore)
+            {
+                PreviewLines.Add("Your saves already match this snapshot. Nothing would change.");
+            }
+
+            foreach (var (label, items) in new[] { ("Replace", _preview.Replaced), ("Add", _preview.Added), ("Remove", _preview.Removed) })
+            {
+                foreach (var item in items.Take(30))
+                {
+                    PreviewLines.Add($"{label}: {item}");
+                }
+
+                if (items.Count > 30)
+                {
+                    PreviewLines.Add(string.Create(CultureInfo.CurrentCulture, $"{label}: … and {items.Count - 30} more"));
+                }
+            }
+
+            foreach (var note in _preview.Notes)
+            {
+                PreviewLines.Add(note);
+            }
+
+            StatusText = string.Empty;
+        }
+        catch (SaveBackupException ex)
+        {
+            StatusText = ex.Message;
+            _preview = null;
+        }
+        finally
+        {
+            SetBusy(false);
+            RaisePreview();
+        }
+    }
+
+    private async Task RestoreAsync()
+    {
+        var installation = _activeGame.ActiveInstallation;
+        if (installation is null || _preview is null)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            var result = await _saves.RestoreAsync(installation, _preview.Snapshot.Id, CancellationToken.None).ConfigureAwait(true);
+            StatusText = result.Message;
+        }
+        catch (SaveBackupException ex)
+        {
+            StatusText = ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+            ClearPreview();
+            Refresh();
+        }
+    }
+
+    internal void TogglePin(SnapshotRow row)
+    {
+        _saves.SetPinned(row.Snapshot.Id, !row.Snapshot.Pinned);
+        StatusText = row.Snapshot.Pinned ? $"\"{row.Label}\" is no longer pinned." : $"\"{row.Label}\" is pinned and will never be removed automatically.";
+        Refresh();
+    }
+
+    internal void Delete(SnapshotRow row)
+    {
+        try
+        {
+            _saves.Delete(row.Snapshot.Id);
+            StatusText = $"Deleted the save snapshot \"{row.Label}\". Your current saves were not touched.";
+        }
+        catch (SaveBackupException ex)
+        {
+            StatusText = ex.Message;
+        }
+
+        Refresh();
+    }
+
+    internal static string Size(long bytes) => bytes switch
+    {
+        < 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes} B"),
+        < 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0:0.#} KB"),
+        < 1024L * 1024 * 1024 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0 / 1024:0.#} MB"),
+        _ => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0 / 1024 / 1024:0.##} GB"),
+    };
+
+    private void ClearPreview()
+    {
+        _preview = null;
+        PreviewLines.Clear();
+        RaisePreview();
+    }
+
+    private void RaisePreview()
+    {
+        OnPropertyChanged(nameof(HasPreview));
+        OnPropertyChanged(nameof(PreviewTitle));
+        ConfirmRestoreCommand.NotifyCanExecuteChanged();
+        CancelRestoreCommand.NotifyCanExecuteChanged();
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        BackUpCommand.NotifyCanExecuteChanged();
+        ConfirmRestoreCommand.NotifyCanExecuteChanged();
+    }
+}

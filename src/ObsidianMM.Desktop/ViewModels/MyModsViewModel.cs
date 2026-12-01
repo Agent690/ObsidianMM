@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Deployment;
@@ -36,6 +37,7 @@ public sealed partial class MyModsViewModel : ObservableObject
     private readonly IPackageClassifier _classifier;
     private readonly IActiveGame _activeGame;
     private readonly ConflictScanner? _conflicts;
+    private readonly IAppLog? _log;
     private string _kindText = string.Empty;
     private string _statusText = string.Empty;
     private ClassificationStatus? _classificationStatus;
@@ -60,7 +62,8 @@ public sealed partial class MyModsViewModel : ObservableObject
         IModLifecycle? lifecycle = null,
         IGameVerification? verification = null,
         IModUpdates? updates = null,
-        IUrlOpener? browser = null)
+        IUrlOpener? browser = null,
+        IAppLog? log = null)
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
@@ -77,6 +80,7 @@ public sealed partial class MyModsViewModel : ObservableObject
         _verification = verification;
         _updates = updates;
         _browser = browser;
+        _log = log;
 
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);

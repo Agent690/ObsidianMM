@@ -36,6 +36,12 @@ public sealed record StoragePaths
 
     public string BackupsDirectory => Path.Combine(LibraryRoot, "backups");
 
+    /// <summary>Save-game snapshots (Phase 17), kept apart from the deployment backups of game files.</summary>
+    public string SaveSnapshotsDirectory => Path.Combine(LibraryRoot, "save-snapshots");
+
+    /// <summary>Redacted local logs (Phase 17).</summary>
+    public string LogsDirectory => Path.Combine(StateRoot, "logs");
+
     /// <summary>Validates and normalises both roots. Throws <see cref="ArgumentException"/> for unsafe layouts.</summary>
     public static StoragePaths Create(string stateRoot, string libraryRoot)
     {

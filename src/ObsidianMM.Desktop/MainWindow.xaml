@@ -28,6 +28,8 @@
         <ResourceDictionary Source="Views/DownloadsView.xaml" />
         <ResourceDictionary Source="Views/NexusView.xaml" />
         <ResourceDictionary Source="Views/MyModsView.xaml" />
+        <ResourceDictionary Source="Views/BackupsView.xaml" />
+        <ResourceDictionary Source="Views/DiagnosticsView.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Window.Resources>
