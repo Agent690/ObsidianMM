@@ -92,6 +92,14 @@ Development follows 20 reviewed phases ([full list](docs/CODEX_PHASES.md), [evid
 | 18 | Second game: Stellar Blade (fixture-tested), choosing the game in use | ✅ Merged · ⏸ real-game check optional |
 | 19 | Release candidate: unsigned package, SBOM, licence review, scans, clean-install test ([audit](docs/RELEASE_AUDIT.md)) | In review · ⏸ owner gates |
 
+## Trying it out
+
+Every CI run builds an **unsigned** test version, but nothing has been released yet. Open the latest green run on `main` under Actions and download the `release-candidate-unsigned` artifact. Inside are:
+- `ObsidianMM-Setup-…-unsigned.exe`: one-click, per-user install with a Start menu shortcut, no administrator rights, and uninstall from Settings → Apps;
+- the same app as a zip.
+
+Windows SmartScreen will warn because the files aren't signed: choose **More info → Run anyway**. Check the SHA-256 against `SHA256SUMS.txt` first. Your game folders change only after the verification check and your approval.
+
 ## Getting started
 
 **Requirements:** Windows 10 or 11 (x64), plus the .NET 10 SDK pinned in [`global.json`](global.json).

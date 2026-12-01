@@ -212,6 +212,14 @@ jobs:
         shell: pwsh
         run: ./tools/test-clean-install.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
 
+      - name: Build the one-click installer (unsigned, per-user)
+        shell: pwsh
+        run: ./tools/build-installer.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release') -Commit ("${{ github.sha }}".Substring(0, 12)) -InstallInnoSetup
+
+      - name: Installer test (install, run, upgrade, uninstall)
+        shell: pwsh
+        run: ./tools/test-installer.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
+
       - name: Upload release candidate (workflow artifact only; nothing is published)
         if: always()
         uses: actions/upload-artifact@v6
@@ -219,6 +227,8 @@ jobs:
           name: release-candidate-unsigned
           path: |
             ${{ runner.temp }}/release/*.zip
+            ${{ runner.temp }}/release/ObsidianMM-Setup-*.exe
+            ${{ runner.temp }}/release/install-*.log
             ${{ runner.temp }}/release/SHA256SUMS.txt
             ${{ runner.temp }}/release/ObsidianMM.sbom.cdx.json
             ${{ runner.temp }}/release/THIRD-PARTY-NOTICES.md

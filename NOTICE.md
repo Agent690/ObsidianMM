@@ -29,3 +29,6 @@ Release packages also ship these transitive components, all checked by `tools/re
 | .NET runtime and Windows Desktop runtime packs (win-x64) | 10.0.x | MIT | Self-contained runtime (shipped in release zips) |
 
 Each release zip carries the generated `THIRD-PARTY-NOTICES.md` and a CycloneDX SBOM (`ObsidianMM.sbom.cdx.json`) listing exactly what it contains. See docs/RELEASE.md.
+
+## Installer
+The setup program (`ObsidianMM-Setup-*.exe`) is built with Inno Setup 6 by Jordan Russell and Martijn Laan (https://jrsoftware.org/isinfo.php), whose licence allows free use and distribution of installers made with it. Inno Setup is a build tool and is not part of ObsidianMM itself; the installer's own code runs only while installing or uninstalling.
