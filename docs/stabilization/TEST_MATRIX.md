@@ -11,6 +11,22 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S04 Nexus reliability: runs 46688008436 (before) and 46689520759 (after)
+
+Tests first (commits c081459 and 5b9591d, with declarations only), then the fix (6bf0b9a). Both runs were started by
+hand on the branch, because the PR targets the S03 branch.
+
+| Test (`NexusTests`) | Before (run 46688008436) | After (run 46689520759) |
+|---|---|---|
+| `A_download_is_verified_against_the_MD5_Nexus_records_for_this_file` | **FAIL**: not verified | PASS |
+| `A_download_Nexus_does_not_confirm_is_deleted_and_not_imported` ×2 (no such MD5; MD5 of another file) | **FAIL** ×2: imported anyway | PASS ×2 |
+| `When_Nexus_cannot_confirm_the_file_it_is_kept_and_marked_not_verified` | **FAIL**: no note | PASS |
+| `A_stalled_download_stops_after_the_read_timeout_and_keeps_what_arrived` | **FAIL**: hung until the test's 20 s limit (`TaskCanceledException`), nothing kept | PASS (1 s) |
+| `A_download_is_streamed_so_the_size_limit_stops_it_early` | **FAIL**: "The server sent 64 MiB before the 1 MiB limit stopped it." | PASS |
+
+Totals after: **903 passed / 0 failed** (Integration 564, Core 188, Desktop 151). The existing download tests (resume,
+size limits, redirects, the full nxm download) pass unchanged; the fake API gained an `md5_search` route.
+
 ## S03 archive security: runs 46681351490 (before) and 46682926920 (after)
 
 Tests first (commit e2a444a), then the fix. Each case is measured: under 256 MiB allocated on the staging thread and 60 s.

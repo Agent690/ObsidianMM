@@ -18,6 +18,7 @@
 | [Test matrix](stabilization/TEST_MATRIX.md) | Real CI results per phase, and test coverage by area |
 | [Decisions](stabilization/DECISIONS.md) | Owner and design decisions (D-001 onward) |
 | [Release checklist](stabilization/RELEASE_CHECKLIST.md) | Everything that must be ticked, with evidence, before a release |
+| [Nexus sign-in design](stabilization/NEXUS_SIGN_IN_DESIGN.md) | S04 design note: registering ObsidianMM and signing in with OAuth |
 
 ## Specifications
 

@@ -2,9 +2,26 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S03, 2026-12-01)
+## Where things stand (end of S04, 2026-12-01)
 
-- **Branch:** `stabilization/s03-archive-security`, PR #48. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s04-nexus-reliability`, PR #49, built on the S03 branch (#48 was not merged yet). Its PR
+  targets that branch; GitHub retargets it to `main` when #48 is merged. CI for it was started by hand ("Run workflow"),
+  because CI runs automatically only for pull requests into `main`. Not merged; waiting for owner approval.
+- **RISK-005 fixed.** Checked first: Nexus file lists carry no hash, so a download is now verified with the v1
+  `md5_search` reverse lookup. Not this mod file: deleted, not imported, job failed. Nexus can't be asked: kept, marked
+  "not verified" on the job (D-017).
+- **RISK-006 fixed, and it was worse than recorded.** The app's `HttpClient` read every download body fully into memory
+  before ObsidianMM wrote a byte (a 64 MiB body was read before a 1 MiB limit applied), so a cut-off left nothing to
+  resume. Bodies are now streamed; a 60-second read timeout replaces the 30-minute total.
+- **Sign-in:** design note `NEXUS_SIGN_IN_DESIGN.md` (OAuth with PKCE after the owner registers ObsidianMM; MISS-002).
+- **Evidence:** before, run 46688008436 (6 new cases fail); after, run **46689520759**: all jobs green, **903 tests pass** (897 + 6)
+  (TEST_MATRIX.md, "S04").
+- **Not verified:** the real Nexus Mods API (no API key used by the assistant; the md5_search shape comes from the
+  official client's types and is served by a fake in tests), and real slow or stalling CDN connections.
+
+## Earlier: end of S03 (2026-12-01)
+
+- **Branch:** `stabilization/s03-archive-security`, PR #48.
 - **RISK-003 as written is not reproducible** with the pinned SharpCompress 0.50.11 (read from its source at tag
   0.50.11, `Common/DictionarySizeLimits.cs` and `Compressors/LZMA/LZ/LzOutWindow.cs`, and confirmed by tests). It refuses
   declared LZMA, PPMd and RAR dictionaries over its limits before allocating, and grows LZMA2 history only from data
@@ -81,15 +98,13 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next: S04 (Nexus reliability), after the owner approves S03
+## Next: S05 (Database reliability), after the owner approves S04
 
-The plan is in ROADMAP.md, "S04". In short:
-1. Branch `stabilization/s04-nexus-reliability` from `main`, after S03 is merged.
-2. Check the official Nexus Mods API documentation for a file hash. If one exists, verify downloads against it (tests
-   first, with a fake HTTP handler); if not, record that downloads are verified by size and ObsidianMM's own SHA-256.
-3. Replace the 30-minute total download timeout with a per-download read timeout (no data for N seconds), tests first.
-4. Write a design note for SSO or app registration; that needs the owner's Nexus registration, so it stays a note.
-5. Exit: new tests pass with the 897 or more; RISK-004 and RISK-005 rows updated with evidence; an "End of S04" section here.
+The plan is in ROADMAP.md, "S05". In short:
+1. Branch `stabilization/s05-database-reliability` from `main`, after S03 and S04 are merged.
+2. Tests first: `PRAGMA integrity_check` on a deliberately damaged copy of the database at startup; read `PRAGMA
+   synchronous` at runtime and pin it explicitly (RISK-004).
+3. Exit: new tests pass with the 903 or more; RISK-004 updated with evidence; an "End of S05" section here.
 
 ## How to work in this repository
 
@@ -124,6 +139,7 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
+| S04 | `stabilization/s04-nexus-reliability` (#49, on #48) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |
 | S03 | `stabilization/s03-archive-security` (#48) | RISK-003 not reproducible as written; process-wide limit gap fixed; corpus in CI | Before: run 46681351490 (3 of 11 new cases fail). After: run 46682926920 (897 pass) |
 | S02 | `stabilization/s02-crash-recovery` (#47, merged) | BUG-001 to BUG-005 fixed | Before: run 46659930061 (13 new cases fail). After: run 46661188296 (886 pass) |
 | S01 | `stabilization/s01-deployment-safety` (#46, merged) | RISK-001 and RISK-002 fixed; hard links not reproducible | Before: run 46654832425 (3 new tests fail). After: run 46656058378 (873 pass) |
