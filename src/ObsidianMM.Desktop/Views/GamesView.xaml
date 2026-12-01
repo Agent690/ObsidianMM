@@ -30,11 +30,19 @@
                     <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource AccentButton}"
                             Content="Use new folder" Command="{Binding ConfirmMoveCommand}"
                             Visibility="{Binding CanConfirmMove, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Style="{StaticResource SubtleButton}"
+                            Content="Use this game" Command="{Binding UseCommand}"
+                            AutomationProperties.Name="{Binding Name, StringFormat='Use {0}'}"
+                            Visibility="{Binding CanUse, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel>
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}" />
                         <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2">
                           <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SuccessBrush}" />
+                        </Border>
+                        <Border Style="{StaticResource Chip}" Margin="6,0,0,0" Padding="8,2"
+                                Visibility="{Binding ShowActiveChip, Converter={StaticResource BoolToVisibility}}">
+                          <TextBlock Text="In use" FontSize="12" Foreground="{DynamicResource AccentBrush}" />
                         </Border>
                       </StackPanel>
                       <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />

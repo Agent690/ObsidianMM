@@ -17,7 +17,7 @@ public static class InstallValidator
 
         if (string.IsNullOrWhiteSpace(rootPath) || !Path.IsPathFullyQualified(rootPath))
         {
-            return new InstallValidation(false, rootPath ?? string.Empty, ["Choose a full folder path, for example D:\\Games\\BlackMythWukong."], null);
+            return new InstallValidation(false, rootPath ?? string.Empty, [$"Choose a full folder path, for example D:\\SteamLibrary\\steamapps\\common\\{profile.DisplayName}."], null);
         }
 
         if (rootPath.StartsWith(@"\\?\", StringComparison.Ordinal) || rootPath.StartsWith(@"\\.\", StringComparison.Ordinal))

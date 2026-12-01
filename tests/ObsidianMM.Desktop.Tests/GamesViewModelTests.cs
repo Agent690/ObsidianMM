@@ -186,4 +186,100 @@ public sealed class GamesViewModelTests : IDisposable
         Assert.Equal("Black Myth: Wukong", shell.GameContextText);
         Assert.Same(games, shell.Pages.Single(p => p.Key == PageKey.Games).Body);
     }
+    // ───────────────────────────── Phase 18: a second game ─────────────────────────────
+
+    private string CreateStellarBlade(string relative)
+    {
+        var game = Path.Combine(_root, relative);
+        Directory.CreateDirectory(Path.Combine(game, "SB", "Binaries", "Win64"));
+        Directory.CreateDirectory(Path.Combine(game, "SB", "Content", "Paks"));
+        File.WriteAllText(Path.Combine(game, "SB", "Binaries", "Win64", "SB-Win64-Shipping.exe"), "fixture");
+        return game;
+    }
+
+    [Fact]
+    public void Adding_a_folder_by_hand_recognises_stellar_blade()
+    {
+        var repo = new InMemoryGameRepository();
+        var vm = TestShell.CreateGames(repo);
+
+        vm.AddManual(CreateStellarBlade("StellarBlade"));
+
+        Assert.Equal(GameProfiles.StellarBlade.AdapterId, Assert.Single(repo.ListInstallations()).AdapterId);
+        Assert.Equal("Stellar Blade", vm.ActiveGameName);
+    }
+
+    [Fact]
+    public void A_folder_inside_stellar_blade_is_named_and_the_real_root_suggested()
+    {
+        var game = CreateStellarBlade("SBInside");
+        var vm = TestShell.CreateGames(new InMemoryGameRepository());
+
+        vm.AddManual(Path.Combine(game, "SB", "Binaries"));
+
+        Assert.True(vm.HasSuggestion);
+        Assert.Contains("inside a Stellar Blade install", vm.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_unrelated_folder_lists_every_supported_game()
+    {
+        var folder = Path.Combine(_root, "NotAGame");
+        Directory.CreateDirectory(folder);
+        var vm = TestShell.CreateGames(new InMemoryGameRepository());
+
+        vm.AddManual(folder);
+
+        Assert.False(vm.HasSuggestion);
+        Assert.Contains("Black Myth: Wukong, Stellar Blade", vm.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void With_two_games_the_user_chooses_which_one_every_page_uses_and_it_is_remembered()
+    {
+        var repo = new InMemoryGameRepository();
+        var store = new MemoryActiveGameStore();
+        var vm = new GamesViewModel(repo, new GameScanner([]), new FakeFolderPicker(), activeStore: store);
+        vm.AddManual(CreateGame("Wukong"));
+        Assert.All(vm.Installed, i => Assert.False(i.CanUse)); // one game: nothing to choose
+        vm.AddManual(CreateStellarBlade("StellarBlade"));
+
+        Assert.Equal("Black Myth: Wukong", vm.ActiveGameName); // adding a game does not switch to it
+        var sb = vm.Installed.Single(i => i.Name == "Stellar Blade");
+        Assert.True(sb.CanUse);
+        Assert.True(vm.Installed.Single(i => i.Name == "Black Myth: Wukong").ShowActiveChip);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        sb.UseCommand.Execute(null);
+
+        Assert.Equal("Stellar Blade", vm.ActiveGameName);
+        Assert.Equal(GameProfiles.StellarBlade.AdapterId, ((IActiveGame)vm).ActiveInstallation!.AdapterId);
+        Assert.Contains(nameof(GamesViewModel.ActiveGameName), changed);
+        Assert.Equal(sb.Installation.Id, store.ActiveInstallationId);
+        Assert.Contains("Now working on Stellar Blade", vm.StatusMessage, StringComparison.Ordinal);
+
+        // A new session starts on the remembered game.
+        var again = new GamesViewModel(repo, new GameScanner([]), new FakeFolderPicker(), activeStore: store);
+        Assert.Equal("Stellar Blade", again.ActiveGameName);
+    }
+
+    [Fact]
+    public void A_remembered_game_whose_folder_is_gone_falls_back_to_a_present_one()
+    {
+        var repo = new InMemoryGameRepository();
+        var wukong = repo.AddInstallation(GameProfiles.BlackMythWukong, CreateGame("Wukong"), DetectionSource.Manual, null);
+        var gone = repo.AddInstallation(GameProfiles.StellarBlade, Path.Combine(_root, "Unplugged", "StellarBlade"), DetectionSource.Manual, null);
+        var store = new MemoryActiveGameStore { ActiveInstallationId = gone.Id };
+
+        var vm = new GamesViewModel(repo, new GameScanner([]), new FakeFolderPicker(), activeStore: store);
+
+        Assert.Equal(wukong.Id, ((IActiveGame)vm).ActiveInstallation!.Id);
+        Assert.False(vm.Installed.Single(i => i.Installation.Id == gone.Id).CanUse);
+    }
+
+    private sealed class MemoryActiveGameStore : IActiveGameStore
+    {
+        public long? ActiveInstallationId { get; set; }
+    }
 }

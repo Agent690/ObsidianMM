@@ -12,6 +12,7 @@ using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Updates;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
+using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.Harness;
 
@@ -218,10 +219,8 @@ internal sealed class ShellHarness : IDisposable
         written.Add(Save(directory, "games-1-before-scan.png", 1.0));
         Await(Shell.Games.ScanAsync);
         written.Add(Save(directory, "games-2-fixture-found.png", 1.0));
-        if (Shell.Games.Found.Count > 0)
-        {
-            Shell.Games.Found[0].AddCommand.Execute(null);
-        }
+        // The fixture library holds Wukong and Stellar Blade; the screenshots below use Wukong first.
+        Shell.Games.Found.FirstOrDefault(f => f.Candidate.AdapterId == GameProfiles.BlackMythWukong.AdapterId)?.AddCommand.Execute(null);
 
         written.Add(Save(directory, "games-3-fixture-added.png", 1.0));
 
@@ -488,6 +487,8 @@ internal sealed class ShellHarness : IDisposable
             written.Add(Save(directory, "nexus-2-link-without-account.png", 1.0));
         }
 
+        written.AddRange(StellarBladeScreens(directory));
+
         Shell.NavigateTo(PageKey.Overview);
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
@@ -510,6 +511,66 @@ internal sealed class ShellHarness : IDisposable
     }
 
     public void Dispose() => _window.Close();
+
+    /// <summary>
+    /// Phase 18: the second game. Stellar Blade is added from the fixture library, chosen as the game in use, and a fixture PAK
+    /// is checked against it: the plan must target SB\Content\Paks\~mods and stay a dry run (unverified build). Wukong is
+    /// chosen again afterwards.
+    /// </summary>
+    private List<string> StellarBladeScreens(string directory)
+    {
+        var written = new List<string>();
+        Shell.NavigateTo(PageKey.Games);
+        Resize(1280, 900);
+        if (Shell.Games.Found.FirstOrDefault(f => f.Candidate.AdapterId == GameProfiles.StellarBlade.AdapterId) is not { } found)
+        {
+            throw new InvalidOperationException("The fixture Stellar Blade install was not found by the scan.");
+        }
+
+        found.AddCommand.Execute(null);
+        var sb = Shell.Games.Installed.Single(i => i.Installation.AdapterId == GameProfiles.StellarBlade.AdapterId);
+        if (Shell.Games.ActiveGameName != GameProfiles.BlackMythWukong.DisplayName || !sb.CanUse)
+        {
+            throw new InvalidOperationException("Adding a second game must not switch to it, and it must be choosable.");
+        }
+
+        sb.UseCommand.Execute(null);
+        Flush();
+        if (Shell.GameContextText != GameProfiles.StellarBlade.DisplayName)
+        {
+            throw new InvalidOperationException("Choosing Stellar Blade did not change the game in use: " + Shell.GameContextText);
+        }
+
+        written.Add(Save(directory, "stellar-blade-1-two-games.png", 1.0));
+
+        var scratch = Path.Combine(Path.GetTempPath(), "ObsidianMM-shots-sb-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var archives = CheckFixtures.CreateArchives(scratch);
+            Shell.NavigateTo(PageKey.MyMods);
+            Await(() => Shell.MyMods.CheckAsync(archives.StellarBladePak));
+            Await(Shell.MyMods.PreviewInstallAsync);
+            if (!Shell.MyMods.HasPreview || !Shell.MyMods.IsDryRunOnly || Shell.MyMods.InstallCommand.CanExecute(null)
+                || !Shell.MyMods.PlanLines.Any(l => l.Contains(@"SB\Content\Paks\~mods\SuitMod_P.pak", StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException("The Stellar Blade preview was not a dry run into SB\\Content\\Paks\\~mods: "
+                    + string.Join(" | ", Shell.MyMods.PlanLines) + " " + Shell.MyMods.DecisionText);
+            }
+
+            Resize(1280, 1500);
+            written.Add(Save(directory, "stellar-blade-2-install-preview-dry-run.png", 1.0));
+            Shell.MyMods.DiscardPreview();
+        }
+        finally
+        {
+            CheckFixtures.TryDelete(scratch);
+        }
+
+        Shell.NavigateTo(PageKey.Games);
+        Shell.Games.Installed.Single(i => i.Installation.AdapterId == GameProfiles.BlackMythWukong.AdapterId).UseCommand.Execute(null);
+        Resize(1280, 720);
+        return written;
+    }
 
     private string Save(string directory, string name, double scale)
     {

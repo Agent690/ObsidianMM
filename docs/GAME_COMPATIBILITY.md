@@ -15,3 +15,14 @@ Phase 15: the Wukong profile lists two frameworks, both **not verified** on a re
 - **CSharpLoader**: `b1\Binaries\Win64\version.dll` plus `b1\Binaries\Win64\CSharpLoader\`, with mods in `CSharpLoader\Mods`.
 
 They can be installed only after the verification check has also covered the framework folder, and only with the owner's consent each time. Whether they work on the owner's build is recorded per build with "It works in game". Status: fixture-tested only.
+
+Phase 18: the second adapter, **Stellar Blade** (SHIFT UP, Unreal Engine), bundled as `stellar-blade` with `IsVerified = false`:
+- Steam app 3489700; Epic matched by display name ("Stellar Blade", "Stellar Blade™") only.
+- Required: `SB\Binaries\Win64\SB-Win64-Shipping.exe` and `SB\Content\Paks`. Processes `SB-Win64-Shipping` and `SB`.
+- Mods: PAK and complete IoStore sets into `SB\Content\Paks\~mods`, the same rules as Wukong.
+- Not supported: script, Blueprint (`LogicMods`) and native mods. No framework is offered; the UE4SS build for this game is a community fork that has not been reviewed.
+- Saves: `%LOCALAPPDATA%\SB\Saved\SaveGames` (most guides) and `%LOCALAPPDATA%\StellarBlade\Saved\SaveGames` (a few). Both are backed up when they exist. Steam Cloud keeps its own copy.
+- Nexus domain `stellarblade`. A Nexus file downloaded for one game is refused for any other game.
+- Sources (public, not a recorded build): SteamDB (app id), Nexus Mods install notes (`SB\Content\Paks\~mods`, executable name), save-location guides.
+
+The same per-installation verification check applies; it has no framework step for this game. Status: fixture-tested only. See SMOKE_TEST_STELLAR_BLADE.md.

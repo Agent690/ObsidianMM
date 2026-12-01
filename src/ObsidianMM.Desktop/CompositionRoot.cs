@@ -92,6 +92,7 @@ internal static class CompositionRoot
         services.AddSingleton<IContentLibrary>(sp => new FileContentLibrary(sp.GetRequiredService<StoragePaths>()));
         services.AddSingleton<ITaskQueue>(sp => new SqliteTaskQueue(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IGameRepository>(sp => new SqliteGameRepository(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IActiveGameStore>(sp => new SqliteActiveGameStore(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton(_ => new GameScanner(environment.Detectors));
         services.AddSingleton<IFolderPicker, WpfFolderPicker>();
         services.AddSingleton<IFilePicker, WpfFilePicker>();
@@ -230,7 +231,8 @@ internal static class CompositionRoot
         services.AddSingleton(sp => new GamesViewModel(
             sp.GetRequiredService<IGameRepository>(),
             sp.GetRequiredService<GameScanner>(),
-            sp.GetRequiredService<IFolderPicker>()));
+            sp.GetRequiredService<IFolderPicker>(),
+            activeStore: sp.GetRequiredService<IActiveGameStore>()));
         services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
         services.AddSingleton<IModDoctor>(sp => new ModDoctor(

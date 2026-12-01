@@ -134,8 +134,17 @@ public sealed class InstallService(
             ? []
             : conflicts.Scan(session.Game.Target, deployRoot, selected);
 
-        // An update: a different file of a mod that is installed from the same provider mod.
         var source = links?.ForArchive(session.Archive.Sha256);
+
+        // With more than one supported game, a Nexus file made for one game must never be installed into another.
+        if (source is { } origin && origin.File.Provider == ProviderFileRef.Nexus && session.Game.Profile.NexusDomain is { } domain
+            && !string.Equals(origin.File.GameDomain, domain, StringComparison.OrdinalIgnoreCase))
+        {
+            extraBlockers.Add($"This file was downloaded from Nexus Mods for another game (\"{origin.File.GameDomain}\"), not for {session.Game.Profile.DisplayName}. "
+                + "Choose that game on the Games page, then check the file again.");
+        }
+
+        // An update: a different file of a mod that is installed from the same provider mod.
         var updateOf = source is { } src
             ? links!.ListLinked(session.Game.InstallationId)
                 .Where(l => l.Source.Provider == src.File.Provider && l.Source.GameDomain == src.File.GameDomain
