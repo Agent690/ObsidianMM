@@ -23,6 +23,9 @@ public sealed class ArchiveStager : IArchiveStager
 {
     public const string MarkerFileName = ".obsidianmm-staging";
 
+    /// <summary>Most memory one decoder may use for its dictionary or history (S03, RISK-003).</summary>
+    public const long MaxDecoderMemoryBytes = 64L * 1024 * 1024;
+
     private const int BufferSize = 256 * 1024;
 
     // FILE_ATTRIBUTE_REPARSE_POINT, and the Unix symlink file type stored in the high 16 bits of zip external attributes.
