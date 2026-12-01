@@ -5,7 +5,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 ## Where things stand (end of S07, 2026-12-01)
 
 - **Order:** S07 ran before S01–S06 by owner waiver (DECISIONS D-008). S01–S06 are still open and still block a release.
-- **Branch:** `stabilization/s07-distribution`, PR #41. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s07-distribution`, PR #41, **merged by the owner**. Follow-up `stabilization/s07-release-folder` adds the evidence docs and the final release folder (D-012).
 - **Result:** one self-contained Release build, three packages from the same files: the setup (Inno Setup, primary), the
   portable zip, and an optional per-user MSI (WiX 5.0.2, D-010). Placeholder icon (D-009) and version details on every
   package. One installation per user across formats (D-011). Signing only with the owner's certificate, and only if
@@ -73,4 +73,4 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S07 | `stabilization/s07-distribution` (#41) | Setup, zip and MSI from one build; branding placeholder; signing path; packaging tests in CI | Run 46641886712 |
+| S07 | `stabilization/s07-distribution` (#41, merged); `stabilization/s07-release-folder` | Setup, zip and MSI from one build; branding placeholder; signing path; packaging tests in CI | Run 46641886712 |
