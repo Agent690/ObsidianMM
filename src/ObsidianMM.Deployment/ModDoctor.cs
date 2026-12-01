@@ -53,7 +53,8 @@ public sealed class ModDoctor(
         var findings = new List<DoctorFinding>();
         var installed = mods.ListInstalled(game.InstallationId).Where(m => m.Name != GameVerificationService.ProbeModName).ToList();
         var enabled = installed.Where(m => m.Enabled).ToList();
-        var files = installed.ToDictionary(m => m.ModVersionId, m => mods.GetFiles(m.ModVersionId));
+        var allFiles = mods.GetInstalledFiles(game.InstallationId); // one read for all mods (S09)
+        var files = installed.ToDictionary(m => m.ModVersionId, m => allFiles.GetValueOrDefault(m.ModVersionId, []));
 
         // 1. An interrupted change that recovery could not finish locks the game.
         if (deployments.HasBlockedTransactions(game.InstallationId))

@@ -109,7 +109,22 @@
             <TextBlock Text="{Binding ShownSummary}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding HasShownSummary, Converter={StaticResource BoolToVisibility}}" />
 
-            <ItemsControl ItemsSource="{Binding ShownMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list">
+            <!-- S09: virtualized, so only visible rows are built; it scrolls by itself once taller than 640 px -->
+            <ItemsControl ItemsSource="{Binding ShownMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list" MaxHeight="640"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                          ScrollViewer.CanContentScroll="True">
+              <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
+                    <ItemsPresenter />
+                  </ScrollViewer>
+                </ControlTemplate>
+              </ItemsControl.Template>
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:InstalledModRow}">
                   <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">

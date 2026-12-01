@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
@@ -268,6 +269,22 @@ public sealed class LifecycleTests : DeploymentFixture
         AssertSameFolder(before, Snapshot());
         Assert.True(Mod(a).Enabled);
         Assert.True(Mod(b).Enabled);
+    }
+
+    [Fact]
+    public async Task Installed_files_read_at_once_are_the_same_as_reading_each_mod()
+    {
+        // S09: one query for all installed mods instead of one per mod; disabled mods are included, others' files are not.
+        var ids = await FourMods();
+        await Lifecycle().ApplyAsync(await Lifecycle().PlanAsync(Game(), LifecycleAction.Disable, [ids[1]], CancellationToken.None), CancellationToken.None);
+        var pending = _mods.RegisterPending(Installation.Id, "Never installed", _mods.GetArchive(ids[0]), "x.zip",
+            [new TargetFile("X_P.pak", @"b1\Content\Paks\~mods\X_P.pak", new string('0', 64), 1)]);
+
+        var all = _mods.GetInstalledFiles(Installation.Id);
+
+        Assert.Equal(ids.Order(), all.Keys.Order());
+        Assert.DoesNotContain(pending.ModVersionId, all.Keys);
+        Assert.All(ids, id => Assert.Equal(_mods.GetFiles(id), all[id]));
     }
 
     // ───────────────────────────── S06: every stop point of a partial bulk run ─────────────────────────────

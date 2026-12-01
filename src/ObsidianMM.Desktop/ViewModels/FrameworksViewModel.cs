@@ -133,8 +133,9 @@ public sealed class FrameworksViewModel : ObservableObject
                 ? "The game is verified, but the check did not cover the folder next to the game executable yet. Run the verification check on My Mods again to allow frameworks."
                 : "Run the verification check on My Mods first. Until then, frameworks can only be previewed (dry run).";
 
+        var files = _mods.GetInstalledFiles(installation.Id); // one read for all mods (S09)
         var installed = _mods.ListInstalled(installation.Id)
-            .Select(m => (Mod: m, Role: DeployRoots.Role(profile, _mods.GetFiles(m.ModVersionId).Select(f => f.TargetRelativePath))))
+            .Select(m => (Mod: m, Role: DeployRoots.Role(profile, files.GetValueOrDefault(m.ModVersionId, []).Select(f => f.TargetRelativePath))))
             .ToList();
         foreach (var framework in profile.Frameworks)
         {

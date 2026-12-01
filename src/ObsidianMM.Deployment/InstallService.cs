@@ -366,9 +366,10 @@ public sealed class InstallService(
             return [];
         }
 
+        var files = mods.GetInstalledFiles(session.Game.InstallationId); // one read for all mods (S09)
         var provided = mods.ListInstalled(session.Game.InstallationId)
             .Where(m => m.Enabled)
-            .Select(m => DeployRoots.Role(profile, mods.GetFiles(m.ModVersionId).Select(f => f.TargetRelativePath)).Provides?.Id)
+            .Select(m => DeployRoots.Role(profile, files.GetValueOrDefault(m.ModVersionId, []).Select(f => f.TargetRelativePath)).Provides?.Id)
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         return needed.Where(f => !provided.Contains(f.Id)).Select(f => f.DisplayName).ToList();
