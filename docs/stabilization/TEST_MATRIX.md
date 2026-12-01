@@ -11,6 +11,42 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)
+
+Branch `stabilization/s09-performance`, built on the S07 repairs branch; CI started by hand. Tests first (commit
+467e505), with placeholder declarations only; search in 8b999f9; the file read and the virtualized list in 466d14d;
+the harness split in fe68ec0.
+
+| Test | Before (run 46738279783) | After (run 46746668270) |
+|---|---|---|
+| `InstalledModSearchTests` (Core, 10 cases: empty query, case, word order, version and file name) | **FAIL** ×2 (non-matching words matched) | PASS |
+| `InstalledModsSearchTests` (Desktop, 6: box from 10 mods, filtering, no match, 200-row limit, bulk actions on shown rows, search kept on reload) | **FAIL** ×6 | PASS |
+| `LifecycleTests.Installed_files_read_at_once_are_the_same_as_reading_each_mod` (added with the fix) | — | PASS |
+
+Totals after: **934 passed / 0 failed** (Integration 579, Core 198, Desktop 157).
+
+**Measurement** (`--measure`, two runs each, CI runner with 2 processors and software rendering, not reference
+hardware): 10,000 synthetic installed mods are written to the throwaway database (`SyntheticMods`: rows only, no files),
+then My Mods is opened and four searches are timed until the list has rendered.
+
+| Run | Change | Open My Mods | Frameworks refresh | Slowest search (target < 200 ms) |
+|---|---|---|---|---|
+| 46738279783 | Before (no search; every row built) | 120.7 s / 101.0 s | not measured | — |
+| 46740471010 | Search, at most 200 rows | 90.3 s / 69.1 s | not measured | 1,335 ms / 1,302 ms |
+| 46742667005 | Same, with a breakdown | 52.7 s / 58.8 s | 17,927 ms / 18,469 ms | 525 ms / 495 ms |
+| 46744743863 | One read for all files; virtualized list | 0.91 s / 0.86 s | 87 ms / 91 ms | 31 ms / 45 ms |
+| 46746668270 | Final (harness split) | 1.02 s / 1.04 s | 95 ms / 96 ms | **57 ms / 57 ms** |
+
+Times vary between runners by up to about 2× (the same code took 90 s and 53 s to open). Not verified: reference
+hardware (S09's `--measure` on the owner's PC); real mod names (the synthetic names follow one pattern).
+
+**Screenshots** (compared with S05 run 46701266761, as in S06): unchanged except
+- the Games-page path-wrap noise described under S06;
+- from run 46744743863 on, the installed-mod rows on `mymods-8` to `-12` and `frameworks-2` (text anti-aliasing,
+  at most 4 of 255 levels, 172–456 px) and the page scrollbar thumb on `profiles-3` (12 px): the list now draws inside
+  its own scroll area. Not visible by eye; checked on enlarged crops.
+- The harness split (run 46746668270) changed no screenshot compared with run 46744743863.
+
 ## S07 installer repairs: runs 46725982746 (before) and 46727776356 (after)
 
 Tests first (commit cc1ff21), then the fix (commit fa53a91). Branch `stabilization/s07-installer-repairs`, built on the
@@ -212,5 +248,5 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Themes and appearance | `ThemeTests` 14 (15); `JsonAppearanceSettingsStoreTests` 8 | An eighth theme → S08 |
 | Architecture rules | `ArchitectureTests` 4 (6) | — |
 | Packaging and installer | CI scripts: zip, setup, MSI, signing self-test, manifest (S07 section) | Upgrade between two real released versions (simulated only, S07); real certificate (MISS-003) |
-| Performance | `--measure` in CI | 10k-record search; reference hardware → S09 |
+| Performance | `--measure` in CI, with 10,000 synthetic installed mods (S09) | Reference hardware (owner) |
 | Real-world | — | Owner smoke tests on Windows 10/11 → S10 |
