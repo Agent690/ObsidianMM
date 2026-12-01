@@ -75,6 +75,25 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public ObservableCollection<InstalledModRow> InstalledMods { get; } = [];
 
+    // ---- S09 search: tests first, not implemented yet ----
+
+    /// <summary>At most this many rows are shown at once; the search finds the others.</summary>
+    public const int MaxShown = 200;
+
+    /// <summary>The search box appears once a game has this many installed mods.</summary>
+    public const int SearchFrom = 10;
+
+    /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
+    public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
+
+    public string SearchText { get; set; } = string.Empty;
+
+    public bool CanSearch => false;
+
+    public string ShownSummary => string.Empty;
+
+    public bool HasShownSummary => false;
+
     public ObservableCollection<string> PendingLines { get; } = [];
 
     public ObservableCollection<string> PendingBlockers { get; } = [];
