@@ -114,6 +114,22 @@ internal static class PerformanceProbe
             var openMs = watch.Elapsed.TotalMilliseconds;
             var installed = shell.MyMods.Installed;
 
+            // Where a reload of the list spends its time: the pages that refresh with it, then the whole reload.
+            double Time(Action action)
+            {
+                watch.Restart();
+                action();
+                Render(window);
+                return Math.Round(watch.Elapsed.TotalMilliseconds, 1);
+            }
+
+            var breakdown = new Dictionary<string, object>
+            {
+                ["frameworksRefreshMs"] = Time(services.GetRequiredService<FrameworksViewModel>().Refresh),
+                ["profilesRefreshMs"] = Time(services.GetRequiredService<ProfilesViewModel>().Refresh),
+                ["myModsReloadMs"] = Time(installed.RefreshInstalled), // includes the two above (they follow every reload)
+            };
+
             var queries = new List<Dictionary<string, object>>();
             foreach (var query in new[] { "07777", "armor", "synthetic armor 1.7", string.Empty })
             {
@@ -133,6 +149,7 @@ internal static class PerformanceProbe
                 ["records"] = installed.InstalledMods.Count,
                 ["seedMs"] = Math.Round(seedMs),
                 ["openMyModsMs"] = Math.Round(openMs, 1),
+                ["breakdown"] = breakdown,
                 ["queries"] = queries,
                 ["searchMaxMs"] = queries.Max(q => (double)q["ms"]),
             };
