@@ -42,7 +42,7 @@ public sealed class LifecycleTests : DeploymentFixture
         _mods.CleanupOrphans();
     }
 
-    private ModLifecycleService Lifecycle() => new(_library, _stager, Coordinator(), _mods, _history, Paths);
+    private ModLifecycleService Lifecycle(IFaultInjector? faults = null) => new(_library, _stager, Coordinator(faults), _mods, _history, Paths);
 
     private LifecycleGame Game(GameProfile? profile = null) => new(Installation.Id, GameRoot, profile ?? VerifiedProfile);
 
@@ -268,6 +268,129 @@ public sealed class LifecycleTests : DeploymentFixture
         AssertSameFolder(before, Snapshot());
         Assert.True(Mod(a).Enabled);
         Assert.True(Mod(b).Enabled);
+    }
+
+    // ───────────────────────────── S06: every stop point of a partial bulk run ─────────────────────────────
+
+    public static TheoryData<int> StopBeforeMod => new() { 1, 2, 3, 4 };
+
+    private async Task<long[]> FourMods() =>
+    [
+        await Install("A.zip", ("A_P.pak", "a")), await Install("B.zip", ("B_P.pak", "b")),
+        await Install("C.zip", ("C_P.pak", "c")), await Install("D.zip", ("D_P.pak", "d")),
+    ];
+
+    /// <summary>Checks a run of four disables that stopped before mod <paramref name="stopAt"/>, then that Undo restores exactly what changed.</summary>
+    private async Task AssertStoppedBefore(int stopAt, long[] ids, LifecycleResult result)
+    {
+        var changed = stopAt - 1;
+        Assert.True(result.Stopped);
+        Assert.Equal(4, result.Outcomes.Count);
+        Assert.Equal(changed, result.Outcomes.Count(o => o.Succeeded));
+        Assert.False(result.Outcomes[changed].Succeeded);                     // the change that stopped the run
+        Assert.Equal(4 - stopAt, result.Outcomes.Count(o => o.NotAttempted)); // the rest were not tried
+        Assert.Equal(ids.Take(changed), ids.Where(id => !Mod(id).Enabled));
+        Assert.StartsWith($"{changed} of 4 changed", result.Summary, StringComparison.Ordinal);
+        if (changed == 0)
+        {
+            Assert.DoesNotContain("Undo", result.Summary, StringComparison.Ordinal);
+            return;
+        }
+
+        Assert.Contains(changed == 1 ? "Undo restores it." : $"Undo restores all {changed}.", result.Summary, StringComparison.Ordinal);
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        Assert.True((await Lifecycle().ApplyAsync(undo, CancellationToken.None)).AllSucceeded);
+        Assert.All(ids, id => Assert.True(Mod(id).Enabled));
+        Assert.All(new[] { "A_P.pak", "B_P.pak", "C_P.pak", "D_P.pak" }, f => Assert.True(Exists(f)));
+    }
+
+    [Theory]
+    [MemberData(nameof(StopBeforeMod))]
+    public async Task A_bulk_run_stopped_because_the_game_started_says_what_changed_and_undo_restores_exactly_that(int stopAt)
+    {
+        var ids = await FourMods();
+        var lifecycle = Lifecycle(new AfterCommit(stopAt - 1, () => Probe.Running = true));
+        var plan = await lifecycle.PlanAsync(Game(), LifecycleAction.Disable, ids, CancellationToken.None);
+        Probe.Running = stopAt == 1;
+
+        var result = await lifecycle.ApplyAsync(plan, CancellationToken.None);
+        Probe.Running = false;
+
+        await AssertStoppedBefore(stopAt, ids, result);
+    }
+
+    [Theory]
+    [MemberData(nameof(StopBeforeMod))]
+    public async Task A_cancelled_bulk_run_keeps_what_changed_undoable(int stopAt)
+    {
+        var ids = await FourMods();
+        using var cancel = new CancellationTokenSource();
+        var lifecycle = Lifecycle(new AfterCommit(stopAt - 1, cancel.Cancel));
+        var plan = await lifecycle.PlanAsync(Game(), LifecycleAction.Disable, ids, CancellationToken.None);
+        if (stopAt == 1)
+        {
+            await cancel.CancelAsync();
+        }
+
+        var result = await lifecycle.ApplyAsync(plan, cancel.Token);
+
+        Assert.Contains("ancel", result.Outcomes[stopAt - 1].Message, StringComparison.Ordinal);
+        await AssertStoppedBefore(stopAt, ids, result);
+    }
+
+    [Fact]
+    public async Task A_change_that_could_not_be_undone_stops_the_run_and_says_it_needs_review()
+    {
+        var ids = await FourMods();
+        var lifecycle = Lifecycle(new SpoilSecondUndo(Full($@"{DeployRoot}\B_P.pak")));
+        var plan = await lifecycle.PlanAsync(Game(), LifecycleAction.Disable, ids.Take(3).ToArray(), CancellationToken.None);
+
+        var result = await lifecycle.ApplyAsync(plan, CancellationToken.None);
+
+        Assert.True(result.Stopped);
+        Assert.Equal(new[] { true, false, false }, result.Outcomes.Select(o => o.Succeeded));
+        Assert.True(result.Outcomes[2].NotAttempted);
+        Assert.StartsWith("1 of 3 changed", result.Summary, StringComparison.Ordinal);
+        Assert.Contains("Diagnostics", result.Summary, StringComparison.Ordinal); // nothing else can change until it is reviewed
+        Assert.Equal(new[] { ids[0] }, _history.LastUndoable(Installation.Id)!.ModVersionIds); // after the review, Undo restores A
+    }
+
+    /// <summary>Runs <paramref name="action"/> once, after the <paramref name="commits"/>-th change in the run is committed.</summary>
+    private sealed class AfterCommit(int commits, Action action) : IFaultInjector
+    {
+        private int _seen;
+
+        public void Hit(FaultPoint point, int seq)
+        {
+            if (point == FaultPoint.AfterDatabaseCommit && ++_seen == commits)
+            {
+                action();
+            }
+        }
+    }
+
+    /// <summary>
+    /// In the second change, right after its file is deleted, another program puts a different file there and the step
+    /// fails. The undo then finds a file it did not write, so it cannot safely put the old one back: review is needed.
+    /// </summary>
+    private sealed class SpoilSecondUndo(string target) : IFaultInjector
+    {
+        private int _commits;
+        private bool _done;
+
+        public void Hit(FaultPoint point, int seq)
+        {
+            if (point == FaultPoint.AfterDatabaseCommit)
+            {
+                _commits++;
+            }
+            else if (point == FaultPoint.AfterMove && _commits == 1 && !_done)
+            {
+                _done = true;
+                File.WriteAllText(target, "put there by another program");
+                throw new IOException("Simulated failure after the file was removed.");
+            }
+        }
     }
 
     [Fact]
