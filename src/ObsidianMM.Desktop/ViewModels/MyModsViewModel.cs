@@ -23,16 +23,14 @@ public interface IFilePicker
 
 /// <summary>
 /// My Mods page. Its parts are separate view models (S06): <see cref="Check"/> (archive check), <see cref="Install"/>
-/// (install preview), <see cref="Verification"/> (game verification), and the installed-mods list with its lifecycle
-/// plans and updates on this class. They share <see cref="Context"/>: the game in use, the log and one busy flag.
+/// (install preview), <see cref="Verification"/> (game verification) and <see cref="Installed"/> (the installed-mods list,
+/// its lifecycle plans and updates). They share <see cref="Context"/>: the game in use, the log and one busy flag. This
+/// class creates them, owns the Cancel button and resets every part when another game is chosen.
 /// </summary>
-public sealed partial class MyModsViewModel : ObservableObject
+public sealed class MyModsViewModel : ObservableObject
 {
     public const int MaxRowsShown = ArchiveCheckViewModel.MaxRowsShown;
     public const string ArchiveFilter = ArchiveCheckViewModel.ArchiveFilter;
-
-    private readonly IActiveGame _activeGame;
-    private readonly IAppLog? _log;
 
     public MyModsViewModel(
         IArchiveStager stager,
@@ -52,20 +50,14 @@ public sealed partial class MyModsViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(classifier);
         ArgumentNullException.ThrowIfNull(activeGame);
-        _activeGame = activeGame;
-        _lifecycle = lifecycle;
-        _updates = updates;
-        _browser = browser;
-        _log = log;
-
         Context = new MyModsContext(activeGame, log);
         Context.BusyChanged += (_, _) => OnBusyChanged();
-        Verification = new VerificationPanelViewModel(Context, verification, () => RefreshInstalled());
-        Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, () => Install.DiscardPreview());
-        Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, () => Check.CheckedPath, () => RefreshInstalled());
+        Verification = new VerificationPanelViewModel(Context, verification, RefreshInstalled);
+        Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, DiscardInstallPreview);
+        Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, CheckedArchive, RefreshInstalled);
+        Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification);
         CancelCommand = new RelayCommand(CancelRunning, () => IsBusy);
-        InitializeUpdates();
-        InitializeLifecycle();
+        activeGame.ActiveGameChanged += (_, _) => OnActiveGameChanged();
     }
 
     /// <summary>What the parts of this page share: the game in use, the log and the busy flag.</summary>
@@ -80,6 +72,9 @@ public sealed partial class MyModsViewModel : ObservableObject
     /// <summary>The install preview and approval for the checked archive.</summary>
     public InstallPreviewViewModel Install { get; }
 
+    /// <summary>The installed mods of the game in use, their lifecycle plans, versions and updates.</summary>
+    public InstalledModsViewModel Installed { get; }
+
     /// <summary>Stops whatever is running on the page: an archive check or an install preview being prepared.</summary>
     public IRelayCommand CancelCommand { get; }
 
@@ -89,18 +84,38 @@ public sealed partial class MyModsViewModel : ObservableObject
         + "is supported, you can then preview the exact install and approve it.";
 
     /// <summary>True while anything on this page runs (shared by all parts through <see cref="Context"/>).</summary>
-    public bool IsBusy
-    {
-        get => Context.IsBusy;
-        private set => Context.IsBusy = value;
-    }
+    public bool IsBusy => Context.IsBusy;
 
     private void OnBusyChanged()
     {
         OnPropertyChanged(nameof(IsBusy));
         CancelCommand.NotifyCanExecuteChanged();
-        RaiseLifecycleCommands();
     }
+
+    /// <summary>
+    /// Everything on this page that belongs to one game is dropped when another game is chosen: a pending change plan or an
+    /// install preview built for the old game's folder can no longer be applied, and old results are not shown under the new name.
+    /// </summary>
+    private void OnActiveGameChanged()
+    {
+        if (Installed.TakeGameChange())
+        {
+            Installed.ClearPerGameState();
+            Install.DiscardPreview();
+            Verification.ClearPerGameState();
+            Check.ReclassifyForActiveGame();
+        }
+
+        Verification.RefreshVerification();
+        Installed.RefreshInstalled();
+    }
+
+    // The parts refer to each other; methods (not lambdas) keep that out of the constructor's null analysis.
+    private void DiscardInstallPreview() => Install.DiscardPreview();
+
+    private void RefreshInstalled() => Installed.RefreshInstalled();
+
+    private string? CheckedArchive() => Check.CheckedPath;
 
     private void CancelRunning()
     {

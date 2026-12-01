@@ -76,7 +76,7 @@
         </Border>
 
         <!-- Installed mods (Phase 10): every action shows its exact plan before Apply -->
-        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
+        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" DataContext="{Binding Installed}"
                 Visibility="{Binding LifecycleAvailable, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Installed mods">
           <StackPanel>

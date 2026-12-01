@@ -107,7 +107,7 @@ public sealed class ProfilesViewModel : ObservableObject
         ImportCommand = new RelayCommand(Import, () => HasGame);
         AddRelationCommand = new RelayCommand(AddRelation, () => _relationFrom is not null && _relationTo is not null);
 
-        myMods.InstalledRefreshed += (_, _) => Refresh();
+        myMods.Installed.InstalledRefreshed += (_, _) => Refresh();
         activeGame.ActiveGameChanged += (_, _) => Refresh();
 
         Refresh();
@@ -315,7 +315,7 @@ public sealed class ProfilesViewModel : ObservableObject
 
     internal async Task SwitchToAsync(long profileId)
     {
-        await _myMods.PlanAsync(g => _lifecycle.PlanProfileSwitchAsync(g, profileId, CancellationToken.None)).ConfigureAwait(true);
+        await _myMods.Installed.PlanAsync(g => _lifecycle.PlanProfileSwitchAsync(g, profileId, CancellationToken.None)).ConfigureAwait(true);
         StatusText = "The switch is shown on My Mods: review it and apply it there.";
         ShowMyMods?.Invoke(this, EventArgs.Empty);
     }
@@ -354,7 +354,7 @@ public sealed class ProfilesViewModel : ObservableObject
 
     private async Task RestoreLastKnownGoodAsync()
     {
-        await _myMods.PlanAsync(g => _lifecycle.PlanLastKnownGoodAsync(g, CancellationToken.None)).ConfigureAwait(true);
+        await _myMods.Installed.PlanAsync(g => _lifecycle.PlanLastKnownGoodAsync(g, CancellationToken.None)).ConfigureAwait(true);
         ShowMyMods?.Invoke(this, EventArgs.Empty);
     }
 

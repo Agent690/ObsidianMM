@@ -4,6 +4,12 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Mod lifecycle (stabilization S06)
+- When a change to several mods stops part-way, ObsidianMM now says exactly what happened, for example "2 of 4 changed; 0 failed, 2 not attempted. Undo restores all 2.", and marks each mod as done, not changed or failed.
+- Cancelling a change to several mods now stops before the next mod; what already changed can be undone.
+- If a change fails and cannot be undone safely, the run stops and says the game needs review in Diagnostics, instead of going on to the next mods.
+- The My Mods page was reorganized internally; it looks and behaves the same.
+
 ### Database reliability (stabilization S05)
 - At startup ObsidianMM checks its database before writing anything. If it is damaged, nothing is written to it, and you can restore the latest backup; the damaged file is kept aside. Before, a damaged database could be written to, or stop ObsidianMM from starting with an unexplained error.
 - Old database backups are cleaned up; the five newest are kept.

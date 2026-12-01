@@ -270,15 +270,15 @@ internal sealed class ShellHarness : IDisposable
             // Installed-mods list. Screenshot fixture only: a disabled mod is registered straight into this throwaway
             // database (the unverified fixture game cannot receive a real install). Enabling it must stay blocked.
             SeedDisabledFixtureMod(archives.Options);
-            Shell.MyMods.RefreshInstalled();
-            Await(() => Shell.MyMods.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
-            if (Shell.MyMods.CanApplyPending || !Shell.MyMods.HasPendingBlockers)
+            Shell.MyMods.Installed.RefreshInstalled();
+            Await(() => Shell.MyMods.Installed.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
+            if (Shell.MyMods.Installed.CanApplyPending || !Shell.MyMods.Installed.HasPendingBlockers)
             {
                 throw new InvalidOperationException("Enabling a mod on an unverified game was not blocked.");
             }
 
             written.Add(Save(directory, "mymods-8-installed-enable-blocked.png", 1.0));
-            Shell.MyMods.CancelPendingCommand.Execute(null);
+            Shell.MyMods.Installed.CancelPendingCommand.Execute(null);
 
             // Verification check on the throwaway fixture game (never a real game here): preview, approve, run.
             Shell.MyMods.Verification.PreviewVerificationCommand.Execute(null);
@@ -293,28 +293,28 @@ internal sealed class ShellHarness : IDisposable
             written.Add(Save(directory, "mymods-10-verification-passed.png", 1.0));
 
             // With the fixture game verified, enabling the fixture mod is a real, applied plan.
-            Await(() => Shell.MyMods.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
-            if (!Shell.MyMods.CanApplyPending)
+            Await(() => Shell.MyMods.Installed.InstalledMods[0].ToggleCommand.ExecuteAsync(null));
+            if (!Shell.MyMods.Installed.CanApplyPending)
             {
                 throw new InvalidOperationException("Enabling on the verified fixture game was still blocked.");
             }
 
-            Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
-            if (!Shell.MyMods.InstalledMods[0].IsEnabled)
+            Await(() => Shell.MyMods.Installed.ApplyPendingCommand.ExecuteAsync(null));
+            if (!Shell.MyMods.Installed.InstalledMods[0].IsEnabled)
             {
-                throw new InvalidOperationException("Enabling the fixture mod did not apply: " + string.Join(" | ", Shell.MyMods.ResultLines));
+                throw new InvalidOperationException("Enabling the fixture mod did not apply: " + string.Join(" | ", Shell.MyMods.Installed.ResultLines));
             }
 
             written.Add(Save(directory, "mymods-11-enabled-after-verification.png", 1.0));
 
             // Versions and compatibility: the fixture mod linked to a fixture Nexus file, then confirmed on this build.
-            var fixtureVersion = Shell.MyMods.InstalledMods[0].Mod.ModVersionId;
+            var fixtureVersion = Shell.MyMods.Installed.InstalledMods[0].Mod.ModVersionId;
             _services.GetRequiredService<IProviderLinkStore>().Link(fixtureVersion, new ProviderFileRef(ProviderFileRef.Nexus, "blackmythwukong", 1, 1), "1.0");
-            Shell.MyMods.RefreshInstalled();
-            Shell.MyMods.InstalledMods[0].WorksCommand.Execute(null);
-            if (!Shell.MyMods.InstalledMods[0].HasPage || Shell.MyMods.InstalledMods[0].CompatibilityText?.Contains("confirmed it works", StringComparison.Ordinal) != true)
+            Shell.MyMods.Installed.RefreshInstalled();
+            Shell.MyMods.Installed.InstalledMods[0].WorksCommand.Execute(null);
+            if (!Shell.MyMods.Installed.InstalledMods[0].HasPage || Shell.MyMods.Installed.InstalledMods[0].CompatibilityText?.Contains("confirmed it works", StringComparison.Ordinal) != true)
             {
-                throw new InvalidOperationException("The version and compatibility details did not show: " + Shell.MyMods.InstalledMods[0].CompatibilityText);
+                throw new InvalidOperationException("The version and compatibility details did not show: " + Shell.MyMods.Installed.InstalledMods[0].CompatibilityText);
             }
 
             written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
@@ -372,14 +372,14 @@ internal sealed class ShellHarness : IDisposable
 
                 // Switch to the test profile (a preview on My Mods), then disable a mod there.
                 Await(() => profiles.Profiles[2].SwitchCommand.ExecuteAsync(null));
-                if (!Shell.MyMods.CanApplyPending)
+                if (!Shell.MyMods.Installed.CanApplyPending)
                 {
-                    throw new InvalidOperationException("Switching to the test profile was blocked: " + string.Join(" | ", Shell.MyMods.PendingBlockers));
+                    throw new InvalidOperationException("Switching to the test profile was blocked: " + string.Join(" | ", Shell.MyMods.Installed.PendingBlockers));
                 }
 
-                Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
-                Await(() => Shell.MyMods.InstalledMods.First(r => r.Name.StartsWith("Cloak", StringComparison.Ordinal)).ToggleCommand.ExecuteAsync(null));
-                Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
+                Await(() => Shell.MyMods.Installed.ApplyPendingCommand.ExecuteAsync(null));
+                Await(() => Shell.MyMods.Installed.InstalledMods.First(r => r.Name.StartsWith("Cloak", StringComparison.Ordinal)).ToggleCommand.ExecuteAsync(null));
+                Await(() => Shell.MyMods.Installed.ApplyPendingCommand.ExecuteAsync(null));
                 Shell.NavigateTo(PageKey.Profiles);
                 if (!profiles.InTestProfile)
                 {
@@ -391,8 +391,8 @@ internal sealed class ShellHarness : IDisposable
                 // Go back: the preview re-enables the mod that was disabled in the test profile.
                 Await(() => profiles.ReturnCommand.ExecuteAsync(null));
                 written.Add(Save(directory, "profiles-3-switch-back-preview.png", 1.0));
-                Await(() => Shell.MyMods.ApplyPendingCommand.ExecuteAsync(null));
-                if (!Shell.MyMods.InstalledMods.First(r => r.Name.StartsWith("Cloak", StringComparison.Ordinal)).IsEnabled)
+                Await(() => Shell.MyMods.Installed.ApplyPendingCommand.ExecuteAsync(null));
+                if (!Shell.MyMods.Installed.InstalledMods.First(r => r.Name.StartsWith("Cloak", StringComparison.Ordinal)).IsEnabled)
                 {
                     throw new InvalidOperationException("Going back to the previous profile did not re-enable the mod.");
                 }

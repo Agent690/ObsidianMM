@@ -2,9 +2,29 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S05, 2026-12-01)
+## Where things stand (end of S06, 2026-12-02)
 
-- **Branch:** `stabilization/s05-database-reliability`, PR #50. Not merged; waiting for owner approval.
+- **Branch:** `stabilization/s06-mod-lifecycle`. PR #51 was merged at 723a1d3, an intermediate commit whose build fails
+  (CS8602, `main` run 46715361297). PR #52 carries the rest: the build fix, split step 4 and these documents. Not merged;
+  waiting for owner approval.
+- **Partial bulk runs (BUG-006, found by the tests first).** Every stop point of a four-mod run was tested (run
+  46706696659, 9 failing cases). Before the fix, the mods after a stop were not reported as not attempted, there was no
+  "N of M changed" summary, cancelling did not stop the run, and the run carried on after a change it could not undo.
+- **Now:** the run checks for cancellation before each change and stops after a change that needs review. The result
+  reads, for example, "2 of 4 changed; 0 failed, 2 not attempted. Undo restores all 2.", and My Mods shows each mod as
+  "Done", "Not changed" or "Failed". Evidence: run **46708136949**, 917 tests pass.
+- **My Mods split (MAINT-001).** `MyModsViewModel` (1,991 lines in five partial files) is now a 125-line page that
+  creates four parts with unchanged member names: `Check` (archive check), `Install` (install preview), `Verification`
+  and `Installed` (installed mods, lifecycle and updates). They share `MyModsContext` (game in use, log, one busy flag).
+  The view binds each block to its part. Done in four steps, each on its own green run (46710310567, 46713456510,
+  46716117607, 46718337261), all 917 tests passing, every My Mods screenshot identical to S05 outside clock-time lines
+  (TEST_MATRIX.md, "S06", says how this was compared and what was checked only by eye).
+- **Not verified:** the screenshot comparison script is not in the repository, so CI does not repeat it. Nothing was run
+  against a real game.
+
+## Earlier: end of S05 (2026-12-01)
+
+- **Branch:** `stabilization/s05-database-reliability`, PR #50. Merged.
 - **RISK-004 fixed.** Tests first showed three real problems (run 46698152089):
   - a damaged table page went unnoticed, and startup wrote to the damaged file;
   - a damaged file header escaped as a raw `SqliteException` that the app's startup handler doesn't catch, so
@@ -114,16 +134,15 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next: S06 (Mod lifecycle), after the owner approves S05
+## Next, after the owner approves S06
 
-The plan is in ROADMAP.md, "S06". In short:
-1. Branch `stabilization/s06-mod-lifecycle` from `main`, after S05 is merged.
-2. Tests first: every stop point of a partial bulk run, with an explicit outcome ("3 of 5 changed; Undo restores all
-   3").
-3. Split `MyModsViewModel` into child view models (archive check, install, lifecycle, verification) without changing
-   behaviour; the CI screenshots must stay identical.
-4. Exit: new tests pass with the 908 or more; screenshots unchanged; an "End of S06" section here.
-5. After S06, S01–S06 are complete; S08 (branding) needs the owner's logo, and S09–S11 follow the roadmap.
+S01–S06 are complete once #52 is merged (it also makes `main` build again). What is left, in roadmap order:
+1. **S07 installer repairs** (ROADMAP.md, "S07"): pin Inno Setup by version and hash (RISK-008); on upgrade, remove
+   only files the previous version listed in `FILES.sha256` that the new one no longer ships (RISK-007). No owner input
+   is needed for these two. The installer icon waits for S08.
+2. **S08 branding** is blocked until the owner provides the logo (or a brief), confirms the rights to it, and names or
+   describes the eighth theme (MISS-004, D-005).
+3. **S09–S11** follow the roadmap. S10 needs the owner's PC and real games.
 
 ## How to work in this repository
 
@@ -158,7 +177,8 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S05 | `stabilization/s05-database-reliability` (#50) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |
+| S06 | `stabilization/s06-mod-lifecycle` (#51, merged at 723a1d3; #52) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
+| S05 | `stabilization/s05-database-reliability` (#50, merged) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |
 | S04 | `stabilization/s04-nexus-reliability` (#49, merged) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |
 | S03 | `stabilization/s03-archive-security` (#48) | RISK-003 not reproducible as written; process-wide limit gap fixed; corpus in CI | Before: run 46681351490 (3 of 11 new cases fail). After: run 46682926920 (897 pass) |
 | S02 | `stabilization/s02-crash-recovery` (#47, merged) | BUG-001 to BUG-005 fixed | Before: run 46659930061 (13 new cases fail). After: run 46661188296 (886 pass) |

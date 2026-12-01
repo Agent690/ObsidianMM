@@ -79,7 +79,7 @@ public sealed class ProfilesViewModelTests : IDisposable
 
         Assert.Equal(s.Vm.Profiles[1].Profile.Id, s.Lifecycle.SwitchedToProfile);
         Assert.True(shown);
-        Assert.Equal("Switch profile", s.MyMods.PendingTitle);
+        Assert.Equal("Switch profile", s.MyMods.Installed.PendingTitle);
     }
 
     [Fact]
