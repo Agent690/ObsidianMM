@@ -106,6 +106,7 @@ public sealed partial class MyModsViewModel
 {
     private readonly IModLifecycle? _lifecycle;
     private LifecyclePlan? _pending;
+    private long? _shownInstallationId;
     private string _pendingTitle = string.Empty;
     private string _lifecycleStatus = string.Empty;
     private bool _isVanilla;
@@ -224,13 +225,48 @@ public sealed partial class MyModsViewModel
             {
                 if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
                 {
+                    if (_activeGame.ActiveInstallation?.Id != _shownInstallationId)
+                    {
+                        _shownInstallationId = _activeGame.ActiveInstallation?.Id;
+                        ClearPerGameState();
+                    }
+
                     RefreshVerification();
                     RefreshInstalled();
                 }
             };
         }
 
+        _shownInstallationId = _activeGame.ActiveInstallation?.Id;
         RefreshInstalled();
+    }
+
+    /// <summary>
+    /// Everything on this page that belongs to one game is dropped when another game is chosen: a pending change plan or an
+    /// install preview built for the old game's folder can no longer be applied, and old results are not shown under the new name.
+    /// </summary>
+    private void ClearPerGameState()
+    {
+        CancelPending();
+        DiscardPreview();
+        ResultLines.Clear();
+        IntegrityLines.Clear();
+        LifecycleStatus = string.Empty;
+        OnPropertyChanged(nameof(HasResults));
+        OnPropertyChanged(nameof(HasIntegrityLines));
+
+        _verificationPreview = null;
+        VerificationApproved = false;
+        VerificationLines.Clear();
+        VerificationBlockers.Clear();
+        VerificationSteps.Clear();
+        VerificationResult = string.Empty;
+        OnPropertyChanged(nameof(HasVerificationPreview));
+        OnPropertyChanged(nameof(HasVerificationBlockers));
+        OnPropertyChanged(nameof(HasVerificationSteps));
+        RaiseVerificationCommands();
+
+        ReclassifyForActiveGame();
     }
 
     private LifecycleGame? CurrentGame()

@@ -45,6 +45,7 @@ public sealed partial class MyModsViewModel
     private readonly IInstallService? _installer;
     private readonly IInstallSettingsStore? _installSettings;
     private string? _checkedPath;
+    private StagingResult? _checkedStaging;
     private InstallSession? _session;
     private InstallPreview? _preview;
     private bool _codeConsent;

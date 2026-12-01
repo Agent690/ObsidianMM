@@ -1,3 +1,4 @@
+using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
@@ -233,6 +234,49 @@ public class LifecycleFlowTests
         }
 
         public Uri FilesPage(LinkedVersion version) => new("https://www.nexusmods.com/blackmythwukong/mods/9?tab=files");
+    }
+
+    [Fact]
+    public async Task Choosing_another_game_drops_the_old_games_plan_results_and_report()
+    {
+        var active = new SwitchableActiveGame(Game);
+        var lifecycle = new FakeLifecycle([Mod(1)]);
+        var stager = new FakeStager
+        {
+            OnStage = _ => new StagingResult("id", @"C:\staging\id", ArchiveFormat.Zip,
+                [new StagedFile("Suit_P.pak", 10, new string('b', 64), FileTypePolicy.Classify("Suit_P.pak"))], [], ScanReport.NotChecked("test")),
+        };
+        var vm = new MyModsViewModel(stager, new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
+
+        await vm.CheckAsync(@"C:\Downloads\Suit.zip");
+        Assert.Equal("Recognised for Black Myth: Wukong.", vm.StatusText);
+        Assert.Contains(vm.Targets, t => t.Contains(@"b1\Content\Paks\~mods\Suit_P.pak", StringComparison.Ordinal));
+        await vm.InstalledMods[0].ToggleCommand.ExecuteAsync(null);
+        Assert.True(vm.HasPending);
+
+        active.Switch(new KnownInstallation(9, GameProfiles.StellarBlade.AdapterId, @"C:\Games\StellarBlade", DetectionSource.Manual, "sb"));
+
+        Assert.False(vm.HasPending);
+        Assert.False(vm.ApplyPendingCommand.CanExecute(null));
+        Assert.Equal(1, lifecycle.Discarded);
+        Assert.Empty(lifecycle.Applied);
+        Assert.False(vm.HasResults);
+        Assert.False(vm.HasVerificationSteps);
+        Assert.Equal("Recognised for Stellar Blade.", vm.StatusText);
+        Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Targets));
+    }
+
+    private sealed class SwitchableActiveGame(KnownInstallation installation) : IActiveGame, System.ComponentModel.INotifyPropertyChanged
+    {
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public KnownInstallation? ActiveInstallation { get; private set; } = installation;
+
+        public void Switch(KnownInstallation next)
+        {
+            ActiveInstallation = next;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ActiveInstallation)));
+        }
     }
 
     private sealed class ActiveGame(KnownInstallation installation) : IActiveGame

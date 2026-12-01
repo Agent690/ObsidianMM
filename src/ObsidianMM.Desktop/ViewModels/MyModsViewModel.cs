@@ -242,6 +242,7 @@ public sealed partial class MyModsViewModel : ObservableObject
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         DiscardPreview();
         _checkedPath = null;
+        _checkedStaging = null;
         Reset();
         IsBusy = true;
         ReportTitle = Path.GetFileName(path);
@@ -257,6 +258,7 @@ public sealed partial class MyModsViewModel : ObservableObject
                 ShowResult(result);
                 ShowClassification(result);
                 _checkedPath = path;
+                _checkedStaging = result;
             }
             finally
             {
@@ -336,6 +338,24 @@ public sealed partial class MyModsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(HasExcluded));
         OnPropertyChanged(nameof(HasFiles));
+    }
+
+    /// <summary>
+    /// The game in use changed: the checked archive's file list is classified again for the new game, so the report never
+    /// shows another game's name or target paths. The temporary copy is already gone; classification only needs the list.
+    /// </summary>
+    private void ReclassifyForActiveGame()
+    {
+        if (_checkedStaging is not { } staging || IsBusy)
+        {
+            return;
+        }
+
+        Targets.Clear();
+        Options.Clear();
+        Notes.Clear();
+        ConflictLines.Clear();
+        ShowClassification(staging);
     }
 
     private void ShowClassification(StagingResult staging)
