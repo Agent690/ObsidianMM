@@ -1,3 +1,4 @@
+using System.Globalization;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
@@ -240,6 +241,7 @@ public sealed partial class ModLifecycleService(
         var succeeded = new List<long>();
         var snapshots = new List<UninstalledSnapshot>();
         var stopped = false;
+        var needsReview = false;
 
         // In a bulk run each mod's plan is rebuilt right before it runs, so it reflects the mods already changed in the
         // same run (for example two mods sharing one file: the first only releases ownership, the last removes it).
@@ -255,12 +257,13 @@ public sealed partial class ModLifecycleService(
                 var change = planned;
                 if (stopped)
                 {
-                    outcomes.Add(new ModOutcome(change.Mod.Name, false, "Not attempted because an earlier change stopped the run."));
+                    outcomes.Add(NotAttempted(change.Mod.Name));
                     continue;
                 }
 
                 try
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     if (bulk)
                     {
                         var rebuilt = Rebuild(game, change);
@@ -281,13 +284,15 @@ public sealed partial class ModLifecycleService(
                     succeeded.Add(change.Mod.ModVersionId);
                     outcomes.Add(new ModOutcome(change.Mod.Name, true, message));
                 }
-                catch (Exception ex) when (IsExpected(ex))
+                catch (Exception ex) when (IsExpected(ex) || ex is OperationCanceledException)
                 {
                     outcomes.Add(new ModOutcome(change.Mod.Name, false, Describe(ex)));
                     stopped = StopsRun(ex);
+                    needsReview |= NeedsReview(ex);
                     if (plan.IsSwitch && change.Action == LifecycleAction.Enable && succeeded.Count == 1)
                     {
-                        outcomes.Add(await RollBackSwitchAsync(game, plan.Changes[0].Mod, cancellationToken).ConfigureAwait(false));
+                        // Putting the old version back must finish even if the run was cancelled.
+                        outcomes.Add(await RollBackSwitchAsync(game, plan.Changes[0].Mod, CancellationToken.None).ConfigureAwait(false));
                     }
                     else if (plan.IsSwitch)
                     {
@@ -300,20 +305,22 @@ public sealed partial class ModLifecycleService(
             {
                 if (stopped)
                 {
-                    outcomes.Add(new ModOutcome(snapshot.ModName, false, "Not attempted because an earlier change stopped the run."));
+                    outcomes.Add(NotAttempted(snapshot.ModName));
                     continue;
                 }
 
                 try
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     var (versionId, message) = await RestoreUninstalledAsync(game, snapshot, cancellationToken).ConfigureAwait(false);
                     succeeded.Add(versionId);
                     outcomes.Add(new ModOutcome(snapshot.ModName, true, message));
                 }
-                catch (Exception ex) when (IsExpected(ex))
+                catch (Exception ex) when (IsExpected(ex) || ex is OperationCanceledException)
                 {
                     outcomes.Add(new ModOutcome(snapshot.ModName, false, Describe(ex)));
                     stopped = StopsRun(ex);
+                    needsReview |= NeedsReview(ex);
                 }
             }
         }
@@ -322,6 +329,7 @@ public sealed partial class ModLifecycleService(
             Discard(plan);
         }
 
+        string? undo = null;
         if (plan.ProfileSwitch is { } profileSwitch && profiles is not null)
         {
             // The old profile keeps its choices; the new one becomes active with what is actually deployed now.
@@ -330,11 +338,13 @@ public sealed partial class ModLifecycleService(
             if (plan.UndoesEntryId is null)
             {
                 history.Record(game.InstallationId, HistoryKind.Profile, [profileSwitch.FromProfileId, profileSwitch.ToProfileId], []);
+                undo = "Undo switches back to the previous profile.";
             }
         }
         else if (plan.Records is { } kind && succeeded.Count > 0 && (!plan.IsSwitch || succeeded.Count == 2))
         {
             history.Record(game.InstallationId, kind, succeeded, snapshots);
+            undo = succeeded.Count == 1 ? "Undo restores it." : string.Create(CultureInfo.InvariantCulture, $"Undo restores all {succeeded.Count}.");
         }
 
         if (plan.VanillaAfter == true)
@@ -351,8 +361,54 @@ public sealed partial class ModLifecycleService(
             history.MarkUndone(undone);
         }
 
-        return new LifecycleResult(outcomes, stopped);
+        return new LifecycleResult(outcomes, stopped) { Summary = Summarize(plan, outcomes, needsReview, undo) };
     }
+
+    private static ModOutcome NotAttempted(string modName) =>
+        new(modName, false, "Not attempted because an earlier change stopped the run. Nothing was changed for this mod.") { NotAttempted = true };
+
+    /// <summary>
+    /// One plain statement of what a run did (S06): "3 of 5 changed; 1 failed, 1 not attempted. Undo restores all 3."
+    /// A change that could not be undone locks the game until it is reviewed, so that comes before the Undo hint.
+    /// </summary>
+    private static string Summarize(LifecyclePlan plan, IReadOnlyList<ModOutcome> outcomes, bool needsReview, string? undo)
+    {
+        if (plan.IsSwitch)
+        {
+            return outcomes.All(o => o.Succeeded) ? "Switched." : "The version switch did not finish. The lines below say what happened to each version.";
+        }
+
+        var changed = outcomes.Count(o => o.Succeeded);
+        var notTried = outcomes.Count(o => o.NotAttempted);
+        var failed = outcomes.Count - changed - notTried;
+        var extra = new List<string>();
+        if (failed > 0)
+        {
+            extra.Add(string.Create(CultureInfo.InvariantCulture, $"{failed} failed"));
+        }
+
+        if (notTried > 0)
+        {
+            extra.Add(string.Create(CultureInfo.InvariantCulture, $"{notTried} not attempted"));
+        }
+
+        var text = string.Create(CultureInfo.InvariantCulture, $"{changed} of {outcomes.Count} changed")
+            + (extra.Count > 0 ? "; " + string.Join(", ", extra) : string.Empty) + ".";
+        if (needsReview)
+        {
+            text += " A change could not be undone and needs review in Diagnostics before mods for this game can change again.";
+        }
+
+        if (undo is not null)
+        {
+            text += (needsReview ? " After that, " : " ") + undo;
+        }
+
+        return text;
+    }
+
+    private static bool NeedsReview(Exception ex) =>
+        ex is DeploymentFailedException { RolledBack: false } or DeploymentRefusedException { Reason: RefusalReason.RecoveryPending };
 
     private async Task<string> ApplyChangeAsync(LifecycleGame game, ModChange change, List<UninstalledSnapshot> snapshots, CancellationToken cancellationToken)
     {
@@ -663,6 +719,7 @@ public sealed partial class ModLifecycleService(
     private static string Describe(Exception ex) => ex switch
     {
         DeploymentRefusedException { RelativePath: { } path } r => $"{path}: {r.Message}",
+        OperationCanceledException => "Cancelled before this change. Nothing was changed for this mod.",
         _ => ex.Message,
     };
 }

@@ -436,12 +436,14 @@ public sealed partial class MyModsViewModel
             ResultLines.Clear();
             foreach (var outcome in result.Outcomes)
             {
-                ResultLines.Add((outcome.Succeeded ? "Done: " : "Failed: ") + outcome.ModName + " — " + outcome.Message);
+                var label = outcome.Succeeded ? "Done: " : outcome.NotAttempted ? "Not changed: " : "Failed: ";
+                ResultLines.Add(label + outcome.ModName + " — " + outcome.Message);
             }
 
+            // S06: a partial run says exactly what changed and what Undo will do ("3 of 5 changed; … Undo restores all 3.").
             LifecycleStatus = result.AllSucceeded
                 ? plan.Title + ": done."
-                : plan.Title + (result.Stopped ? ": stopped early. Some mods were not changed." : ": finished with problems.");
+                : plan.Title + (result.Stopped ? ", stopped early: " : ", finished with problems: ") + result.Summary;
             _log.Log(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
                 LifecycleStatus + " " + string.Join("; ", result.Outcomes.Select(o => (o.Succeeded ? "ok " : "FAILED ") + o.ModName + ": " + o.Message)));
         }
