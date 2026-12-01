@@ -41,3 +41,40 @@ Newest last. Each entry says what was decided, why, and what would change it.
 
 - **Decision:** the installer has no pre-install `{app}\*` delete. Stale-file clean-up (RISK-007) must use the previous version's file manifest (S07).
 - **Why:** a wildcard delete against a wrong folder would destroy unrelated files.
+
+## D-008 — S07 runs before S01–S06 (owner waiver, 2026-12-01)
+
+- **Decision:** S07 (professional distribution) is done now, out of roadmap order. S00 is approved (#40, merged).
+  S01–S06 had not started when S07 began.
+- **Why:** the owner chose this when asked. Packaging is mostly independent of the deployment, recovery and database
+  fixes, and doesn't change how the app treats game files.
+- **Consequence:** the S01–S06 findings (BUG-001…BUG-005, RISK-001…RISK-006) are still open and still block a public
+  release (RELEASE_CHECKLIST.md). S07 doesn't claim to close them.
+
+## D-009 — Placeholder icon until the OG logo arrives (owner choice, 2026-12-01)
+
+- **Decision:** an original placeholder mark (a cyan ring around a faceted diamond, in the default theme colours) is the
+  app, window, shortcut, setup and MSI icon. It lives in one file, `src/ObsidianMM.Desktop/Assets/ObsidianMM.ico`
+  (source and script in `branding/`).
+- **Why:** no approved "ObsidianMM OG" logo exists yet (MISS-004). A recognisable icon is better than the default Windows
+  icon, and swapping one file replaces it everywhere.
+- **Revisit:** S08, when the owner provides the logo with confirmed rights.
+
+## D-010 — MSI built with WiX 5.0.2, pinned (2026-12-01)
+
+- **Decision:** the optional MSI uses the WiX Toolset .NET tool 5.0.2, installed into a private tool folder and checked by
+  version. Inno Setup stays the primary installer.
+- **Why:** WiX v5 has built-in file harvesting (`Files`). WiX v6 and later require an "Open Source Maintenance Fee",
+  which the owner hasn't decided on.
+- **Revisit:** if the owner accepts the WiX v6 terms, or the MSI is dropped.
+
+## D-011 — One installation per user, across package formats (2026-12-01)
+
+- **Decision:** the setup and the MSI both install to `%LOCALAPPDATA%\Programs\ObsidianMM` and write
+  `HKCU\Software\ObsidianMM\Installation\Kind` (`inno` or `msi`). Each refuses to install while the other's installation
+  exists, or while a copy not installed by it (for example, unpacked from the zip) is in that folder. The zip is
+  portable and is told to go elsewhere. All formats share `%LOCALAPPDATA%\ObsidianMM`, and no format deletes it.
+- **Why:** two installers owning the same files would uninstall each other's files and leave broken shortcuts and Apps
+  entries. Refusing is predictable and loses nothing.
+- **Also:** both uninstallers remove the `nxm://` handler only if it points at their copy (the app's own
+  `--unregister-nxm-handler` for the MSI, the same rule in the setup's script).

@@ -1,0 +1,85 @@
+<!--
+  ObsidianMM MSI (optional package, WiX Toolset 5.0.2). Built by tools/build-msi.ps1 from the SAME published folder as
+  the zip and the Inno Setup installer.
+
+  - Per-user: no administrator rights; files go to %LOCALAPPDATA%\Programs\ObsidianMM, like the setup.
+  - Upgrades replace older versions (MajorUpgrade); "Repair" in Settings > Apps (or msiexec /fa) reinstalls every file.
+  - Refuses to install over the Inno Setup installation or over a copy unpacked from the zip (one installation per user).
+  - Uninstall removes the program files, Start menu shortcut, our install marker and our nxm:// handler (only if it
+    points at this copy), and KEEPS %LOCALAPPDATA%\ObsidianMM (user data and backups).
+  Never change UpgradeCode: it is how Windows recognises older ObsidianMM MSIs.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="ObsidianMM"
+           Manufacturer="ObsidianMM contributors"
+           Version="$(var.Version)"
+           UpgradeCode="6A21BF40-8B28-4B4F-84F5-784E852F7AD0"
+           Scope="perUser"
+           Language="1033">
+    <SummaryInformation Description="ObsidianMM $(var.InformationalVersion) ($(var.Commit))" Manufacturer="ObsidianMM contributors" />
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of ObsidianMM is already installed. Uninstall it first if you really want this older version; your data is kept." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="ObsidianMM.ico" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="ObsidianMM.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Agent690/ObsidianMM" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Agent690/ObsidianMM/issues" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- One installation per user (DECISIONS D-011). -->
+    <Property Id="INNO_INSTALLED">
+      <RegistrySearch Id="InnoUninstallKey" Root="HKCU"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0C2B7E-3D4A-4E59-9B1E-0B6C5A8D2F31}_is1"
+                      Name="DisplayName" Type="raw" />
+    </Property>
+    <Property Id="EXISTING_EXE">
+      <DirectorySearch Id="ExistingInstallFolder" Path="[LocalAppDataFolder]Programs\ObsidianMM" Depth="0">
+        <FileSearch Id="ExistingObsidianExe" Name="ObsidianMM.exe" />
+      </DirectorySearch>
+    </Property>
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR NOT INNO_INSTALLED"
+            Message="ObsidianMM is already installed with the setup program (ObsidianMM-Setup). Uninstall it from Settings &gt; Apps first. Your mod library, backups and settings are kept." />
+    <Launch Condition="Installed OR WIX_UPGRADE_DETECTED OR NOT EXISTING_EXE"
+            Message="There is already a copy of ObsidianMM in %LOCALAPPDATA%\Programs\ObsidianMM that was not installed by this MSI (for example, unpacked from the zip). Close it, move or delete that folder, then try again. Your data is not affected." />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="ObsidianMM" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="ObsidianMM" AllowAbsent="no">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="InstallMarker" />
+    </Feature>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.SourceDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="19D0E37B-C8D9-4DC6-8D96-D7EAFAB53A0A">
+      <Shortcut Id="ObsidianMMStartMenu" Name="ObsidianMM" Description="Safe mod manager"
+                Target="[INSTALLFOLDER]ObsidianMM.exe" WorkingDirectory="INSTALLFOLDER" Icon="ObsidianMM.ico" />
+      <RegistryValue Root="HKCU" Key="Software\ObsidianMM\Installation" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="InstallMarker" Directory="INSTALLFOLDER" Guid="C1546A30-8D51-4FF4-B28B-66041A0A4925">
+      <RegistryValue Root="HKCU" Key="Software\ObsidianMM\Installation" Name="Kind" Type="string" Value="msi" KeyPath="yes" />
+      <RegistryValue Root="HKCU" Key="Software\ObsidianMM\Installation" Name="Version" Type="string" Value="$(var.InformationalVersion)" />
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+    </Component>
+
+    <!-- Remove our nxm:// handler on a real uninstall (not during an upgrade). The app only removes it if it points at
+         this copy (App.UnregisterNxmArgument); failures never block the uninstall. -->
+    <CustomAction Id="UnregisterNxmHandler" Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[INSTALLFOLDER]ObsidianMM.exe&quot; --unregister-nxm-handler"
+                  Execute="immediate" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="UnregisterNxmHandler" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

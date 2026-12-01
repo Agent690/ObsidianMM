@@ -30,7 +30,7 @@ if (Test-Path $dataRoot) { Fail "$dataRoot already exists; run this test on a cl
 $nxmBefore = Test-Path $nxmKey
 
 # 1. Checksums.
-$zip = Get-ChildItem $ReleaseDirectory -Filter 'ObsidianMM-*-win-x64-unsigned.zip' | Select-Object -First 1
+$zip = Get-ChildItem $ReleaseDirectory -Filter 'ObsidianMM-*-win-x64*.zip' | Select-Object -First 1
 if (-not $zip) { Fail 'No release zip found.' }
 $expected = (Get-Content (Join-Path $ReleaseDirectory 'SHA256SUMS.txt') | Where-Object { $_ -like "*  $($zip.Name)" }) -split '\s+' | Select-Object -First 1
 if ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { Fail 'The zip does not match SHA256SUMS.txt.' }
@@ -58,6 +58,10 @@ foreach ($required in 'ObsidianMM.exe', 'hostfxr.dll', 'coreclr.dll', 'Presentat
     if (-not (Get-ChildItem $install -Recurse -Filter $required | Select-Object -First 1)) { Fail "Package is missing $required." }
 }
 Pass 'package is self-contained (runtime, WPF and SQLite files present) and carries its licence files'
+
+# 2b. Branding and version metadata on the exe (same checks the installer tests use).
+. (Join-Path $PSScriptRoot 'package-checks.ps1')
+Assert-ExeIdentity (Join-Path $install 'ObsidianMM.exe') $ReleaseDirectory
 
 $before = @{}
 Get-ChildItem $install -Recurse -File | ForEach-Object { $before[$_.FullName] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash }

@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
-  Builds the UNSIGNED one-click installer (ObsidianMM-Setup-<version>-<commit>-win-x64-unsigned.exe) from the folder that
-  package-release.ps1 published, and adds its SHA-256 to SHA256SUMS.txt.
+  Builds the one-click installer (ObsidianMM-Setup-<version>-<commit>-win-x64[-unsigned].exe) from the folder that
+  package-release.ps1 published (the same Release build as the zip and the MSI), and adds its SHA-256 to SHA256SUMS.txt.
 
 .DESCRIPTION
   Needs Inno Setup 6 (ISCC.exe). It is looked up in the usual install folders; with -InstallInnoSetup (CI only) it is
-  installed with Chocolatey when missing. The installer is per-user, needs no administrator rights, and is not signed.
+  installed with Chocolatey when missing. The installer is per-user and needs no administrator rights. It is signed only
+  if package-release.ps1 signed the build (signing.json) with an owner-provided certificate, and the result is checked.
   Nothing is uploaded or published.
 #>
 [CmdletBinding()]
@@ -51,11 +52,29 @@ if (-not $iscc -and $InstallInnoSetup) {
 if (-not $iscc) { throw 'Inno Setup 6 (ISCC.exe) was not found. Install it from https://jrsoftware.org/isdl.php or run with -InstallInnoSetup.' }
 Write-Host "Using $iscc ($((Get-Item $iscc).VersionInfo.ProductVersion))"
 
-& $iscc /Qp "/DSourceDir=$publish" "/DOutputDir=$ReleaseDirectory" "/DAppVersion=$version" "/DNumericVersion=$numeric" "/DCommit=$Commit" (Join-Path $root 'installer\ObsidianMM.iss')
-if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
+. (Join-Path $PSScriptRoot 'signing.ps1')
+$signingInfo = Get-Content (Join-Path $ReleaseDirectory 'signing.json') -Raw | ConvertFrom-Json
+$icon = Join-Path $root 'src\ObsidianMM.Desktop\Assets\ObsidianMM.ico'
+$isccArgs = @('/Qp', "/DSourceDir=$publish", "/DOutputDir=$ReleaseDirectory", "/DAppVersion=$version", "/DNumericVersion=$numeric",
+    "/DCommit=$Commit", "/DIconFile=$icon", "/DSignedSuffix=$($signingInfo.suffix)")
+$signing = $null
+if ($signingInfo.signed) {
+    $signing = Get-SigningConfig
+    if (-not $signing) { throw 'The build was signed, but no signing certificate is configured for the installer.' }
+    $isccArgs += @('/DUseSignTool', "/Sobsidianmm=$(Get-InnoSignCommand $signing)")
+}
 
-$setup = Join-Path $ReleaseDirectory "ObsidianMM-Setup-$version-$Commit-win-x64-unsigned.exe"
+try {
+    & $iscc @isccArgs (Join-Path $root 'installer\ObsidianMM.iss')
+    if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
+}
+finally {
+    Remove-SigningCertificate $signing
+}
+
+$setup = Join-Path $ReleaseDirectory "ObsidianMM-Setup-$version-$Commit-win-x64$($signingInfo.suffix).exe"
 if (-not (Test-Path $setup)) { throw "The installer was not produced at $setup." }
+if ($signingInfo.signed) { Assert-ReleaseSigned @($setup) }
 $line = "{0}  {1}" -f (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $setup -Leaf)
 $sums = Join-Path $ReleaseDirectory 'SHA256SUMS.txt'
 $existing = @(if (Test-Path $sums) { Get-Content $sums | Where-Object { $_ -notlike "*  $(Split-Path $setup -Leaf)" } })

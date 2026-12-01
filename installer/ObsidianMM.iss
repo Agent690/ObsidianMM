@@ -25,6 +25,13 @@
 #ifndef OutputDir
   #define OutputDir "."
 #endif
+#ifndef IconFile
+  #error IconFile must point at src\ObsidianMM.Desktop\Assets\ObsidianMM.ico (tools/build-installer.ps1 sets it).
+#endif
+#ifndef SignedSuffix
+  ; "-unsigned" unless tools/build-installer.ps1 was told the build is Authenticode-signed (see sign-artifacts.ps1).
+  #define SignedSuffix "-unsigned"
+#endif
 
 [Setup]
 ; Never change AppId: it is how Windows recognises an existing installation for upgrades and uninstall.
@@ -39,6 +46,9 @@ AppCopyright=Copyright (C) ObsidianMM contributors. GPL-3.0-or-later.
 VersionInfoVersion={#NumericVersion}
 VersionInfoProductVersion={#NumericVersion}
 VersionInfoDescription=ObsidianMM setup
+VersionInfoCompany=ObsidianMM contributors
+VersionInfoProductName=ObsidianMM
+VersionInfoProductTextVersion={#AppVersion}
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\ObsidianMM
 DisableProgramGroupPage=yes
@@ -53,7 +63,14 @@ UninstallDisplayIcon={app}\ObsidianMM.exe
 CloseApplications=yes
 RestartApplications=no
 OutputDir={#OutputDir}
-OutputBaseFilename=ObsidianMM-Setup-{#AppVersion}-{#Commit}-win-x64-unsigned
+OutputBaseFilename=ObsidianMM-Setup-{#AppVersion}-{#Commit}-win-x64{#SignedSuffix}
+SetupIconFile={#IconFile}
+#ifdef UseSignTool
+; Set by tools/build-installer.ps1 only when an owner-provided certificate is configured: signs the setup and the
+; uninstaller it contains. The result is verified afterwards; nothing is called signed unless Windows says Valid.
+SignTool=obsidianmm
+SignedUninstaller=yes
+#endif
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -73,6 +90,13 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 Name: "{userprograms}\ObsidianMM"; Filename: "{app}\ObsidianMM.exe"; WorkingDir: "{app}"; Comment: "Safe mod manager"
 Name: "{userdesktop}\ObsidianMM"; Filename: "{app}\ObsidianMM.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
+[Registry]
+; Which package format installed ObsidianMM for this user. The MSI refuses to install while this says "inno", and this
+; setup refuses while it says "msi" (DECISIONS D-011). Removed on uninstall.
+Root: HKCU; Subkey: "Software\ObsidianMM\Installation"; ValueType: string; ValueName: "Kind"; ValueData: "inno"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\ObsidianMM\Installation"; ValueType: string; ValueName: "Version"; ValueData: "{#AppVersion}"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\ObsidianMM"; Flags: uninsdeletekeyifempty
+
 [Run]
 Filename: "{app}\ObsidianMM.exe"; Description: "Launch ObsidianMM"; Flags: nowait postinstall skipifsilent
 
@@ -83,6 +107,36 @@ Type: dirifempty; Name: "{app}"
 [Code]
 const
   NxmCommandKey = 'Software\Classes\nxm\shell\open\command';
+  MarkerKey = 'Software\ObsidianMM\Installation';
+  OwnUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0C2B7E-3D4A-4E59-9B1E-0B6C5A8D2F31}_is1';
+
+// One installation per user: refuse to install over the MSI, or over a copy someone unzipped into the same folder.
+// Upgrading or repairing an installation made by this setup is always allowed.
+function InitializeSetup(): Boolean;
+var
+  Kind, Target: String;
+begin
+  Result := True;
+  if RegQueryStringValue(HKEY_CURRENT_USER, MarkerKey, 'Kind', Kind) and (CompareText(Kind, 'msi') = 0) then
+  begin
+    Log('Refused: ObsidianMM is installed with the MSI package.');
+    SuppressibleMsgBox('ObsidianMM is already installed with the MSI package (ObsidianMM-*.msi).' + #13#10#13#10 +
+      'Uninstall it from Settings > Apps first. Your mod library, backups and settings are kept.', mbError, MB_OK, IDOK);
+    Result := False;
+    exit;
+  end;
+
+  Target := ExpandConstant('{localappdata}\Programs\ObsidianMM');
+  if FileExists(Target + '\ObsidianMM.exe') and not RegKeyExists(HKEY_CURRENT_USER, OwnUninstallKey) then
+  begin
+    Log('Refused: an ObsidianMM copy not installed by this setup is in ' + Target);
+    SuppressibleMsgBox('There is already a copy of ObsidianMM in' + #13#10 + Target + #13#10 +
+      'that was not installed by this setup (for example, unpacked from the zip).' + #13#10#13#10 +
+      'Close it, then move or delete that folder and run this setup again. Your data in %LOCALAPPDATA%\ObsidianMM is not affected.',
+      mbError, MB_OK, IDOK);
+    Result := False;
+  end;
+end;
 
 // Remove the per-user nxm:// handler, but only if it still opens this copy of ObsidianMM.
 procedure RemoveOurNxmHandler();

@@ -7,6 +7,10 @@
     <RootNamespace>ObsidianMM.Desktop</RootNamespace>
     <AssemblyName>ObsidianMM</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- PLACEHOLDER icon until the approved OG logo arrives (branding/README.md, DECISIONS D-009). -->
+    <ApplicationIcon>Assets\ObsidianMM.ico</ApplicationIcon>
+    <AssemblyTitle>ObsidianMM</AssemblyTitle>
+    <Description>ObsidianMM: safe mod manager for Unreal Engine games</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ObsidianMM.Desktop.Tests" />
@@ -22,5 +26,8 @@
     <ProjectReference Include="..\ObsidianMM.Deployment\ObsidianMM.Deployment.csproj" />
     <ProjectReference Include="..\ObsidianMM.Games\ObsidianMM.Games.csproj" />
     <ProjectReference Include="..\ObsidianMM.Providers\ObsidianMM.Providers.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\ObsidianMM.ico" />
   </ItemGroup>
 </Project>
