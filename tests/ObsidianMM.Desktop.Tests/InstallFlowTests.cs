@@ -40,10 +40,10 @@ public class InstallFlowTests
 
         var (vm, _, _) = await Checked();
 
-        Assert.True(vm.InstallAvailable);
-        Assert.True(vm.CanPreviewInstall);
-        Assert.True(vm.PreviewInstallCommand.CanExecute(null));
-        Assert.False(vm.InstallCommand.CanExecute(null));
+        Assert.True(vm.Install.InstallAvailable);
+        Assert.True(vm.Install.CanPreviewInstall);
+        Assert.True(vm.Install.PreviewInstallCommand.CanExecute(null));
+        Assert.False(vm.Install.InstallCommand.CanExecute(null));
     }
 
     [Fact]
@@ -51,21 +51,21 @@ public class InstallFlowTests
     {
         var (vm, installer, _) = await Checked();
 
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
-        Assert.True(vm.HasPreview);
-        Assert.False(vm.IsDryRunOnly);
-        Assert.Equal(@"Add  b1\Content\Paks\~mods\Cool_P.pak", Assert.Single(vm.PlanLines));
-        Assert.True(vm.InstallCommand.CanExecute(null));
-        Assert.True(vm.CanInstall);
+        Assert.True(vm.Install.HasPreview);
+        Assert.False(vm.Install.IsDryRunOnly);
+        Assert.Equal(@"Add  b1\Content\Paks\~mods\Cool_P.pak", Assert.Single(vm.Install.PlanLines));
+        Assert.True(vm.Install.InstallCommand.CanExecute(null));
+        Assert.True(vm.Install.CanInstall);
         Assert.Empty(installer.Installed); // nothing happens without the click
 
-        await vm.InstallCommand.ExecuteAsync(null);
+        await vm.Install.InstallCommand.ExecuteAsync(null);
 
         var (preview, approval) = Assert.Single(installer.Installed);
         Assert.Equal(preview.Approval, approval);
-        Assert.StartsWith("Installed: 1 file(s) added", vm.InstallResultText, StringComparison.Ordinal);
-        Assert.False(vm.HasPreview);
+        Assert.StartsWith("Installed: 1 file(s) added", vm.Install.InstallResultText, StringComparison.Ordinal);
+        Assert.False(vm.Install.HasPreview);
     }
 
     [Fact]
@@ -74,15 +74,15 @@ public class InstallFlowTests
         var installer = new FakeInstaller { Blocker = "Black Myth: Wukong support has not been verified on a real install yet." };
         var (vm, _, _) = await Checked(installer);
 
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
-        Assert.True(vm.IsDryRunOnly);
-        Assert.True(vm.HasBlockers);
-        Assert.Single(vm.PlanLines); // the exact plan is still visible
-        Assert.StartsWith("Dry run only", vm.DecisionText, StringComparison.Ordinal);
-        Assert.False(vm.InstallCommand.CanExecute(null));
-        Assert.False(vm.CanInstall); // the Install button is hidden, not just disabled
-        await vm.InstallCommand.ExecuteAsync(null);
+        Assert.True(vm.Install.IsDryRunOnly);
+        Assert.True(vm.Install.HasBlockers);
+        Assert.Single(vm.Install.PlanLines); // the exact plan is still visible
+        Assert.StartsWith("Dry run only", vm.Install.DecisionText, StringComparison.Ordinal);
+        Assert.False(vm.Install.InstallCommand.CanExecute(null));
+        Assert.False(vm.Install.CanInstall); // the Install button is hidden, not just disabled
+        await vm.Install.InstallCommand.ExecuteAsync(null);
         Assert.Empty(installer.Installed);
     }
 
@@ -92,10 +92,10 @@ public class InstallFlowTests
         var installer = new FakeInstaller { Review = "Not scanned: Microsoft Defender is not available on this PC." };
         var (vm, _, _) = await Checked(installer);
 
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
-        Assert.True(vm.HasReviewItems);
-        Assert.Equal("I have reviewed this — install", vm.InstallButtonText);
+        Assert.True(vm.Install.HasReviewItems);
+        Assert.Equal("I have reviewed this — install", vm.Install.InstallButtonText);
     }
 
     [Fact]
@@ -104,35 +104,35 @@ public class InstallFlowTests
         var installer = new FakeInstaller { AutoApprove = true };
         var (vm, _, _) = await Checked(installer);
 
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
         Assert.Single(installer.Installed);
-        Assert.StartsWith("Installed automatically under your Smart Auto rule", vm.InstallResultText, StringComparison.Ordinal);
+        Assert.StartsWith("Installed automatically under your Smart Auto rule", vm.Install.InstallResultText, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Discarding_the_preview_cancels_the_session()
     {
         var (vm, installer, _) = await Checked();
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
-        vm.DiscardPreviewCommand.Execute(null);
+        vm.Install.DiscardPreviewCommand.Execute(null);
 
         Assert.Equal(1, installer.Cancelled);
-        Assert.False(vm.HasPreview);
-        Assert.Empty(vm.PlanLines);
+        Assert.False(vm.Install.HasPreview);
+        Assert.Empty(vm.Install.PlanLines);
     }
 
     [Fact]
     public async Task Checking_another_archive_discards_an_open_preview()
     {
         var (vm, installer, _) = await Checked();
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
         await vm.CheckAsync(@"C:\Downloads\Other.zip");
 
         Assert.Equal(1, installer.Cancelled);
-        Assert.False(vm.HasPreview);
+        Assert.False(vm.Install.HasPreview);
     }
 
     [Fact]
@@ -140,12 +140,12 @@ public class InstallFlowTests
     {
         var installer = new FakeInstaller { InstallError = new DeploymentRefusedException(RefusalReason.GameRunning, "Close the game before changing mods.") };
         var (vm, _, _) = await Checked(installer);
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
-        await vm.InstallCommand.ExecuteAsync(null);
+        await vm.Install.InstallCommand.ExecuteAsync(null);
 
-        Assert.Equal("Close the game before changing mods.", vm.InstallResultText);
-        Assert.Equal("Not installed.", vm.DecisionText);
+        Assert.Equal("Close the game before changing mods.", vm.Install.InstallResultText);
+        Assert.Equal("Not installed.", vm.Install.DecisionText);
         Assert.True(installer.Released >= 1);
     }
 
@@ -153,15 +153,15 @@ public class InstallFlowTests
     public async Task Exclusive_options_allow_one_choice_and_each_change_rebuilds_the_preview()
     {
         var (vm, installer, _) = await Checked(null, @"Option A\Cool_P.pak", @"Option B\Cool_P.pak");
-        await vm.PreviewInstallAsync();
-        Assert.Equal(2, vm.VariantChoices.Count);
+        await vm.Install.PreviewInstallAsync();
+        Assert.Equal(2, vm.Install.VariantChoices.Count);
         var previews = installer.Previews;
 
-        vm.VariantChoices[0].IsSelected = true;
-        vm.VariantChoices[1].IsSelected = true;
+        vm.Install.VariantChoices[0].IsSelected = true;
+        vm.Install.VariantChoices[1].IsSelected = true;
 
-        Assert.False(vm.VariantChoices[0].IsSelected);
-        Assert.True(vm.VariantChoices[1].IsSelected);
+        Assert.False(vm.Install.VariantChoices[0].IsSelected);
+        Assert.True(vm.Install.VariantChoices[1].IsSelected);
         Assert.Equal(previews + 2, installer.Previews);
         Assert.Equal(new[] { "v2" }, installer.LastChosen);
     }
@@ -170,31 +170,31 @@ public class InstallFlowTests
     public async Task Install_mode_and_security_are_saved_and_rebuild_the_preview()
     {
         var (vm, installer, settings) = await Checked();
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
         var previews = installer.Previews;
 
-        Assert.True(vm.IsSafeInstall);
-        Assert.True(vm.IsBalancedSecurity);
-        vm.IsAdvancedManual = true;
-        vm.IsMaximumSecurity = true;
+        Assert.True(vm.Install.IsSafeInstall);
+        Assert.True(vm.Install.IsBalancedSecurity);
+        vm.Install.IsAdvancedManual = true;
+        vm.Install.IsMaximumSecurity = true;
 
         Assert.Equal(new InstallSettings(InstallMode.AdvancedManual, SecurityProfile.Maximum), settings.Saved);
-        Assert.False(vm.IsSafeInstall);
+        Assert.False(vm.Install.IsSafeInstall);
         Assert.Equal(previews + 2, installer.Previews);
-        Assert.True(vm.ShowFileChoices);
+        Assert.True(vm.Install.ShowFileChoices);
     }
 
     [Fact]
     public async Task Smart_auto_rule_toggle_is_scoped_to_the_active_game()
     {
         var (vm, _, settings) = await Checked();
-        vm.IsSmartAuto = true;
+        vm.Install.IsSmartAuto = true;
 
-        vm.SmartAutoRuleEnabled = true;
+        vm.Install.SmartAutoRuleEnabled = true;
         Assert.Equal(Game.Id, settings.RuleFor);
         Assert.Equal(InstallPolicy.AutomatablePackageKinds, settings.RuleKinds);
 
-        vm.SmartAutoRuleEnabled = false;
+        vm.Install.SmartAutoRuleEnabled = false;
         Assert.True(settings.Revoked);
     }
 
@@ -203,22 +203,22 @@ public class InstallFlowTests
     {
         var (vm, installer, _) = await Checked(new FakeInstaller { Code = true });
 
-        await vm.PreviewInstallAsync();
-        Assert.True(vm.CodeConsentRequired);
-        Assert.False(vm.CodeConsent);
-        Assert.False(vm.InstallCommand.CanExecute(null));
+        await vm.Install.PreviewInstallAsync();
+        Assert.True(vm.Install.CodeConsentRequired);
+        Assert.False(vm.Install.CodeConsent);
+        Assert.False(vm.Install.InstallCommand.CanExecute(null));
 
-        vm.CodeConsent = true;
-        Assert.True(vm.InstallCommand.CanExecute(null));
-        await vm.InstallCommand.ExecuteAsync(null);
+        vm.Install.CodeConsent = true;
+        Assert.True(vm.Install.InstallCommand.CanExecute(null));
+        await vm.Install.InstallCommand.ExecuteAsync(null);
 
         var (_, approval) = Assert.Single(installer.Installed);
         Assert.True(approval.CodeConsent);
 
         await vm.CheckAsync(@"C:\Downloads\Cool.zip");
-        await vm.PreviewInstallAsync();
-        Assert.False(vm.CodeConsent);
-        Assert.False(vm.InstallCommand.CanExecute(null));
+        await vm.Install.PreviewInstallAsync();
+        Assert.False(vm.Install.CodeConsent);
+        Assert.False(vm.Install.InstallCommand.CanExecute(null));
     }
 
     [Fact]
@@ -226,10 +226,10 @@ public class InstallFlowTests
     {
         var (vm, _, _) = await Checked();
 
-        await vm.PreviewInstallAsync();
+        await vm.Install.PreviewInstallAsync();
 
-        Assert.False(vm.CodeConsentRequired);
-        Assert.True(vm.InstallCommand.CanExecute(null));
+        Assert.False(vm.Install.CodeConsentRequired);
+        Assert.True(vm.Install.InstallCommand.CanExecute(null));
     }
 
     internal sealed class FakeInstaller : IInstallService

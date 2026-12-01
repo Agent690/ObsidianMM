@@ -157,7 +157,7 @@ internal sealed class ShellHarness : IDisposable
                 throw new InvalidOperationException("A path-traversal archive was not refused.");
             }
 
-            if (!Shell.MyMods.InstallAvailable || Shell.MyMods.CanPreviewInstall)
+            if (!Shell.MyMods.Install.InstallAvailable || Shell.MyMods.Install.CanPreviewInstall)
             {
                 throw new InvalidOperationException("Install preview must be wired but unavailable without a checked archive and an active game.");
             }
@@ -244,28 +244,28 @@ internal sealed class ShellHarness : IDisposable
 
             // Install preview against the fixture game. Its Wukong profile is unverified, so this must be a dry run.
             Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
-            Await(Shell.MyMods.PreviewInstallAsync);
-            if (!Shell.MyMods.HasPreview || !Shell.MyMods.IsDryRunOnly || Shell.MyMods.InstallCommand.CanExecute(null))
+            Await(Shell.MyMods.Install.PreviewInstallAsync);
+            if (!Shell.MyMods.Install.HasPreview || !Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.InstallCommand.CanExecute(null))
             {
-                throw new InvalidOperationException("Install preview for an unverified game was not a dry run: " + Shell.MyMods.DecisionText + " " + Shell.MyMods.InstallResultText);
+                throw new InvalidOperationException("Install preview for an unverified game was not a dry run: " + Shell.MyMods.Install.DecisionText + " " + Shell.MyMods.Install.InstallResultText);
             }
 
             // Tall layout so the whole report, including the install panel below the fold, is visible in one image.
             Resize(1280, 1500);
             written.Add(Save(directory, "mymods-6-install-preview-dry-run.png", 1.0));
-            Shell.MyMods.DiscardPreview();
+            Shell.MyMods.Install.DiscardPreview();
 
             // Options archive with one option chosen: no collision, so the dry run shows the exact plan.
             Await(() => Shell.MyMods.CheckAsync(archives.Options));
-            Await(Shell.MyMods.PreviewInstallAsync);
-            Shell.MyMods.VariantChoices[^1].IsSelected = true;
-            if (!Shell.MyMods.IsDryRunOnly || Shell.MyMods.PlanLines.Count != 1 || Shell.MyMods.CanInstall)
+            Await(Shell.MyMods.Install.PreviewInstallAsync);
+            Shell.MyMods.Install.VariantChoices[^1].IsSelected = true;
+            if (!Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.PlanLines.Count != 1 || Shell.MyMods.Install.CanInstall)
             {
                 throw new InvalidOperationException("Dry-run preview of a chosen option did not show exactly one planned file.");
             }
 
             written.Add(Save(directory, "mymods-7-install-dry-run-plan.png", 1.0));
-            Shell.MyMods.DiscardPreview();
+            Shell.MyMods.Install.DiscardPreview();
 
             // Installed-mods list. Screenshot fixture only: a disabled mod is registered straight into this throwaway
             // database (the unverified fixture game cannot receive a real install). Enabling it must stay blocked.
@@ -330,20 +330,20 @@ internal sealed class ShellHarness : IDisposable
             written.Add(Save(directory, "frameworks-1-folder-checked.png", 1.0));
             Shell.NavigateTo(PageKey.MyMods);
             Await(() => Shell.MyMods.CheckAsync(archives.Ue4ss));
-            Await(Shell.MyMods.PreviewInstallAsync);
-            if (!Shell.MyMods.CodeConsentRequired || Shell.MyMods.InstallCommand.CanExecute(null))
+            Await(Shell.MyMods.Install.PreviewInstallAsync);
+            if (!Shell.MyMods.Install.CodeConsentRequired || Shell.MyMods.Install.InstallCommand.CanExecute(null))
             {
-                throw new InvalidOperationException("A framework install did not require consent: " + Shell.MyMods.DecisionText + " " + string.Join(" | ", Shell.MyMods.Blockers));
+                throw new InvalidOperationException("A framework install did not require consent: " + Shell.MyMods.Install.DecisionText + " " + string.Join(" | ", Shell.MyMods.Install.Blockers));
             }
 
             Resize(1280, 2700); // Tall enough to show the consent box and the disabled Install button under the report.
             written.Add(Save(directory, "frameworks-2-consent-required.png", 1.0));
-            Shell.MyMods.CodeConsent = true;
-            Await(() => Shell.MyMods.InstallCommand.ExecuteAsync(null));
+            Shell.MyMods.Install.CodeConsent = true;
+            Await(() => Shell.MyMods.Install.InstallCommand.ExecuteAsync(null));
             Shell.NavigateTo(PageKey.Frameworks);
             if (!frameworks.Frameworks[0].IsInstalled)
             {
-                throw new InvalidOperationException("The fixture framework did not install: " + Shell.MyMods.InstallResultText + " " + Shell.MyMods.DecisionText);
+                throw new InvalidOperationException("The fixture framework did not install: " + Shell.MyMods.Install.InstallResultText + " " + Shell.MyMods.Install.DecisionText);
             }
 
             Resize(1280, 900);
@@ -551,17 +551,17 @@ internal sealed class ShellHarness : IDisposable
             var archives = CheckFixtures.CreateArchives(scratch);
             Shell.NavigateTo(PageKey.MyMods);
             Await(() => Shell.MyMods.CheckAsync(archives.StellarBladePak));
-            Await(Shell.MyMods.PreviewInstallAsync);
-            if (!Shell.MyMods.HasPreview || !Shell.MyMods.IsDryRunOnly || Shell.MyMods.InstallCommand.CanExecute(null)
-                || !Shell.MyMods.PlanLines.Any(l => l.Contains(@"SB\Content\Paks\~mods\SuitMod_P.pak", StringComparison.OrdinalIgnoreCase)))
+            Await(Shell.MyMods.Install.PreviewInstallAsync);
+            if (!Shell.MyMods.Install.HasPreview || !Shell.MyMods.Install.IsDryRunOnly || Shell.MyMods.Install.InstallCommand.CanExecute(null)
+                || !Shell.MyMods.Install.PlanLines.Any(l => l.Contains(@"SB\Content\Paks\~mods\SuitMod_P.pak", StringComparison.OrdinalIgnoreCase)))
             {
                 throw new InvalidOperationException("The Stellar Blade preview was not a dry run into SB\\Content\\Paks\\~mods: "
-                    + string.Join(" | ", Shell.MyMods.PlanLines) + " " + Shell.MyMods.DecisionText);
+                    + string.Join(" | ", Shell.MyMods.Install.PlanLines) + " " + Shell.MyMods.Install.DecisionText);
             }
 
             Resize(1280, 1500);
             written.Add(Save(directory, "stellar-blade-2-install-preview-dry-run.png", 1.0));
-            Shell.MyMods.DiscardPreview();
+            Shell.MyMods.Install.DiscardPreview();
         }
         finally
         {

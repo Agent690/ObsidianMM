@@ -241,7 +241,7 @@ public sealed partial class MyModsViewModel
     private void ClearPerGameState()
     {
         CancelPending();
-        DiscardPreview();
+        Install.DiscardPreview();
         ResultLines.Clear();
         IntegrityLines.Clear();
         LifecycleStatus = string.Empty;

@@ -9,7 +9,6 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Deployment;
-using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
@@ -36,16 +35,19 @@ public sealed class InstallChoice(string id, string label, bool isSelected, Acti
 }
 
 /// <summary>
-/// Install preview and approval (Phase 09). Shows the exact plan, what blocks it and what needs review; the Install
-/// button is the user's approval of exactly that plan. Smart Auto installs without the click only when the policy says
-/// so. For games whose support is not verified yet (Black Myth: Wukong until Phase 11) this is a dry run only.
+/// Install preview and approval on My Mods (Phase 09; its own view model since S06). Shows the exact plan, what blocks it
+/// and what needs review; the Install button is the user's approval of exactly that plan. Smart Auto installs without the
+/// click only when the policy says so. For games whose support is not verified yet this is a dry run only.
 /// </summary>
-public sealed partial class MyModsViewModel
+public sealed class InstallPreviewViewModel : ObservableObject
 {
+    private readonly MyModsContext _context;
     private readonly IInstallService? _installer;
     private readonly IInstallSettingsStore? _installSettings;
-    private string? _checkedPath;
-    private StagingResult? _checkedStaging;
+    private readonly VerificationPanelViewModel _verification;
+    private readonly Func<string?> _checkedPath;
+    private readonly Action _installedChanged;
+    private CancellationTokenSource? _cts;
     private InstallSession? _session;
     private InstallPreview? _preview;
     private bool _codeConsent;
@@ -56,11 +58,39 @@ public sealed partial class MyModsViewModel
     private InstallSettings _settings = InstallSettings.Default;
     private bool _smartAutoRule;
 
-    public IAsyncRelayCommand PreviewInstallCommand { get; private set; } = null!;
+    /// <param name="checkedPath">The archive the page last checked, which the preview installs from.</param>
+    /// <param name="installedChanged">Called after an install, so the installed-mods list shows it.</param>
+    internal InstallPreviewViewModel(
+        MyModsContext context,
+        IInstallService? installer,
+        IInstallSettingsStore? installSettings,
+        VerificationPanelViewModel verification,
+        Func<string?> checkedPath,
+        Action installedChanged)
+    {
+        _context = context;
+        _installer = installer;
+        _installSettings = installSettings;
+        _verification = verification;
+        _checkedPath = checkedPath;
+        _installedChanged = installedChanged;
+        PreviewInstallCommand = new AsyncRelayCommand(PreviewInstallAsync, () => CanPreviewInstall);
+        InstallCommand = new AsyncRelayCommand(InstallAsync, () => _preview is { IsDryRunOnly: false } && !_context.IsBusy && (!CodeConsentRequired || _codeConsent));
+        DiscardPreviewCommand = new RelayCommand(DiscardPreview, () => _session is not null && !_context.IsBusy);
+        if (_installSettings is not null)
+        {
+            _settings = _installSettings.Load();
+            LoadRule();
+        }
 
-    public IAsyncRelayCommand InstallCommand { get; private set; } = null!;
+        _context.BusyChanged += (_, _) => RaiseInstallCommands();
+    }
 
-    public IRelayCommand DiscardPreviewCommand { get; private set; } = null!;
+    public IAsyncRelayCommand PreviewInstallCommand { get; }
+
+    public IAsyncRelayCommand InstallCommand { get; }
+
+    public IRelayCommand DiscardPreviewCommand { get; }
 
     public ObservableCollection<InstallChoice> VariantChoices { get; } = [];
 
@@ -74,7 +104,7 @@ public sealed partial class MyModsViewModel
 
     public bool InstallAvailable => _installer is not null;
 
-    public bool CanPreviewInstall => _installer is not null && _checkedPath is not null && _activeGame.ActiveInstallation is not null && !IsBusy;
+    public bool CanPreviewInstall => _installer is not null && _checkedPath() is not null && _context.ActiveGame.ActiveInstallation is not null && !_context.IsBusy;
 
     public bool HasPreview
     {
@@ -175,7 +205,7 @@ public sealed partial class MyModsViewModel
         get => _smartAutoRule;
         set
         {
-            var installation = _activeGame.ActiveInstallation;
+            var installation = _context.ActiveGame.ActiveInstallation;
             if (_installSettings is null || installation is null || _smartAutoRule == value)
             {
                 return;
@@ -203,21 +233,9 @@ public sealed partial class MyModsViewModel
         _ => "Safe Install: every install shows the exact plan and waits for your click.",
     };
 
-    private void InitializeInstall()
-    {
-        PreviewInstallCommand = new AsyncRelayCommand(PreviewInstallAsync, () => CanPreviewInstall);
-        InstallCommand = new AsyncRelayCommand(InstallAsync, () => _preview is { IsDryRunOnly: false } && !IsBusy && (!CodeConsentRequired || _codeConsent));
-        DiscardPreviewCommand = new RelayCommand(DiscardPreview, () => _session is not null && !IsBusy);
-        if (_installSettings is not null)
-        {
-            _settings = _installSettings.Load();
-            LoadRule();
-        }
-    }
-
     private void LoadRule()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         _smartAutoRule = _installSettings is not null && installation is not null
             && InstallPolicy.RuleCovers(_installSettings.GetRule(installation.Id), _settings with { Mode = InstallMode.SmartAuto }, PackageKind.PakMod);
         OnPropertyChanged(nameof(SmartAutoRuleEnabled));
@@ -254,7 +272,10 @@ public sealed partial class MyModsViewModel
         RefreshPreview();
     }
 
-    private void RaiseInstallCommands()
+    /// <summary>Stops a preview that is being prepared (the page's Cancel button).</summary>
+    internal void CancelRunning() => _cts?.Cancel();
+
+    internal void RaiseInstallCommands()
     {
         OnPropertyChanged(nameof(CanInstall));
         OnPropertyChanged(nameof(HasPlanLines));
@@ -267,25 +288,25 @@ public sealed partial class MyModsViewModel
     /// <summary>Imports the checked archive into the library, stages it from there and shows the exact plan.</summary>
     public async Task PreviewInstallAsync()
     {
-        var installation = _activeGame.ActiveInstallation;
-        if (_installer is null || _checkedPath is null || installation is null)
+        var installation = _context.ActiveGame.ActiveInstallation;
+        var path = _checkedPath();
+        if (_installer is null || path is null || installation is null)
         {
             return;
         }
 
         DiscardPreview();
-        var profile = Verification.ResolveProfile(installation);
+        var profile = _verification.ResolveProfile(installation);
         var game = new InstallTargetGame(installation.Id, installation.RootPath, installation.BuildId, profile)
         {
-            FrameworksAllowed = Verification.Status?.AllowsFrameworks == true,
+            FrameworksAllowed = _verification.Status?.AllowsFrameworks == true,
         };
-        IsBusy = true;
+        _context.IsBusy = true;
         DecisionText = "Preparing the install preview…";
         _cts = new CancellationTokenSource();
         try
         {
             var token = _cts.Token;
-            var path = _checkedPath;
             _session = await Task.Run(() => _installer.PrepareAsync(path, game, token), token).ConfigureAwait(true);
 
             _suppressRefresh = true;
@@ -323,7 +344,7 @@ public sealed partial class MyModsViewModel
         }
         finally
         {
-            IsBusy = false;
+            _context.IsBusy = false;
             _cts?.Dispose();
             _cts = null;
             RaiseInstallCommands();
@@ -464,7 +485,7 @@ public sealed partial class MyModsViewModel
         approval = approval with { CodeConsent = _codeConsent };
         var shared = preview.Plan?.Steps.Count(s => s.Action == StepAction.AddOwner) ?? 0;
 
-        IsBusy = true;
+        _context.IsBusy = true;
         RaiseInstallCommands();
         try
         {
@@ -472,24 +493,24 @@ public sealed partial class MyModsViewModel
             InstallResultText = string.Create(CultureInfo.CurrentCulture,
                 $"{(automatic ? "Installed automatically under your Smart Auto rule" : "Installed")}: {result.FilesWritten} file(s) added, {shared} shared with mods already installed.");
             DecisionText = "Installed.";
-            _log.Info("install", $"{InstallResultText} Archive {preview.Session.Archive.Sha256}.");
+            _context.Log.Info("install", $"{InstallResultText} Archive {preview.Session.Archive.Sha256}.");
             _session = null;
             _preview = null;
             PlanLines.Clear();
             HasPreview = false;
-            RefreshInstalled();
+            _installedChanged();
         }
         catch (Exception ex) when (ex is DeploymentRefusedException or DeploymentFailedException or InvalidOperationException or IOException)
         {
             _installer.Release(preview);
             RefreshPreview(); // the old approval is void; show the plan as it stands now
             InstallResultText = ex.Message + (ex is DeploymentFailedException { RolledBack: true } ? " The game folder was put back exactly as before." : string.Empty);
-            _log.Error("install", "Install failed: " + InstallResultText, ex);
+            _context.Log.Error("install", "Install failed: " + InstallResultText, ex);
             DecisionText = "Not installed.";
         }
         finally
         {
-            IsBusy = false;
+            _context.IsBusy = false;
             RaiseInstallCommands();
         }
     }

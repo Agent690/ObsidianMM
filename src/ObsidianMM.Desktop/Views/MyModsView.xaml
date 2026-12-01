@@ -289,7 +289,7 @@
             </Border>
 
             <!-- Install preview (Phase 09): exact plan, blockers, review items, approval -->
-            <Border Margin="0,14,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}"
+            <Border Margin="0,14,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}" DataContext="{Binding Install}"
                     Visibility="{Binding InstallAvailable, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="Install">
               <StackPanel>

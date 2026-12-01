@@ -43,6 +43,8 @@ public sealed partial class MyModsViewModel : ObservableObject
     private string _statusText = string.Empty;
     private ClassificationStatus? _classificationStatus;
     private CancellationTokenSource? _cts;
+    private string? _checkedPath;
+    private StagingResult? _checkedStaging;
     private bool _hasReport;
     private string _reportTitle = string.Empty;
     private string _summary = string.Empty;
@@ -74,8 +76,6 @@ public sealed partial class MyModsViewModel : ObservableObject
         _classifier = classifier;
         _activeGame = activeGame;
         _conflicts = conflicts;
-        _installer = installer;
-        _installSettings = installSettings;
         _lifecycle = lifecycle;
         _updates = updates;
         _browser = browser;
@@ -84,9 +84,9 @@ public sealed partial class MyModsViewModel : ObservableObject
         Context = new MyModsContext(activeGame, log);
         Context.BusyChanged += (_, _) => OnBusyChanged();
         Verification = new VerificationPanelViewModel(Context, verification, () => RefreshInstalled());
+        Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, () => _checkedPath, () => RefreshInstalled());
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
-        CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
-        InitializeInstall();
+        CancelCommand = new RelayCommand(CancelRunning, () => IsBusy);
         InitializeUpdates();
         InitializeLifecycle();
     }
@@ -96,6 +96,9 @@ public sealed partial class MyModsViewModel : ObservableObject
 
     /// <summary>The game verification panel.</summary>
     public VerificationPanelViewModel Verification { get; }
+
+    /// <summary>The install preview and approval for the checked archive.</summary>
+    public InstallPreviewViewModel Install { get; }
 
     public IAsyncRelayCommand CheckArchiveCommand { get; }
 
@@ -167,8 +170,14 @@ public sealed partial class MyModsViewModel : ObservableObject
         OnPropertyChanged(nameof(IsBusy));
         CheckArchiveCommand.NotifyCanExecuteChanged();
         CancelCommand.NotifyCanExecuteChanged();
-        RaiseInstallCommands();
         RaiseLifecycleCommands();
+    }
+
+    /// <summary>The page's Cancel button stops whatever is running: an archive check or an install preview being prepared.</summary>
+    private void CancelRunning()
+    {
+        _cts?.Cancel();
+        Install.CancelRunning();
     }
 
     public bool HasReport
@@ -247,7 +256,7 @@ public sealed partial class MyModsViewModel : ObservableObject
     public async Task CheckAsync(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        DiscardPreview();
+        Install.DiscardPreview();
         _checkedPath = null;
         _checkedStaging = null;
         Reset();

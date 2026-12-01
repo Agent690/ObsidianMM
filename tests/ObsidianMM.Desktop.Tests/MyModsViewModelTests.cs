@@ -28,8 +28,8 @@ public class MyModsViewModelTests
 
         Assert.False(vm.HasReport);
         Assert.Contains("never changes your archive or your game", vm.Explanation, StringComparison.Ordinal);
-        Assert.False(vm.InstallAvailable);
-        Assert.False(vm.CanPreviewInstall);
+        Assert.False(vm.Install.InstallAvailable);
+        Assert.False(vm.Install.CanPreviewInstall);
     }
 
     [Fact]
