@@ -13,7 +13,7 @@ public class VerificationFlowTests
     private static (MyModsViewModel Vm, FakeVerification Verification) Create()
     {
         var verification = new FakeVerification();
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new ActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
             null, null, null, null, verification);
         return (vm, verification);
     }
@@ -90,11 +90,6 @@ public class VerificationFlowTests
         vm.RevokeVerificationCommand.Execute(null);
         Assert.True(vm.NeedsVerification);
         Assert.False(verification.Verified);
-    }
-
-    private sealed class ActiveGame(KnownInstallation installation) : IActiveGame
-    {
-        public KnownInstallation? ActiveInstallation => installation;
     }
 
     private sealed class FakeVerification : IGameVerification

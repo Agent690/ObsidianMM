@@ -9,11 +9,6 @@ using ObsidianMM.Games;
 namespace ObsidianMM.Desktop.ViewModels;
 
 /// <summary>The game the user is working with: the first confirmed install whose folder is present.</summary>
-public interface IActiveGame
-{
-    KnownInstallation? ActiveInstallation { get; }
-}
-
 /// <summary>Asks the user for a folder. Abstracted so view models stay testable.</summary>
 public interface IFolderPicker
 {
@@ -177,6 +172,9 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
     public string? ActiveGameName => ActiveItem?.Name;
 
     public KnownInstallation? ActiveInstallation => ActiveItem?.Installation;
+
+    /// <inheritdoc/>
+    public event EventHandler? ActiveGameChanged;
 
     private InstalledGameItem? ActiveItem => Installed.FirstOrDefault(i => i.IsActive);
 
@@ -407,5 +405,6 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(ActiveGameName));
         OnPropertyChanged(nameof(ActiveInstallation));
+        ActiveGameChanged?.Invoke(this, EventArgs.Empty);
     }
 }

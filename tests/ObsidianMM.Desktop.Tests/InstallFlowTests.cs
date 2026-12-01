@@ -27,7 +27,7 @@ public class InstallFlowTests
         installer.Staging = Staged(paths);
         var settings = new FakeInstallSettings();
         var vm = new MyModsViewModel(new FakeStager { OnStage = _ => Staged(paths) }, new FakeFilePicker(), new UnrealPackageClassifier(),
-            new FixedActiveGame(Game), null, installer, settings);
+            new TestActiveGame(Game), null, installer, settings);
         await vm.CheckAsync(@"C:\Downloads\Cool.zip");
         return (vm, installer, settings);
     }
@@ -196,11 +196,6 @@ public class InstallFlowTests
 
         vm.SmartAutoRuleEnabled = false;
         Assert.True(settings.Revoked);
-    }
-
-    private sealed class FixedActiveGame(KnownInstallation installation) : IActiveGame
-    {
-        public KnownInstallation? ActiveInstallation => installation;
     }
 
     [Fact]

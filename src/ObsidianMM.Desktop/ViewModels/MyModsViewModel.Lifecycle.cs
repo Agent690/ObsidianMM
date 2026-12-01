@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -219,23 +218,17 @@ public sealed partial class MyModsViewModel
         ApplyPendingCommand = new AsyncRelayCommand(ApplyPendingAsync, () => CanApplyPending);
         CancelPendingCommand = new RelayCommand(CancelPending, () => _pending is not null && !IsBusy);
 
-        if (_activeGame is INotifyPropertyChanged observable)
+        _activeGame.ActiveGameChanged += (_, _) =>
         {
-            observable.PropertyChanged += (_, e) =>
+            if (_activeGame.ActiveInstallation?.Id != _shownInstallationId)
             {
-                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
-                {
-                    if (_activeGame.ActiveInstallation?.Id != _shownInstallationId)
-                    {
-                        _shownInstallationId = _activeGame.ActiveInstallation?.Id;
-                        ClearPerGameState();
-                    }
+                _shownInstallationId = _activeGame.ActiveInstallation?.Id;
+                ClearPerGameState();
+            }
 
-                    RefreshVerification();
-                    RefreshInstalled();
-                }
-            };
-        }
+            RefreshVerification();
+            RefreshInstalled();
+        };
 
         _shownInstallationId = _activeGame.ActiveInstallation?.Id;
         RefreshInstalled();

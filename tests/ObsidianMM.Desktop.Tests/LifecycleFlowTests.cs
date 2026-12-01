@@ -20,7 +20,7 @@ public class LifecycleFlowTests
     private static (MyModsViewModel Vm, FakeLifecycle Lifecycle) Create(params InstalledMod[] mods)
     {
         var lifecycle = new FakeLifecycle(mods);
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new ActiveGame(Game), null, null, null, lifecycle);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null, lifecycle);
         return (vm, lifecycle);
     }
 
@@ -157,7 +157,7 @@ public class LifecycleFlowTests
         var lifecycle = new FakeLifecycle([Mod(1) with { VersionLabel = "1.0" }, Mod(2, enabled: false) with { ModId = 1, VersionLabel = "2.0" }]);
         var updates = new FakeUpdates();
         updates.Results.Add(new UpdateCheckResult(updates.Link(1), UpdateStatus.UpdateAvailable, "Update available: 1.0 → 3.0.") { NewFileId = 30, NewVersion = "3.0" });
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new ActiveGame(Game), null, null, null, lifecycle, null, updates);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null, lifecycle, null, updates);
 
         await vm.CheckUpdatesCommand.ExecuteAsync(null);
         var current = vm.InstalledMods.Single(r => r.Mod.ModVersionId == 1);
@@ -183,7 +183,7 @@ public class LifecycleFlowTests
     public async Task Automatic_update_checks_are_off_by_default()
     {
         var updates = new FakeUpdates();
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new ActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
             null, null, null, new FakeLifecycle([Mod(1)]), null, updates);
 
         await vm.MaybeCheckAutomaticallyAsync();
@@ -239,7 +239,7 @@ public class LifecycleFlowTests
     [Fact]
     public async Task Choosing_another_game_drops_the_old_games_plan_results_and_report()
     {
-        var active = new SwitchableActiveGame(Game);
+        var active = new TestActiveGame(Game);
         var lifecycle = new FakeLifecycle([Mod(1)]);
         var stager = new FakeStager
         {
@@ -264,24 +264,6 @@ public class LifecycleFlowTests
         Assert.False(vm.HasVerificationSteps);
         Assert.Equal("Recognised for Stellar Blade.", vm.StatusText);
         Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Targets));
-    }
-
-    private sealed class SwitchableActiveGame(KnownInstallation installation) : IActiveGame, System.ComponentModel.INotifyPropertyChanged
-    {
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-
-        public KnownInstallation? ActiveInstallation { get; private set; } = installation;
-
-        public void Switch(KnownInstallation next)
-        {
-            ActiveInstallation = next;
-            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ActiveInstallation)));
-        }
-    }
-
-    private sealed class ActiveGame(KnownInstallation installation) : IActiveGame
-    {
-        public KnownInstallation? ActiveInstallation => installation;
     }
 
     internal sealed class FakeLifecycle(InstalledMod[] mods) : IModLifecycle

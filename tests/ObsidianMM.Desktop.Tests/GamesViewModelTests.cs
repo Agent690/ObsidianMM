@@ -251,11 +251,14 @@ public sealed class GamesViewModelTests : IDisposable
 
         var changed = new List<string?>();
         vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        var gameChanged = 0;
+        vm.ActiveGameChanged += (_, _) => gameChanged++;
         sb.UseCommand.Execute(null);
 
         Assert.Equal("Stellar Blade", vm.ActiveGameName);
         Assert.Equal(GameProfiles.StellarBlade.AdapterId, ((IActiveGame)vm).ActiveInstallation!.AdapterId);
         Assert.Contains(nameof(GamesViewModel.ActiveGameName), changed);
+        Assert.True(gameChanged > 0);
         Assert.Equal(sb.Installation.Id, store.ActiveInstallationId);
         Assert.Contains("Now working on Stellar Blade", vm.StatusMessage, StringComparison.Ordinal);
 

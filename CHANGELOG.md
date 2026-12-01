@@ -5,6 +5,13 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 ## Unreleased
 
 ### Repository
+- Code organised for growth (no behaviour change except the first point):
+  - With no game chosen, My Mods no longer assumes Black Myth: Wukong. It names every supported game an archive fits and asks you to choose one before showing target paths.
+  - One class per game under `Games/Profiles/`; `GameProfilesTests` checks every listed game against shared rules.
+  - Shared `Sql`, `SettingsTable` and `SettingKeys` replace five copies of the settings code; one `ByteSize` formatter replaces four.
+  - A typed `IActiveGame.ActiveGameChanged` event replaces a property-name string in five pages.
+  - The composition root is split into `Composition/*Services.cs`, and test fakes are shared.
+  - New `docs/ARCHITECTURE.md` with recipes for adding a game, page, setting, migration or provider.
 - Desktop app organised by role: one XAML view per page in `Views/` (the main window went from about 1,200 lines to about 200), Windows adapters in `Platform/`, the password box helper in `Controls/`, and the CI self-check and screenshot run in `Harness/`.
 - The lifecycle service is split into focused files: public contracts, the service, dependency rules and profiles. No behaviour change.
 - CI caches NuGet packages, keyed on the committed lock files.

@@ -26,7 +26,7 @@ public sealed class ProfilesViewModelTests : IDisposable
 
     private Setup Create(string? openFile = null, string? saveFile = null)
     {
-        var active = new ActiveGame(Game);
+        var active = new TestActiveGame(Game);
         var installed = new[] { new InstalledMod(1, 1, "Alpha", new string('a', 64), "Alpha.zip", true, 1), new InstalledMod(2, 2, "Beta", new string('b', 64), "Beta.zip", true, 1) };
         var lifecycle = new LifecycleFlowTests.FakeLifecycle(installed);
         var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
@@ -179,11 +179,6 @@ public sealed class ProfilesViewModelTests : IDisposable
     }
 
     // ───────────────────────────── Fakes ─────────────────────────────
-
-    private sealed class ActiveGame(KnownInstallation installation) : IActiveGame
-    {
-        public KnownInstallation? ActiveInstallation { get; } = installation;
-    }
 
     private sealed class FakeSavePicker(string? result) : ISaveFilePicker
     {

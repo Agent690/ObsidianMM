@@ -137,10 +137,12 @@ internal sealed class ShellHarness : IDisposable
                 throw new InvalidOperationException($"Archive check gave an unexpected result: {Shell.MyMods.ErrorText}");
             }
 
+            // No game is chosen in the self-check: the report names the games the archive fits and shows no target paths.
             Await(() => Shell.MyMods.CheckAsync(archives.PakMod));
-            if (Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.Ready || Shell.MyMods.Targets.Count != 3)
+            if (Shell.MyMods.ClassificationStatus != Core.Classification.ClassificationStatus.Ready || Shell.MyMods.Targets.Count != 0
+                || !Shell.MyMods.StatusText.StartsWith("Fits Black Myth: Wukong, Stellar Blade.", StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("A complete IoStore fixture was not classified as ready.");
+                throw new InvalidOperationException("A complete IoStore fixture was not reported as fitting every supported game: " + Shell.MyMods.StatusText);
             }
 
             Await(() => Shell.MyMods.CheckAsync(archives.Options));

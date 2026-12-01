@@ -1,4 +1,5 @@
 using ObsidianMM.Core.Downloads;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Providers.Nexus;
 
@@ -67,7 +68,7 @@ public class DownloadsViewModelTests
     public void Sizes_use_readable_units(long bytes, string expected)
     {
         using var culture = new CultureScope("en-US");
-        Assert.Equal(expected, DownloadQueueRow.SizeText(bytes));
+        Assert.Equal(expected, ByteSize.FormatProgress(bytes));
     }
 
     [Fact]

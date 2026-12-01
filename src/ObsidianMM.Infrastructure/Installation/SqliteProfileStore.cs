@@ -1,7 +1,7 @@
 using System.Globalization;
 using ObsidianMM.Core.Profiles;
 using ObsidianMM.Infrastructure.Database;
-using static ObsidianMM.Infrastructure.Installation.SqliteModRepository;
+using static ObsidianMM.Infrastructure.Database.Sql;
 
 namespace ObsidianMM.Infrastructure.Installation;
 
@@ -23,7 +23,7 @@ public sealed class SqliteProfileStore(ObsidianDatabase database, TimeProvider? 
         using var connection = database.Open();
         using (var tx = connection.BeginTransaction())
         {
-            EnsureActiveProfile(connection, tx, installationId, Now());
+            SqliteModRepository.EnsureActiveProfile(connection, tx, installationId, Now());
             tx.Commit();
         }
 
@@ -53,7 +53,7 @@ public sealed class SqliteProfileStore(ObsidianDatabase database, TimeProvider? 
         var clean = CleanName(name);
         using var connection = database.Open();
         using var tx = connection.BeginTransaction();
-        var active = EnsureActiveProfile(connection, tx, installationId, Now());
+        var active = SqliteModRepository.EnsureActiveProfile(connection, tx, installationId, Now());
         if (Id(Scalar(connection, tx, "SELECT COUNT(*) FROM Profiles WHERE installation_id = $i;", ("$i", installationId))) >= MaxProfiles)
         {
             throw new InvalidOperationException($"A game can have at most {MaxProfiles} profiles.");
@@ -186,7 +186,7 @@ public sealed class SqliteProfileStore(ObsidianDatabase database, TimeProvider? 
     {
         using var connection = database.Open();
         using var tx = connection.BeginTransaction();
-        var active = EnsureActiveProfile(connection, tx, installationId, Now());
+        var active = SqliteModRepository.EnsureActiveProfile(connection, tx, installationId, Now());
         Execute(connection, tx, "UPDATE RestorePoints SET last_known_good = 0 WHERE installation_id = $i;", ("$i", installationId));
         var id = Id(Scalar(connection, tx, """
             INSERT INTO RestorePoints (installation_id, profile_id, label, last_known_good, created_utc, confirmed_utc)

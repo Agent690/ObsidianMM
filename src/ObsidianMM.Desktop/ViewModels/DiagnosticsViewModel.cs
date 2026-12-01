@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -9,6 +8,7 @@ using ObsidianMM.Core;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Navigation;
 
@@ -126,19 +126,13 @@ public sealed class DiagnosticsViewModel : ObservableObject
         OpenLogFolderCommand = new RelayCommand(() => _shell.OpenFolder(_log.Folder), () => _log.Folder.Length > 0);
         ExportReportCommand = new AsyncRelayCommand(ExportReportAsync, () => !_busy);
 
-        if (activeGame is INotifyPropertyChanged notify)
+        activeGame.ActiveGameChanged += (_, _) =>
         {
-            notify.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName is "ActiveGameName" or nameof(IActiveGame.ActiveInstallation))
-                {
-                    _report = null;
-                    Findings.Clear();
-                    Summary = "Not checked yet.";
-                    RaiseCommands();
-                }
-            };
-        }
+            _report = null;
+            Findings.Clear();
+            Summary = "Not checked yet.";
+            RaiseCommands();
+        };
 
         RefreshLog();
     }
@@ -206,7 +200,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public string RemoveText => _storageReport is null
         ? string.Empty
-        : string.Create(CultureInfo.CurrentCulture, $"Remove these {_storageReport.UnusedArchives.Count} archive(s) and free {BackupsViewModel.Size(_storageReport.UnusedBytes)}");
+        : string.Create(CultureInfo.CurrentCulture, $"Remove these {_storageReport.UnusedArchives.Count} archive(s) and free {ByteSize.Format(_storageReport.UnusedBytes)}");
 
     public bool BackupBeforeLaunch
     {
@@ -388,19 +382,19 @@ public sealed class DiagnosticsViewModel : ObservableObject
             StorageRows.Clear();
             foreach (var category in _storageReport.Categories)
             {
-                StorageRows.Add(new StorageRow(category.Name, BackupsViewModel.Size(category.Bytes) + string.Create(CultureInfo.CurrentCulture, $" · {category.Files} file(s)"), category.Explanation));
+                StorageRows.Add(new StorageRow(category.Name, ByteSize.Format(category.Bytes) + string.Create(CultureInfo.CurrentCulture, $" · {category.Files} file(s)"), category.Explanation));
             }
 
             UnusedLines.Clear();
             foreach (var archive in _storageReport.UnusedArchives)
             {
-                UnusedLines.Add(string.Create(CultureInfo.CurrentCulture, $"{archive.OriginalFileName} · {BackupsViewModel.Size(archive.SizeBytes)} · added {archive.ImportedUtc.ToLocalTime():d}"));
+                UnusedLines.Add(string.Create(CultureInfo.CurrentCulture, $"{archive.OriginalFileName} · {ByteSize.Format(archive.SizeBytes)} · added {archive.ImportedUtc.ToLocalTime():d}"));
             }
 
-            StorageStatus = string.Create(CultureInfo.CurrentCulture, $"ObsidianMM uses {BackupsViewModel.Size(_storageReport.TotalBytes)}. ")
+            StorageStatus = string.Create(CultureInfo.CurrentCulture, $"ObsidianMM uses {ByteSize.Format(_storageReport.TotalBytes)}. ")
                 + (_storageReport.UnusedArchives.Count == 0
                     ? "Every archive in the library is still used."
-                    : string.Create(CultureInfo.CurrentCulture, $"{_storageReport.UnusedArchives.Count} archive(s) ({BackupsViewModel.Size(_storageReport.UnusedBytes)}) are no longer used by any installed mod."));
+                    : string.Create(CultureInfo.CurrentCulture, $"{_storageReport.UnusedArchives.Count} archive(s) ({ByteSize.Format(_storageReport.UnusedBytes)}) are no longer used by any installed mod."));
             ReviewingCleanup = false;
             OnPropertyChanged(nameof(HasStorage));
             OnPropertyChanged(nameof(RemoveText));
@@ -423,7 +417,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         try
         {
             var result = await _storage.RemoveUnusedAsync(_storageReport.UnusedArchives.Select(a => a.Id).ToList(), CancellationToken.None).ConfigureAwait(true);
-            StorageStatus = string.Create(CultureInfo.CurrentCulture, $"Removed {result.Removed} unused archive(s) and freed {BackupsViewModel.Size(result.FreedBytes)}.")
+            StorageStatus = string.Create(CultureInfo.CurrentCulture, $"Removed {result.Removed} unused archive(s) and freed {ByteSize.Format(result.FreedBytes)}.")
                 + (result.Skipped.Count == 0 ? string.Empty : " Kept: " + string.Join(" ", result.Skipped));
         }
         finally

@@ -354,11 +354,4 @@ public sealed class FrameworkTests : DeploymentFixture
         Assert.True(status.AllowsChanges);
         Assert.False(status.AllowsFrameworks);
     }
-
-    private sealed class FakeBuildReader : IGameBuildReader
-    {
-        public string? BuildId { get; init; }
-
-        public string? ReadBuildId(GameProfile profile, string gameRoot) => BuildId;
-    }
 }

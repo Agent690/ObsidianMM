@@ -8,8 +8,7 @@ namespace ObsidianMM.Infrastructure.Diagnostics;
 /// <summary>Save snapshot records (SaveSnapshots) and the "back up saves before launch" setting.</summary>
 public sealed class SqliteSaveSnapshotStore(ObsidianDatabase database, TimeProvider? time = null) : ISaveSnapshotStore
 {
-    private const string BackupBeforeLaunchKey = "saves.backup_before_launch";
-    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly SettingsTable _settings = new(database, time);
 
     public SaveSnapshot Add(long installationId, DateTimeOffset createdUtc, string label, SnapshotKind kind, int fileCount, long totalBytes, string folderName)
     {
@@ -55,19 +54,8 @@ public sealed class SqliteSaveSnapshotStore(ObsidianDatabase database, TimeProvi
 
     public bool BackupBeforeLaunch
     {
-        get
-        {
-            using var connection = database.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT value FROM Settings WHERE key = $k;";
-            command.Parameters.AddWithValue("$k", BackupBeforeLaunchKey);
-            return command.ExecuteScalar() as string == "1";
-        }
-
-        set => Execute("""
-            INSERT INTO Settings (key, value, updated_utc) VALUES ($k, $v, $now)
-            ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_utc = excluded.updated_utc;
-            """, ("$k", BackupBeforeLaunchKey), ("$v", value ? "1" : "0"), ("$now", _time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture)));
+        get => _settings.Get(SettingKeys.BackupSavesBeforeLaunch) == "1";
+        set => _settings.Set(SettingKeys.BackupSavesBeforeLaunch, value ? "1" : "0");
     }
 
     private const string Select = "SELECT id, installation_id, created_utc, label, kind, pinned, file_count, total_bytes, folder_name FROM SaveSnapshots";
@@ -105,16 +93,9 @@ public sealed class SqliteSaveSnapshotStore(ObsidianDatabase database, TimeProvi
         _ => "manual",
     };
 
-    private void Execute(string sql, params (string Name, object Value)[] parameters)
+    private void Execute(string sql, params (string Name, object? Value)[] parameters)
     {
         using var connection = database.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        command.ExecuteNonQuery();
+        Sql.Execute(connection, null, sql, parameters);
     }
 }

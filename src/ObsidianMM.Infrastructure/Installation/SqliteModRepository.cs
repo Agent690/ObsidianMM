@@ -5,6 +5,7 @@ using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Infrastructure.Database;
+using static ObsidianMM.Infrastructure.Database.Sql;
 
 namespace ObsidianMM.Infrastructure.Installation;
 
@@ -367,34 +368,5 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         return true;
     }
 
-    internal static object? Scalar(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = tx;
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        var result = command.ExecuteScalar();
-        return result is DBNull ? null : result;
-    }
-
-    internal static void Execute(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object Value)[] parameters)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = tx;
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        command.ExecuteNonQuery();
-    }
-
-    internal static long Id(object? value) => Convert.ToInt64(value, CultureInfo.InvariantCulture);
-
-    private string Now() => _time.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
+    private string Now() => Timestamp(_time.GetUtcNow());
 }

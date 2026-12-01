@@ -10,10 +10,8 @@ namespace ObsidianMM.Infrastructure.Installation;
 /// </summary>
 public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? time = null) : IProviderLinkStore, ICompatibilityStore, IUpdateSettingsStore
 {
-    private const string AutomaticKey = "updates.automatic";
-    private const string LastCheckedKey = "updates.last_checked";
-
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly SettingsTable _settings = new(database, time);
 
     // ───────────────────────────── Links and pins ─────────────────────────────
 
@@ -188,45 +186,14 @@ public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? t
 
     public bool AutomaticChecks
     {
-        get => GetSetting(AutomaticKey) == "1";
-        set => SetSetting(AutomaticKey, value ? "1" : "0");
+        get => _settings.Get(SettingKeys.AutomaticUpdateChecks) == "1";
+        set => _settings.Set(SettingKeys.AutomaticUpdateChecks, value ? "1" : "0");
     }
 
     public DateTimeOffset? LastCheckedUtc
     {
-        get => GetSetting(LastCheckedKey) is { } v && DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : null;
-        set => SetSetting(LastCheckedKey, value?.ToString("O", CultureInfo.InvariantCulture));
-    }
-
-    private string? GetSetting(string key)
-    {
-        using var connection = database.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT value FROM Settings WHERE key = $k;";
-        command.Parameters.AddWithValue("$k", key);
-        return command.ExecuteScalar() as string;
-    }
-
-    private void SetSetting(string key, string? value)
-    {
-        using var connection = database.Open();
-        using var command = connection.CreateCommand();
-        if (value is null)
-        {
-            command.CommandText = "DELETE FROM Settings WHERE key = $k;";
-        }
-        else
-        {
-            command.CommandText = """
-                INSERT INTO Settings (key, value, updated_utc) VALUES ($k, $v, $now)
-                ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_utc = excluded.updated_utc;
-                """;
-            command.Parameters.AddWithValue("$v", value);
-            command.Parameters.AddWithValue("$now", Format(_time.GetUtcNow()));
-        }
-
-        command.Parameters.AddWithValue("$k", key);
-        command.ExecuteNonQuery();
+        get => _settings.Get(SettingKeys.UpdatesLastChecked) is { } v && DateTimeOffset.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : null;
+        set => _settings.Set(SettingKeys.UpdatesLastChecked, value is { } t ? Sql.Timestamp(t) : null);
     }
 
     private static ProviderFileRef? Ref(string provider, string game, string mod, string file) =>

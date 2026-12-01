@@ -3,6 +3,7 @@
 | Start here | |
 |---|---|
 | [Progress ledger](PROGRESS.md) | What each phase delivered, exact commands, CI results, open risks, PASS/HOLD |
+| [Architecture](ARCHITECTURE.md) | How the code is organised, and recipes for adding a game, page, setting, migration or provider |
 | [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, architecture, data model, deployment workflow |
 | [Phase roadmap](CODEX_PHASES.md) | Phases 00–19 and their acceptance gates |
 
