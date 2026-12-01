@@ -144,3 +144,15 @@ Newest last. Each entry says what was decided, why, and what would change it.
 - **MD5:** it is what Nexus records. It detects corruption and substitution by anyone who can't make the original upload
   collide. ObsidianMM's own SHA-256 still identifies files in the library.
 - **Cost:** one API request per completed download.
+
+## D-018 — A damaged database is replaced, never repaired in place (S05, 2026-12-01)
+
+- **Decision:** startup runs `PRAGMA quick_check` before anything writes. If it fails, ObsidianMM writes nothing to the
+  file and offers to replace it with the newest migration backup, keeping the damaged file and its WAL files aside
+  unchanged. Without a backup it closes and names the file. ObsidianMM never tries `REINDEX`, `VACUUM` or similar
+  repairs on a damaged file.
+- **Why:** an in-place repair can lose more data and cannot be undone; a kept copy can still be examined or recovered by
+  hand. The backup may be older than the damage, and the message says what that means: game folders are not changed,
+  and mod files installed after the backup show as files ObsidianMM doesn't manage, so they are never overwritten.
+- **Retention:** the 5 newest migration backups are kept; only files matching ObsidianMM's backup name pattern are ever
+  removed.

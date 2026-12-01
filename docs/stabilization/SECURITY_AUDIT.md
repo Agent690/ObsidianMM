@@ -85,7 +85,7 @@
 - Migrations are numbered without gaps; there is a backup before migrating and a `foreign_key_check` after it.
 - Values are always bound as parameters. SQL text is built only from constants (`Columns`, `Select`, `UnusedCondition`) and generated parameter names (`$m0…` in `SqliteDeploymentStore.GetOwnedPaths`). I checked every interpolated `CommandText`.
 
-**Risk:** RISK-004, no startup integrity check, and `synchronous` is not set explicitly.
+**Risk:** RISK-004, no startup integrity check, and `synchronous` is not set explicitly. **Fixed in S05** (`quick_check` before any write, restore from the latest migration backup, `synchronous = FULL`; run 46699516285).
 
 **Tests:** `DatabaseTests` (12), `TaskQueueTests` (9), and store tests inside each feature suite.
 

@@ -9,7 +9,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [x] **S02** crash recovery: BUG-001 to BUG-005 fixed, with tests (PR #47, runs 46659930061 before / 46661188296 after; awaiting owner approval)
 - [x] **S03** archive security: RISK-003 closed (not reproducible as written; limit gap fixed); crafted-archive corpus in CI (PR #48, runs 46681351490 before / 46682926920 after; awaiting owner approval)
 - [ ] **S04** Nexus reliability: RISK-005 and RISK-006 fixed (PR #49, runs 46688008436 before / 46689520759 after; awaiting owner approval); sign-in design note written. **Registration path still to be decided by the owner** (MISS-002)
-- [ ] **S05** database reliability: RISK-004 closed
+- [x] **S05** database reliability: RISK-004 fixed (PR #50, runs 46698152089 before / 46699516285 after; awaiting owner approval)
 - [ ] **S06** mod lifecycle: partial runs explicit and tested; MAINT-001 done
 - [ ] **S07** distribution: setup, zip and MSI from one build, placeholder icon, signing path, packaging tests (PR #41, run 46641886712). Still open: pinned Inno Setup (RISK-008); stale-file removal (RISK-007)
 - [ ] **S08** OG logo and eighth theme, with artwork rights confirmed

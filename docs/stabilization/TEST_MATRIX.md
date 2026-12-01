@@ -11,6 +11,22 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## S05 database reliability: runs 46698152089 (before) and 46699516285 (after)
+
+Tests first (commit e3a6ff1, with placeholder declarations only), then the fix.
+
+| Test (`DatabaseIntegrityTests`) | Before (run 46698152089) | After (run 46699516285) |
+|---|---|---|
+| `Connections_write_with_full_synchronous_mode_in_WAL` | PASS (the bundled SQLite already defaults to FULL) | PASS (now set explicitly) |
+| `Startup_refuses_a_database_with_a_damaged_table_and_writes_nothing_to_it` | **FAIL**: no exception; startup carried on | PASS |
+| `Startup_refuses_a_file_that_is_not_a_database_and_leaves_it_as_it_is` | **FAIL**: raw `SqliteException` (error 26), unhandled by the app | PASS |
+| `A_damaged_database_can_be_replaced_by_its_latest_migration_backup_and_is_kept_aside` | **FAIL**: same raw exception | PASS |
+| `Only_the_newest_migration_backups_are_kept_and_other_files_are_left_alone` | **FAIL**: 8 kept, expected 5 | PASS |
+
+Totals after: **908 passed / 0 failed** (Integration 569, Core 188, Desktop 151). The 24 existing `DatabaseTests` and
+`SecurityTests` cases pass unchanged. Note: the three damaged-file tests take about 5 s each in CI (the others under
+1 s); startup on a damaged database is slower but refuses correctly. The cause of the delay was not investigated.
+
 ## S04 Nexus reliability: runs 46688008436 (before) and 46689520759 (after)
 
 Tests first (commits c081459 and 5b9591d, with declarations only), then the fix (6bf0b9a). Both runs were started by
@@ -126,7 +142,7 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Classification | `ClassifierTests` 35 (6) | — |
 | Nexus API and links | `NexusTests` 37 (28) | Provider hash (if the API offers one) → S04 |
 | Downloads | `DownloadQueueTests` 15; `DownloadFolderWatcherTests` 12 (8) | A slow stream over 30 minutes → S04 |
-| Database | `DatabaseTests` 12; `TaskQueueTests` 9 | Startup integrity check; damaged database → S05 |
+| Database | `DatabaseTests` 12; `DatabaseIntegrityTests` 5; `TaskQueueTests` 9 | Real disk damage (only simulated); the restore dialog (UI) |
 | Mod lifecycle and profiles | `LifecycleTests` 23; `ProfileTests` 18; `LifecycleFlowTests` 12 | Stop points in partial runs → S06 |
 | Updates | `UpdateTests` 15 (5) | — |
 | Frameworks | `FrameworkTests` 17 | — |
