@@ -4,6 +4,11 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Database reliability (stabilization S05)
+- At startup ObsidianMM checks its database before writing anything. If it is damaged, nothing is written to it, and you can restore the latest backup; the damaged file is kept aside. Before, a damaged database could be written to, or stop ObsidianMM from starting with an unexplained error.
+- Old database backups are cleaned up; the five newest are kept.
+- Every database write is flushed to disk before it counts as done.
+
 ### Nexus downloads (stabilization S04)
 - Each Nexus download is checked with Nexus Mods by MD5. A file Nexus doesn't confirm as the requested mod file is deleted and not added to the library; if Nexus can't be asked, the download says "not verified".
 - Downloads are written to disk as they arrive instead of being held in memory first, so large files no longer need that much memory and an interrupted download resumes.

@@ -122,17 +122,33 @@ public partial class App
             ManageProtocol = true,
         });
 
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            CompositionRoot.InitializeStorage(_services);
-        }
-        catch (Exception ex) when (ex is DatabaseTooNewException or MigrationFailedException or IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show(
-                $"ObsidianMM could not open its data folder, so it will close without changing anything.\n\n{ex.Message}",
-                "ObsidianMM storage problem", MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown(1);
-            return;
+            try
+            {
+                CompositionRoot.InitializeStorage(_services);
+                break;
+            }
+            catch (DatabaseDamagedException damaged) when (attempt == 0 && damaged.LatestBackup is not null)
+            {
+                // S05: never write to a damaged database; offer the latest migration backup instead.
+                if (!RestoreDamagedDatabase(_services.GetRequiredService<ObsidianDatabase>(), damaged))
+                {
+                    Shutdown(1);
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is DatabaseDamagedException or DatabaseTooNewException or MigrationFailedException or IOException or UnauthorizedAccessException)
+            {
+                var where = ex is DatabaseDamagedException
+                    ? $"\n\nThe database file is {_services.GetRequiredService<ObsidianDatabase>().DatabasePath}. Move it somewhere else to start with an empty one. Your game folders are not affected."
+                    : string.Empty;
+                MessageBox.Show(
+                    $"ObsidianMM could not open its data folder, so it will close without changing anything.\n\n{ex.Message}{where}",
+                    "ObsidianMM storage problem", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown(1);
+                return;
+            }
         }
 
         var log = _services.GetRequiredService<IAppLog>();
@@ -153,6 +169,37 @@ public partial class App
         if (nxm is not null)
         {
             OpenNxm(shell, nxm);
+        }
+    }
+
+    /// <summary>Asks whether to replace a damaged database with its latest migration backup, and does it. True if replaced.</summary>
+    private static bool RestoreDamagedDatabase(ObsidianDatabase database, DatabaseDamagedException damaged)
+    {
+        var backup = damaged.LatestBackup!;
+        var made = File.GetLastWriteTime(backup).ToString("f", System.Globalization.CultureInfo.CurrentCulture);
+        var answer = MessageBox.Show(
+            $"{damaged.Message}\n\nRestore the database backup made on {made}?\n\n"
+            + "- The damaged file is kept next to it, unchanged.\n"
+            + "- Changes made in ObsidianMM after that date are not in the backup. Nothing in your game folders is changed; "
+            + "mod files installed after that date will show as files ObsidianMM does not manage.\n\n"
+            + "Choose No to close ObsidianMM without changing anything.",
+            "ObsidianMM database is damaged", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return false;
+        }
+
+        try
+        {
+            var kept = database.RestoreFromBackup(backup);
+            MessageBox.Show($"The backup was restored. The damaged file was kept as:\n{kept}", "ObsidianMM", MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+        catch (Exception ex) when (ex is DatabaseDamagedException or ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show($"The backup could not be restored, so ObsidianMM will close without changing anything.\n\n{ex.Message}",
+                "ObsidianMM storage problem", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
         }
     }
 

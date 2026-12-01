@@ -2,11 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S04, 2026-12-01)
+## Where things stand (end of S05, 2026-12-01)
+
+- **Branch:** `stabilization/s05-database-reliability`, PR #50. Not merged; waiting for owner approval.
+- **RISK-004 fixed.** Tests first showed three real problems (run 46698152089):
+  - a damaged table page went unnoticed, and startup wrote to the damaged file;
+  - a damaged file header escaped as a raw `SqliteException` that the app's startup handler doesn't catch, so
+    ObsidianMM would have crashed at startup;
+  - migration backups were never pruned.
+  `synchronous` was already FULL by the bundled SQLite's default; it is now set on every connection anyway.
+- **Now:** `PRAGMA quick_check` runs at startup before anything writes. A damaged database raises
+  `DatabaseDamagedException`; the app offers the latest migration backup, keeps the damaged file (and its WAL files)
+  aside, and the next startup migrates the backup as usual. Without a backup, it closes and names the file. The 5 newest
+  migration backups are kept (D-018).
+- **Evidence:** run **46699516285**: all jobs green, **908 tests pass** (903 + 5) (TEST_MATRIX.md, "S05").
+- **Not verified:** the restore dialog itself (a message box; the logic behind it is tested), and real disk damage.
+
+## Earlier: end of S04 (2026-12-01)
 
 - **Branch:** `stabilization/s04-nexus-reliability`, PR #49, built on the S03 branch (#48 was not merged yet). Its PR
   targets that branch; GitHub retargets it to `main` when #48 is merged. CI for it was started by hand ("Run workflow"),
-  because CI runs automatically only for pull requests into `main`. Not merged; waiting for owner approval.
+  because CI runs automatically only for pull requests into `main`. Merged.
 - **RISK-005 fixed.** Checked first: Nexus file lists carry no hash, so a download is now verified with the v1
   `md5_search` reverse lookup. Not this mod file: deleted, not imported, job failed. Nexus can't be asked: kept, marked
   "not verified" on the job (D-017).
@@ -98,13 +114,16 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - the Nexus registration decision;
   - the signing decision.
 
-## Next: S05 (Database reliability), after the owner approves S04
+## Next: S06 (Mod lifecycle), after the owner approves S05
 
-The plan is in ROADMAP.md, "S05". In short:
-1. Branch `stabilization/s05-database-reliability` from `main`, after S03 and S04 are merged.
-2. Tests first: `PRAGMA integrity_check` on a deliberately damaged copy of the database at startup; read `PRAGMA
-   synchronous` at runtime and pin it explicitly (RISK-004).
-3. Exit: new tests pass with the 903 or more; RISK-004 updated with evidence; an "End of S05" section here.
+The plan is in ROADMAP.md, "S06". In short:
+1. Branch `stabilization/s06-mod-lifecycle` from `main`, after S05 is merged.
+2. Tests first: every stop point of a partial bulk run, with an explicit outcome ("3 of 5 changed; Undo restores all
+   3").
+3. Split `MyModsViewModel` into child view models (archive check, install, lifecycle, verification) without changing
+   behaviour; the CI screenshots must stay identical.
+4. Exit: new tests pass with the 908 or more; screenshots unchanged; an "End of S06" section here.
+5. After S06, S01–S06 are complete; S08 (branding) needs the owner's logo, and S09–S11 follow the roadmap.
 
 ## How to work in this repository
 
@@ -139,7 +158,8 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S04 | `stabilization/s04-nexus-reliability` (#49, on #48) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |
+| S05 | `stabilization/s05-database-reliability` (#50) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |
+| S04 | `stabilization/s04-nexus-reliability` (#49, merged) | RISK-005 and RISK-006 fixed; sign-in design note | Before: run 46688008436 (6 new cases fail). After: run 46689520759 (903 pass) |
 | S03 | `stabilization/s03-archive-security` (#48) | RISK-003 not reproducible as written; process-wide limit gap fixed; corpus in CI | Before: run 46681351490 (3 of 11 new cases fail). After: run 46682926920 (897 pass) |
 | S02 | `stabilization/s02-crash-recovery` (#47, merged) | BUG-001 to BUG-005 fixed | Before: run 46659930061 (13 new cases fail). After: run 46661188296 (886 pass) |
 | S01 | `stabilization/s01-deployment-safety` (#46, merged) | RISK-001 and RISK-002 fixed; hard links not reproducible | Before: run 46654832425 (3 new tests fail). After: run 46656058378 (873 pass) |

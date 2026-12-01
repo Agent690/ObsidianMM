@@ -32,6 +32,12 @@ public static class StorageBootstrapper
         PrivateDirectory.Ensure(paths.SaveSnapshotsDirectory);
         PrivateDirectory.Ensure(paths.LogsDirectory);
 
+        // Before anything writes to the database: a damaged file is refused, never repaired or written in place (S05).
+        if (database.IntegrityProblem() is { } problem)
+        {
+            throw new DatabaseDamagedException(problem, database.LatestBackup());
+        }
+
         var backup = database.Migrate();
         var removed = library.ReconcileTemporaryFiles();
         var tasks = queue.ReconcileAfterRestart();
