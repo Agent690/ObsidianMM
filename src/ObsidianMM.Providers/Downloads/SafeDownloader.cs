@@ -7,6 +7,9 @@ namespace ObsidianMM.Providers.Downloads;
 
 public class DownloadException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>Nexus Mods did not confirm that the downloaded bytes are the requested file. The download was deleted (S04).</summary>
+public sealed class DownloadVerificationException(string message) : DownloadException(message);
+
 /// <summary>The signed link is no longer valid (expired or already used).</summary>
 public sealed class DownloadLinkExpiredException(string message) : DownloadException(message);
 
@@ -18,8 +21,13 @@ public sealed record PartialInfo(long? ExpectedSize, string? ETag, DateTimeOffse
 /// (If-Range with the recorded ETag or Last-Modified) when a partial file from the same download exists. Redirects are followed manually (at most 3) and only to allowlisted HTTPS hosts. No
 /// credentials or API keys are ever sent. Sizes are enforced while streaming, not just from headers.
 /// </summary>
-public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string> allowedHosts, long maxBytes)
+public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string> allowedHosts, long maxBytes, TimeSpan? readTimeout = null)
 {
+    /// <summary>How long a download may go without receiving any data before it stops (S04).</summary>
+    public static readonly TimeSpan DefaultReadTimeout = TimeSpan.FromSeconds(60);
+
+    public TimeSpan ReadTimeout { get; } = readTimeout ?? DefaultReadTimeout;
+
     public const int MaxRedirects = 3;
 
     /// <summary>Hosts Nexus Mods serves downloads from (observed CDN domains). Subdomains are allowed.</summary>

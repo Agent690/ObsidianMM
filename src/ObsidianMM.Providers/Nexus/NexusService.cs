@@ -6,7 +6,11 @@ using ObsidianMM.Providers.Downloads;
 namespace ObsidianMM.Providers.Nexus;
 
 /// <summary>A finished Nexus download, imported into the immutable library and ready to be checked.</summary>
-public sealed record NexusDownloadResult(long JobId, StoredArchive Archive, string LibraryPath, string FileName, string ModName, NxmLink Link);
+public sealed record NexusDownloadResult(long JobId, StoredArchive Archive, string LibraryPath, string FileName, string ModName, NxmLink Link)
+{
+    /// <summary>True when Nexus Mods confirmed by MD5 that the downloaded bytes are this mod file (S04, RISK-005).</summary>
+    public bool VerifiedByNexus { get; init; }
+}
 
 /// <summary>Nexus Mods integration as the UI sees it. See <see cref="NexusService"/>.</summary>
 public interface INexus
