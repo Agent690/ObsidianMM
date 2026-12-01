@@ -35,7 +35,7 @@
 | **App shell** | Ten pages, keyboard navigation, <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette, task panel, honest empty states |
 | **Themes** | Seven palettes with live preview, glow control and reduced-effects mode. Every theme is contrast-tested to WCAG 2.2 AA |
 | **Storage** | SQLite with safe migrations, immutable SHA-256 mod library, private folders, DPAPI-encrypted secrets, crash-safe task queue |
-| **Game detection** | Black Myth: Wukong via Steam, Epic or a folder you choose. Detects moved and missing installs and never guesses between two |
+| **Game detection** | Black Myth: Wukong and Stellar Blade via Steam, Epic or a folder you choose; choose which game you are working on. Detects moved and missing installs and never guesses between two |
 | **Archive checking** | ZIP, 7z and RAR unpacked into a private folder, with safety limits and a Microsoft Defender scan, then classified (PAK/IoStore, options, frameworks and their mods in known layouts only) |
 | **Installing** | Exact plan preview and approval; Safe Install, opt-in Smart Auto and Advanced Manual modes; journaled, crash-safe deployment with backups and file ownership |
 | **Managing mods** | Enable, disable, uninstall, reinstall, repair, bulk actions, Vanilla Mode and undo |
@@ -88,8 +88,9 @@ Development follows 20 reviewed phases ([full list](docs/CODEX_PHASES.md), [evid
 | 14 | Updates: versions, pins, opt-in checks, version switch and rollback | ✅ Merged · ⏸ live check pending |
 | 15 | Frameworks: UE4SS and CSharpLoader with consent and rollback | ✅ Merged · ⏸ real-game check pending |
 | 16 | Profiles: switching, test profiles, Last Known Good, export/import | ✅ Merged |
-| 17 | Diagnostics: Mod Doctor, save snapshots, storage, pre-launch checks | Next |
-| 18–19 | More games, release | Planned |
+| 17 | Diagnostics: Mod Doctor, save snapshots, storage, pre-launch checks | ✅ Merged |
+| 18 | Second game: Stellar Blade (fixture-tested), choosing the game in use | ✅ Merged · ⏸ real-game check optional |
+| 19 | Release candidate: unsigned package, SBOM, licence review, scans, clean-install test ([audit](docs/RELEASE_AUDIT.md)) | In review · ⏸ owner gates |
 
 ## Getting started
 

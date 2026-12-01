@@ -234,8 +234,8 @@ jobs:
           if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
             Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -RequiredVersion 1.24.0
           }
-          $issues = Invoke-ScriptAnalyzer -Path tools/setup-dev.ps1 -Severity Error, Warning `
-            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns, PSUseApprovedVerbs
+          $issues = Get-ChildItem tools -Filter *.ps1 | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Severity Error, Warning `
+            -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSUseSingularNouns, PSUseApprovedVerbs }
           $issues | Format-Table -AutoSize | Out-String | Write-Host
           if ($issues | Where-Object Severity -eq 'Error') { throw 'PSScriptAnalyzer reported errors.' }
 

@@ -19,4 +19,13 @@ Pinned in Directory.Packages.props. Licenses below are compatible with GPL-3.0-o
 | xunit | 2.9.3 | Apache-2.0 | Tests only (not shipped) |
 | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 | Tests only (not shipped) |
 
-A full SBOM and transitive license inventory are Phase 19 release gates.
+Release packages also ship these transitive components, all checked by `tools/release-inventory.ps1` against an allow-list:
+
+| Component | Version | License | Use |
+|---|---|---|---|
+| Microsoft.Data.Sqlite.Core | 10.0.11 | MIT | SQLite ADO.NET provider (shipped) |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.0 | MIT | Dependency injection contracts (shipped) |
+| SQLitePCLRaw.core, .provider.e_sqlite3, .lib.e_sqlite3, .bundle_e_sqlite3 | 2.1.12 | Apache-2.0 | Native SQLite binding; SQLite itself is public domain (shipped) |
+| .NET runtime and Windows Desktop runtime packs (win-x64) | 10.0.x | MIT | Self-contained runtime (shipped in release zips) |
+
+Each release zip carries the generated `THIRD-PARTY-NOTICES.md` and a CycloneDX SBOM (`ObsidianMM.sbom.cdx.json`) listing exactly what it contains. See docs/RELEASE.md.
