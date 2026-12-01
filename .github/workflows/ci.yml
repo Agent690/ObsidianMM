@@ -248,7 +248,18 @@ jobs:
         shell: pwsh
         run: ./tools/test-signing.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
 
-      - name: Upload release candidate (workflow artifact only; nothing is published)
+      - name: Assemble the final release folder (byte-identical copies of the tested packages)
+        shell: pwsh
+        run: ./tools/assemble-release.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release') -OutputDirectory (Join-Path $env:RUNNER_TEMP 'final') -Commit ("${{ github.sha }}".Substring(0, 12))
+
+      - name: Upload the final release folder (workflow artifact only; nothing is published)
+        uses: actions/upload-artifact@v6
+        with:
+          name: ObsidianMM
+          path: ${{ runner.temp }}/final/ObsidianMM/
+          if-no-files-found: error
+
+      - name: Upload release candidate build record (workflow artifact only; nothing is published)
         if: always()
         uses: actions/upload-artifact@v6
         with:

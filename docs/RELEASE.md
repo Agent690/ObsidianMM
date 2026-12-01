@@ -4,16 +4,23 @@ ObsidianMM has **not been released**. This page says what a release is, what eve
 
 ## What a release is
 
-- **One zip per version:** `ObsidianMM-<version>-<commit>-win-x64-unsigned.zip`.
-  - It contains a self-contained Windows x64 build, so no .NET install is needed, and there is no installer.
-  - Users unpack it to a folder they own and run `ObsidianMM.exe`. No administrator rights are needed.
-  - ObsidianMM never writes into its own folder. All data lives in `%LOCALAPPDATA%\ObsidianMM`.
-- **A one-click installer:** `ObsidianMM-Setup-<version>-<commit>-win-x64-unsigned.exe`, built from the same files with Inno Setup (`installer/ObsidianMM.iss`).
+One self-contained Windows x64 Release build (no .NET install needed) is packaged three ways, from the **same files**.
+Names end in `-unsigned` unless the build was signed (see "Signing").
+
+- **Setup (recommended):** `ObsidianMM-Setup-<version>-<commit>-win-x64-unsigned.exe`, built with Inno Setup (`installer/ObsidianMM.iss`).
   - It installs for the current Windows user into `%LOCALAPPDATA%\Programs\ObsidianMM`, with no administrator prompt.
   - It adds a Start menu shortcut (desktop shortcut optional) and an entry in **Settings → Apps**.
+  - Running it again repairs or upgrades the installation in place.
   - Uninstalling removes the program, the shortcuts and ObsidianMM's own `nxm://` handler. It **keeps** `%LOCALAPPDATA%\ObsidianMM`, because that folder holds backups the user may still need.
+- **Portable zip:** `ObsidianMM-<version>-<commit>-win-x64-unsigned.zip`. Users unpack it to a folder they own (for example `%USERPROFILE%\Apps\ObsidianMM`) and run `ObsidianMM.exe`.
+- **MSI (optional, for managed deployment):** `ObsidianMM-<version>-<commit>-win-x64-unsigned.msi`, built with WiX 5.0.2 (`installer/msi/ObsidianMM.wxs`, DECISIONS D-010).
+  - Per-user, same folder as the setup, no administrator prompt; `msiexec /i … /qn` works.
+  - Repair with `msiexec /fa`; a newer MSI upgrades in place; uninstall keeps the data folder, like the setup.
+- **One installation per user** (D-011): the setup and the MSI each refuse to install over the other, or over an unpacked copy in their folder. The message says what to uninstall first. All formats share the data folder, and none of them deletes it.
+- ObsidianMM never writes into its own folder. All data lives in `%LOCALAPPDATA%\ObsidianMM`.
 - **Next to the zip:**
-  - `SHA256SUMS.txt`: the SHA-256 of the zip, the installer and the SBOM;
+  - `SHA256SUMS.txt`: the SHA-256 of the zip, the setup, the MSI and the SBOM;
+  - `release-manifest.json`: every file with its SHA-256, size and the signature state Windows reports;
   - `ObsidianMM.sbom.cdx.json`: the SBOM, CycloneDX 1.5.
 - **Inside the zip:**
   - `LICENSE` (GPL-3.0-or-later) and `NOTICE.md`;
@@ -21,11 +28,35 @@ ObsidianMM has **not been released**. This page says what a release is, what eve
   - `README-FIRST.txt`: the unsigned notice, how to run it, where data lives and how to remove it;
   - `FILES.sha256`: the hash of every file.
 
+### The final release folder (D-012)
+
+What gets attached to a release is one folder, assembled by `tools/assemble-release.ps1` (CI artifact `ObsidianMM`):
+
+```
+ObsidianMM/
+├── ObsidianMM-Setup-x64.exe      setup (recommended)
+├── ObsidianMM-Setup-x64.msi      per-user MSI (optional)
+├── ObsidianMM-x64.zip            portable zip
+├── SHA256SUMS.txt                SHA-256 of the three packages and the SBOM
+├── ObsidianMM.sbom.cdx.json      SBOM (CycloneDX 1.5)
+├── README.txt                    version, commit, signature state, install, verify, remove
+├── LICENSE                       GPL-3.0-or-later
+└── THIRD-PARTY-NOTICES.md
+```
+
+The packages are byte-identical copies of the tested, versioned ones above (checked by SHA-256). The plain names carry no
+version or "unsigned"; README.txt states both. The versioned files stay in the CI artifact `release-candidate` as the
+build record.
+
 ## Signing and updates
 
-- **Unsigned, and visibly so:** releases are **not code-signed**. There is no signing certificate, and the docs require visible disclosure instead of pretending. The file name says `unsigned`, `README-FIRST.txt` explains the SmartScreen warning, and users are told to check the SHA-256.
+- **Unsigned, and visibly so:** releases are **not code-signed** today. There is no signing certificate, and the docs require visible disclosure instead of pretending. The final folder's `README.txt` says UNSIGNED at the top, `README-FIRST.txt` inside the zip explains the SmartScreen warning, and users are told to check the SHA-256. The versioned build-record files also say `unsigned` in their names.
+- **Signing, when the owner provides a certificate:** add three repository secrets: `OBSIDIANMM_SIGN_PFX_BASE64` (the .pfx, base64), `OBSIDIANMM_SIGN_PFX_PASSWORD` and `OBSIDIANMM_SIGN_TIMESTAMP_URL` (the CA's RFC 3161 timestamp server). CI then signs `ObsidianMM*.exe`/`.dll`, the setup and its uninstaller, and the MSI with SHA-256 and a timestamp (`tools/signing.ps1`).
+  - A build counts as signed **only if Windows reports every signature Valid**; otherwise the build fails. Names drop `-unsigned` only then.
+  - The certificate is removed from the runner's store after use. The assistant never handles the certificate or its password.
+  - `tools/test-signing.ps1` checks this path on every run with a throwaway, untrusted certificate on a copy of the exe, and proves such a signature is refused.
 - **No automatic updates:** ObsidianMM never updates itself, and there is no update code in the app (THREAT_MODEL.md: unsigned means no automatic updates). Mod update checks for Nexus mods are a separate, opt-in feature.
-- **Signing later:** if the owner decides to sign, the same zip process applies to a signed `ObsidianMM.exe`. Options include buying a code-signing certificate or applying to a free open-source signing service. The file name then drops `unsigned`, and this page changes.
+- **Getting a certificate:** options include buying an OV code-signing certificate or applying to a free open-source signing service. Some services sign in their own cloud instead of handing out a .pfx; that would need a small change to `tools/signing.ps1`.
 
 ## What every CI run already does (job "Release candidate")
 
@@ -42,12 +73,16 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - two real starts on a clean profile, which must stay responsive, create no `nxm` handler and exit cleanly;
    - a redacted log, and no writes into the app folder;
    - then removal: nothing may be left behind.
-6. **Installer:** `tools/build-installer.ps1` builds the setup, and `tools/test-installer.ps1` checks it:
-   - silent install, file hashes, shortcuts and a per-user Apps entry;
+6. **Setup and MSI:** `tools/build-installer.ps1` and `tools/build-msi.ps1` package the same files; `tools/write-release-manifest.ps1` writes the manifest and cross-checks `SHA256SUMS.txt`.
+7. **Setup test** (`tools/test-installer.ps1`) and **MSI test** (`tools/test-msi.ps1`):
+   - silent install, file hashes, exe version details and icon, shortcuts, Apps entry or product registration;
    - self-check and a real start;
-   - an upgrade over the existing install;
-   - uninstall, after which only the data folder is left.
-7. **Upload:** everything goes up as the workflow artifact `release-candidate-unsigned`. **Nothing is published.**
+   - repair after a deleted file; upgrade in place;
+   - the other format refuses to install over it; the setup refuses over an unpacked zip copy;
+   - uninstall, after which only the data folder is left; a test file in the data folder survives every step.
+8. **Signing self-test:** `tools/test-signing.ps1` (see "Signing").
+9. **Final folder:** `tools/assemble-release.ps1` copies the tested packages into the release layout and checks it.
+10. **Upload:** the final folder as the workflow artifact `ObsidianMM`, and the build record as `release-candidate`. **Nothing is published.**
 
 ## Owner steps before the first release
 
@@ -62,10 +97,10 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - click through the pages with the keyboard at 100% and 150–200% scaling;
    - run `ObsidianMM.exe --measure C:\temp\measure.json` on your reference PC.
 5. **Version:** set `InformationalVersion` in `Directory.Build.props` (for example `0.1.0-alpha.1`) and move the CHANGELOG "Unreleased" entries under it, in a PR.
-6. **Approval and publishing:** after merging, download `release-candidate-unsigned` from the CI run on `main` and check its SHA-256 against the log. Create the GitHub release yourself, as a draft first, and attach the zip, `SHA256SUMS.txt` and the SBOM. Claude never publishes releases.
+6. **Approval and publishing:** after merging, download the `ObsidianMM` artifact from the CI run on `main` and check its SHA-256 against the log. Create the GitHub release yourself, as a draft first, and attach the eight files of that folder. Claude never publishes releases.
 
 ## For users: checking a download
 
 ```powershell
-Get-FileHash .\ObsidianMM-*-win-x64-unsigned.zip -Algorithm SHA256   # compare with SHA256SUMS.txt
+Get-FileHash .\ObsidianMM-Setup-x64.exe -Algorithm SHA256   # compare with SHA256SUMS.txt
 ```
