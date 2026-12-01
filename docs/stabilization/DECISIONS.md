@@ -120,3 +120,14 @@ Newest last. Each entry says what was decided, why, and what would change it.
 - **Why:** both outcomes come from verified snapshots, so either is safe. Finishing matches what the user asked for and
   also works when there were no saves before the restore (no "before" snapshot exists then). Undoing stays one click
   away in Backups.
+
+## D-016 — Decoder memory limit: 64 MiB per file, set by ObsidianMM (S03, 2026-12-01)
+
+- **Decision:** before every staging, `ArchiveStager` sets SharpCompress's `DictionarySizeLimits` to 64 MiB for LZMA,
+  LZMA2, PPMd and RAR5, 4 MiB for RAR4 (the format maximum) and 128 MiB for Zstandard (the library default). An archive
+  needing more is refused as `TooMuchMemory`, with a message suggesting a re-pack with a 64 MB dictionary or less.
+- **Why:** 64 MiB matches 7-Zip's largest standard preset ("Ultra" uses a 64 MB dictionary), so ordinary mods are not
+  affected. The limits are process-wide, so ObsidianMM sets them itself rather than trusting whatever value is current.
+  An LZMA2 archive may still *declare* a larger dictionary: SharpCompress only stores history actually decoded, up to
+  the limit, so declaring alone costs nothing.
+- **Revisit:** if a real mod needs more, raise the constant (`ArchiveStager.MaxDecoderMemoryBytes`) after a memory test.

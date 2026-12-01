@@ -7,7 +7,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [x] **S00** baseline audit: this folder (awaiting owner approval)
 - [x] **S01** deployment safety: RISK-001 and RISK-002 fixed, hard links not reproducible (PR #46, runs 46654832425 before / 46656058378 after; awaiting owner approval)
 - [x] **S02** crash recovery: BUG-001 to BUG-005 fixed, with tests (PR #47, runs 46659930061 before / 46661188296 after; awaiting owner approval)
-- [ ] **S03** archive security: RISK-003 closed; crafted-archive corpus in CI
+- [x] **S03** archive security: RISK-003 closed (not reproducible as written; limit gap fixed); crafted-archive corpus in CI (PR #48, runs 46681351490 before / 46682926920 after; awaiting owner approval)
 - [ ] **S04** Nexus reliability: RISK-005 and RISK-006 resolved; registration path decided
 - [ ] **S05** database reliability: RISK-004 closed
 - [ ] **S06** mod lifecycle: partial runs explicit and tested; MAINT-001 done
