@@ -26,6 +26,8 @@ public interface IAppLog
 
 public static class AppLogExtensions
 {
+    public static void Log(this IAppLog? log, LogLevel level, string area, string message) => log?.Write(level, area, message);
+
     public static void Info(this IAppLog? log, string area, string message) => log?.Write(LogLevel.Info, area, message);
 
     public static void Warn(this IAppLog? log, string area, string message) => log?.Write(LogLevel.Warning, area, message);

@@ -413,7 +413,7 @@ public sealed partial class MyModsViewModel
             LifecycleStatus = result.AllSucceeded
                 ? plan.Title + ": done."
                 : plan.Title + (result.Stopped ? ": stopped early. Some mods were not changed." : ": finished with problems.");
-            _log.Write(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
+            _log.Log(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
                 LifecycleStatus + " " + string.Join("; ", result.Outcomes.Select(o => (o.Succeeded ? "ok " : "FAILED ") + o.ModName + ": " + o.Message)));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or DeploymentRefusedException)
