@@ -10,7 +10,8 @@
         FontFamily="{DynamicResource BodyFont}"
         FontSize="14"
         UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display">
+        TextOptions.TextFormattingMode="Display"
+        Icon="Assets/ObsidianMM.ico">
 
   <Window.InputBindings>
     <KeyBinding Gesture="Ctrl+K" Command="{Binding Palette.OpenCommand}" />

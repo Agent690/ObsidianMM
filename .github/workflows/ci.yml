@@ -136,11 +136,16 @@ jobs:
           if-no-files-found: warn
 
   release-candidate:
-    name: Release candidate (unsigned package, SBOM, scans, clean install)
+    name: Release candidate (zip, setup, MSI, SBOM, scans, install tests)
     runs-on: windows-latest
     timeout-minutes: 30
     env:
       GITLEAKS_VERSION: "8.30.1"
+      # Code signing happens ONLY when the owner adds these repository secrets (docs/RELEASE.md, "Signing"). Without
+      # them every package is built and named "-unsigned"; nothing is ever called signed unless Windows says Valid.
+      OBSIDIANMM_SIGN_PFX_BASE64: ${{ secrets.OBSIDIANMM_SIGN_PFX_BASE64 }}
+      OBSIDIANMM_SIGN_PFX_PASSWORD: ${{ secrets.OBSIDIANMM_SIGN_PFX_PASSWORD }}
+      OBSIDIANMM_SIGN_TIMESTAMP_URL: ${{ secrets.OBSIDIANMM_SIGN_TIMESTAMP_URL }}
       # Recorded from the first verified download (matched the release checksums file); later downloads must match it.
       GITLEAKS_PINNED_SHA256: "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
 
@@ -204,35 +209,60 @@ jobs:
           if ($found.Count -eq 0) { Write-Host 'Vulnerability scan: no known vulnerable packages.' } else { $found | ForEach-Object { Write-Host "VULNERABLE $_" } }
           if ($found | Where-Object { $_ -match ' (High|Critical) ' }) { throw 'High or critical vulnerabilities found.' }
 
-      - name: Package (self-contained win-x64, unsigned) with SBOM and license review
+      - name: Package once (self-contained win-x64 Release build; signed only with the owner's certificate), SBOM, licences
         shell: pwsh
         run: ./tools/package-release.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'release') -Commit ("${{ github.sha }}".Substring(0, 12))
 
-      - name: Clean install, run, measure and uninstall test
+      - name: Zip test (clean install, identity, run, measure, uninstall)
         shell: pwsh
         run: ./tools/test-clean-install.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
 
-      - name: Build the one-click installer (unsigned, per-user)
+      - name: Build the setup (Inno Setup, per-user) from the same build
         shell: pwsh
         run: ./tools/build-installer.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release') -Commit ("${{ github.sha }}".Substring(0, 12)) -InstallInnoSetup
 
-      - name: Installer test (install, run, upgrade, uninstall)
+      - name: Build the MSI (WiX 5.0.2, per-user) from the same build
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:RUNNER_TEMP 'release'
+          $commit = "${{ github.sha }}".Substring(0, 12)
+          ./tools/build-msi.ps1 -ReleaseDirectory $release -Commit $commit -InstallWix
+          # A second build (new product code) for the major-upgrade test only; never uploaded.
+          ./tools/build-msi.ps1 -ReleaseDirectory $release -Commit $commit -OutputDirectory (Join-Path $env:RUNNER_TEMP 'msi-upgrade') -NoChecksums
+
+      - name: Release manifest (hashes and signature state of every artifact)
+        shell: pwsh
+        run: ./tools/write-release-manifest.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release') -Commit ("${{ github.sha }}".Substring(0, 12))
+
+      - name: Setup test (install, identity, repair, upgrade, conflicts, uninstall, data kept)
         shell: pwsh
         run: ./tools/test-installer.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
+
+      - name: MSI test (install, identity, repair, upgrade, conflicts, uninstall, data kept)
+        shell: pwsh
+        run: |
+          $upgrade = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'msi-upgrade') -Filter '*.msi' | Select-Object -First 1
+          ./tools/test-msi.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release') -UpgradeMsi $upgrade.FullName
+
+      - name: Signing self-test (throwaway untrusted certificate on a copy; never shipped)
+        shell: pwsh
+        run: ./tools/test-signing.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release')
 
       - name: Upload release candidate (workflow artifact only; nothing is published)
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: release-candidate-unsigned
+          name: release-candidate
           path: |
             ${{ runner.temp }}/release/*.zip
             ${{ runner.temp }}/release/ObsidianMM-Setup-*.exe
-            ${{ runner.temp }}/release/install-*.log
+            ${{ runner.temp }}/release/*.msi
             ${{ runner.temp }}/release/SHA256SUMS.txt
+            ${{ runner.temp }}/release/release-manifest.json
             ${{ runner.temp }}/release/ObsidianMM.sbom.cdx.json
             ${{ runner.temp }}/release/THIRD-PARTY-NOTICES.md
             ${{ runner.temp }}/release/measure-*.json
+            ${{ runner.temp }}/release/*.log
             ${{ runner.temp }}/vulnerabilities.json
           if-no-files-found: warn
 

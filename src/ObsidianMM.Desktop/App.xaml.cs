@@ -33,6 +33,12 @@ public partial class App
     /// </summary>
     public const string MeasureArgument = "--measure";
 
+    /// <summary>
+    /// Used by the uninstallers: removes the per-user nxm:// handler only if it points at this copy of ObsidianMM, then
+    /// exits. Touches no data folder, database or window.
+    /// </summary>
+    public const string UnregisterNxmArgument = "--unregister-nxm-handler";
+
     private ServiceProvider? _services;
     private string? _scratchRoot;
     private SingleInstance? _instance;
@@ -40,6 +46,22 @@ public partial class App
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (e.Args.Contains(UnregisterNxmArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                new WindowsNxmProtocolRegistration(Environment.ProcessPath ?? "ObsidianMM.exe").Unregister();
+                Shutdown(0);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                Shutdown(1);
+            }
+
+            return;
+        }
 
         var selfCheck = e.Args.Contains(SelfCheckArgument, StringComparer.OrdinalIgnoreCase);
         var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, ScreenshotsArgument, StringComparison.OrdinalIgnoreCase));
