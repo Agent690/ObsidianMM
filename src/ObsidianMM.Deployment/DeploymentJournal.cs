@@ -55,7 +55,14 @@ public sealed record JournalState(
     JournalRecord Begin,
     IReadOnlyList<JournalRecord> Intents,
     IReadOnlySet<int> Done,
-    string? Terminal);
+    string? Terminal)
+{
+    /// <summary>Records that could not be read and were not the torn last line. Any steps they held are unknown.</summary>
+    public int DamagedRecords { get; init; }
+}
+
+/// <summary>What could be read from a journal file, whether or not it has a "begin" record.</summary>
+public sealed record JournalContents(JournalState? State, int ReadableRecords, int DamagedRecords);
 
 /// <summary>
 /// Durable write-ahead journal for filesystem changes (one file per transaction in <c>State\journal</c>).
@@ -119,8 +126,14 @@ public sealed class DeploymentJournal
             .ToList();
     }
 
-    /// <summary>Reads a journal. A torn last line (crash mid-write) is ignored; anything earlier is trusted.</summary>
-    public JournalState? Read(string path)
+    /// <summary>Reads a journal; null if it has no readable "begin" record (see <see cref="Inspect"/>).</summary>
+    public JournalState? Read(string path) => Inspect(path).State;
+
+    /// <summary>
+    /// Reads every record that can be read. A torn last line (crash mid-write) is ignored. An unreadable line anywhere
+    /// else is counted as damage and reading goes on, so records after it are still seen (S02, BUG-002).
+    /// </summary>
+    public JournalContents Inspect(string path)
     {
         var text = File.ReadAllText(path, Encoding.UTF8);
         var lines = text.Split('\n');
@@ -133,20 +146,33 @@ public sealed class DeploymentJournal
         var intents = new List<JournalRecord>();
         var done = new HashSet<int>();
         string? terminal = null;
+        int readable = 0, damaged = 0;
 
-        foreach (var line in lines.Where(l => l.Length > 0))
+        var records = lines.Where(l => l.Length > 0).ToList();
+        for (var i = 0; i < records.Count; i++)
         {
             JournalRecord? record;
             try
             {
-                record = JsonSerializer.Deserialize<JournalRecord>(line, Options);
+                record = JsonSerializer.Deserialize<JournalRecord>(records[i], Options);
             }
             catch (JsonException)
             {
-                break; // Corruption: stop at the last good record.
+                record = null;
             }
 
-            switch (record?.Type)
+            if (record is null)
+            {
+                if (i < records.Count - 1)
+                {
+                    damaged++; // The last line may be torn by a crash; anything earlier is damage.
+                }
+
+                continue;
+            }
+
+            readable++;
+            switch (record.Type)
             {
                 case Begin:
                     begin = record;
@@ -163,7 +189,8 @@ public sealed class DeploymentJournal
             }
         }
 
-        return begin is null ? null : new JournalState(path, begin, intents, done, terminal);
+        var state = begin is null ? null : new JournalState(path, begin, intents, done, terminal) { DamagedRecords = damaged };
+        return new JournalContents(state, readable, damaged);
     }
 
     /// <summary>Moves a finished journal out of the pending folder, keeping it for diagnostics.</summary>

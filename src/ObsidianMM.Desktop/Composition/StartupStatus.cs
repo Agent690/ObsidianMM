@@ -1,4 +1,5 @@
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Diagnostics;
 
 namespace ObsidianMM.Desktop.Composition;
 
@@ -8,6 +9,8 @@ internal sealed class StartupStatus
     public string DiagnosticsText { get; private set; } = "No interrupted changes found at startup. Use Check files on My Mods to compare installed mods with the game folder.";
 
     public bool NeedsAttention { get; private set; }
+
+    private bool _recovered;
 
     public void Apply(RecoveryReport report)
     {
@@ -21,5 +24,22 @@ internal sealed class StartupStatus
         {
             DiagnosticsText = $"Recovered after an interruption: {report.RolledBack} change(s) undone, {report.RolledForward} completed. Game folders match their records.";
         }
+
+        _recovered = report.NeedsAttention || report.RolledBack + report.RolledForward > 0;
+    }
+
+    /// <summary>Save restores interrupted by a crash and finished (or not) at startup (S02, BUG-001).</summary>
+    public void Apply(IReadOnlyList<SaveRestoreResult> saveRestores)
+    {
+        ArgumentNullException.ThrowIfNull(saveRestores);
+        if (saveRestores.Count == 0)
+        {
+            return;
+        }
+
+        NeedsAttention |= saveRestores.Any(r => !r.Succeeded);
+        var text = string.Join(" ", saveRestores.Select(r => r.Message));
+        DiagnosticsText = _recovered ? DiagnosticsText + " " + text : text;
+        _recovered = true;
     }
 }
