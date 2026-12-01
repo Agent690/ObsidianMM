@@ -7,7 +7,7 @@ ObsidianMM has **not been released**. This page says what a release is, what eve
 One self-contained Windows x64 Release build (no .NET install needed) is packaged three ways, from the **same files**.
 Names end in `-unsigned` unless the build was signed (see "Signing").
 
-- **Setup (recommended):** `ObsidianMM-Setup-<version>-<commit>-win-x64-unsigned.exe`, built with Inno Setup (`installer/ObsidianMM.iss`).
+- **Setup (recommended):** `ObsidianMM-Setup-<version>-<commit>-win-x64-unsigned.exe`, built with Inno Setup 6.7.4, pinned and hash-checked (`installer/ObsidianMM.iss`, DECISIONS D-020). An upgrade removes files the previous version shipped that the new one doesn't, if they are unchanged.
   - It installs for the current Windows user into `%LOCALAPPDATA%\Programs\ObsidianMM`, with no administrator prompt.
   - It adds a Start menu shortcut (desktop shortcut optional) and an entry in **Settings → Apps**.
   - Running it again repairs or upgrades the installation in place.

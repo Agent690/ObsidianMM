@@ -39,7 +39,7 @@ Newest last. Each entry says what was decided, why, and what would change it.
 
 ## D-007 — Installer never wildcard-deletes (carried over from PR #39)
 
-- **Decision:** the installer has no pre-install `{app}\*` delete. Stale-file clean-up (RISK-007) must use the previous version's file manifest (S07).
+- **Decision:** the installer has no pre-install `{app}\*` delete. Stale-file clean-up (RISK-007) must use the previous version's file manifest (S07). **Done in S07 repairs** (`installer/ObsidianMM.iss`, `RemoveFilesNoLongerShipped`).
 - **Why:** a wildcard delete against a wrong folder would destroy unrelated files.
 
 ## D-008 — S07 runs before S01–S06 (owner waiver, 2026-12-01)
@@ -169,3 +169,19 @@ Newest last. Each entry says what was decided, why, and what would change it.
   the installed list (`Installed`) because they fill the same rows.
 - **How it was checked:** one part per commit and CI run; CI screenshots compared pixel by pixel with S05, ignoring only
   text that differs between two runs of identical code (TEST_MATRIX.md, "S06").
+
+## D-020 — Inno Setup pinned to 6.7.4, checked by hash and signature (S07 repairs, 2026-12-02)
+
+- **Decision:** the setup is built with Inno Setup 6.7.4. CI downloads `innosetup-6.7.4.exe` from the official
+  `jrsoftware/issrc` GitHub release and installs it per-user into a private folder only if its SHA-256 is
+  `a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c` and Windows reports a Valid signature from
+  Pyrsys B.V. Any other version is refused. A local build without `-InstallInnoSetup` may use another Inno Setup 6, with
+  a warning; release builds come from CI.
+- **Why 6.7.4 and not 7:** 6.7.4 (2026-10-28) is the newest release of the major version the script was written and
+  tested for. Inno Setup 7 (recommended upstream since 2026) is a new major version; moving to it is a separate change
+  with its own test run. jrsoftware asks commercial users to buy a licence; ObsidianMM is GPL and not sold, and the
+  licence text (NOTICE.md) allows free use. Revisit with the owner if that changes.
+- **Where the hash comes from:** jrsoftware.org publishes signatures, not hashes. The hash was taken from the official
+  release download on 2026-12-02, and CI also checks the signature, so a changed file is refused either way.
+- **To update:** change the version, hash, URL and publisher together in `tools/release/build-installer.ps1` and the
+  version in `tools/release/test-installer.ps1`; record the new hash here.

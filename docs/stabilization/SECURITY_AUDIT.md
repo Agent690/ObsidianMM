@@ -108,8 +108,9 @@
 - **Tested on every CI run:** install, file hashes, shortcuts, Apps entry, self-check, a real start, upgrade and uninstall.
 
 **Risks:**
-- RISK-007: upgrades leave stale files.
-- RISK-008: the Inno Setup version isn't pinned.
+- RISK-007: upgrades leave stale files. **Fixed in S07 repairs:** only unchanged files the previous `FILES.sha256`
+  listed, inside the program folder (run 46727776356).
+- RISK-008: the Inno Setup version isn't pinned. **Fixed in S07 repairs:** 6.7.4, hash- and signature-checked (D-020).
 - MISS-003: releases are unsigned.
 
 ## 8. Supply chain and secrets (from Phase 19, re-checked at baseline)
