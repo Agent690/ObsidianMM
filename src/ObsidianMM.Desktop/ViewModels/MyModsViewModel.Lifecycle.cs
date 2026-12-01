@@ -226,7 +226,7 @@ public sealed partial class MyModsViewModel
                 ClearPerGameState();
             }
 
-            RefreshVerification();
+            Verification.RefreshVerification();
             RefreshInstalled();
         };
 
@@ -241,25 +241,16 @@ public sealed partial class MyModsViewModel
     private void ClearPerGameState()
     {
         CancelPending();
-        DiscardPreview();
+        Install.DiscardPreview();
         ResultLines.Clear();
         IntegrityLines.Clear();
         LifecycleStatus = string.Empty;
         OnPropertyChanged(nameof(HasResults));
         OnPropertyChanged(nameof(HasIntegrityLines));
 
-        _verificationPreview = null;
-        VerificationApproved = false;
-        VerificationLines.Clear();
-        VerificationBlockers.Clear();
-        VerificationSteps.Clear();
-        VerificationResult = string.Empty;
-        OnPropertyChanged(nameof(HasVerificationPreview));
-        OnPropertyChanged(nameof(HasVerificationBlockers));
-        OnPropertyChanged(nameof(HasVerificationSteps));
-        RaiseVerificationCommands();
+        Verification.ClearPerGameState();
 
-        ReclassifyForActiveGame();
+        Check.ReclassifyForActiveGame();
     }
 
     private LifecycleGame? CurrentGame()
@@ -267,9 +258,9 @@ public sealed partial class MyModsViewModel
         var installation = _activeGame.ActiveInstallation;
         return installation is null
             ? null
-            : new LifecycleGame(installation.Id, installation.RootPath, ResolveProfile(installation))
+            : new LifecycleGame(installation.Id, installation.RootPath, Verification.ResolveProfile(installation))
             {
-                FrameworksAllowed = _verificationStatus?.AllowsFrameworks == true,
+                FrameworksAllowed = Verification.Status?.AllowsFrameworks == true,
             };
     }
 
@@ -277,7 +268,7 @@ public sealed partial class MyModsViewModel
     public event EventHandler? InstalledRefreshed;
 
     /// <summary>The active installation's verification status, or null before it is known.</summary>
-    internal VerificationStatus? CurrentVerification => _verificationStatus;
+    internal VerificationStatus? CurrentVerification => Verification.Status;
 
     /// <summary>The active game as the lifecycle sees it (with the verified profile), or null without a game.</summary>
     internal LifecycleGame? CurrentLifecycleGame => CurrentGame();
@@ -436,12 +427,14 @@ public sealed partial class MyModsViewModel
             ResultLines.Clear();
             foreach (var outcome in result.Outcomes)
             {
-                ResultLines.Add((outcome.Succeeded ? "Done: " : "Failed: ") + outcome.ModName + " — " + outcome.Message);
+                var label = outcome.Succeeded ? "Done: " : outcome.NotAttempted ? "Not changed: " : "Failed: ";
+                ResultLines.Add(label + outcome.ModName + " — " + outcome.Message);
             }
 
+            // S06: a partial run says exactly what changed and what Undo will do ("3 of 5 changed; … Undo restores all 3.").
             LifecycleStatus = result.AllSucceeded
                 ? plan.Title + ": done."
-                : plan.Title + (result.Stopped ? ": stopped early. Some mods were not changed." : ": finished with problems.");
+                : plan.Title + (result.Stopped ? ", stopped early: " : ", finished with problems: ") + result.Summary;
             _log.Log(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
                 LifecycleStatus + " " + string.Join("; ", result.Outcomes.Select(o => (o.Succeeded ? "ok " : "FAILED ") + o.ModName + ": " + o.Message)));
         }

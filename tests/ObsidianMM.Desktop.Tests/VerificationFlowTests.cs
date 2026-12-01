@@ -23,41 +23,41 @@ public class VerificationFlowTests
     {
         var (vm, _) = Create();
 
-        Assert.True(vm.VerificationAvailable);
-        Assert.True(vm.NeedsVerification);
-        Assert.False(vm.IsVerifiedByCheck);
-        Assert.True(vm.PreviewVerificationCommand.CanExecute(null));
+        Assert.True(vm.Verification.VerificationAvailable);
+        Assert.True(vm.Verification.NeedsVerification);
+        Assert.False(vm.Verification.IsVerifiedByCheck);
+        Assert.True(vm.Verification.PreviewVerificationCommand.CanExecute(null));
     }
 
     [Fact]
     public async Task Check_runs_only_after_preview_and_explicit_approval()
     {
         var (vm, verification) = Create();
-        Assert.False(vm.RunVerificationCommand.CanExecute(null));
+        Assert.False(vm.Verification.RunVerificationCommand.CanExecute(null));
 
-        vm.PreviewVerificationCommand.Execute(null);
-        Assert.True(vm.HasVerificationPreview);
-        Assert.NotEmpty(vm.VerificationLines);
-        Assert.False(vm.RunVerificationCommand.CanExecute(null)); // not approved yet
+        vm.Verification.PreviewVerificationCommand.Execute(null);
+        Assert.True(vm.Verification.HasVerificationPreview);
+        Assert.NotEmpty(vm.Verification.VerificationLines);
+        Assert.False(vm.Verification.RunVerificationCommand.CanExecute(null)); // not approved yet
 
-        vm.VerificationApproved = true;
-        Assert.True(vm.RunVerificationCommand.CanExecute(null));
-        await vm.RunVerificationCommand.ExecuteAsync(null);
+        vm.Verification.VerificationApproved = true;
+        Assert.True(vm.Verification.RunVerificationCommand.CanExecute(null));
+        await vm.Verification.RunVerificationCommand.ExecuteAsync(null);
 
         Assert.Equal(1, verification.Runs);
-        Assert.True(vm.IsVerifiedByCheck);
-        Assert.False(vm.NeedsVerification);
-        Assert.StartsWith("Verification passed", vm.VerificationResult, StringComparison.Ordinal);
-        Assert.All(vm.VerificationSteps, s => Assert.StartsWith("Passed: ", s, StringComparison.Ordinal));
+        Assert.True(vm.Verification.IsVerifiedByCheck);
+        Assert.False(vm.Verification.NeedsVerification);
+        Assert.StartsWith("Verification passed", vm.Verification.VerificationResult, StringComparison.Ordinal);
+        Assert.All(vm.Verification.VerificationSteps, s => Assert.StartsWith("Passed: ", s, StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task Running_without_approval_does_nothing()
     {
         var (vm, verification) = Create();
-        vm.PreviewVerificationCommand.Execute(null);
+        vm.Verification.PreviewVerificationCommand.Execute(null);
 
-        await vm.RunVerificationCommand.ExecuteAsync(null);
+        await vm.Verification.RunVerificationCommand.ExecuteAsync(null);
 
         Assert.Equal(0, verification.Runs);
     }
@@ -68,27 +68,27 @@ public class VerificationFlowTests
         var (vm, verification) = Create();
         verification.Blocker = "Close the game first.";
 
-        vm.PreviewVerificationCommand.Execute(null);
-        vm.VerificationApproved = true;
+        vm.Verification.PreviewVerificationCommand.Execute(null);
+        vm.Verification.VerificationApproved = true;
 
-        Assert.True(vm.HasVerificationBlockers);
-        Assert.False(vm.RunVerificationCommand.CanExecute(null));
+        Assert.True(vm.Verification.HasVerificationBlockers);
+        Assert.False(vm.Verification.RunVerificationCommand.CanExecute(null));
     }
 
     [Fact]
     public async Task Load_confirmation_and_revoke()
     {
         var (vm, verification) = Create();
-        vm.PreviewVerificationCommand.Execute(null);
-        vm.VerificationApproved = true;
-        await vm.RunVerificationCommand.ExecuteAsync(null);
-        Assert.True(vm.CanConfirmLoad);
+        vm.Verification.PreviewVerificationCommand.Execute(null);
+        vm.Verification.VerificationApproved = true;
+        await vm.Verification.RunVerificationCommand.ExecuteAsync(null);
+        Assert.True(vm.Verification.CanConfirmLoad);
 
-        vm.ConfirmLoadCommand.Execute(null);
-        Assert.False(vm.CanConfirmLoad);
+        vm.Verification.ConfirmLoadCommand.Execute(null);
+        Assert.False(vm.Verification.CanConfirmLoad);
 
-        vm.RevokeVerificationCommand.Execute(null);
-        Assert.True(vm.NeedsVerification);
+        vm.Verification.RevokeVerificationCommand.Execute(null);
+        Assert.True(vm.Verification.NeedsVerification);
         Assert.False(verification.Verified);
     }
 

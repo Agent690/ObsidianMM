@@ -61,12 +61,19 @@ public sealed record LifecyclePlan(
 /// <param name="ReturnProfileId">For a test profile: the profile to go back to.</param>
 public sealed record ProfileSwitchInfo(long FromProfileId, long ToProfileId, string ToName, IReadOnlyDictionary<long, bool> FromWanted, long? ReturnProfileId);
 
-public sealed record ModOutcome(string ModName, bool Succeeded, string Message);
+public sealed record ModOutcome(string ModName, bool Succeeded, string Message)
+{
+    /// <summary>True when the run stopped before this change was tried: nothing was changed for it.</summary>
+    public bool NotAttempted { get; init; }
+}
 
 /// <param name="Stopped">True if the run stopped early (game started, recovery needed, or a change could not be undone).</param>
 public sealed record LifecycleResult(IReadOnlyList<ModOutcome> Outcomes, bool Stopped)
 {
     public bool AllSucceeded => Outcomes.All(o => o.Succeeded);
+
+    /// <summary>What the run changed and how to undo it, in one or two sentences, e.g. "3 of 5 changed; 1 failed, 1 not attempted. Undo restores all 3."</summary>
+    public string Summary { get; init; } = string.Empty;
 }
 
 /// <summary>Mod lifecycle as the UI sees it. See <see cref="ModLifecycleService"/>.</summary>

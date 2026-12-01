@@ -59,7 +59,7 @@ public sealed class ShellViewModel : ObservableObject
         async void CheckInMyMods(object? sender, string path)
         {
             NavigateTo(PageKey.MyMods);
-            await myMods.CheckAsync(path).ConfigureAwait(true);
+            await myMods.Check.CheckAsync(path).ConfigureAwait(true);
         }
 
         if (nexus is not null)
@@ -99,7 +99,7 @@ public sealed class ShellViewModel : ObservableObject
             frameworks.InstallRequested += async (_, _) =>
             {
                 NavigateTo(PageKey.MyMods);
-                await myMods.CheckArchiveCommand.ExecuteAsync(null).ConfigureAwait(true);
+                await myMods.Check.CheckArchiveCommand.ExecuteAsync(null).ConfigureAwait(true);
             };
         }
 
@@ -221,7 +221,7 @@ public sealed class ShellViewModel : ObservableObject
         yield return new PaletteCommand("Check a mod archive", "Mods", "zip 7z rar pak inspect scan defender", () =>
         {
             NavigateTo(PageKey.MyMods);
-            MyMods.CheckArchiveCommand.Execute(null);
+            MyMods.Check.CheckArchiveCommand.Execute(null);
         });
         yield return new PaletteCommand("Scan for games", "Games", "detect steam epic find", () =>
         {

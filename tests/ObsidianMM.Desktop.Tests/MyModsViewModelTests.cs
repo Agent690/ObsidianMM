@@ -26,10 +26,10 @@ public class MyModsViewModelTests
     {
         var vm = TestShell.CreateMyMods();
 
-        Assert.False(vm.HasReport);
+        Assert.False(vm.Check.HasReport);
         Assert.Contains("never changes your archive or your game", vm.Explanation, StringComparison.Ordinal);
-        Assert.False(vm.InstallAvailable);
-        Assert.False(vm.CanPreviewInstall);
+        Assert.False(vm.Install.InstallAvailable);
+        Assert.False(vm.Install.CanPreviewInstall);
     }
 
     [Fact]
@@ -38,16 +38,16 @@ public class MyModsViewModelTests
         var stager = new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 3, excluded: 1) };
         var vm = TestShell.CreateMyMods(stager);
 
-        await vm.CheckAsync(@"C:\Downloads\Cool.zip");
+        await vm.Check.CheckAsync(@"C:\Downloads\Cool.zip");
 
-        Assert.True(vm.HasReport);
-        Assert.False(vm.HasError);
-        Assert.Equal("Cool.zip", vm.ReportTitle);
-        Assert.Equal(3, vm.Files.Count);
-        Assert.Single(vm.Excluded);
-        Assert.Contains("3 files", vm.Summary, StringComparison.Ordinal);
-        Assert.Contains("no threats detected", vm.ScanText, StringComparison.Ordinal);
-        Assert.Contains("does not prove", vm.ScanText, StringComparison.Ordinal);
+        Assert.True(vm.Check.HasReport);
+        Assert.False(vm.Check.HasError);
+        Assert.Equal("Cool.zip", vm.Check.ReportTitle);
+        Assert.Equal(3, vm.Check.Files.Count);
+        Assert.Single(vm.Check.Excluded);
+        Assert.Contains("3 files", vm.Check.Summary, StringComparison.Ordinal);
+        Assert.Contains("no threats detected", vm.Check.ScanText, StringComparison.Ordinal);
+        Assert.Contains("does not prove", vm.Check.ScanText, StringComparison.Ordinal);
         Assert.Single(stager.Discarded);
     }
 
@@ -59,10 +59,10 @@ public class MyModsViewModelTests
     {
         var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(verdict) });
 
-        await vm.CheckAsync(@"C:\x.zip");
+        await vm.Check.CheckAsync(@"C:\x.zip");
 
-        Assert.Contains(expected, vm.ScanText, StringComparison.Ordinal);
-        Assert.Equal(verdict, vm.Verdict);
+        Assert.Contains(expected, vm.Check.ScanText, StringComparison.Ordinal);
+        Assert.Equal(verdict, vm.Check.Verdict);
     }
 
     [Fact]
@@ -70,10 +70,10 @@ public class MyModsViewModelTests
     {
         var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, withCode: true) });
 
-        await vm.CheckAsync(@"C:\x.zip");
+        await vm.Check.CheckAsync(@"C:\x.zip");
 
-        Assert.True(vm.HasCodeWarning);
-        Assert.Contains(vm.Files, f => f.Risk == "Code");
+        Assert.True(vm.Check.HasCodeWarning);
+        Assert.Contains(vm.Check.Files, f => f.Risk == "Code");
     }
 
     [Fact]
@@ -84,12 +84,12 @@ public class MyModsViewModelTests
             OnStage = _ => throw new ArchiveRejectedException(RejectReason.UnsafePath, "Unsafe name in archive.", "../evil.dll"),
         });
 
-        await vm.CheckAsync(@"C:\bad.zip");
+        await vm.Check.CheckAsync(@"C:\bad.zip");
 
-        Assert.True(vm.HasError);
-        Assert.Contains("../evil.dll", vm.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("Nothing from it was kept", vm.Summary, StringComparison.Ordinal);
-        Assert.Empty(vm.Files);
+        Assert.True(vm.Check.HasError);
+        Assert.Contains("../evil.dll", vm.Check.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("Nothing from it was kept", vm.Check.Summary, StringComparison.Ordinal);
+        Assert.Empty(vm.Check.Files);
     }
 
     [Fact]
@@ -97,14 +97,14 @@ public class MyModsViewModelTests
     {
         var stager = new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 5) };
         var vm = TestShell.CreateMyMods(stager);
-        await vm.CheckAsync(@"C:\a.zip");
+        await vm.Check.CheckAsync(@"C:\a.zip");
 
         stager.OnStage = _ => throw new ArchiveRejectedException(RejectReason.Encrypted, "Password-protected archives are not supported.");
-        await vm.CheckAsync(@"C:\b.zip");
+        await vm.Check.CheckAsync(@"C:\b.zip");
 
-        Assert.Empty(vm.Files);
-        Assert.Null(vm.Verdict);
-        Assert.True(vm.HasError);
+        Assert.Empty(vm.Check.Files);
+        Assert.Null(vm.Check.Verdict);
+        Assert.True(vm.Check.HasError);
     }
 
     [Fact]
@@ -113,9 +113,9 @@ public class MyModsViewModelTests
         var stager = new FakeStager();
         var vm = TestShell.CreateMyMods(stager, new FakeFilePicker(null));
 
-        vm.CheckArchiveCommand.Execute(null);
+        vm.Check.CheckArchiveCommand.Execute(null);
 
-        Assert.False(vm.HasReport);
+        Assert.False(vm.Check.HasReport);
         Assert.Empty(stager.Discarded);
     }
 
@@ -124,10 +124,10 @@ public class MyModsViewModelTests
     {
         var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NotChecked, fileCount: MyModsViewModel.MaxRowsShown + 5) });
 
-        await vm.CheckAsync(@"C:\big.zip");
+        await vm.Check.CheckAsync(@"C:\big.zip");
 
-        Assert.Equal(MyModsViewModel.MaxRowsShown, vm.Files.Count);
-        Assert.True(vm.IsTruncated);
+        Assert.Equal(MyModsViewModel.MaxRowsShown, vm.Check.Files.Count);
+        Assert.True(vm.Check.IsTruncated);
     }
 
     [Theory]
@@ -143,14 +143,14 @@ public class MyModsViewModelTests
         var wukong = new KnownInstallation(1, GameProfiles.BlackMythWukong.AdapterId, @"C:\Games\Wukong", DetectionSource.Manual, null);
         var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 2) }, activeGame: new TestActiveGame(wukong));
 
-        await vm.CheckAsync(@"C:\Cool.zip");
+        await vm.Check.CheckAsync(@"C:\Cool.zip");
 
-        Assert.Equal(ClassificationStatus.Ready, vm.ClassificationStatus);
-        Assert.Equal("PAK mod", vm.KindText);
-        Assert.StartsWith("Recognised for Black Myth: Wukong", vm.StatusText, StringComparison.Ordinal);
-        Assert.Equal(new[] { @"→ b1\Content\Paks\~mods\file0.pak", @"→ b1\Content\Paks\~mods\file1.pak" }, vm.Targets);
-        Assert.Contains(vm.Notes, n => n.Contains("_P", StringComparison.Ordinal)); // missing _P suffix warning
-        Assert.False(vm.HasConflicts); // no conflict scanner in this test
+        Assert.Equal(ClassificationStatus.Ready, vm.Check.ClassificationStatus);
+        Assert.Equal("PAK mod", vm.Check.KindText);
+        Assert.StartsWith("Recognised for Black Myth: Wukong", vm.Check.StatusText, StringComparison.Ordinal);
+        Assert.Equal(new[] { @"→ b1\Content\Paks\~mods\file0.pak", @"→ b1\Content\Paks\~mods\file1.pak" }, vm.Check.Targets);
+        Assert.Contains(vm.Check.Notes, n => n.Contains("_P", StringComparison.Ordinal)); // missing _P suffix warning
+        Assert.False(vm.Check.HasConflicts); // no conflict scanner in this test
     }
 
     [Fact]
@@ -158,13 +158,13 @@ public class MyModsViewModelTests
     {
         var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 2) });
 
-        await vm.CheckAsync(@"C:\Cool.zip");
+        await vm.Check.CheckAsync(@"C:\Cool.zip");
 
-        Assert.Equal(ClassificationStatus.Ready, vm.ClassificationStatus);
-        Assert.Equal("PAK mod", vm.KindText);
-        Assert.Equal("Fits Black Myth: Wukong, Stellar Blade. Choose the game on the Games page to see exactly where its files would go.", vm.StatusText);
-        Assert.Empty(vm.Targets);
-        Assert.DoesNotContain("Recognised for", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(ClassificationStatus.Ready, vm.Check.ClassificationStatus);
+        Assert.Equal("PAK mod", vm.Check.KindText);
+        Assert.Equal("Fits Black Myth: Wukong, Stellar Blade. Choose the game on the Games page to see exactly where its files would go.", vm.Check.StatusText);
+        Assert.Empty(vm.Check.Targets);
+        Assert.DoesNotContain("Recognised for", vm.Check.StatusText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -176,11 +176,11 @@ public class MyModsViewModelTests
         };
         var vm = TestShell.CreateMyMods(new FakeStager { OnStage = _ => odd });
 
-        await vm.CheckAsync(@"C:\Odd.zip");
+        await vm.Check.CheckAsync(@"C:\Odd.zip");
 
-        Assert.Equal(ClassificationStatus.Unknown, vm.ClassificationStatus);
-        Assert.Contains("Nothing will be installed", vm.StatusText, StringComparison.Ordinal);
-        Assert.Empty(vm.Targets);
+        Assert.Equal(ClassificationStatus.Unknown, vm.Check.ClassificationStatus);
+        Assert.Contains("Nothing will be installed", vm.Check.StatusText, StringComparison.Ordinal);
+        Assert.Empty(vm.Check.Targets);
     }
 
     [Fact]

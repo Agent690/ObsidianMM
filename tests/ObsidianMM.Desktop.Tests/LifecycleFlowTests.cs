@@ -248,9 +248,9 @@ public class LifecycleFlowTests
         };
         var vm = new MyModsViewModel(stager, new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
 
-        await vm.CheckAsync(@"C:\Downloads\Suit.zip");
-        Assert.Equal("Recognised for Black Myth: Wukong.", vm.StatusText);
-        Assert.Contains(vm.Targets, t => t.Contains(@"b1\Content\Paks\~mods\Suit_P.pak", StringComparison.Ordinal));
+        await vm.Check.CheckAsync(@"C:\Downloads\Suit.zip");
+        Assert.Equal("Recognised for Black Myth: Wukong.", vm.Check.StatusText);
+        Assert.Contains(vm.Check.Targets, t => t.Contains(@"b1\Content\Paks\~mods\Suit_P.pak", StringComparison.Ordinal));
         await vm.InstalledMods[0].ToggleCommand.ExecuteAsync(null);
         Assert.True(vm.HasPending);
 
@@ -261,9 +261,9 @@ public class LifecycleFlowTests
         Assert.Equal(1, lifecycle.Discarded);
         Assert.Empty(lifecycle.Applied);
         Assert.False(vm.HasResults);
-        Assert.False(vm.HasVerificationSteps);
-        Assert.Equal("Recognised for Stellar Blade.", vm.StatusText);
-        Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Targets));
+        Assert.False(vm.Verification.HasVerificationSteps);
+        Assert.Equal("Recognised for Stellar Blade.", vm.Check.StatusText);
+        Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Check.Targets));
     }
 
     internal sealed class FakeLifecycle(InstalledMod[] mods) : IModLifecycle
