@@ -50,19 +50,22 @@ ObsidianMM $version (commit $Commit), Windows x64, PRE-ALPHA, UNSIGNED
 
 This build is NOT code-signed. Windows SmartScreen may warn that it comes from an unknown publisher.
 Only run it if you got it from the ObsidianMM repository and its SHA-256 matches SHA256SUMS.txt:
-    Get-FileHash .\ObsidianMM-*-win-x64-unsigned.zip -Algorithm SHA256
+    Get-FileHash .\ObsidianMM-*-win-x64-unsigned.zip -Algorithm SHA256      (or the ObsidianMM-Setup-*.exe)
 FILES.sha256 inside this folder lists the hash of every file, so you can check nothing was changed after unpacking.
 
 ObsidianMM never updates itself. New versions are downloaded by you, checked and unpacked by you.
 
-Running: unpack the zip to a folder you own (for example %LOCALAPPDATA%\Programs\ObsidianMM) and start ObsidianMM.exe.
-No installer, no administrator rights, no .NET install needed. ObsidianMM does not write into its own folder.
+Installing, either way (no administrator rights or .NET install needed; ObsidianMM never writes into its own folder):
+  - Setup: run ObsidianMM-Setup-...-unsigned.exe. It installs for your Windows user into
+    %LOCALAPPDATA%\Programs\ObsidianMM, adds a Start menu shortcut and an entry in Settings > Apps.
+  - Zip: unpack it to a folder you own (for example %LOCALAPPDATA%\Programs\ObsidianMM) and start ObsidianMM.exe.
 
 Your data: %LOCALAPPDATA%\ObsidianMM (database, mod library, backups, save snapshots, logs and appearance settings).
 Game folders change only after the verification check and your approval.
 
 Removing ObsidianMM:
   1. In ObsidianMM, uninstall the mods you installed (My Mods), so your game folders are back to how they were.
+  If you used the setup: Settings > Apps > ObsidianMM > Uninstall does steps 2 and 3 for you and keeps your data folder.
   2. If you ticked 'Open "Mod Manager Download" links with ObsidianMM' on the Nexus Mods page, untick it first
      (that removes the nxm:// handler ObsidianMM added for your Windows user).
   3. Close ObsidianMM and delete its folder.
