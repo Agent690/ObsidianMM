@@ -22,7 +22,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 
 - **Branch:** `stabilization/s04-nexus-reliability`, PR #49, built on the S03 branch (#48 was not merged yet). Its PR
   targets that branch; GitHub retargets it to `main` when #48 is merged. CI for it was started by hand ("Run workflow"),
-  because CI runs automatically only for pull requests into `main`. Not merged; waiting for owner approval.
+  because CI runs automatically only for pull requests into `main`. Merged.
 - **RISK-005 fixed.** Checked first: Nexus file lists carry no hash, so a download is now verified with the v1
   `md5_search` reverse lookup. Not this mod file: deleted, not imported, job failed. Nexus can't be asked: kept, marked
   "not verified" on the job (D-017).
