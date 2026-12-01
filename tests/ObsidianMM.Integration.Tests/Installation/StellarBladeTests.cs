@@ -254,7 +254,7 @@ public sealed class StellarBladeTests : DeploymentFixture
         Assert.False(preview.IsDryRunOnly, string.Join(" ", preview.Decision.Blockers));
         installer.Install(preview, preview.Approval!);
         Assert.Equal("suit", File.ReadAllText(Full(SbMods + @"\Suit_P.pak")));
-        Assert.False(Directory.EnumerateFiles(Full(DeployRoot)).Any(f => f.EndsWith("Suit_P.pak", StringComparison.OrdinalIgnoreCase))); // not in Wukong's folder
+        Assert.DoesNotContain(Directory.EnumerateFiles(Full(DeployRoot)), f => f.EndsWith("Suit_P.pak", StringComparison.OrdinalIgnoreCase)); // not in Wukong's folder
         var id = Assert.Single(_mods.ListInstalled(Installation.Id)).ModVersionId;
 
         var game = new LifecycleGame(Installation.Id, GameRoot, profile);
