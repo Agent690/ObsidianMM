@@ -274,10 +274,10 @@ public sealed partial class MyModsViewModel
         }
 
         DiscardPreview();
-        var profile = ResolveProfile(installation);
+        var profile = Verification.ResolveProfile(installation);
         var game = new InstallTargetGame(installation.Id, installation.RootPath, installation.BuildId, profile)
         {
-            FrameworksAllowed = _verificationStatus?.AllowsFrameworks == true,
+            FrameworksAllowed = Verification.Status?.AllowsFrameworks == true,
         };
         IsBusy = true;
         DecisionText = "Preparing the install preview…";

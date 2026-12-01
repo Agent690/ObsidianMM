@@ -15,7 +15,7 @@
         </StackPanel>
 
         <!-- Verification check (Phase 11): installs are dry runs until the active game passes it on its current build -->
-        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0"
+        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" DataContext="{Binding Verification}"
                 Visibility="{Binding VerificationAvailable, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Game verification">
           <StackPanel>
@@ -452,10 +452,10 @@
       <DataTrigger Binding="{Binding ClassificationStatus}" Value="Ready">
         <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding IsVerifiedByCheck}" Value="True">
+      <DataTrigger Binding="{Binding Verification.IsVerifiedByCheck}" Value="True">
         <Setter TargetName="VerificationLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
       </DataTrigger>
-      <DataTrigger Binding="{Binding NeedsVerification}" Value="True">
+      <DataTrigger Binding="{Binding Verification.NeedsVerification}" Value="True">
         <Setter TargetName="VerificationLine" Property="Foreground" Value="{DynamicResource WarningBrush}" />
       </DataTrigger>
       <DataTrigger Binding="{Binding ClassificationStatus}" Value="Unknown">

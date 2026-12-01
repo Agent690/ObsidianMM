@@ -278,9 +278,9 @@ public sealed class DiagnosticsViewModel : ObservableObject
                 break;
             case FindingAction.RunVerification:
                 NavigateRequested?.Invoke(this, PageKey.MyMods);
-                if (_myMods.PreviewVerificationCommand.CanExecute(null))
+                if (_myMods.Verification.PreviewVerificationCommand.CanExecute(null))
                 {
-                    _myMods.PreviewVerificationCommand.Execute(null);
+                    _myMods.Verification.PreviewVerificationCommand.Execute(null);
                 }
 
                 break;

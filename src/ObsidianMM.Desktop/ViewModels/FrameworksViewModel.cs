@@ -78,7 +78,7 @@ public sealed class FrameworksViewModel : ObservableObject
         OpenMyModsCommand = new RelayCommand(() => ShowMyMods?.Invoke(this, EventArgs.Empty));
 
         myMods.InstalledRefreshed += (_, _) => Refresh();
-        myMods.PropertyChanged += OnMyModsChanged;
+        myMods.Verification.PropertyChanged += OnVerificationChanged;
         activeGame.ActiveGameChanged += (_, _) => Refresh();
 
         Refresh();
@@ -160,9 +160,9 @@ public sealed class FrameworksViewModel : ObservableObject
         InstallFromArchiveCommand.NotifyCanExecuteChanged();
     }
 
-    private void OnMyModsChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnVerificationChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MyModsViewModel.VerificationStatusText))
+        if (e.PropertyName == nameof(VerificationPanelViewModel.VerificationStatusText))
         {
             Refresh();
         }

@@ -43,7 +43,6 @@ public sealed partial class MyModsViewModel : ObservableObject
     private string _statusText = string.Empty;
     private ClassificationStatus? _classificationStatus;
     private CancellationTokenSource? _cts;
-    private bool _isBusy;
     private bool _hasReport;
     private string _reportTitle = string.Empty;
     private string _summary = string.Empty;
@@ -78,18 +77,25 @@ public sealed partial class MyModsViewModel : ObservableObject
         _installer = installer;
         _installSettings = installSettings;
         _lifecycle = lifecycle;
-        _verification = verification;
         _updates = updates;
         _browser = browser;
         _log = log;
 
+        Context = new MyModsContext(activeGame, log);
+        Context.BusyChanged += (_, _) => OnBusyChanged();
+        Verification = new VerificationPanelViewModel(Context, verification, () => RefreshInstalled());
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsBusy);
         InitializeInstall();
-        InitializeVerification();
         InitializeUpdates();
         InitializeLifecycle();
     }
+
+    /// <summary>What the parts of this page share: the game in use, the log and the busy flag.</summary>
+    public MyModsContext Context { get; }
+
+    /// <summary>The game verification panel.</summary>
+    public VerificationPanelViewModel Verification { get; }
 
     public IAsyncRelayCommand CheckArchiveCommand { get; }
 
@@ -149,20 +155,20 @@ public sealed partial class MyModsViewModel : ObservableObject
         + "Microsoft Defender and shows what is inside. Checking never changes your archive or your game. If the active game "
         + "is supported, you can then preview the exact install and approve it.";
 
+    /// <summary>True while anything on this page runs (shared by all parts through <see cref="Context"/>).</summary>
     public bool IsBusy
     {
-        get => _isBusy;
-        private set
-        {
-            if (SetProperty(ref _isBusy, value))
-            {
-                CheckArchiveCommand.NotifyCanExecuteChanged();
-                CancelCommand.NotifyCanExecuteChanged();
-                RaiseInstallCommands();
-                RaiseLifecycleCommands();
-                RaiseVerificationCommands();
-            }
-        }
+        get => Context.IsBusy;
+        private set => Context.IsBusy = value;
+    }
+
+    private void OnBusyChanged()
+    {
+        OnPropertyChanged(nameof(IsBusy));
+        CheckArchiveCommand.NotifyCanExecuteChanged();
+        CancelCommand.NotifyCanExecuteChanged();
+        RaiseInstallCommands();
+        RaiseLifecycleCommands();
     }
 
     public bool HasReport

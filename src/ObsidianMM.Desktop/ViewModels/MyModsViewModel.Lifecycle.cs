@@ -226,7 +226,7 @@ public sealed partial class MyModsViewModel
                 ClearPerGameState();
             }
 
-            RefreshVerification();
+            Verification.RefreshVerification();
             RefreshInstalled();
         };
 
@@ -257,7 +257,7 @@ public sealed partial class MyModsViewModel
         OnPropertyChanged(nameof(HasVerificationPreview));
         OnPropertyChanged(nameof(HasVerificationBlockers));
         OnPropertyChanged(nameof(HasVerificationSteps));
-        RaiseVerificationCommands();
+        Verification.RaiseVerificationCommands();
 
         ReclassifyForActiveGame();
     }
@@ -267,9 +267,9 @@ public sealed partial class MyModsViewModel
         var installation = _activeGame.ActiveInstallation;
         return installation is null
             ? null
-            : new LifecycleGame(installation.Id, installation.RootPath, ResolveProfile(installation))
+            : new LifecycleGame(installation.Id, installation.RootPath, Verification.ResolveProfile(installation))
             {
-                FrameworksAllowed = _verificationStatus?.AllowsFrameworks == true,
+                FrameworksAllowed = Verification.Status?.AllowsFrameworks == true,
             };
     }
 
@@ -277,7 +277,7 @@ public sealed partial class MyModsViewModel
     public event EventHandler? InstalledRefreshed;
 
     /// <summary>The active installation's verification status, or null before it is known.</summary>
-    internal VerificationStatus? CurrentVerification => _verificationStatus;
+    internal VerificationStatus? CurrentVerification => Verification.Status;
 
     /// <summary>The active game as the lifecycle sees it (with the verified profile), or null without a game.</summary>
     internal LifecycleGame? CurrentLifecycleGame => CurrentGame();

@@ -281,13 +281,13 @@ internal sealed class ShellHarness : IDisposable
             Shell.MyMods.CancelPendingCommand.Execute(null);
 
             // Verification check on the throwaway fixture game (never a real game here): preview, approve, run.
-            Shell.MyMods.PreviewVerificationCommand.Execute(null);
+            Shell.MyMods.Verification.PreviewVerificationCommand.Execute(null);
             written.Add(Save(directory, "mymods-9-verification-preview.png", 1.0));
-            Shell.MyMods.VerificationApproved = true;
-            Await(() => Shell.MyMods.RunVerificationCommand.ExecuteAsync(null));
-            if (!Shell.MyMods.IsVerifiedByCheck)
+            Shell.MyMods.Verification.VerificationApproved = true;
+            Await(() => Shell.MyMods.Verification.RunVerificationCommand.ExecuteAsync(null));
+            if (!Shell.MyMods.Verification.IsVerifiedByCheck)
             {
-                throw new InvalidOperationException("The verification check failed on the fixture game: " + string.Join(" | ", Shell.MyMods.VerificationSteps));
+                throw new InvalidOperationException("The verification check failed on the fixture game: " + string.Join(" | ", Shell.MyMods.Verification.VerificationSteps));
             }
 
             written.Add(Save(directory, "mymods-10-verification-passed.png", 1.0));

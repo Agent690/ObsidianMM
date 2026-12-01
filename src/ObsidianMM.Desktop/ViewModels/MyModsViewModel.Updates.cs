@@ -103,8 +103,8 @@ public sealed partial class MyModsViewModel
             return infos;
         }
 
-        var currentBuild = _verificationStatus?.CurrentFingerprint;
-        var canChange = _verificationStatus?.AllowsChanges == true;
+        var currentBuild = Verification.Status?.CurrentFingerprint;
+        var canChange = Verification.Status?.AllowsChanges == true;
         var linked = _updates.Linked(installationId).ToDictionary(l => l.ModVersionId);
         var compatibility = _updates.Compatibility(installationId, currentBuild).ToDictionary(c => c.ModVersionId);
         foreach (var mod in installed)
@@ -154,7 +154,7 @@ public sealed partial class MyModsViewModel
             return;
         }
 
-        _updates.RecordWorks(row.Mod.ModVersionId, installation.Id, _verificationStatus?.CurrentFingerprint);
+        _updates.RecordWorks(row.Mod.ModVersionId, installation.Id, Verification.Status?.CurrentFingerprint);
         LifecycleStatus = "Recorded: " + row.Name + " works on this game build.";
         RefreshInstalled();
     }

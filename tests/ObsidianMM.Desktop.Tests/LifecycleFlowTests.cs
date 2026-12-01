@@ -261,7 +261,7 @@ public class LifecycleFlowTests
         Assert.Equal(1, lifecycle.Discarded);
         Assert.Empty(lifecycle.Applied);
         Assert.False(vm.HasResults);
-        Assert.False(vm.HasVerificationSteps);
+        Assert.False(vm.Verification.HasVerificationSteps);
         Assert.Equal("Recognised for Stellar Blade.", vm.StatusText);
         Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Targets));
     }

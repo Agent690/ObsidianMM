@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
@@ -9,16 +10,37 @@ using ObsidianMM.Games;
 namespace ObsidianMM.Desktop.ViewModels;
 
 /// <summary>
-/// Verification check (Phase 11). Until the active game passes it on its current build, every install and lifecycle
-/// change is a dry run. The check itself only runs after the owner has seen exactly what it does and ticked approval.
+/// The game verification panel on My Mods (Phase 11; its own view model since S06). Until the active game passes the
+/// check on its current build, every install and lifecycle change is a dry run. The check itself only runs after the
+/// owner has seen exactly what it does and ticked approval.
 /// </summary>
-public sealed partial class MyModsViewModel
+public sealed class VerificationPanelViewModel : ObservableObject
 {
+    private readonly MyModsContext _context;
     private readonly IGameVerification? _verification;
+    private readonly Action _installedChanged;
     private VerificationStatus? _verificationStatus;
     private VerificationPreview? _verificationPreview;
     private bool _verificationApproved;
     private string _verificationResult = string.Empty;
+
+    /// <param name="installedChanged">Called after a check, so the installed-mods list shows what is allowed now.</param>
+    internal VerificationPanelViewModel(MyModsContext context, IGameVerification? verification, Action installedChanged)
+    {
+        _context = context;
+        _verification = verification;
+        _installedChanged = installedChanged;
+        PreviewVerificationCommand = new RelayCommand(PreviewVerification, () => VerificationAvailable && !_context.IsBusy);
+        RunVerificationCommand = new AsyncRelayCommand(RunVerificationAsync,
+            () => _verificationPreview is { CanRun: true } && VerificationApproved && !_context.IsBusy);
+        ConfirmLoadCommand = new RelayCommand(ConfirmLoad, () => CanConfirmLoad && !_context.IsBusy);
+        RevokeVerificationCommand = new RelayCommand(Revoke, () => IsVerifiedByCheck && !_context.IsBusy);
+        _context.BusyChanged += (_, _) => RaiseVerificationCommands();
+        RefreshVerification();
+    }
+
+    /// <summary>The active game's verification status (null when there is none or it could not be read).</summary>
+    public VerificationStatus? Status => _verificationStatus;
 
     public ObservableCollection<string> VerificationLines { get; } = [];
 
@@ -26,15 +48,15 @@ public sealed partial class MyModsViewModel
 
     public ObservableCollection<string> VerificationSteps { get; } = [];
 
-    public IRelayCommand PreviewVerificationCommand { get; private set; } = null!;
+    public IRelayCommand PreviewVerificationCommand { get; }
 
-    public IAsyncRelayCommand RunVerificationCommand { get; private set; } = null!;
+    public IAsyncRelayCommand RunVerificationCommand { get; }
 
-    public IRelayCommand ConfirmLoadCommand { get; private set; } = null!;
+    public IRelayCommand ConfirmLoadCommand { get; }
 
-    public IRelayCommand RevokeVerificationCommand { get; private set; } = null!;
+    public IRelayCommand RevokeVerificationCommand { get; }
 
-    public bool VerificationAvailable => _verification is not null && _activeGame.ActiveInstallation is not null;
+    public bool VerificationAvailable => _verification is not null && _context.ActiveGame.ActiveInstallation is not null;
 
     public string VerificationStatusText => _verificationStatus?.Message ?? string.Empty;
 
@@ -77,21 +99,11 @@ public sealed partial class MyModsViewModel
 
     public bool HasVerificationResult => VerificationResult.Length > 0;
 
-    private void InitializeVerification()
-    {
-        PreviewVerificationCommand = new RelayCommand(PreviewVerification, () => VerificationAvailable && !IsBusy);
-        RunVerificationCommand = new AsyncRelayCommand(RunVerificationAsync,
-            () => _verificationPreview is { CanRun: true } && VerificationApproved && !IsBusy);
-        ConfirmLoadCommand = new RelayCommand(ConfirmLoad, () => CanConfirmLoad && !IsBusy);
-        RevokeVerificationCommand = new RelayCommand(Revoke, () => IsVerifiedByCheck && !IsBusy);
-        RefreshVerification();
-    }
-
     /// <summary>
     /// The profile installs and lifecycle changes use: verified only if the bundled profile is, or if this installation
     /// passed the check on its current build.
     /// </summary>
-    private GameProfile ResolveProfile(KnownInstallation installation)
+    public GameProfile ResolveProfile(KnownInstallation installation)
     {
         if (_verification is not null)
         {
@@ -113,7 +125,7 @@ public sealed partial class MyModsViewModel
 
     public void RefreshVerification()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         _verificationStatus = null;
         if (_verification is not null && installation is not null)
         {
@@ -138,7 +150,7 @@ public sealed partial class MyModsViewModel
 
     private void PreviewVerification()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         if (_verification is null || installation is null)
         {
             return;
@@ -168,13 +180,13 @@ public sealed partial class MyModsViewModel
 
     private async Task RunVerificationAsync()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         if (_verification is null || installation is null || _verificationPreview is not { CanRun: true } || !VerificationApproved)
         {
             return;
         }
 
-        IsBusy = true;
+        _context.IsBusy = true;
         try
         {
             var report = await Task.Run(() => _verification.RunAsync(installation, CancellationToken.None)).ConfigureAwait(true);
@@ -187,12 +199,12 @@ public sealed partial class MyModsViewModel
             VerificationResult = report.Passed
                 ? "Verification passed. Mod installs are now enabled for this game build. Install one mod, launch the game, and confirm below that it worked."
                 : "Verification did not pass. Nothing was recorded, and installs stay dry runs.";
-            _log.Log(report.Passed ? LogLevel.Info : LogLevel.Warning, "verification",
+            _context.Log.Log(report.Passed ? LogLevel.Info : LogLevel.Warning, "verification",
                 VerificationResult + " " + string.Join("; ", report.Steps.Select(s => (s.Passed ? "passed " : "FAILED ") + s.Name + ": " + s.Detail)));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            _log.Error("verification", "The verification check could not run.", ex);
+            _context.Log.Error("verification", "The verification check could not run.", ex);
             VerificationResult = ex.Message;
         }
         finally
@@ -204,15 +216,15 @@ public sealed partial class MyModsViewModel
             OnPropertyChanged(nameof(HasVerificationPreview));
             OnPropertyChanged(nameof(HasVerificationBlockers));
             OnPropertyChanged(nameof(HasVerificationSteps));
-            IsBusy = false;
+            _context.IsBusy = false;
             RefreshVerification();
-            RefreshInstalled();
+            _installedChanged();
         }
     }
 
     private void ConfirmLoad()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         if (_verification is null || installation is null)
         {
             return;
@@ -233,7 +245,7 @@ public sealed partial class MyModsViewModel
 
     private void Revoke()
     {
-        var installation = _activeGame.ActiveInstallation;
+        var installation = _context.ActiveGame.ActiveInstallation;
         if (_verification is null || installation is null)
         {
             return;
@@ -244,13 +256,8 @@ public sealed partial class MyModsViewModel
         RefreshVerification();
     }
 
-    private void RaiseVerificationCommands()
+    internal void RaiseVerificationCommands()
     {
-        if (PreviewVerificationCommand is null)
-        {
-            return; // Still constructing.
-        }
-
         PreviewVerificationCommand.NotifyCanExecuteChanged();
         RunVerificationCommand.NotifyCanExecuteChanged();
         ConfirmLoadCommand.NotifyCanExecuteChanged();
