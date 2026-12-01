@@ -8,8 +8,12 @@ ObsidianMM has **not been released**. This page says what a release is, what eve
   - It contains a self-contained Windows x64 build, so no .NET install is needed, and there is no installer.
   - Users unpack it to a folder they own and run `ObsidianMM.exe`. No administrator rights are needed.
   - ObsidianMM never writes into its own folder. All data lives in `%LOCALAPPDATA%\ObsidianMM`.
+- **A one-click installer:** `ObsidianMM-Setup-<version>-<commit>-win-x64-unsigned.exe`, built from the same files with Inno Setup (`installer/ObsidianMM.iss`).
+  - It installs for the current Windows user into `%LOCALAPPDATA%\Programs\ObsidianMM`, with no administrator prompt.
+  - It adds a Start menu shortcut (desktop shortcut optional) and an entry in **Settings → Apps**.
+  - Uninstalling removes the program, the shortcuts and ObsidianMM's own `nxm://` handler. It **keeps** `%LOCALAPPDATA%\ObsidianMM`, because that folder holds backups the user may still need.
 - **Next to the zip:**
-  - `SHA256SUMS.txt`: the SHA-256 of the zip and of the SBOM;
+  - `SHA256SUMS.txt`: the SHA-256 of the zip, the installer and the SBOM;
   - `ObsidianMM.sbom.cdx.json`: the SBOM, CycloneDX 1.5.
 - **Inside the zip:**
   - `LICENSE` (GPL-3.0-or-later) and `NOTICE.md`;
@@ -38,7 +42,12 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - two real starts on a clean profile, which must stay responsive, create no `nxm` handler and exit cleanly;
    - a redacted log, and no writes into the app folder;
    - then removal: nothing may be left behind.
-6. **Upload:** everything goes up as the workflow artifact `release-candidate-unsigned`. **Nothing is published.**
+6. **Installer:** `tools/build-installer.ps1` builds the setup, and `tools/test-installer.ps1` checks it:
+   - silent install, file hashes, shortcuts and a per-user Apps entry;
+   - self-check and a real start;
+   - an upgrade over the existing install;
+   - uninstall, after which only the data folder is left.
+7. **Upload:** everything goes up as the workflow artifact `release-candidate-unsigned`. **Nothing is published.**
 
 ## Owner steps before the first release
 

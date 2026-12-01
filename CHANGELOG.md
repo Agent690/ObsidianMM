@@ -20,6 +20,9 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 - `build_exe.bat` renamed to `build.bat` (it builds and tests; it never produced an exe). `.gitignore` is now .NET-only.
 - CI actions moved off deprecated Node.js 20 (checkout v5, setup-dotnet v5, upload-artifact v6).
 
+### Installer
+- One-click per-user setup (`ObsidianMM-Setup-…-unsigned.exe`, Inno Setup): no admin rights, Start menu shortcut, Settings → Apps entry; uninstall keeps your data folder. Built and install/upgrade/uninstall-tested on every CI run.
+
 ### Phase 19 — Release candidate (not released)
 - CI builds an unsigned, self-contained win-x64 zip with SHA-256 checksums, a per-file hash manifest, a CycloneDX SBOM and generated third-party notices; licences are checked against an allow-list.
 - Secret scan of the whole history (gitleaks, pinned) and NuGet vulnerability scan on every run.
