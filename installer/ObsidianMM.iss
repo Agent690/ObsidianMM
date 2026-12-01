@@ -8,6 +8,9 @@
 ; - Uninstall removes the program files and shortcuts. It KEEPS your data folder (mod library, game-file backups, save
 ;   snapshots, settings), because deleting backups silently could lose things you need; README-FIRST says how to remove it.
 ; - Uninstall removes the nxm:// link handler only if it still points at this copy of ObsidianMM.
+; - Upgrades remove files the previous version shipped that this version no longer does (S07, RISK-007): only files its
+;   FILES.sha256 listed, only inside the program folder, and only if they are unchanged since they were installed.
+;   Everything else (changed files, files you added) is kept and named in the setup log.
 ; - The installer is not code-signed (docs/RELEASE.md).
 
 #ifndef AppVersion
@@ -165,4 +168,131 @@ begin
       ExpandConstant('{localappdata}\ObsidianMM') + #13#10#13#10 +
       'It holds your mod library, game-file backups, save snapshots and settings. Delete it yourself if you no longer need them.',
       mbInformation, MB_OK);
+end;
+
+// ---- Files the previous version shipped that this one doesn't (S07, RISK-007) ----
+// FILES.sha256 has one line per file: 64 lowercase hex digits, two spaces, the path relative to the program folder.
+var
+  PreviousManifest: TArrayOfString;
+  HasPreviousManifest: Boolean;
+
+// True only for a well-formed line whose path is a plain relative path inside the program folder.
+function ParseManifestLine(Line: String; var Hash, RelPath: String): Boolean;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := False;
+  if (Length(Line) < 67) or (Copy(Line, 65, 2) <> '  ') then
+    exit;
+  Hash := Lowercase(Copy(Line, 1, 64));
+  for I := 1 to 64 do
+  begin
+    C := Hash[I];
+    if not (((C >= '0') and (C <= '9')) or ((C >= 'a') and (C <= 'f'))) then
+      exit;
+  end;
+  RelPath := Copy(Line, 67, Length(Line) - 66);
+  StringChangeEx(RelPath, '/', '\', True);
+  for I := 1 to Length(RelPath) do
+    if (Ord(RelPath[I]) < 32) or (Ord(RelPath[I]) > 126) then
+      exit;
+  if (RelPath = '') or (RelPath[1] = '\') or (Pos(':', RelPath) > 0) or (Pos('..', RelPath) > 0) or
+     (Pos('*', RelPath) > 0) or (Pos('?', RelPath) > 0) or (CompareText(RelPath, 'FILES.sha256') = 0) then
+    exit;
+  Result := True;
+end;
+
+function ListedIn(var Lines: TArrayOfString; RelPath: String): Boolean;
+var
+  I: Integer;
+  Hash, Other: String;
+begin
+  Result := False;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+    if ParseManifestLine(Lines[I], Hash, Other) and (CompareText(Other, RelPath) = 0) then
+    begin
+      Result := True;
+      exit;
+    end;
+end;
+
+// Removes folders that became empty, walking up but never reaching the program folder itself.
+procedure RemoveEmptyFolders(Dir: String);
+var
+  Root: String;
+begin
+  Root := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
+  while (Length(Dir) > Length(Root)) and (CompareText(Copy(Dir, 1, Length(Root) + 1), Root + '\') = 0) do
+  begin
+    if not RemoveDir(Dir) then
+      exit;
+    Dir := ExtractFileDir(Dir);
+  end;
+end;
+
+procedure RemoveIfNoLongerShipped(Line: String; var Current: TArrayOfString);
+var
+  Hash, RelPath, FileName, Actual: String;
+  Readable: Boolean;
+begin
+  if not ParseManifestLine(Line, Hash, RelPath) then
+  begin
+    if Trim(Line) <> '' then
+      Log('Kept: the previous FILES.sha256 has a line that is not a plain file inside the program folder: ' + Line);
+    exit;
+  end;
+  if ListedIn(Current, RelPath) then
+    exit;
+  FileName := ExpandConstant('{app}\') + RelPath;
+  if not FileExists(FileName) then
+    exit;
+  Actual := '';
+  Readable := True;
+  try
+    Actual := GetSHA256OfFile(FileName);
+  except
+    Readable := False;
+    Log('Kept ' + RelPath + ': it could not be read (' + GetExceptionMessage + ').');
+  end;
+  if not Readable then
+    exit;
+  if CompareText(Actual, Hash) <> 0 then
+    Log('Kept ' + RelPath + ': no longer shipped, but it changed after it was installed.')
+  else if DeleteFile(FileName) then
+  begin
+    Log('Removed ' + RelPath + ': shipped by the previous version only.');
+    RemoveEmptyFolders(ExtractFileDir(FileName));
+  end
+  else
+    Log('Could not remove ' + RelPath + '; it was left in place.');
+end;
+
+procedure RemoveFilesNoLongerShipped();
+var
+  Current: TArrayOfString;
+  I: Integer;
+begin
+  if not HasPreviousManifest then
+    exit;
+  if not LoadStringsFromFile(ExpandConstant('{app}\FILES.sha256'), Current) then
+  begin
+    Log('No old files were removed: this version''s FILES.sha256 could not be read.');
+    exit;
+  end;
+  for I := 0 to GetArrayLength(PreviousManifest) - 1 do
+    RemoveIfNoLongerShipped(PreviousManifest[I], Current);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    // Read before this version's files replace it. Absent on a first install.
+    HasPreviousManifest := LoadStringsFromFile(ExpandConstant('{app}\FILES.sha256'), PreviousManifest);
+    if HasPreviousManifest then
+      Log('Read the previous version''s FILES.sha256.');
+  end
+  else if CurStep = ssPostInstall then
+    RemoveFilesNoLongerShipped();
 end;

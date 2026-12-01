@@ -125,7 +125,8 @@ function Add-OldFile([string] $Rel, [string] $Content, [switch] $ListWithOtherHa
     Add-Content -Path (Join-Path $installDir 'FILES.sha256') -Value "$hash  $Rel" -Encoding utf8
     return $path
 }
-$gone = Add-OldFile 'runtimes\old-only\ObsidianMM.Removed.dll' 'shipped by the previous version only'
+$goneRoot = Join-Path $installDir 'old-only'   # not in the package: emptied by the upgrade, it must disappear entirely
+$gone = Add-OldFile 'old-only\nested\ObsidianMM.Removed.dll' 'shipped by the previous version only'
 $changed = Add-OldFile 'ObsidianMM.Changed.dll' 'changed after it was installed' -ListWithOtherHash
 $outside = Add-OldFile '..\ObsidianMM-outside-test.txt' 'outside the program folder'
 $absolute = Join-Path $env:TEMP 'ObsidianMM-absolute-test.txt'
@@ -138,13 +139,12 @@ $r = Invoke-Setup 'install-upgrade.log'
 if ($r.ExitCode -ne 0) { Fail "Upgrade run exited with code $($r.ExitCode)." }
 if (@(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { $_.PSChildName -eq $appId }).Count -ne 1) { Fail 'Expected exactly one Apps entry after the upgrade.' }
 Pass "upgrade over the existing install; $(Test-InstalledFiles $installDir) file(s) match"
-Check (-not (Test-Path $gone) -and -not (Test-Path (Split-Path $gone -Parent))) 'upgrade removed a file only the previous version shipped, and its emptied folder'
+Check (-not (Test-Path $gone) -and -not (Test-Path $goneRoot)) 'upgrade removed a file only the previous version shipped, and the folders it emptied'
 Check (Test-Path $changed) 'upgrade kept a no-longer-shipped file that changed after it was installed'
 Check (Test-Path $userFile) 'upgrade kept a file the user added'
 Check ((Test-Path $outside) -and (Test-Path $absolute)) 'upgrade ignored manifest paths outside the program folder'
 foreach ($leftover in $gone, $changed, $userFile, $outside, $absolute) { Remove-Item $leftover -Force -ErrorAction SilentlyContinue }
-Remove-Item (Split-Path $gone -Parent) -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $installDir 'runtimes\old-only') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $goneRoot -Recurse -Force -ErrorAction SilentlyContinue
 Assert-UserDataKept $sentinel 'upgrade'
 
 # 5. The MSI must refuse while the setup's installation exists.
