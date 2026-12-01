@@ -1,3 +1,4 @@
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 
 namespace ObsidianMM.Games;
@@ -60,6 +61,14 @@ public static class GameProfiles
         ProcessNames = ["b1-Win64-Shipping", "b1"],
         NexusDomain = "blackmythwukong",
         Frameworks = [Ue4ssForWukong, CSharpLoaderForWukong],
+
+        // Most guides put saves in the install folder (b1\Saved\SaveGames\<Steam ID>); some report the same layout under
+        // %LOCALAPPDATA%\b1. Both are backed up when they exist. Not verified on a recorded build.
+        SaveRoots =
+        [
+            new SaveRootTemplate("game", @"{GameRoot}\b1\Saved\SaveGames", "Game folder (b1\\Saved\\SaveGames)"),
+            new SaveRootTemplate("appdata", @"{LocalAppData}\b1\Saved\SaveGames", "Local AppData (b1\\Saved\\SaveGames)"),
+        ],
     };
 
     public static IReadOnlyList<GameProfile> All { get; } = [BlackMythWukong];

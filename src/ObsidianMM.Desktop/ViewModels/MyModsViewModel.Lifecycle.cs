@@ -5,6 +5,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
@@ -249,6 +250,9 @@ public sealed partial class MyModsViewModel
     /// <summary>The active installation's verification status, or null before it is known.</summary>
     internal VerificationStatus? CurrentVerification => _verificationStatus;
 
+    /// <summary>The active game as the lifecycle sees it (with the verified profile), or null without a game.</summary>
+    internal LifecycleGame? CurrentLifecycleGame => CurrentGame();
+
     /// <summary>Reloads the installed list, Vanilla Mode state and the undo label for the active game.</summary>
     public void RefreshInstalled()
     {
@@ -409,9 +413,12 @@ public sealed partial class MyModsViewModel
             LifecycleStatus = result.AllSucceeded
                 ? plan.Title + ": done."
                 : plan.Title + (result.Stopped ? ": stopped early. Some mods were not changed." : ": finished with problems.");
+            _log.Write(result.AllSucceeded ? LogLevel.Info : LogLevel.Warning, "lifecycle",
+                LifecycleStatus + " " + string.Join("; ", result.Outcomes.Select(o => (o.Succeeded ? "ok " : "FAILED ") + o.ModName + ": " + o.Message)));
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or DeploymentRefusedException)
         {
+            _log.Error("lifecycle", plan.Title + " was refused.", ex);
             LifecycleStatus = ex.Message;
             CancelPending();
         }

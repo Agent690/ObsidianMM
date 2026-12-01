@@ -24,6 +24,9 @@ public sealed record GameProfile(
     /// <summary>Frameworks whose exact layout is known for this game (Phase 15). Empty means frameworks are not offered.</summary>
     public IReadOnlyList<FrameworkProfile> Frameworks { get; init; } = [];
 
+    /// <summary>Where the game may keep its saves (Phase 17). Empty means save snapshots are not offered.</summary>
+    public IReadOnlyList<Diagnostics.SaveRootTemplate> SaveRoots { get; init; } = [];
+
     public FrameworkProfile? FindFramework(string id) =>
         Frameworks.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.OrdinalIgnoreCase));
 }

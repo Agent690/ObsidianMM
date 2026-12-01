@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
@@ -470,6 +471,7 @@ public sealed partial class MyModsViewModel
             InstallResultText = string.Create(CultureInfo.CurrentCulture,
                 $"{(automatic ? "Installed automatically under your Smart Auto rule" : "Installed")}: {result.FilesWritten} file(s) added, {shared} shared with mods already installed.");
             DecisionText = "Installed.";
+            _log.Info("install", $"{InstallResultText} Archive {preview.Session.Archive.Sha256}.");
             _session = null;
             _preview = null;
             PlanLines.Clear();
@@ -481,6 +483,7 @@ public sealed partial class MyModsViewModel
             _installer.Release(preview);
             RefreshPreview(); // the old approval is void; show the plan as it stands now
             InstallResultText = ex.Message + (ex is DeploymentFailedException { RolledBack: true } ? " The game folder was put back exactly as before." : string.Empty);
+            _log.Error("install", "Install failed: " + InstallResultText, ex);
             DecisionText = "Not installed.";
         }
         finally

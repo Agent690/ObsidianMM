@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
+  <!-- Backups (Phase 17): verified save snapshots, pins, retention and restore with a preview. -->
+  <DataTemplate DataType="{x:Type vm:BackupsViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+        <TextBlock Text="{Binding StatusText}" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                   AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+
+        <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Back up saves">
+          <StackPanel>
+            <TextBlock Text="Save backups" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="A snapshot copies your save files with the game closed, checks every copy against the original, and only then keeps it. These are separate from the backups of game files that installs make." />
+            <TextBlock Text="{Binding LocationsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Back up saves now" Command="{Binding BackUpCommand}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" />
+              <TextBox Style="{StaticResource InputTextBox}" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name for the backup (optional)" />
+            </DockPanel>
+            <CheckBox IsChecked="{Binding BackupBeforeLaunch, Mode=TwoWay}" Margin="0,10,0,0" Foreground="{DynamicResource TextPrimaryBrush}"
+                      FocusVisualStyle="{StaticResource AccentFocusVisual}">
+              <TextBlock Text="Back up saves each time the game is launched from Diagnostics" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </CheckBox>
+            <TextBlock Text="{Binding RetentionText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" BorderBrush="{DynamicResource WarningBrush}"
+                Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Restore preview">
+          <StackPanel>
+            <TextBlock Text="{Binding PreviewTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <ItemsControl ItemsSource="{Binding PreviewLines}" Margin="0,6,0,8">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal">
+              <Button Content="Restore these saves" Command="{Binding ConfirmRestoreCommand}" Style="{StaticResource AccentButton}" />
+              <Button Content="Cancel" Command="{Binding CancelRestoreCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Save snapshots">
+          <StackPanel>
+            <TextBlock Text="Snapshots" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="No save snapshots yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                       Visibility="{Binding HasSnapshots, Converter={StaticResource InverseBoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Snapshots}" Margin="0,6,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="Restore…" Command="{Binding RestoreCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                        <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                        <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                      </StackPanel>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

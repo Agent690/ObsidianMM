@@ -29,6 +29,8 @@ public static class StorageBootstrapper
         PrivateDirectory.Ensure(paths.LibraryTempDirectory);
         PrivateDirectory.Ensure(paths.StagingDirectory);
         PrivateDirectory.Ensure(paths.BackupsDirectory);
+        PrivateDirectory.Ensure(paths.SaveSnapshotsDirectory);
+        PrivateDirectory.Ensure(paths.LogsDirectory);
 
         var backup = database.Migrate();
         var removed = library.ReconcileTemporaryFiles();

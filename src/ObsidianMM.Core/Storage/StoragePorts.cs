@@ -40,3 +40,18 @@ public interface ISecretStore
     /// <summary>Returns true if a secret was removed.</summary>
     bool Remove(string name);
 }
+
+/// <summary>A library archive that nothing uses any more: no installed or pending mod version, import or found download.</summary>
+public sealed record UnusedArchive(long Id, string Sha256, string OriginalFileName, long SizeBytes, string StoredRelativePath, DateTimeOffset ImportedUtc);
+
+/// <summary>Which library archives are still in use (Phase 17 storage manager).</summary>
+public interface IArchiveUsage
+{
+    IReadOnlyList<UnusedArchive> ListUnused();
+
+    /// <summary>
+    /// Forgets an archive if it is still unused right now, and returns its stored path so the file can be deleted.
+    /// Returns null (and changes nothing) if something started using it.
+    /// </summary>
+    string? ForgetIfUnused(long archiveId);
+}

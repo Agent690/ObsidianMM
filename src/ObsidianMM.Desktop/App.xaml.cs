@@ -2,6 +2,8 @@ using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Application;
+using ObsidianMM.Core;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Desktop.Harness;
@@ -45,7 +47,10 @@ public partial class App
                 StoragePaths.Create(Path.Combine(_scratchRoot, "State"), Path.Combine(_scratchRoot, "Library")),
                 Path.Combine(_scratchRoot, "Settings"),
                 detectors,
-                new NoOpScanner("Scanning is off in CI checks.")));
+                new NoOpScanner("Scanning is off in CI checks."))
+            {
+                LocalAppData = Path.Combine(_scratchRoot, "LocalAppData"),
+            });
             CompositionRoot.InitializeStorage(_services);
 
             if (selfCheck)
@@ -95,6 +100,11 @@ public partial class App
             Shutdown(1);
             return;
         }
+
+        var log = _services.GetRequiredService<IAppLog>();
+        log.Info("app", $"{AppInfo.FullName} {AppInfo.Version} started on {Environment.OSVersion.VersionString}.");
+        DispatcherUnhandledException += (_, args) => log.Error("app", "Unexpected error in the window.", args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => log.Error("app", "Unexpected error; ObsidianMM is closing.", args.ExceptionObject as Exception);
 
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;

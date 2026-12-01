@@ -19,7 +19,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailAutoCollapsed;
 
     public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null, DownloadsViewModel? downloads = null,
-        FrameworksViewModel? frameworks = null, ProfilesViewModel? profiles = null)
+        FrameworksViewModel? frameworks = null, ProfilesViewModel? profiles = null, BackupsViewModel? backups = null, DiagnosticsViewModel? diagnostics = null)
     {
         ArgumentNullException.ThrowIfNull(tasks);
         ArgumentNullException.ThrowIfNull(appearance);
@@ -47,6 +47,8 @@ public sealed class ShellViewModel : ObservableObject
                 PageKey.Downloads => downloads,
                 PageKey.Frameworks => frameworks,
                 PageKey.Profiles => profiles,
+                PageKey.Backups => backups,
+                PageKey.Diagnostics => diagnostics,
                 _ => null,
             })));
         _currentPage = Pages[0];
@@ -69,6 +71,12 @@ public sealed class ShellViewModel : ObservableObject
         if (downloads is not null)
         {
             downloads.ArchiveReady += CheckInMyMods;
+        }
+
+        if (diagnostics is not null)
+        {
+            Diagnostics = diagnostics;
+            diagnostics.NavigateRequested += (_, page) => NavigateTo(page);
         }
 
         if (profiles is not null)
@@ -124,6 +132,8 @@ public sealed class ShellViewModel : ObservableObject
     public FrameworksViewModel? Frameworks { get; }
 
     public ProfilesViewModel? Profiles { get; }
+
+    public DiagnosticsViewModel? Diagnostics { get; }
 
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
