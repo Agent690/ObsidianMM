@@ -7,6 +7,9 @@ namespace ObsidianMM.Providers.Downloads;
 
 public class DownloadException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>Nexus Mods did not confirm that the downloaded bytes are the requested file. The download was deleted (S04).</summary>
+public sealed class DownloadVerificationException(string message) : DownloadException(message);
+
 /// <summary>The signed link is no longer valid (expired or already used).</summary>
 public sealed class DownloadLinkExpiredException(string message) : DownloadException(message);
 
@@ -18,8 +21,13 @@ public sealed record PartialInfo(long? ExpectedSize, string? ETag, DateTimeOffse
 /// (If-Range with the recorded ETag or Last-Modified) when a partial file from the same download exists. Redirects are followed manually (at most 3) and only to allowlisted HTTPS hosts. No
 /// credentials or API keys are ever sent. Sizes are enforced while streaming, not just from headers.
 /// </summary>
-public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string> allowedHosts, long maxBytes)
+public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string> allowedHosts, long maxBytes, TimeSpan? readTimeout = null)
 {
+    /// <summary>How long a download may go without receiving any data before it stops (S04).</summary>
+    public static readonly TimeSpan DefaultReadTimeout = TimeSpan.FromSeconds(60);
+
+    public TimeSpan ReadTimeout { get; } = readTimeout ?? DefaultReadTimeout;
+
     public const int MaxRedirects = 3;
 
     /// <summary>Hosts Nexus Mods serves downloads from (observed CDN domains). Subdomains are allowed.</summary>
@@ -91,7 +99,11 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
             HttpResponseMessage response;
             try
             {
-                response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                // An HttpClient would otherwise read the whole body into memory before returning (S04): stream it, so the
+                // size limit applies as bytes arrive and a partial file is written for resuming.
+                response = http is HttpClient client
+                    ? await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false)
+                    : await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             }
             catch (HttpRequestException ex)
             {
@@ -151,9 +163,28 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                 await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
                 {
                     var buffer = new byte[81920];
-                    int read;
-                    while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    while (true)
                     {
+                        // A stall is judged per read, not by a total time limit, so a large file on a slow line still finishes.
+                        idle.CancelAfter(ReadTimeout);
+                        int read;
+                        try
+                        {
+                            read = await input.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                        {
+                            await output.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+                            throw new DownloadException(string.Create(CultureInfo.InvariantCulture,
+                                $"The download stalled: no data arrived for {ReadTimeout.TotalSeconds:0} seconds. What was downloaded is kept, and the download resumes from there next time."));
+                        }
+
+                        if (read == 0)
+                        {
+                            break;
+                        }
+
                         total += read;
                         if (total > maxBytes || (expectedTotal is { } limit && total > limit))
                         {

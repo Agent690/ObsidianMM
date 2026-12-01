@@ -47,11 +47,22 @@ public sealed class NexusTests : StorageFixture
         return response;
     }
 
-    private void ServeNexus(long size = -1, string links = $$"""[{"name":"CDN","short_name":"cdn","URI":"{{Cdn}}"}]""")
+    /// <summary>The MD5 Nexus Mods records for <see cref="Archive"/>, as <c>md5_search</c> reports it.</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms", Justification = "Nexus Mods identifies files by MD5; this only mirrors its record.")]
+    private static readonly string ArchiveMd5 = Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(Archive));
+
+    private static HttpResponseMessage Md5Match(long modId = 123, long fileId = 456) => Json($$$"""
+        [{"mod":{"mod_id":{{{modId}}},"name":"Cloak","game_id":1},"file_details":{"file_id":{{{fileId}}},"name":"Main","size_in_bytes":{{{Archive.Length}}},"md5":"{{{ArchiveMd5}}}"}}]
+        """);
+
+    private void ServeNexus(long size = -1, string links = $$"""[{"name":"CDN","short_name":"cdn","URI":"{{Cdn}}"}]""",
+        Func<HttpResponseMessage>? md5Search = null)
     {
         size = size < 0 ? Archive.Length : size;
         _http.Route = request => request.RequestUri!.AbsoluteUri switch
         {
+            var u when u.EndsWith($"/games/blackmythwukong/mods/md5_search/{ArchiveMd5}.json", StringComparison.Ordinal) =>
+                md5Search?.Invoke() ?? Md5Match(),
             var u when u.EndsWith("/users/validate.json", StringComparison.Ordinal) =>
                 Json("""{"user_id":42,"key":"SHOULD-NOT-BE-KEPT","name":"Tester","is_premium":false,"is_supporter":false,"email":"x@y"}"""),
             var u when u.EndsWith("/games/blackmythwukong/mods/123.json", StringComparison.Ordinal) =>
@@ -492,6 +503,84 @@ public sealed class NexusTests : StorageFixture
         Assert.Equal("nexus:blackmythwukong:123:456", job.TargetKey);
     }
 
+    // ───────────────────────────── S04: verification against Nexus's MD5 (RISK-005) ─────────────────────────────
+
+    [Fact]
+    public async Task A_download_is_verified_against_the_MD5_Nexus_records_for_this_file()
+    {
+        _secrets.Set(NexusService.ApiKeySecret, ApiKey);
+        ServeNexus();
+
+        var result = await Service().DownloadAsync(Link(), null, null, CancellationToken.None);
+
+        Assert.True(result.VerifiedByNexus);
+        Assert.Contains(_http.Requests, r => r.Uri.EndsWith($"/mods/md5_search/{ArchiveMd5}.json", StringComparison.Ordinal));
+        Assert.Null(Assert.Single(_jobs.ListRecent(5)).Error);
+    }
+
+    [Theory]
+    [InlineData(404, 0)]   // Nexus Mods has no file with this MD5: the bytes are not what was uploaded
+    [InlineData(200, 999)] // the MD5 belongs to a different file
+    public async Task A_download_Nexus_does_not_confirm_is_deleted_and_not_imported(int status, long otherFileId)
+    {
+        _secrets.Set(NexusService.ApiKeySecret, ApiKey);
+        ServeNexus(md5Search: () => status == 404
+            ? Json("""{"message":"No File found with this hash"}""", HttpStatusCode.NotFound)
+            : Md5Match(fileId: otherFileId));
+
+        var ex = await Assert.ThrowsAsync<DownloadVerificationException>(() => Service().DownloadAsync(Link(), null, null, CancellationToken.None));
+
+        Assert.Contains("MD5", ex.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.EnumerateFiles(Paths.LibraryRoot, "*.zip", SearchOption.AllDirectories)); // nothing imported
+        Assert.False(File.Exists(Service().PartialPath(Link())));                                           // nothing kept to resume
+        Assert.Equal(DownloadState.Failed, Assert.Single(_jobs.ListRecent(5)).State);
+    }
+
+    [Fact]
+    public async Task When_Nexus_cannot_confirm_the_file_it_is_kept_and_marked_not_verified()
+    {
+        _secrets.Set(NexusService.ApiKeySecret, ApiKey);
+        ServeNexus(md5Search: () => Json("""{"message":"Internal error"}""", HttpStatusCode.InternalServerError));
+
+        var result = await Service().DownloadAsync(Link(), null, null, CancellationToken.None);
+
+        Assert.False(result.VerifiedByNexus);
+        Assert.Equal(Archive, File.ReadAllBytes(result.LibraryPath));
+        var job = Assert.Single(_jobs.ListRecent(5));
+        Assert.Equal(DownloadState.Completed, job.State);
+        Assert.Contains("not verified", job.Error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ───────────────────────────── S04: streaming and stalls (RISK-005, roadmap) ─────────────────────────────
+
+    [Fact]
+    public async Task A_stalled_download_stops_after_the_read_timeout_and_keeps_what_arrived()
+    {
+        var partial = Path.Combine(Root, "stall.part");
+        using var http = new HttpClient(new StreamHandler(() => new SlowStream(total: 256 * 1024, stallAfter: 64 * 1024), 256 * 1024)); // as the app uses it
+        var downloader = new SafeDownloader(http, SafeDownloader.NexusHosts, 1024 * 1024, readTimeout: TimeSpan.FromSeconds(1));
+        using var testLimit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+
+        var ex = await Assert.ThrowsAsync<DownloadException>(() => downloader.DownloadAsync(new Uri(Cdn), partial, 256 * 1024, null, testLimit.Token));
+
+        Assert.False(testLimit.IsCancellationRequested); // stopped by the read timeout, not by the test's own limit
+        Assert.Contains("stalled", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(64 * 1024, new FileInfo(partial).Length); // kept, so the next attempt resumes from there
+    }
+
+    [Fact]
+    public async Task A_download_is_streamed_so_the_size_limit_stops_it_early()
+    {
+        var body = new SlowStream(total: 64L * 1024 * 1024, stallAfter: long.MaxValue);
+        using var http = new HttpClient(new StreamHandler(() => body, length: null)); // as the app uses it
+        var downloader = new SafeDownloader(http, SafeDownloader.NexusHosts, maxBytes: 1024 * 1024);
+
+        await Assert.ThrowsAsync<DownloadException>(() =>
+            downloader.DownloadAsync(new Uri(Cdn), Path.Combine(Root, "big.part"), null, null, CancellationToken.None));
+
+        Assert.True(body.Served < 8L * 1024 * 1024, $"The server sent {body.Served / (1024 * 1024)} MiB before the 1 MiB limit stopped it.");
+    }
+
     [Fact]
     public async Task Unsupported_game_links_are_not_opened()
     {
@@ -603,6 +692,61 @@ public sealed class NexusTests : StorageFixture
                 request.Headers.Range?.Ranges.FirstOrDefault()?.From));
             return Task.FromResult(Route?.Invoke(request) ?? new HttpResponseMessage(HttpStatusCode.NotFound));
         }
+    }
+
+    /// <summary>Serves one streamed body for every request, the way a CDN does.</summary>
+    private sealed class StreamHandler(Func<Stream> body, long? length) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(body()) };
+            response.Content.Headers.ContentLength = length;
+            return Task.FromResult(response);
+        }
+    }
+
+    /// <summary>Zero bytes up to <c>total</c>; after <c>stallAfter</c> bytes it sends nothing until cancelled.</summary>
+    private sealed class SlowStream(long total, long stallAfter) : Stream
+    {
+        public long Served { get; private set; }
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position { get => Served; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Only asynchronous reads are expected.");
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (Served >= stallAfter)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            var count = (int)Math.Min(buffer.Length, Math.Min(total, stallAfter) - Served);
+            buffer.Span[..count].Clear();
+            Served += count;
+            return count;
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     private sealed class FakeSecrets : Core.Storage.ISecretStore

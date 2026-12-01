@@ -131,3 +131,16 @@ Newest last. Each entry says what was decided, why, and what would change it.
   An LZMA2 archive may still *declare* a larger dictionary: SharpCompress only stores history actually decoded, up to
   the limit, so declaring alone costs nothing.
 - **Revisit:** if a real mod needs more, raise the constant (`ArchiveStager.MaxDecoderMemoryBytes`) after a memory test.
+
+## D-017 — How a Nexus download is verified (S04, 2026-12-01)
+
+- **Decision:** after a download, ObsidianMM computes its MD5 and asks Nexus Mods (v1 `md5_search`) which mod files have
+  it. If Nexus answers and the requested mod file is not among them, the download is deleted and not imported. If Nexus
+  can't be asked (network, quota, server error), the file is kept, the size check still applies, and the job says
+  "not verified by Nexus Mods".
+- **Why:** Nexus file lists carry no hash (official client types), so this lookup is the only provider check. Refusing
+  every download whenever the API is briefly unavailable would make downloads unreliable for little gain. A mismatch,
+  though, is never imported.
+- **MD5:** it is what Nexus records. It detects corruption and substitution by anyone who can't make the original upload
+  collide. ObsidianMM's own SHA-256 still identifies files in the library.
+- **Cost:** one API request per completed download.

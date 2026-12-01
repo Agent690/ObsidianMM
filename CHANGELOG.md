@@ -4,6 +4,11 @@ All notable changes are listed here. Entries describe merged, tested work only; 
 
 ## Unreleased
 
+### Nexus downloads (stabilization S04)
+- Each Nexus download is checked with Nexus Mods by MD5. A file Nexus doesn't confirm as the requested mod file is deleted and not added to the library; if Nexus can't be asked, the download says "not verified".
+- Downloads are written to disk as they arrive instead of being held in memory first, so large files no longer need that much memory and an interrupted download resumes.
+- A download stops only if no data arrives for 60 seconds, instead of after 30 minutes in total, so large files on slow connections finish.
+
 ### Archive security (stabilization S03)
 - An archive that would need more than 64 MiB of memory to unpack one file is refused with a clear reason instead of "damaged". ObsidianMM now sets this limit itself every time, so nothing else can loosen it.
 - A set of deliberately malformed archives (huge dictionaries, deep folders, 100,000 entries, overlapping or lying zip entries) is tested in CI against memory and time limits.

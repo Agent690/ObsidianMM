@@ -17,6 +17,9 @@ public sealed record NexusFileInfo(long FileId, string Name, string FileName, st
 /// <summary>"This file was replaced by that one", as listed by the mod author on Nexus Mods.</summary>
 public sealed record NexusFileUpdate(long OldFileId, long NewFileId);
 
+/// <summary>A mod file Nexus Mods has on record for an MD5 hash (<c>md5_search</c>).</summary>
+public sealed record NexusMd5Match(long ModId, long FileId, long? SizeBytes);
+
 public sealed record NexusFileList(IReadOnlyList<NexusFileInfo> Files, IReadOnlyList<NexusFileUpdate> Updates);
 
 public sealed record NexusDownloadLink(string Name, string ShortName, Uri Uri);
@@ -115,6 +118,48 @@ public sealed class NexusApiClient(HttpMessageInvoker http, string applicationVe
         }
 
         return new NexusFileList(list, updates);
+    }
+
+    /// <summary>
+    /// The mod files Nexus Mods has on record with this MD5 (v1 <c>md5_search</c>; the file lists carry no hash). Empty when
+    /// Nexus has none. Several matches are possible (the same file uploaded twice), so callers check mod and file id.
+    /// Never cached.
+    /// </summary>
+    public async Task<IReadOnlyList<NexusMd5Match>> FindFilesByMd5Async(string apiKey, string game, string md5, CancellationToken cancellationToken)
+    {
+        if (md5 is not { Length: 32 } || !md5.All(char.IsAsciiHexDigitLower))
+        {
+            throw new ArgumentException("Expected a lowercase hexadecimal MD5.", nameof(md5));
+        }
+
+        JsonDocument doc;
+        try
+        {
+            doc = await GetAsync(apiKey, GamePath(game, $"mods/md5_search/{md5}.json"), cache: false, cancellationToken).ConfigureAwait(false);
+        }
+        catch (NexusApiException ex) when (ex.Status == HttpStatusCode.NotFound)
+        {
+            return []; // Nexus Mods answers 404 when no file has this hash.
+        }
+
+        using (doc)
+        {
+            var matches = new List<NexusMd5Match>();
+            if (doc.RootElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var result in doc.RootElement.EnumerateArray().Take(100))
+                {
+                    if (result.ValueKind == JsonValueKind.Object
+                        && result.TryGetProperty("mod", out var mod) && mod.ValueKind == JsonValueKind.Object && Long(mod, "mod_id") is { } modId
+                        && result.TryGetProperty("file_details", out var file) && file.ValueKind == JsonValueKind.Object && Long(file, "file_id") is { } fileId)
+                    {
+                        matches.Add(new NexusMd5Match(modId, fileId, Long(file, "size_in_bytes")));
+                    }
+                }
+            }
+
+            return matches;
+        }
     }
 
     /// <summary>

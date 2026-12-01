@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Security.Cryptography;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Providers.Downloads;
@@ -6,7 +8,11 @@ using ObsidianMM.Providers.Downloads;
 namespace ObsidianMM.Providers.Nexus;
 
 /// <summary>A finished Nexus download, imported into the immutable library and ready to be checked.</summary>
-public sealed record NexusDownloadResult(long JobId, StoredArchive Archive, string LibraryPath, string FileName, string ModName, NxmLink Link);
+public sealed record NexusDownloadResult(long JobId, StoredArchive Archive, string LibraryPath, string FileName, string ModName, NxmLink Link)
+{
+    /// <summary>True when Nexus Mods confirmed by MD5 that the downloaded bytes are this mod file (S04, RISK-005).</summary>
+    public bool VerifiedByNexus { get; init; }
+}
 
 /// <summary>Nexus Mods integration as the UI sees it. See <see cref="NexusService"/>.</summary>
 public interface INexus
@@ -183,6 +189,8 @@ public sealed class NexusService(
                 throw last ?? new DownloadException("None of the download locations is an allowed Nexus Mods address.");
             }
 
+            var (verified, note) = await VerifyAsync(key, link, partial, cancellationToken).ConfigureAwait(false);
+
             // Import under the real file name so the library keeps the right extension.
             var named = Path.Combine(paths.LibraryTempDirectory, "downloads", string.Create(CultureInfo.InvariantCulture, $"nexus-{id}"), fileName);
             Directory.CreateDirectory(Path.GetDirectoryName(named)!);
@@ -198,13 +206,18 @@ public sealed class NexusService(
                 Directory.Delete(Path.GetDirectoryName(named)!);
             }
 
-            jobs.Update(id, DownloadState.Completed, done, stored.Sha256);
+            jobs.Update(id, DownloadState.Completed, done, stored.Sha256, error: note);
             var libraryPath = Path.Combine(paths.LibraryRoot, stored.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-            return new NexusDownloadResult(id, stored, libraryPath, fileName, mod.Name, link);
+            return new NexusDownloadResult(id, stored, libraryPath, fileName, mod.Name, link) { VerifiedByNexus = verified };
         }
         catch (OperationCanceledException) when (ownsJob)
         {
             jobs.Update(id, DownloadState.Cancelled, done, error: "Cancelled. Start it again to resume.");
+            throw;
+        }
+        catch (DownloadVerificationException ex) when (ownsJob)
+        {
+            jobs.Update(id, DownloadState.Failed, 0, error: ex.Message); // Retrying the same bytes cannot help.
             throw;
         }
         catch (Exception ex) when (ownsJob && ex is NexusApiException or DownloadException or IOException or UnauthorizedAccessException)
@@ -212,6 +225,41 @@ public sealed class NexusService(
             jobs.Update(id, DownloadState.Waiting, done, error: ex.Message);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Asks Nexus Mods which file has the downloaded bytes' MD5 (S04, RISK-005). Its file lists carry no hash, so this
+    /// reverse lookup is the only provider check there is. If Nexus answers and does not list this mod file, the bytes are
+    /// not what was uploaded: the download is deleted. If Nexus cannot be asked, the file is kept, checked by size only,
+    /// and the job says so. MD5 is what Nexus records; ObsidianMM's own SHA-256 is kept for the library as before.
+    /// </summary>
+    [SuppressMessage("Security", "CA5351:Do Not Use Broken Cryptographic Algorithms", Justification = "Nexus Mods identifies files by MD5; it is used only to compare with Nexus's record.")]
+    private async Task<(bool Verified, string? Note)> VerifyAsync(string key, NxmLink link, string partial, CancellationToken cancellationToken)
+    {
+        string md5;
+        await using (var stream = new FileStream(partial, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
+        {
+            md5 = Convert.ToHexStringLower(await MD5.HashDataAsync(stream, cancellationToken).ConfigureAwait(false));
+        }
+
+        IReadOnlyList<NexusMd5Match> matches;
+        try
+        {
+            matches = await api.FindFilesByMd5Async(key, link.GameDomain, md5, cancellationToken).ConfigureAwait(false);
+        }
+        catch (NexusApiException ex)
+        {
+            return (false, "Downloaded, but not verified by Nexus Mods: it could not be asked to confirm the file (" + ex.Message + "). The size was checked.");
+        }
+
+        if (!matches.Any(m => m.ModId == link.ModId && m.FileId == link.FileId))
+        {
+            SafeDownloader.Discard(partial);
+            throw new DownloadVerificationException(
+                "The downloaded file is not the one Nexus Mods has on record for this mod file (its MD5 does not match), so it was deleted and not added to the library. Start the download again; if it happens again, report it to Nexus Mods.");
+        }
+
+        return (true, null);
     }
 
     private string RequireKey() =>

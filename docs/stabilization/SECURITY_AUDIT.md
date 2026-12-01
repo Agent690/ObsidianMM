@@ -73,8 +73,8 @@
 - **Cross-game guard:** a file downloaded for one game is refused for another (Phase 18).
 
 **Risks:**
-- RISK-005: downloads are verified by size only, with no provider hash.
-- RISK-006: the 30-minute client timeout interrupts large slow downloads.
+- RISK-005: downloads are verified by size only, with no provider hash. **Fixed in S04:** checked with Nexus by MD5 (`md5_search`, D-017; run 46689520759).
+- RISK-006: the 30-minute client timeout interrupts large slow downloads. **Fixed in S04**, and it was worse: bodies were held in memory before writing. Now streamed, with a 60-second read timeout (run 46689520759).
 
 **Tests:** `NexusTests` (37 tests, 28 cases), `DownloadQueueTests` (15), `DownloadFolderWatcherTests` (12).
 
