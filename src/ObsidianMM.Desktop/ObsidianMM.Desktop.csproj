@@ -7,8 +7,6 @@
     <RootNamespace>ObsidianMM.Desktop</RootNamespace>
     <AssemblyName>ObsidianMM</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Release packages are self-contained win-x64 (tools/package-release.ps1); listed here so the lock file covers them. -->
-    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ObsidianMM.Desktop.Tests" />

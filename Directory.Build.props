@@ -12,6 +12,10 @@
     <!-- Reproducible dependency graph: lock files are committed and CI restores in locked mode. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 
+    <!-- Release packages are self-contained win-x64 (tools/package-release.ps1). Every project lists the RID so that a
+         locked restore for that publish matches the committed lock files. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+
     <!-- Lets non-Windows hosts compile (not run) the WPF project for review tooling. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
 
