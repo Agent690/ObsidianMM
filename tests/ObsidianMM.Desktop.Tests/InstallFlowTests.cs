@@ -36,7 +36,7 @@ public class InstallFlowTests
     public async Task Preview_is_offered_only_after_a_check_with_an_active_game()
     {
         var noGame = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new NoActiveGame(), null, new FakeInstaller(), new FakeInstallSettings());
-        Assert.False(noGame.CanPreviewInstall);
+        Assert.False(noGame.Install.CanPreviewInstall);
 
         var (vm, _, _) = await Checked();
 
