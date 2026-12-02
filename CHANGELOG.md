@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### My Mods filters
+- With two or more installed mods, chips above the list show All, Enabled, Disabled, and Updates or Pinned when there are any, each with its count. They work together with the search.
+
 ### Readability
 - Text, buttons and spacing are 15 % larger by default. Settings → Appearance → Size changes this from 100 % (the original size) to 150 %.
 - The smallest text is larger, and disabled buttons are easier to read.

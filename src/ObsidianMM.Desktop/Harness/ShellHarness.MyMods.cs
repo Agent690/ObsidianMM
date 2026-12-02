@@ -109,27 +109,36 @@ internal sealed partial class ShellHarness
 
         written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
 
-        // Filter chips, when the fixture game has two or more mods at this point.
-        if (Shell.MyMods.Installed.CanFilter)
+        // Filter chips need two mods: a second, disabled fixture mod is registered for this screenshot only (never
+        // deployed), shown with the Disabled filter, then its registration is removed again.
+        var second = SeedDisabledFixtureMod(archives.Options, "Hood (fixture)", @"b1\Content\Paks\~mods\Hood_P.pak");
+        Shell.MyMods.Installed.RefreshInstalled();
+        Shell.MyMods.Installed.Filter = InstalledModFilter.Disabled;
+        Flush();
+        if (!Shell.MyMods.Installed.CanFilter || Shell.MyMods.Installed.ShownMods.Count != 1)
         {
-            Shell.MyMods.Installed.Filter = InstalledModFilter.Enabled;
-            Flush();
-            written.Add(Save(directory, "mymods-14-filter-enabled.png", 1.0));
-            Shell.MyMods.Installed.Filter = InstalledModFilter.All;
+            throw new InvalidOperationException("The Disabled filter did not show exactly the disabled fixture mod.");
         }
+
+        written.Add(Save(directory, "mymods-14-filter-disabled.png", 1.0));
+        Shell.MyMods.Installed.Filter = InstalledModFilter.All;
+        var game = _services.GetRequiredService<IActiveGame>().ActiveInstallation!;
+        _services.GetRequiredService<IModRepository>().RemoveInstalled(game.Id, second);
+        Shell.MyMods.Installed.RefreshInstalled();
     }
 
-    private void SeedDisabledFixtureMod(string archivePath)
+    private long SeedDisabledFixtureMod(string archivePath, string name = "Cloak (fixture)", string target = @"b1\Content\Paks\~mods\Cloak_P.pak")
     {
         var installation = _services.GetRequiredService<IActiveGame>().ActiveInstallation
             ?? throw new InvalidOperationException("The fixture game is not active.");
         var stored = _services.GetRequiredService<IContentLibrary>().Import(archivePath);
         var content = System.Text.Encoding.UTF8.GetBytes("light");
-        var file = new TargetFile(@"Option B - Light\Cloak_P.pak", @"b1\Content\Paks\~mods\Cloak_P.pak",
+        var file = new TargetFile(@"Option B - Light\Cloak_P.pak", target,
             Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content)), content.Length);
         var mods = _services.GetRequiredService<IModRepository>();
-        var registration = mods.RegisterPending(installation.Id, "Cloak (fixture)", stored, Path.GetFileName(archivePath), [file]);
+        var registration = mods.RegisterPending(installation.Id, name, stored, Path.GetFileName(archivePath), [file]);
         mods.MarkInstalled(installation.Id, registration.ModVersionId);
         mods.SetEnabled(installation.Id, registration.ModVersionId, false);
+        return registration.ModVersionId;
     }
 }

@@ -2,6 +2,23 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (My Mods filter chips, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; third item of the owner-requested incomplete-UI work (after #78 and #79)
+- **Branch:** `feature/mymods-filters` from `main` at f6e267d
+- **Pull request:** #80, merged as 45b2467 before its last two commits; those (the filter screenshot and this
+  evidence) follow in #81
+- **Completed:** filter chips above the installed list (All, Enabled, Disabled, and Updates or Pinned when a mod has
+  one), with counts, combined with the search; bulk actions still use only the shown, selected mods; each game keeps
+  its filter while ObsidianMM runs, not between runs (MISS-012)
+- **Changed files:** `InstalledModFilter.cs` (new), `InstalledModsViewModel.cs`, `MyModsView.xaml`, `Controls.xaml`
+  (`FilterChip`), the screenshot harness; `MyModsFilterTests` (new)
+- **Tests:** run 46967340171 before (5 new cases fail), run 46970470795 after; `mymods-14-filter-disabled.png` read
+- **Not verified:** a real game
+- **Next required action:** the owner merges #81
+- **Owner approval:** #80 merged on 2026-12-03; #81 needed
+
 ## Where things stand (readability: larger interface, solid panels, thinner glow, 2026-12-02)
 
 - **Agent:** Claude Code

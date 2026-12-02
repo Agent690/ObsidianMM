@@ -12,6 +12,23 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## My Mods filter chips (PR #80)
+
+Branch `feature/mymods-filters` from `main` at f6e267d. Runs started by hand on the branch.
+
+| Test (`MyModsFilterTests`) | Before (run 46967340171) | After (run 46970470795) |
+|---|---|---|
+| `The_filters_show_how_many_mods_each_holds` | **FAIL** | PASS |
+| `Choosing_a_filter_shows_only_those_mods_and_says_so` | **FAIL** | PASS |
+| `A_filter_and_the_search_work_together` | **FAIL** | PASS |
+| `Bulk_actions_use_only_the_mods_the_filter_shows` | **FAIL** | PASS |
+| `Each_game_keeps_its_own_filter_while_ObsidianMM_runs` | **FAIL** | PASS |
+| `With_one_mod_there_is_nothing_to_filter` | PASS (placeholder) | PASS |
+
+Run 46968629950 stopped at CS1113 (a method group on an enum extension); fixed with lambdas. Totals after: Core 206,
+Desktop 185, Integration 629, all three jobs green. The harness registers a second, disabled fixture mod for one
+screenshot, checks that the Disabled filter shows exactly it, then removes the registration.
+
 ## Readability: interface size, solid panels, thinner glow (PR #74)
 
 Branch `fix/ui-readability-scale` from `main` at 4853f4b. Tests first (edc65f1; raw-string delimiters fixed in 0cc07ea after run 46931774839 stopped at CS8998),
