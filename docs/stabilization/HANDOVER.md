@@ -2,7 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (CQA-02 audit repairs, 2026-12-02)
+## Where things stand (CQA-03: temporary files journaled first, 2026-12-02)
+
+- **Agent:** Claude Code
+- **Phase:** NEXT_PHASE_ROADMAP.md step 2, the Claude Code item
+- **Branch:** `stabilization/cqa-03-journal-temp`
+- **Starting commit:** `main` at bcd2487
+- **Latest commit:** 439d487 (merged as 70f02ed; `main` run 46890022195 green). These evidence lines followed in #65
+- **Pull request:** #64, merged
+- **Completed:** `WriteTemporary` and recovery's `RestoreBackup` journal a temporary file's name before writing it; recovery
+  removes a named, plain, never-completed temporary file and leaves unnamed ones alone (D-022)
+- **Changed files:** `Deployment/DeploymentCoordinator.cs`, `DeploymentJournal.cs`, `FaultInjection.cs`;
+  `CrashRecoveryTests`; DECISIONS, BUG_TRACKER, TEST_MATRIX, NEXT_PHASE_ROADMAP, CHANGELOG, this ledger
+- **Confirmed defects:** BUG-010 (Low), six failing cases in run 46887664728
+- **Tests:** run 46887664728 before (6 fail), run 46888759706 after (**953 pass**, all jobs green)
+- **Remaining problems:** the rest of step 2 is assigned to Codex in NEXT_PHASE_ROADMAP.md (bounded wait in
+  `ArchiveWorker`, `RetryRecoveryAsync` error coverage, SECURITY_AUDIT §10 wording, pinned actions)
+- **Security risks:** none new. An extra journal record per step (about 0.1 KB)
+- **Next required action:** Codex's step 2 tickets; owner holds in step 3
+- **Owner approval:** given: #64 merged on 2026-12-02
+
+## Earlier: CQA-02 audit repairs (2026-12-02)
 
 - **Agent:** Claude Code (cloud workspace, no NuGet)
 - **Branch:** `stabilization/cqa-02-audit-repairs` from `main` at a4465e6

@@ -12,6 +12,24 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## CQA-03: temporary files journaled before they are written (PR #64)
+
+Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then
+the fix with D-022 (439d487).
+
+| Test (`CrashRecoveryTests`) | Before (run 46887664728) | After (run 46888759706) |
+|---|---|---|
+| `A_crash_between_the_temporary_copy_and_its_journal_record_leaves_no_hidden_file` (steps 0, 1, 2) | **FAIL** ×3 | PASS ×3 |
+| `A_partly_written_temporary_file_is_removed_by_recovery` | **FAIL** | PASS |
+| `A_temporary_file_the_journal_does_not_name_is_left_alone` | **FAIL** (the crash point did not exist yet) | PASS |
+| `A_crash_while_recovery_restores_a_backup_leaves_no_hidden_file` | **FAIL** | PASS |
+
+Totals after: **953 passed / 0 failed** (Core 199, Desktop 161, Integration 593); all three jobs green, with the startup
+self-check, screenshots and installer checks. Every existing crash-recovery case still passes. Screenshots compared with
+`main` run 46883782715: the only real change is on Diagnostics, where the journal folder is 0.6 KB larger (one more
+small record per step); the rest are clock times and the known Games path wrap. Merged as 70f02ed: `main` run
+46890022195 green.
+
 ## CQA-02 audit repairs
 
 Ran on Ubuntu 24.04 x64 with .NET SDK 10.0.115 (Ubuntu package). **NuGet was blocked**, so a local empty package
