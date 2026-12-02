@@ -12,11 +12,15 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed files:** `ArchiveCheckViewModel.cs`, `ArchiveWorker.cs`, `App.xaml.cs`, `NxmLink.cs`,
   `ProfileManifest.cs`, `DpapiSecretStore.cs`, `ObsidianDatabase.cs`; tests in `MyModsViewModelTests`,
   `ProfileManifestTests`, `NexusTests`; this ledger, BUG_TRACKER, TEST_MATRIX, CHANGELOG
-- **Tests:** see TEST_MATRIX.md, "CQA-02". Core 199/199 locally; Desktop and Integration **not run**
+- **Tests:** see TEST_MATRIX.md, "CQA-02". Core 199/199 locally. Windows CI in PR #62: run 46881529414 (the new
+  refusal-message test fails as intended), run 46882664777 **all green, 947 tests**
 - **Release gate:** HOLD. (Corrected 2026-12-02: CI was already working again; CQA-01 passed on Windows in main run
-  46868214049. CQA-02 is verified in PR #62.)
+  46868214049. CQA-02 passed on Windows in run 46882664777, PR #62.) Still on hold for the owner items in ROADMAP.md.
+- **Pull request:** #62, applied from the patch with `git am` (042c48f), plus a visible message for a refused check
+  and corrected documents. **Merged** at 7a591ca (96ac381); `main` run 46883782715 green. These evidence lines came
+  one minute after the merge, in #63
 - **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
-- **Owner approval:** none yet. Not merged, not pushed by the assistant
+- **Owner approval:** given: #62 merged on 2026-12-02
 
 ## Earlier: CQA-01 repairs (2026-12-02)
 

@@ -27,7 +27,17 @@ removed in a scratch copy only.
 | `tests/ObsidianMM.Core.Tests`, compiled with a minimal xunit stand-in and a reflection runner | **199 passed / 0 failed** with CQA-02; **198 / 1 failed** on `main` a4465e6 with only the new test case (RISK-009) |
 | Desktop, Desktop.Tests, Integration.Tests | **NOT RUN**: they need NuGet packages, WPF reference packs and Windows |
 
-**HOLD for Windows CI.** BUG-008, BUG-009 and RISK-010 are fixed in Desktop code that was not compiled here.
+**Windows CI (PR #62, branch `stabilization/cqa-02-audit-repairs`):**
+
+| Run | Commit | Result |
+|---|---|---|
+| 46881529414 | 700bcea: the CQA-02 patch (042c48f) plus one new test with a placeholder | Build and format pass. Core **199**, Integration **587**, Desktop **160 passed / 1 failed**: the failure is the new `A_refused_check_says_so_on_the_page_until_the_next_check`, as intended. Every test the patch added passes, among them BUG-008's and RISK-009's |
+| 46882664777 | 7a591ca: the visible refusal message, documents corrected | **All three jobs green. 947 passed / 0 failed** (Core 199, Desktop 161, Integration 587); startup self-check, screenshots, installer and package checks. Screenshots compared with main run 46868214049: unchanged apart from clock times and the known Games path wrap |
+
+After the merge (96ac381): `main` run 46883782715, all jobs green.
+
+Not verified by any test: BUG-009's failure path (Windows refusing to start the worker) and RISK-010 (a link carrying
+extra arguments).
 
 ## CQA-01 repairs
 

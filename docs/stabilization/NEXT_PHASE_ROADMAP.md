@@ -44,16 +44,16 @@ Fixes (details in BUG_TRACKER.md, "CQA-02"):
    checks shared one cancellation source. The first to finish disposed it and set it to null, and the second then threw
    inside the shell's `async void` handler, which closes the app. A check started during an install also cleared the
    busy flag of the running install. `CheckAsync` now refuses while My Mods is busy and logs why. A test was added in
-   `MyModsViewModelTests` (not run: needs Windows).
+   `MyModsViewModelTests`; it passed on Windows (run 46882664777). The page now also shows why a check was refused.
 2. **BUG-009 (Low, crash).** If Windows refused to start the archive worker (CQA-01), `Win32Exception` escaped every
-   handler. It is now a normal refusal: "nothing was unpacked". Not run (needs Windows).
+   handler. It is now a normal refusal: "nothing was unpacked". The failure path has no test.
 3. **RISK-009 (Low, hardening).** In .NET, `$` also matches just before a trailing newline. The download-key pattern
    (applied after URL decoding, so `%0A` gets through), the secret-name pattern and the profile-file hash pattern all
    accepted a value ending in `\n`. They are now anchored with `\z`. Shown failing before and passing after
-   (`ProfileManifestTests`; one new `NexusTests` case is not run here because it needs SQLite).
+   (`ProfileManifestTests`; the new `NexusTests` case passed on Windows, run 46882664777).
 4. **RISK-010 (Low, hardening).** When an `nxm://` link is on the command line, ObsidianMM now ignores `--measure`,
    `--screenshots`, `--self-check`, `--archive-worker` and `--unregister-nxm-handler`. A link comes from a web page, and
-   two of these switches write files to a path given on the command line. Not run (needs Windows).
+   two of these switches write files to a path given on the command line. No automated test.
 
 ## 3. The next phase: "V1 release candidate", in order
 
@@ -63,7 +63,7 @@ Each step has a gate. Don't start a step until the one before has passed, except
 - CI works again (main run 46868214049, 2026-12-02 11:08 UTC), and CQA-01 passed in it.
 - Open one draft PR containing CQA-02 (#62). Read every job log: build, format, all three test projects, `--self-check`,
   setup, MSI and zip tests, and the NXM registry tests.
-- CQA-02 changes Desktop code that has not run anywhere yet (`ArchiveCheckViewModel`, `ArchiveWorker`, `App.xaml.cs`).
+- **Done:** PR #62, run 46882664777, all jobs green with 947 tests.
 - **Gate:** the run is green with at least 943 tests plus the CQA-02 additions, and its run id is recorded in
   TEST_MATRIX.md.
 
