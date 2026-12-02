@@ -90,7 +90,7 @@ public class ThemeCatalogTests(ITestOutputHelper output)
         {
             ("TextPrimary", tokens.TextPrimary, 7.0),
             ("TextSecondary", tokens.TextSecondary, ThemePalette.MinimumTextContrast),
-            ("TextMuted", tokens.TextMuted, 7.0),
+            ("TextMuted", tokens.TextMuted, ThemePalette.MinimumTextContrast),
             ("AccentText", tokens.AccentText, ThemePalette.MinimumTextContrast),
             ("Success", tokens.Success, ThemePalette.MinimumTextContrast),
             ("Warning", tokens.Warning, ThemePalette.MinimumTextContrast),

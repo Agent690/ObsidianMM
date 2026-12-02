@@ -12,13 +12,6 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
-## Desktop text readability (PR #71)
-
-- Before (`e38096d`): [run 46924023151](https://github.com/Agent690/ObsidianMM/actions/runs/46924023151). All seven theme tests failed against the new 7:1 muted-text target. Measured per-theme minimums ranged from 5.21:1 to 5.82:1.
-- After (`66fb0b8`): [run 46926268876](https://github.com/Agent690/ObsidianMM/actions/runs/46926268876). All three CI jobs passed. Windows ran 199 Core, 164 Desktop and 595 Integration tests. The WPF screenshot harness, startup self-check and packaging checks passed. The measured minimums ranged from 7.20:1 to 8.11:1.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`, `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build` and `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`. Linux locked restore, Release cross-build and format check passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions were verified in CI.
-- Owner display and game testing remain pending.
-
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
 Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then

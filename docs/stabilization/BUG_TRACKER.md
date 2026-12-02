@@ -3,12 +3,6 @@
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
 
-## Desktop readability (PR #71)
-
-| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
-|---|---|---|---|---|---|---|
-| BUG-013 | Low | Desktop readability | Captions, status labels and inline actions were hard to read. Small text used sizes down to 11 DIP, and muted text had a worst-case contrast of 5.21:1. | Shared styles in `Themes/Controls.xaml`, `ThemePalette.cs` and `ThemeCatalogTests` | All seven theme cases fell below the new 7:1 target before the fix. [Run 46924023151](https://github.com/Agent690/ObsidianMM/actions/runs/46924023151). | Minimum muted-text contrast is now 7.20:1. Enlarged small text and changed accent-colored labels and links to use the contrast-checked brush. [Run 46926268876](https://github.com/Agent690/ObsidianMM/actions/runs/46926268876). Owner review pending. |
-
 ## CQA-01 independent review follow-ups
 
 | Severity | Finding | Repair and evidence still needed |
