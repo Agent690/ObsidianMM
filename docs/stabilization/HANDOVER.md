@@ -17,9 +17,10 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Release gate:** HOLD. (Corrected 2026-12-02: CI was already working again; CQA-01 passed on Windows in main run
   46868214049. CQA-02 passed on Windows in run 46882664777, PR #62.) Still on hold for the owner items in ROADMAP.md.
 - **Pull request:** #62, applied from the patch with `git am` (042c48f), plus a visible message for a refused check
-  and corrected documents. Not merged; waiting for owner approval
+  and corrected documents. **Merged** at 7a591ca (96ac381); `main` run 46883782715 green. These evidence lines came
+  one minute after the merge, in #63
 - **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
-- **Owner approval:** none yet. Not merged, not pushed by the assistant
+- **Owner approval:** given: #62 merged on 2026-12-02
 
 ## Earlier: CQA-01 repairs (2026-12-02)
 
