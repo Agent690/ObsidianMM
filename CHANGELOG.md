@@ -4,6 +4,10 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Overview page
+- The Overview page now shows your game, whether it is verified on this PC, your installed mods, updates, the latest save backup and Mod Doctor, a "Check and launch" button, and what to do next.
+- The right panel's Quick actions list the same next steps, and the top bar shows whether the game is verified.
+
 ### Recovery (CQA-03)
 - If ObsidianMM stops while it is copying a mod file into the game folder, the next start now removes the hidden temporary file it was writing. Before, it could be left in the mods folder.
 

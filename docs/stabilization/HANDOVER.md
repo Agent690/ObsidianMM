@@ -2,6 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (Overview page, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; the owner asked to finish incomplete UI work, starting with the Overview page
+- **Branch:** `feature/overview-page` from `main` at 4853f4b
+- **Pull request:** #78 (draft)
+- **Completed:** the Overview page shows the active game and whether it is verified (installs are a dry run until
+  then), a summary of installed mods, updates, the newest save snapshot and Mod Doctor, "Check and launch" with "back up
+  saves first" (the Diagnostics page's own commands), and the next steps, each opening the page that does it. The right
+  panel's Quick actions list the same steps instead of "None yet", and the top bar shows the game's status instead of
+  "Game status unknown" (MISS-010)
+- **Changed files:** `OverviewViewModel.cs` (new), `Views/OverviewView.xaml` (new), `ShellViewModel.cs`,
+  `DiagnosticsViewModel.cs` (`HasReport`), `PageCatalog.cs` (summary), `MainWindow.xaml` (view, quick actions),
+  the screenshot harness; `OverviewViewModelTests` (new), one assertion in `AppearanceViewModelTests`
+- **Tests:** run 46946307807 before (7 new cases fail), run 46951249485 after; screenshots `overview-1-game.png` and the
+  1000 px narrow overview read from the runs
+- **Not verified:** a real game and a real launch from the page (fixtures only)
+- **Next required action:** the owner reviews #78; then the next item of the incomplete-UI list (details pane and
+  right-click menus on My Mods)
+- **Owner approval:** needed to merge
+
 ## Where things stand (after CQA-04, 2026-12-02)
 
 - **Agent:** Claude Code

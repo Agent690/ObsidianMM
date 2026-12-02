@@ -142,6 +142,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-005 | Save backups | No warning that Steam Cloud may overwrite a restored save. | — **Done in S02:** the restore preview mentions Steam Cloud for Steam games (`SaveBackupTests.The_restore_preview_mentions_Steam_Cloud_for_a_Steam_game`) | S02 or S10 |
 | MISS-006 | Performance | No search across mod records, so the "10k records < 200 ms" target cannot be measured. **Done in S09:** search across installed mods (name, version, archive file name; every word must match). With 10,000 synthetic installed mods in `--measure`, the slowest of four searches took 57 ms on the CI runner (run 46746668270). Reference hardware not measured yet (owner) | — | S09 |
 | MISS-007 | Stellar Blade | Mods that need UE4SS, and `LogicMods`, are refused: no reviewed framework profile exists. | Decide whether it is wanted | Later |
+| MISS-010 | Overview | **The Overview page was an empty placeholder** ("Planned for Phase 11", long after Phase 11), the right panel's Quick actions always said "None yet", and the top bar always said "Game status unknown". **Done in #78:** the page, quick actions and status. Before: run 46946307807 (7 new cases fail) | — | UI |
 | MISS-008 | QA | No run on consumer Windows 10/11 or on reference hardware; CI is Windows Server. | Run the clean-install and installer scripts plus `--measure` | S10 |
 
 ## Maintainability

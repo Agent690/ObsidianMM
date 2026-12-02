@@ -12,6 +12,25 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## Overview page (PR #78)
+
+Branch `feature/overview-page` from `main` at 4853f4b. Runs started by hand on the branch.
+
+| Test (`OverviewViewModelTests`) | Before (run 46946307807) | After (run 46951249485) |
+|---|---|---|
+| `The_overview_page_has_content_instead_of_a_planned_phase_placeholder` | **FAIL** | PASS |
+| `Without_a_game_the_first_step_is_to_add_one` | **FAIL** | PASS |
+| `An_unverified_game_says_installs_are_a_dry_run_and_offers_the_check_first` | **FAIL** | PASS |
+| `A_game_without_mods_suggests_checking_an_archive` | **FAIL** | PASS |
+| `Verifying_the_game_updates_the_status_and_the_steps` | **FAIL** | PASS |
+| `Choosing_another_game_refreshes_the_overview` | **FAIL** | PASS |
+| `The_top_bar_shows_the_game_status_instead_of_unknown` | **FAIL** | PASS |
+
+Run 46948005085 (first implementation) caught two existing tests: `ShellViewModelTests.Palette_navigates_to_a_page`
+("go back" ranked Overview above Backups because the new summary said "backups"; the summary now says "saves") and
+`Settings_page_hosts_the_appearance_view_model` (it listed pages without a body; Overview now always has one, so it was
+added to that list). Totals after: Core 199, Desktop 172, Integration 599, all jobs green.
+
 ## CQA-04: Codex's step-2 tickets (#66, #67, #68)
 
 Each PR started from `main` at acd4888 and reported its totals against that base, so the per-PR counts differ.
