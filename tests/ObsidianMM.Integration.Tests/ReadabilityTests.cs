@@ -60,7 +60,7 @@ public partial class ReadabilityTests
     [GeneratedRegex("""FontSize="(?<size>[0-9.]+)"|Property="FontSize"\s+Value="(?<size>[0-9.]+)"|FontSize\s*=\s*(?<size>[0-9.]+)\b""")]
     private static partial Regex FontSizes();
 
-    [GeneratedRegex("""Property="Opacity"\s+Value="(?<value>[0-9.]+)"|\bOpacity="(?<value>0?\.[0-9]+)"""")]
+    [GeneratedRegex("""Property="Opacity"\s+Value="(?<value>[0-9.]+)"|\bOpacity="(?<value>0?\.[0-9]+)(?=")""")]
     private static partial Regex Opacities();
 
     private static string RepositoryRoot { get; } = FindRepositoryRoot();

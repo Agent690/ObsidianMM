@@ -293,7 +293,7 @@ public class ThemeServiceTests
         Assert.Equal(factor, transform.ScaleX, 3);
         Assert.Equal(factor, transform.ScaleY, 3);
         Assert.True(transform.IsFrozen);
-        Assert.Equal(mode, dict["UiTextFormattingMode"]);
+        Assert.Equal(mode, Assert.IsType<TextFormattingMode>(dict["UiTextFormattingMode"]));
     }
 
     [Fact]
