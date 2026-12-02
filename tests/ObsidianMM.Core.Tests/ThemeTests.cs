@@ -139,4 +139,21 @@ public class AppearanceSettingsTests
     [InlineData(40, true, false)]
     public void Effects_are_off_when_reduced_or_glow_is_zero(int glow, bool reduced, bool expected) =>
         Assert.Equal(expected, new AppearanceSettings("cyan", glow, reduced).EffectsEnabled);
+
+    [Fact]
+    public void The_interface_is_larger_than_the_original_design_by_default()
+    {
+        Assert.Equal(115, AppearanceSettings.DefaultUiScale);
+        Assert.Equal(115, AppearanceSettings.Default.UiScale);
+    }
+
+    [Theory]
+    [InlineData(40, 100)]
+    [InlineData(100, 100)]
+    [InlineData(125, 125)]
+    [InlineData(127, 125)]
+    [InlineData(128, 130)]
+    [InlineData(400, 150)]
+    public void Normalize_keeps_the_interface_size_between_100_and_150_in_steps_of_5(int saved, int expected) =>
+        Assert.Equal(expected, new AppearanceSettings("cyan", 40, false, saved).Normalize().UiScale);
 }

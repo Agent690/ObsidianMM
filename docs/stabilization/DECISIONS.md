@@ -210,3 +210,18 @@ Newest last. Each entry says what was decided, why, and what would change it.
 - **Why:** a crash between the copy and the old journal record left a hidden file in the mods folder that no one knew
   about (NEXT_PHASE_ROADMAP.md, step 2). Evidence: `CrashRecoveryTests`, six cases failing in run 46887664728.
 
+
+## D-023 — Larger interface by default, solid panels, thinner glow (readability, 2026-12-02)
+
+- **Decision:** Settings → Appearance gains **Size** (text and layout, 100–150 %, steps of 5). The whole window is laid
+  out larger through one `LayoutTransform`, so text, controls and spacing grow together. The default is **115 %**, and
+  a settings file saved before the setting existed gets the default too. At 100 % text keeps `Display` formatting; at
+  larger sizes it uses `Ideal`, which is drawn at the scaled size instead of being snapped at the original one. The
+  smallest window and the right-rail collapse width are measured after scaling.
+- **Panels are solid:** the glass brush is no longer see-through. With effects on it is the colour that 80 % panel
+  over the canvas gave before, so themes look the same; reduced effects uses the plain panel colour. The command
+  palette's backdrop is the solid canvas colour. This supersedes the "72–82 % opacity" glass token in DESIGN_SYSTEM.md.
+- **Glow is a thin halo:** blur radius 2–10 (was 4–20), opacity 0.12–0.42 (was 0.15–0.60). It still never sits on text.
+- **Floors:** no text below 13 units before scaling (15 at the default size); disabled controls fade to 60 % (was 45 %).
+  `ReadabilityTests` checks every XAML file.
+- **Why:** the owner found the text too small and the glow and see-through panels blurry (2026-12-02).

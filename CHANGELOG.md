@@ -8,6 +8,14 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 - The Overview page now shows your game, whether it is verified on this PC, your installed mods, updates, the latest save backup and Mod Doctor, a "Check and launch" button, and what to do next.
 - The right panel's Quick actions list the same next steps, and the top bar shows whether the game is verified.
 
+### My Mods filters
+- With two or more installed mods, chips above the list show All, Enabled, Disabled, and Updates or Pinned when there are any, each with its count. They work together with the search.
+
+### Readability
+- Text, buttons and spacing are 15 % larger by default. Settings → Appearance → Size changes this from 100 % (the original size) to 150 %.
+- The smallest text is larger, and disabled buttons are easier to read.
+- Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
+
 ### Recovery (CQA-03)
 - If ObsidianMM stops while it is copying a mod file into the game folder, the next start now removes the hidden temporary file it was writing. Before, it could be left in the mods folder.
 

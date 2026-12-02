@@ -2,100 +2,67 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (Overview page, 2026-12-03)
+## Where things stand (Overview page, #78 updated to main, 2026-12-03)
 
 - **Agent:** Claude Code
-- **Phase:** not a stabilization phase; the owner asked to finish incomplete UI work, starting with the Overview page
-- **Branch:** `feature/overview-page` from `main` at 4853f4b
+- **Phase:** not a stabilization phase; first item of the owner-requested incomplete-UI work (MISS-010)
+- **Branch:** `feature/overview-page`, first from `main` at 4853f4b; `main` at c824316 merged in (no rebase, no
+  force-push)
 - **Pull request:** #78 (draft)
 - **Completed:** the Overview page shows the active game and whether it is verified (installs are a dry run until
-  then), a summary of installed mods, updates, the newest save snapshot and Mod Doctor, "Check and launch" with "back up
-  saves first" (the Diagnostics page's own commands), and the next steps, each opening the page that does it. The right
-  panel's Quick actions list the same steps instead of "None yet", and the top bar shows the game's status instead of
-  "Game status unknown" (MISS-010)
+  then), a summary of installed mods, updates, the newest save snapshot and Mod Doctor, "Check and launch" with "back
+  up saves first" (the Diagnostics page's own commands), and the next steps, each opening the page that does it. The
+  right panel's Quick actions list the same steps instead of "None yet", and the top bar shows the game's status
+  instead of "Game status unknown"
+- **Merge with `main`:** conflicts only in `MainWindow.xaml` (#74 wrapped the window in a scaling host and indented
+  it) and the four records. `MainWindow.xaml` is `main`'s, with the two Overview changes applied again (the view's
+  resource dictionary and the Quick actions panel). The records are `main`'s plus this work's entries
 - **Changed files:** `OverviewViewModel.cs` (new), `Views/OverviewView.xaml` (new), `ShellViewModel.cs`,
-  `DiagnosticsViewModel.cs` (`HasReport`), `PageCatalog.cs` (summary), `MainWindow.xaml` (view, quick actions),
-  the screenshot harness; `OverviewViewModelTests` (new), one assertion in `AppearanceViewModelTests`
-- **Tests:** run 46946307807 before (7 new cases fail), run 46951249485 after; screenshots `overview-1-game.png` and the
-  1000 px narrow overview read from the runs
-- **Not verified:** a real game and a real launch from the page (fixtures only)
-- **Next required action:** the owner reviews #78; then the next item of the incomplete-UI list (details pane and
-  right-click menus on My Mods)
+  `DiagnosticsViewModel.cs` (`HasReport`), `PageCatalog.cs` (summary), `MainWindow.xaml`, the screenshot harness;
+  `OverviewViewModelTests` (new), one assertion in `AppearanceViewModelTests`; HANDOVER, BUG_TRACKER, TEST_MATRIX,
+  CHANGELOG
+- **Tests:** before: run 46946307807 (7 new cases fail); after the merge with `main`: TEST_MATRIX.md, "Overview page"
+- **Records reconciled here:** #74, #75, #80/#81 and the CQA-03/CQA-04 entries now say merged; the CQA-04 review
+  outcome lost with #76 is summarised again in BUG_TRACKER.md
+- **Not verified:** a real game and a real launch from the page; a physical monitor
+- **Next required action:** the owner reviews #78; then #79 is updated the same way
 - **Owner approval:** needed to merge
 
-## Where things stand (after CQA-04, 2026-12-02)
+## Earlier: My Mods filter chips (2026-12-03)
 
 - **Agent:** Claude Code
-- **Phase:** none; documents only. NEXT_PHASE_ROADMAP.md step 2 is done except one item
-- **Branch:** `docs/organize-ledgers` from `main` at 9feeb6c
-- **Completed:** the CQA-04 entries that arrived from four parallel PRs are gathered into one section each here, in
-  BUG_TRACKER.md and in TEST_MATRIX.md, with their merge commits; this entry is now the first one
-- **State of `main`:** 9feeb6c, run 46921318235 green: **958 tests** (Core 199, Desktop 164, Integration 595), startup
-  self-check, screenshots, installer and package checks
-- **Open:**
-  - The archive worker wording (#69) was reverted in #70 (3fdb2d1) without a stated reason. README.md, THREAT_MODEL.md
-    and SECURITY_AUDIT.md §10 again say parsing runs in the app's own process; since CQA-01 it runs in a separate
-    worker process with the same rights (not a sandbox). Owner decision needed.
-  - Claude Code's independent review of #66, #67 and #68: done, no defect found (BUG_TRACKER.md, CQA-04).
-  - The draft release workflow changed in #68 has not been run (owner only).
-- **Next required action:** the owner decides about #69; then the owner holds in step 3
-  (S08 logo and eighth theme, S09 `--measure` on the reference PC, MISS-002 Nexus, MISS-003 signing)
-- **Owner approval:** needed to merge this PR
+- **Phase:** not a stabilization phase; third item of the owner-requested incomplete-UI work (after #78 and #79)
+- **Branch:** `feature/mymods-filters` from `main` at f6e267d
+- **Pull request:** #80, merged as 45b2467 before its last two commits; those (the filter screenshot and this
+  evidence) follow in #81
+- **Completed:** filter chips above the installed list (All, Enabled, Disabled, and Updates or Pinned when a mod has
+  one), with counts, combined with the search; bulk actions still use only the shown, selected mods; each game keeps
+  its filter while ObsidianMM runs, not between runs (MISS-012)
+- **Changed files:** `InstalledModFilter.cs` (new), `InstalledModsViewModel.cs`, `MyModsView.xaml`, `Controls.xaml`
+  (`FilterChip`), the screenshot harness; `MyModsFilterTests` (new)
+- **Tests:** run 46967340171 before (5 new cases fail), run 46970470795 after; `mymods-14-filter-disabled.png` read
+- **Not verified:** a real game
+- **Next required action:** none (#81 merged as 955eaa3)
+- **Owner approval:** given: #80 and #81 merged on 2026-12-03
 
-## Earlier: CQA-04, Codex's step-2 tickets (2026-12-02)
+## Earlier: readability: larger interface, solid panels, thinner glow (2026-12-02)
 
-Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged and reverted (#70).
-
-### #66: database errors during recovery retries (BUG-012)
-
-- **Agent:** Codex
-- **Phase:** NEXT_PHASE_ROADMAP.md step 2
-- **Branch:** `stabilization/cqa-04-retry-errors`
-- **Starting commit:** main at acd4888
-- **Latest implementation commit:** 3b3ea17
-- **Pull request:** #66, merged as 2fb41ee
-- **Completed:** Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally.
-- **Changed files:** DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
-- **Confirmed defects:** BUG-012. Both database exceptions escaped in the test-first Windows run ([run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750)).
-- **Tests:** [Before 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) and [after 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Core 199, Desktop 163, Integration 593 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- **Remaining problems:** No testing on a real game or consumer Windows.
-- **Security risks:** None new.
-- **Next required action:** none; independently reviewed by Claude Code, no defect found (BUG_TRACKER.md, CQA-04).
-- **Owner approval:** given: merged on 2026-12-02
-
-### #67: bounded archive worker shutdown (BUG-011)
-
-- **Agent:** Codex
-- **Phase:** NEXT_PHASE_ROADMAP.md step 2
-- **Branch:** `stabilization/cqa-04-worker-wait`
-- **Starting commit:** main at acd4888
-- **Latest implementation commit:** d8e28bc
-- **Pull request:** #67, merged as 34822b7
-- **Completed:** Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock.
-- **Changed files:** ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
-- **Confirmed defects:** BUG-011. The shutdown watchdog expired in the test-first Windows run ([run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759)).
-- **Tests:** [Before 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) and [after 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Core 199, Desktop 162, Integration 595 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- **Remaining problems:** No testing on a real game or consumer Windows.
-- **Security risks:** The worker still has the same user rights as the app. Sandboxing remains in the post-V1 backlog.
-- **Next required action:** none; independently reviewed by Claude Code, no defect found (BUG_TRACKER.md, CQA-04).
-- **Owner approval:** given: merged on 2026-12-02
-
-### #68: pinned actions, no cache for release drafts (RISK-012)
-
-- **Agent:** Codex
-- **Phase:** NEXT_PHASE_ROADMAP.md step 2
-- **Branch:** `chore/cqa-04-pin-actions`
-- **Starting commit:** main at acd4888
-- **Latest implementation commit:** f6a4443
-- **Pull request:** #68, merged as 72af521
-- **Completed:** Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it.
-- **Changed files:** .github/workflows/ci.yml, release-build.yml and release-draft.yml, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
-- **Confirmed defects:** None. RISK-012 was identified by workflow inspection.
-- **Tests:** [Before 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) and [after 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Core 199, Desktop 161, Integration 593 passed after. Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- **Remaining problems:** The owner-only Draft release run is not verified. It was not dispatched.
-- **Security risks:** Draft execution with caching disabled still requires the owner to exercise the manual workflow.
-- **Next required action:** none; independently reviewed by Claude Code, no defect found (BUG_TRACKER.md, CQA-04).
-- **Owner approval:** given: merged on 2026-12-02
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; the owner asked for larger text and UI and less blur
+- **Branch:** `fix/ui-readability-scale` from `main` at 4853f4b (after #71 was reverted in #73)
+- **Pull request:** #74, merged as f6e267d
+- **Completed:** Settings → Appearance → Size (100–150 %, default 115 %) scales the whole window; text uses Ideal
+  formatting when scaled; panels and the palette backdrop are solid; the glow is a thin halo; no text below 13 and
+  disabled controls at 60 %; the top bar's chips give way to the search box in narrow windows (D-023, MISS-009)
+- **Changed files:** `AppearanceSettings.cs`, `JsonAppearanceSettingsStore.cs`, `ThemeService.cs`,
+  `AppearanceViewModel.cs`, `ShellViewModel.cs`, `MainWindow.xaml`, `Controls.xaml`, `SettingsView.xaml`, three other
+  views (font floor), the screenshot harness; tests in Core, Desktop and Integration (`ReadabilityTests`); DECISIONS,
+  DESIGN_SYSTEM, CHANGELOG, this ledger, BUG_TRACKER, TEST_MATRIX
+- **Tests:** run 46932506019 before (30 new cases fail), run 46933395642 after (**1009 pass**: Core 206, Desktop 178,
+  Integration 625; all three jobs green). Screenshots read from run 46933395642
+- **Not verified:** how text looks on a real monitor at Windows display scaling above 100 %; only CI screenshots
+- **Next required action:** none; a physical-monitor check is still not verified
+- **Owner approval:** given: #74 merged on 2026-12-02
 
 ## Earlier: CQA-03, temporary files journaled first (2026-12-02)
 
@@ -117,6 +84,23 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 - **Next required action:** Codex's step 2 tickets; owner holds in step 3
 - **Owner approval:** given: #64 merged on 2026-12-02
 
+## Earlier: CQA-04, Bound archive worker shutdown (2026-12-02)
+
+- **Agent:** Codex
+- **Phase:** NEXT_PHASE_ROADMAP.md step 2
+- **Branch:** `stabilization/cqa-04-worker-wait`
+- **Starting commit:** main at acd4888
+- **Latest implementation commit:** d8e28bc
+- **Pull request:** #67, merged as 34822b7
+- **Completed:** Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock.
+- **Changed files:** ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
+- **Confirmed defects:** BUG-011. The shutdown watchdog expired in the test-first Windows run ([run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759)).
+- **Tests:** [Before 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) and [after 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Core 199, Desktop 162, Integration 595 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- **Remaining problems:** No testing on a real game or consumer Windows.
+- **Security risks:** The worker still has the same user rights as the app. Sandboxing remains in the post-V1 backlog.
+- **Next required action:** none. Claude Code reviewed #66, #67 and #68 on 2026-12-02 at 9feeb6c: no defect found (recorded in #72, which #76 reverted; summary in BUG_TRACKER.md, CQA-04)
+- **Owner approval:** given: merged on 2026-12-02
+
 ## Earlier: CQA-02 audit repairs (2026-12-02)
 
 - **Agent:** Claude Code (cloud workspace, no NuGet)
@@ -136,6 +120,23 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
   one minute after the merge, in #63
 - **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
 - **Owner approval:** given: #62 merged on 2026-12-02
+
+## Earlier: CQA-04, Handle database errors during recovery retries (2026-12-02)
+
+- **Agent:** Codex
+- **Phase:** NEXT_PHASE_ROADMAP.md step 2
+- **Branch:** `stabilization/cqa-04-retry-errors`
+- **Starting commit:** main at acd4888
+- **Latest implementation commit:** 3b3ea17
+- **Pull request:** #66, merged as 2fb41ee
+- **Completed:** Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally.
+- **Changed files:** DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
+- **Confirmed defects:** BUG-012. Both database exceptions escaped in the test-first Windows run ([run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750)).
+- **Tests:** [Before 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) and [after 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Core 199, Desktop 163, Integration 593 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- **Remaining problems:** No testing on a real game or consumer Windows.
+- **Security risks:** None new.
+- **Next required action:** none. Claude Code reviewed #66, #67 and #68 on 2026-12-02 at 9feeb6c: no defect found (recorded in #72, which #76 reverted; summary in BUG_TRACKER.md, CQA-04)
+- **Owner approval:** given: merged on 2026-12-02
 
 ## Earlier: CQA-01 repairs (2026-12-02)
 
@@ -226,22 +227,22 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 - **Not verified:** the screenshot comparison script is not in the repository, so CI does not repeat it. Nothing was run
   against a real game.
 
-## Where things stand (CQA-05 archive worker follow-up, 2026-12-02)
+## Earlier: CQA-05 archive worker follow-up (2026-12-02)
 
 - **Agent:** Codex
 - **Phase:** CQA-05 Part B
 - **Branch:** `stabilization/cqa-05-worker-notes`
 - **Starting commit:** main at 9e34319
 - **Latest implementation commit:** 34c5f6c
-- **Pull request:** [#75](https://github.com/Agent690/ObsidianMM/pull/75), ready for review
+- **Pull request:** [#75](https://github.com/Agent690/ObsidianMM/pull/75), merged as d9ddf9a
 - **Completed:** Use a Windows session-local mutex and a filesystem lease that protects active extraction across sessions. Return a staging-preserving refusal when the lock is unavailable, carry that state through the worker response, and explain when startup cleanup retries.
 - **Changed files:** `ArchiveStager.cs`, `ArchiveWorker.cs`, `ArchiveCheckViewModel.cs`, their Integration and Desktop tests, and the stabilization evidence.
 - **Confirmed defects:** BUG-013. The test-first Windows run reproduced lock and wording failures. [Run 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293)
 - **Tests:** Windows build and test, Developer tools and Release candidate passed after the fix (Core 199, Desktop 165, Integration 599). Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally. [Run 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005)
 - **Remaining problems:** B3 keeps the timeout refusal when shutdown fails following cancellation. That message reports that the worker may still be active. Ordinary cancellation remains unchanged.
 - **Security risks:** RISK-013. The Windows fixture models a held file lock without requiring a second interactive session. Cross-session interoperability with older builds that use only the global mutex remains unverified.
-- **Next required action:** Owner review. PASS for PR verification. HOLD for merge.
-- **Owner approval:** Waiting
+- **Next required action:** none
+- **Owner approval:** given: #75 merged on 2026-12-02
 
 ## Earlier: end of S05 (2026-12-01)
 
@@ -355,14 +356,14 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
   - the Nexus registration decision;
   - the signing decision.
 
-## What is left (2026-12-02)
+## Next, after the owner approves #55
 
-In [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md) order:
-1. **Step 2:** the archive worker wording (owner decision on #69). The independent review of CQA-04 is done.
-2. **Step 3, owner:** S08 needs the logo (or a brief), the rights to it, and the eighth theme (MISS-004, D-005); the
-   S07 installer icon follows from it. S09 needs the reference-PC `--measure` run. MISS-002 (Nexus) and MISS-003
-   (signing) need decisions.
-3. **Steps 4–6:** S10 on the owner's PC and real games, S11 by Codex or a person, then the release candidate.
+What is left, in roadmap order:
+1. **S08 branding** is blocked until the owner provides the logo (or a brief), confirms the rights to it, and names or
+   describes the eighth theme (MISS-004, D-005).
+   The installer icon (the last S07 item) follows from it.
+2. **S09:** only the reference-PC `--measure` run is left (owner).
+3. **S10–S11** follow the roadmap. S10 needs the owner's PC and real games.
 
 ## How to work in this repository
 
@@ -392,12 +393,27 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 
 **Commits:** end each message with the attribution lines given in the session. PR descriptions follow the existing PRs, ending with the "Generated with Claude Code" line and the session link.
 
+## Earlier: CQA-04, Pin GitHub Actions and isolate release draft caches (2026-12-02)
+
+- **Agent:** Codex
+- **Phase:** NEXT_PHASE_ROADMAP.md step 2
+- **Branch:** `chore/cqa-04-pin-actions`
+- **Starting commit:** main at acd4888
+- **Latest implementation commit:** f6a4443
+- **Pull request:** #68, merged as 72af521
+- **Completed:** Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it.
+- **Changed files:** .github/workflows/ci.yml, release-build.yml and release-draft.yml, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
+- **Confirmed defects:** None. RISK-012 was identified by workflow inspection.
+- **Tests:** [Before 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) and [after 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Core 199, Desktop 161, Integration 593 passed after. Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- **Remaining problems:** The owner-only Draft release run is not verified. It was not dispatched.
+- **Security risks:** Draft execution with caching disabled still requires the owner to exercise the manual workflow.
+- **Next required action:** none. Claude Code reviewed #66, #67 and #68 on 2026-12-02 at 9feeb6c: no defect found (recorded in #72, which #76 reverted; summary in BUG_TRACKER.md, CQA-04)
+- **Owner approval:** given: merged on 2026-12-02
+
 ## Phase log
 
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
-| CQA-04 | Codex: #66 (2fb41ee), #67 (34822b7), #68 (72af521); #69 reverted in #70 | BUG-011, BUG-012 fixed; RISK-012 hardened; worker wording open | Before: runs 46911280750, 46911284759 (new cases fail). After: `main` run 46921318235 (958 pass) |
-| CQA-03 | `stabilization/cqa-03-journal-temp` (#64, merged as 70f02ed) | BUG-010 fixed (D-022) | Before: run 46887664728 (6 new cases fail). After: run 46888759706 (953 pass) |
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
 | S09 | `stabilization/s09-performance` (#54 merged into the S07 branch only; #55, merged) | MISS-006 done (57 ms search, 10k records, CI); BUG-007 fixed; MAINT-002 done; reference PC open | Before: run 46738279783 (8 new cases fail; open 101–121 s). After: run 46746668270 (934 pass; open 1.0 s) |
 | S07 repairs | `stabilization/s07-installer-repairs` (#53, merged) | RISK-007 and RISK-008 fixed | Before: run 46725982746 (2 new checks fail). After: run 46727776356 (all green, 917 pass) |

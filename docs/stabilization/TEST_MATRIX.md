@@ -14,7 +14,8 @@
 
 ## Overview page (PR #78)
 
-Branch `feature/overview-page` from `main` at 4853f4b. Runs started by hand on the branch.
+Branch `feature/overview-page` from `main` at 4853f4b; `main` at c824316 merged in on 2026-12-03. Runs started by hand
+on the branch. After the merge: run AFTER_MERGE_RUN (pending).
 
 | Test (`OverviewViewModelTests`) | Before (run 46946307807) | After (run 46951249485) |
 |---|---|---|
@@ -31,41 +32,42 @@ Run 46948005085 (first implementation) caught two existing tests: `ShellViewMode
 `Settings_page_hosts_the_appearance_view_model` (it listed pages without a body; Overview now always has one, so it was
 added to that list). Totals after: Core 199, Desktop 172, Integration 599, all jobs green.
 
-## CQA-04: Codex's step-2 tickets (#66, #67, #68)
+## My Mods filter chips (PR #80)
 
-Each PR started from `main` at acd4888 and reported its totals against that base, so the per-PR counts differ.
-After all three merges, `main` run **46921318235** had all three jobs green:, **958 passed / 0 failed** (Core 199, Desktop 164,
-Integration 595). #69 (documents only) was merged and reverted (#70); the run above is at the revert, 9feeb6c.
+Branch `feature/mymods-filters` from `main` at f6e267d. Runs started by hand on the branch.
 
-### #67: bounded archive worker shutdown (BUG-011), merged as 34822b7
+| Test (`MyModsFilterTests`) | Before (run 46967340171) | After (run 46970470795) |
+|---|---|---|
+| `The_filters_show_how_many_mods_each_holds` | **FAIL** | PASS |
+| `Choosing_a_filter_shows_only_those_mods_and_says_so` | **FAIL** | PASS |
+| `A_filter_and_the_search_work_together` | **FAIL** | PASS |
+| `Bulk_actions_use_only_the_mods_the_filter_shows` | **FAIL** | PASS |
+| `Each_game_keeps_its_own_filter_while_ObsidianMM_runs` | **FAIL** | PASS |
+| `With_one_mod_there_is_nothing_to_filter` | PASS (placeholder) | PASS |
 
-- Before: [Windows CI 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) at `239eab4`.
-- After: [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640) at `d8e28bc`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 162, Integration 595 passed.
-- The Desktop shutdown regression failed in the initial Windows test job. The later push canceled its still-running packaging job. The shutdown regression and two staging cleanup tests passed after.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- No testing on a real game or consumer Windows.
+Run 46968629950 stopped at CS1113 (a method group on an enum extension); fixed with lambdas. Totals after: Core 206,
+Desktop 185, Integration 629, all three jobs green. The harness registers a second, disabled fixture mod for one
+screenshot, checks that the Disabled filter shows exactly it, then removes the registration.
 
-### #66: database errors during recovery retries (BUG-012), merged as 2fb41ee
+## Readability: interface size, solid panels, thinner glow (PR #74)
 
-- Before: [Windows CI 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) at `8c098a1`.
-- After: [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) at `3b3ea17`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 163, Integration 593 passed.
-- Two Desktop recovery command cases failed before (SQLite and database integrity errors) and passed after.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- No testing on a real game or consumer Windows.
+Branch `fix/ui-readability-scale` from `main` at 4853f4b. Tests first (edc65f1; raw-string delimiters fixed in 0cc07ea after run 46931774839 stopped at CS8998),
+then the change (D-023). Runs started by hand on the branch: the pull-request event did not start CI.
 
-### #68: pinned actions, no cache for release drafts (RISK-012), merged as 72af521
+| Tests | Before (run 46932506019) | After (run 46933395642) |
+|---|---|---|
+| `AppearanceSettingsTests`: default 115 %, `Normalize` to 100–150 in steps of 5 (6 cases) | **FAIL** ×5 | PASS |
+| `ThemeServiceTests`: solid glass and backdrop (7 themes), glass colour, thin glow, scale and text formatting (3) | **FAIL** ×12 | PASS |
+| `AppearanceViewModelTests`: Size previews, applies, clamps and cancels | **FAIL** ×2 | PASS |
+| `ShellViewModelTests.Right_rail_collapses_by_the_room_left_after_the_interface_size_is_applied` | **FAIL** | PASS |
+| `JsonAppearanceSettingsStoreTests`: `uiScale` saved, old file gets 115, out of range clamped | **FAIL** ×3 | PASS |
+| `ReadabilityTests`: no text below 13 (5 files), no fading below 0.6, window scaled | **FAIL** ×7 | PASS |
 
-- Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
-- After: [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) at `f6a4443`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
-- All three ordinary CI jobs passed. Baseline is the last unchanged main run. actionlint also passed locally.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- The owner-only Draft release run is not verified. It was not dispatched.
+Totals after: **1009 passed / 0 failed** (Core 206, Desktop 178, Integration 625); all three jobs green with the startup
+self-check, screenshots and installer checks. The existing `Reduced_effects_makes_glass_opaque` test was replaced:
+glass is now solid with effects on too, which is the requested change. Screenshots read: every page at 115 %, the
+1000 px narrow window (chips clipped at the edge instead of under the search box), and Settings at 100 %, 115 % and
+150 % (new). Not verified on a physical monitor.
 
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
@@ -84,6 +86,16 @@ self-check, screenshots and installer checks. Every existing crash-recovery case
 `main` run 46883782715: the only real change is on Diagnostics, where the journal folder is 0.6 KB larger (one more
 small record per step); the rest are clock times and the known Games path wrap. Merged as 70f02ed: `main` run
 46890022195 green.
+
+## CQA-04 (Bound archive worker shutdown, PR #67)
+
+- Before: [Windows CI 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) at `239eab4`.
+- After: [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640) at `d8e28bc`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 162, Integration 595 passed.
+- The Desktop shutdown regression failed in the initial Windows test job. The later push canceled its still-running packaging job. The shutdown regression and two staging cleanup tests passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
 
 ## CQA-02 audit repairs
 
@@ -112,6 +124,16 @@ After the merge (96ac381): `main` run 46883782715, all jobs green.
 Not verified by any test: BUG-009's failure path (Windows refusing to start the worker) and RISK-010 (a link carrying
 extra arguments).
 
+## CQA-04 (Handle database errors during recovery retries, PR #66)
+
+- Before: [Windows CI 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) at `8c098a1`.
+- After: [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) at `3b3ea17`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 163, Integration 593 passed.
+- Two Desktop recovery command cases failed before (SQLite and database integrity errors) and passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
+
 ## CQA-01 repairs
 
 Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All game paths and provider responses were fixtures.
@@ -133,6 +155,17 @@ before any job started by the GitHub billing/spending gate.
 Windows build and test: build, formatting, **943 passed / 0 failed** (Core 198, Desktop 159, Integration 586), startup
 self-check, screenshots (job 143415129361). Release candidate: 51 installer and package checks passed, among them the
 S07 upgrade cleanup and the MSI/setup conflict.
+
+
+## CQA-04 (Pin GitHub Actions and isolate release draft caches, PR #68)
+
+- Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
+- After: [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) at `f6a4443`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
+- All three ordinary CI jobs passed. Baseline is the last unchanged main run. actionlint also passed locally.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- The owner-only Draft release run is not verified. It was not dispatched.
 
 ## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)
 
