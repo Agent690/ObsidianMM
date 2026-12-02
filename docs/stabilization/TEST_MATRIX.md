@@ -12,6 +12,16 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## CQA-04 (Correct archive worker security documentation, PR #69)
+
+- Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
+- After: [Windows CI 46911457362](https://github.com/Agent690/ObsidianMM/actions/runs/46911457362) at `d8f6364`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
+- Developer tools passed, including the documentation link check. Baseline is the last unchanged main run.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- The restricted-token or AppContainer worker is a post-V1 item.
+
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
 Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then
