@@ -72,7 +72,7 @@ Nothing has been released yet. Every CI run builds an **unsigned** test version:
 | Package | Use it for |
 |---|---|
 | `ObsidianMM-Setup-x64.exe` | **Recommended.** One-click, per-user install: Start menu shortcut, no administrator rights, uninstall from Settings → Apps |
-| `ObsidianMM-x64.zip` | The same app, portable |
+| `ObsidianMM-x64.zip` | The same app without an installer: unpack and run. It still keeps its data in `%LOCALAPPDATA%\ObsidianMM` |
 | `ObsidianMM-Setup-x64.msi` | Optional per-user MSI for managed deployment |
 
 - **Check the file first:** compare its SHA-256 with `SHA256SUMS.txt`.

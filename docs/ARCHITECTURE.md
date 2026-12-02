@@ -36,12 +36,12 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 | Folder | Contents |
 |---|---|
 | `Composition/` | `CompositionRoot.Build` plus one `*Services.cs` per area: `PlatformServices`, `StorageServices`, `GameServices`, `ModServices`, `NexusServices` and `ViewModelServices`. Also `AppEnvironment` (what differs between a normal run and CI checks) and `StartupStatus`. |
-| `ViewModels/` | One view model per page. My Mods is split into partial files by concern (`.Install`, `.Lifecycle`, `.Verification`, `.Updates`). `IActiveGame` is the game every page works on. |
+| `ViewModels/` | One view model per page. My Mods is a page view model with four parts (S06, DECISIONS D-019): `ArchiveCheckViewModel` (`MyMods.Check`), `InstallPreviewViewModel` (`.Install`), `VerificationPanelViewModel` (`.Verification`) and `InstalledModsViewModel` (`.Installed`, with search, D-021), sharing a `MyModsContext`. `IActiveGame` is the game every page works on. |
 | `Views/` | One `ResourceDictionary` per page holding a `DataTemplate` for its view model, merged in `MainWindow.xaml`. |
 | `Navigation/` | `PageKey` and `PageCatalog`: titles and descriptions of the ten pages. |
 | `Platform/` | Windows adapters: pickers, shell, the `nxm://` registration and the single-instance hand-off. |
 | `Themes/` | Seven palettes and the shared control styles. |
-| `Harness/` | CI only: `--self-check`, `--screenshots`, `--measure`, and the synthetic fixtures they use. |
+| `Harness/` | CI only: `--self-check`, `--screenshots`, `--measure`, and the synthetic fixtures they use. The screenshots of each page are in their own `ShellHarness.<Page>.cs` file (S09). |
 
 ## Conventions
 
@@ -70,7 +70,7 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 2. Write `ViewModels/<Name>ViewModel.cs`. Take dependencies through the constructor, including `IActiveGame` if it is per game, and subscribe to `ActiveGameChanged`.
 3. Write `Views/<Name>View.xaml` as a `DataTemplate` for the view model, and merge it in `MainWindow.xaml`.
 4. Register the view model in `Composition/ViewModelServices.cs`, then give it a constructor parameter and a page-map entry in `ShellViewModel`.
-5. Add view-model tests using the fakes in `Desktop.Tests/Fakes.cs` (`TestActiveGame`, `FakeStager`, …), and a screenshot step in `Harness/ShellHarness.cs`.
+5. Add view-model tests using the fakes in `Desktop.Tests/Fakes.cs` (`TestActiveGame`, `FakeStager`, …), and a screenshot method in a new `Harness/ShellHarness.<Name>.cs`, called from `RenderScreenshots` in `ShellHarness.cs`.
 
 ### Adding a stored setting
 

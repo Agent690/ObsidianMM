@@ -12,7 +12,7 @@ Names end in `-unsigned` unless the build was signed (see "Signing").
   - It adds a Start menu shortcut (desktop shortcut optional) and an entry in **Settings → Apps**.
   - Running it again repairs or upgrades the installation in place.
   - Uninstalling removes the program, the shortcuts and ObsidianMM's own `nxm://` handler. It **keeps** `%LOCALAPPDATA%\ObsidianMM`, because that folder holds backups the user may still need.
-- **Portable zip:** `ObsidianMM-<version>-<commit>-win-x64-unsigned.zip`. Users unpack it to a folder they own (for example `%USERPROFILE%\Apps\ObsidianMM`) and run `ObsidianMM.exe`.
+- **Zip (no installer):** `ObsidianMM-<version>-<commit>-win-x64-unsigned.zip`. Users unpack it to a folder they own (for example `%USERPROFILE%\Apps\ObsidianMM`) and run `ObsidianMM.exe`. It is not portable in the sense of keeping its data next to the program: like the setup, it keeps its data in `%LOCALAPPDATA%\ObsidianMM` (checked by `tools/release/test-clean-install.ps1`). The release scripts still call it "portable" in the generated `README.txt`; changing that is an owner decision (docs plan, F1).
 - **MSI (optional, for managed deployment):** `ObsidianMM-<version>-<commit>-win-x64-unsigned.msi`, built with WiX 5.0.2 (`installer/msi/ObsidianMM.wxs`, DECISIONS D-010).
   - Per-user, same folder as the setup, no administrator prompt; `msiexec /i … /qn` works.
   - Repair with `msiexec /fa`; a newer MSI upgrades in place; uninstall keeps the data folder, like the setup.
@@ -36,7 +36,7 @@ What gets attached to a release is one folder, assembled by `tools/release/assem
 ObsidianMM/
 ├── ObsidianMM-Setup-x64.exe      setup (recommended)
 ├── ObsidianMM-Setup-x64.msi      per-user MSI (optional)
-├── ObsidianMM-x64.zip            portable zip
+├── ObsidianMM-x64.zip            zip, no installer
 ├── SHA256SUMS.txt                SHA-256 of the three packages and the SBOM
 ├── ObsidianMM.sbom.cdx.json      SBOM (CycloneDX 1.5)
 ├── README.txt                    version, commit, signature state, install, verify, remove
