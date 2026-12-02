@@ -12,17 +12,6 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
-## CQA-05 archive worker follow-up (#75)
-
-- Test-first commit `d98e28e`. Five Windows cases failed as expected: mutex namespace, two mutex-open failures, cleanup with a held file lease, and Desktop refusal wording. [Run 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293)
-- After `34c5f6c`, all three Windows CI jobs passed (Core 199, Desktop 165, Integration 599), including self-check, screenshot generation and installer verification. [Run 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005)
-- Local commands:
-  `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`,
-  `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`.
-  Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally.
-- B3 retains the existing timeout refusal if cancellation cannot stop the worker. This preserves the message about incomplete shutdown and retained staging.
-
 ## CQA-04: Codex's step-2 tickets (#66, #67, #68)
 
 Each PR started from `main` at acd4888 and reported its totals against that base, so the per-PR counts differ.
@@ -235,6 +224,17 @@ Tests first (commit e3a6ff1, with placeholder declarations only), then the fix.
 Totals after: **908 passed / 0 failed** (Integration 569, Core 188, Desktop 151). The 24 existing `DatabaseTests` and
 `SecurityTests` cases pass unchanged. Note: the three damaged-file tests take about 5 s each in CI (the others under
 1 s); startup on a damaged database is slower but refuses correctly. The cause of the delay was not investigated.
+
+## CQA-05 archive worker follow-up (#75)
+
+- Test-first commit `d98e28e`. Five Windows cases failed as expected: mutex namespace, two mutex-open failures, cleanup with a held file lease, and Desktop refusal wording. [Run 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293)
+- After `34c5f6c`, all three Windows CI jobs passed (Core 199, Desktop 165, Integration 599), including self-check, screenshot generation and installer verification. [Run 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005)
+- Local commands:
+  `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`,
+  `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`.
+  Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally.
+- B3 retains the existing timeout refusal if cancellation cannot stop the worker. This preserves the message about incomplete shutdown and retained staging.
 
 ## S04 Nexus reliability: runs 46688008436 (before) and 46689520759 (after)
 
