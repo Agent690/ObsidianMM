@@ -35,6 +35,7 @@ public sealed class ArchiveCheckViewModel : ObservableObject
     private readonly Action _checkStarting;
     private string _kindText = string.Empty;
     private string _statusText = string.Empty;
+    private string _notice = string.Empty;
     private ClassificationStatus? _classificationStatus;
     private CancellationTokenSource? _cts;
     private string? _checkedPath;
@@ -85,8 +86,21 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         private set => SetProperty(ref _kindText, value);
     }
 
-    /// <summary>Says on the page that an archive sent from another page was not checked (CQA-02). Placeholder: tests first.</summary>
-    public string Notice => string.Empty;
+    /// <summary>
+    /// Says on the page that an archive sent from another page was not checked because My Mods was busy (CQA-02). It stays
+    /// until the next check starts, so it is still there when the running action finishes.
+    /// </summary>
+    public string Notice
+    {
+        get => _notice;
+        private set
+        {
+            if (SetProperty(ref _notice, value))
+            {
+                OnPropertyChanged(nameof(HasNotice));
+            }
+        }
+    }
 
     public bool HasNotice => Notice.Length > 0;
 
@@ -206,9 +220,12 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (_context.IsBusy)
         {
+            Notice = $"{Path.GetFileName(path)} wasn't checked because something else is running in My Mods. It's kept: check it again from the Downloads page when this finishes.";
             _context.Log?.Info("mods", $"{Path.GetFileName(path)} was not checked because another action is running in My Mods. Check it again when that finishes.");
             return false;
         }
+
+        Notice = string.Empty;
 
         _checkStarting();
         _checkedPath = null;

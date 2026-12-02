@@ -46,6 +46,11 @@ Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All gam
 self-check, native filesystem assertions and setup/MSI checks require a Windows runner. Run 46852994853 was stopped
 before any job started by the GitHub billing/spending gate.
 
+**Later verified on Windows:** main run 46868214049 at a4465e6, which contains CQA-01 (and #61): every job green.
+Windows build and test: build, formatting, **943 passed / 0 failed** (Core 198, Desktop 159, Integration 586), startup
+self-check, screenshots (job 143415129361). Release candidate: 51 installer and package checks passed, among them the
+S07 upgrade cleanup and the MSI/setup conflict.
+
 
 ## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)
 

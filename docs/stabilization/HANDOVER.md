@@ -13,7 +13,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   `ProfileManifest.cs`, `DpapiSecretStore.cs`, `ObsidianDatabase.cs`; tests in `MyModsViewModelTests`,
   `ProfileManifestTests`, `NexusTests`; this ledger, BUG_TRACKER, TEST_MATRIX, CHANGELOG
 - **Tests:** see TEST_MATRIX.md, "CQA-02". Core 199/199 locally; Desktop and Integration **not run**
-- **Release gate:** HOLD. CI is still blocked by GitHub billing; CQA-01 and CQA-02 both need a green Windows run
+- **Release gate:** HOLD. (Corrected 2026-12-02: CI was already working again; CQA-01 passed on Windows in main run
+  46868214049. CQA-02 is verified in PR #62.)
 - **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
 - **Owner approval:** none yet. Not merged, not pushed by the assistant
 
@@ -24,6 +25,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   installer cleanup, cross-target build and the release ledger. See [BUG_TRACKER.md](BUG_TRACKER.md).
 - **Release gate** HOLD. GitHub Actions run 46852994853 still failed before starting jobs. GitHub reported a failed payment or
   a spending limit. A fresh Windows build, Desktop and registry tests, self-check, and installer checks are pending.
+  **Later verified:** main run 46868214049 at a4465e6 (contains CQA-01) passed build, formatting, 943 tests, the
+  startup self-check, screenshots and the installer checks.
   Reference-PC performance, real games, and the other owner release decisions remain open.
 - **Recovery behavior** Close the game before retrying mod recovery in Diagnostics. An interrupted save restore stops for
   review if it sees unexpected changes or predates the saved-plan format. Retain old or unverified temporary files for review.

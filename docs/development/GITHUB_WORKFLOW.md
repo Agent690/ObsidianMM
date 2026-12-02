@@ -8,8 +8,10 @@ it changes no repository setting. Repository settings are changed only by the ow
 - **`main` is the only long-lived branch.** Nothing is committed to it directly.
 - **One branch per change:** `stabilization/sNN-<name>` for a stabilization phase, `fix/<name>`, `docs/<name>` or
   `chore/<name>` otherwise.
-- **Branch protection is not available on this plan.** On 2026-12-02 GitHub answered that branch protection and
-  rulesets need GitHub Pro or a public repository. Until then, the rules below are kept by agreement, and the owner
+- **Branch protection is available but off.** The repository became public on 2026-12-02, so branch protection and
+  rulesets can now be used; `main` reported `protected: false` the same day. Turning it on (for example: require the
+  three CI checks, no force-push, no deletion) is the owner's decision. Until then, the rules below are kept by
+  agreement, and the owner
   is the only one who merges.
 
 ## Pull requests
@@ -57,7 +59,8 @@ packages and for GitHub Actions. Each one must pass CI, which regenerates the lo
 
 ## Releases and tags
 
-- **No version has been released.** The version is set in `Directory.Build.props` (0.1.0).
+- **Pre-release only.** `v0.1.0-prealpha-build.1` was published as a pre-release on 2026-12-02; no stable version exists.
+  The version is set in `Directory.Build.props`.
 - **Draft releases:** the owner runs Actions → **Draft release** on `main`. It builds and tests the packages exactly like
   CI and creates a **draft pre-release** tagged `v<version>-build.<run number>`. Only collaborators can see a draft;
   publishing it is the owner's click on the Releases page. Details: [RELEASE.md](../RELEASE.md).

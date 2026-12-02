@@ -15,14 +15,15 @@ The rules in [AGENTS.md](../../AGENTS.md) and [CLAUDE.md](../../CLAUDE.md) still
 | S09 performance | HOLD: `--measure` on the owner's reference PC | run 46746668270 (57 ms / 10,000 mods on CI) |
 | S10 real-world | Not started: needs the owner's PC and games | MISS-001, MISS-008 |
 | S11 independent audit | Not started | D-002, D-004 |
-| CQA-01 repairs (fd7320c) | Built and tested on Linux only (Core 198, Integration 586). **Never run on Windows**: GitHub stopped starting jobs (billing) | TEST_MATRIX.md, "CQA-01"; run 46852994853 |
+| CQA-01 repairs (fd7320c) | **Verified on Windows** after CI was restored: main run 46868214049 at a4465e6 (contains CQA-01 and #61) passed build, formatting, 943 tests (Core 198, Desktop 159, Integration 586), the startup self-check, screenshots and the installer checks. The earlier run 46852994853 never started (billing) | TEST_MATRIX.md, "CQA-01" |
 | CQA-02 (this audit) | Partly verified; see section 2 | TEST_MATRIX.md, "CQA-02" |
 
 Size: about 37,500 lines of C# in 7 projects and 3 test projects (652 test methods, more cases through theories). The
 architecture is sound: one journaled writer for game folders, re-checks before every write, an undo that inspects the
 disk, strict archive limits, DPAPI secrets, redacted logs and a reproducible release pipeline. Most of the remaining
-risk is not in the code. It is that **the last two merges (`fd7320c`, `58df746`) have never run on Windows**: no
-Windows CI, no `--self-check`, no installer tests, and that nothing has run against a real game.
+risk is not in the code. It is that nothing has run against a real game or on consumer Windows. (This file first said
+the last two merges had never run on Windows; that was out of date when it was written: main run 46868214049 at
+a4465e6 had passed every job. Corrected on 2026-12-02.)
 
 ## 2. What CQA-02 checked and changed
 
@@ -58,15 +59,13 @@ Fixes (details in BUG_TRACKER.md, "CQA-02"):
 
 Each step has a gate. Don't start a step until the one before has passed, except where it says *in parallel*.
 
-### Step 1: Restore CI and verify CQA-01 and CQA-02 (blocking)
-- **Owner:** fix GitHub Actions billing or the spending limit.
-- Open one draft PR containing CQA-02. Read every job log: build, format, all three test projects, `--self-check`,
+### Step 1: Verify CQA-02 on Windows CI (blocking)
+- CI works again (main run 46868214049, 2026-12-02 11:08 UTC), and CQA-01 passed in it.
+- Open one draft PR containing CQA-02 (#62). Read every job log: build, format, all three test projects, `--self-check`,
   setup, MSI and zip tests, and the NXM registry tests.
-- Expect possible first-run failures in code that has only been compiled on Linux and never run: `ArchiveWorker`
-  (a real child process), `NxmProtocol` backup/restore (the real registry), `DiagnosticsViewModel` retry, the Inno
-  Setup cleanup and the release-signing workflow change.
-- **Gate:** the run is green with at least 934 tests plus the CQA-01 and CQA-02 additions, and its run id is
-  recorded in TEST_MATRIX.md.
+- CQA-02 changes Desktop code that has not run anywhere yet (`ArchiveCheckViewModel`, `ArchiveWorker`, `App.xaml.cs`).
+- **Gate:** the run is green with at least 943 tests plus the CQA-02 additions, and its run id is recorded in
+  TEST_MATRIX.md.
 
 ### Step 2: Close what CQA-01 left open (after step 1)
 - **Journal-before-write for temporary files.** `DeploymentCoordinator.WriteTemporary` copies the file first and only
@@ -109,6 +108,10 @@ Each step has a gate. Don't start a step until the one before has passed, except
 - More game profiles, only through the ARCHITECTURE.md recipe and with fixtures.
 
 ## 4. Who does what: Codex and Claude Code
+
+**Decision (2026-12-02):** the owner kept D-002 and this section's split. Two handover files proposed instead making
+Claude Code the product and branding lead and Codex the security lead (Deployment, Infrastructure, Providers, installer,
+workflows); that split was considered and not adopted. AGENT_WORKFLOW.md stays as it is.
 
 The two agents work differently. Assign by those differences, not by habit. One writer per branch
 (development/AGENT_WORKFLOW.md) still applies.

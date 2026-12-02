@@ -77,7 +77,8 @@
 | `ObsidianMM-Setup-x64.msi` | Optional per-user MSI for managed deployment |
 
 - **Check the file first:** compare its SHA-256 with `SHA256SUMS.txt`.
-- **SmartScreen will warn**, because the files aren't signed: choose **More info → Run anyway**.
+- **Windows SmartScreen will warn** because the files aren't signed yet. Only continue if you downloaded the file from
+  this repository's Releases page and its SHA-256 matches `SHA256SUMS.txt`. If either is not true, delete the file.
 - **One installation at a time:** the setup and the MSI each refuse to install over the other.
 - **Your data stays:** uninstalling keeps `%LOCALAPPDATA%\ObsidianMM` (library, backups, settings).
 - The icon is a placeholder until the final logo arrives.
