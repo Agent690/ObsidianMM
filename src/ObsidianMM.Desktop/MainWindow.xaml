@@ -8,7 +8,7 @@
         Background="{DynamicResource CanvasBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{DynamicResource BodyFont}"
-        FontSize="14"
+        FontSize="15"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         Icon="Assets/ObsidianMM.ico">
@@ -52,7 +52,7 @@
       <DockPanel Margin="12,16">
         <StackPanel DockPanel.Dock="Top" Margin="8,0,0,20">
           <TextBlock Text="{Binding AppName}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
-          <TextBlock Text="{Binding Version}" Margin="0,2,0,0" FontSize="12" TextTrimming="CharacterEllipsis"
+          <TextBlock Text="{Binding Version}" Margin="0,2,0,0" FontSize="14" TextTrimming="CharacterEllipsis"
                      Foreground="{DynamicResource AccentTextBrush}" ToolTip="{Binding Version}" />
         </StackPanel>
 

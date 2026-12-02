@@ -89,7 +89,7 @@
                          AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
               <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2" VerticalAlignment="Center"
                       Visibility="{Binding IsVanilla, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="Vanilla Mode on" FontSize="11.5" Foreground="{DynamicResource WarningBrush}" />
+                <TextBlock Text="Vanilla Mode on" FontSize="14" Foreground="{DynamicResource WarningBrush}" />
               </Border>
             </DockPanel>
             <TextBlock Text="No mods installed in this game yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
@@ -135,22 +135,10 @@
                     <DockPanel>
                       <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                                 AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Switch to this version" Command="{Binding SwitchCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
-                                Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Get update" Command="{Binding GetUpdateCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
-                                Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource SubtleButton}" MinWidth="80" Margin="4,0,0,0" />
-                        <Button Content="Repair" Command="{Binding RepairCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
-                                Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Reinstall" Command="{Binding ReinstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
-                                Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
-                      </StackPanel>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"
                                    Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                    Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
@@ -160,6 +148,18 @@
                                   Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
                           <Button Content="Mod page" Command="{Binding OpenPageCommand}" Style="{StaticResource LinkButton}"
                                   Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,6,0,0">
+                          <Button Content="Switch to this version" Command="{Binding SwitchCommand}" Style="{StaticResource AccentButton}" Margin="0,0,4,4"
+                                  Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Get update" Command="{Binding GetUpdateCommand}" Style="{StaticResource AccentButton}" Margin="0,0,4,4"
+                                  Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource SubtleButton}" MinWidth="80" Margin="0,0,4,4" />
+                          <Button Content="Repair" Command="{Binding RepairCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,4,4"
+                                  Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Reinstall" Command="{Binding ReinstallCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,4,4"
+                                  Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,4,4" />
                         </WrapPanel>
                       </StackPanel>
                     </DockPanel>
@@ -209,7 +209,7 @@
                 <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                      <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -276,7 +276,7 @@
                   <ItemsControl ItemsSource="{Binding Targets}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -422,7 +422,7 @@
                   <ItemsControl ItemsSource="{Binding PlanLines}" Focusable="False" AutomationProperties.Name="Exact install plan">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -455,7 +455,7 @@
                     <DockPanel Margin="0,2">
                       <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Width="80" TextAlignment="Right" Style="{StaticResource CaptionText}" />
                       <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Padding="6,0" Margin="8,0">
-                        <TextBlock x:Name="RiskText" Text="{Binding Risk}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock x:Name="RiskText" Text="{Binding Risk}" FontSize="14" Foreground="{DynamicResource TextMutedBrush}" />
                       </Border>
                       <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}"
                                  ToolTip="{Binding Path}" />
