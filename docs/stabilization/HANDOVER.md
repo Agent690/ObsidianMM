@@ -8,8 +8,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Phase:** NEXT_PHASE_ROADMAP.md step 2, the Claude Code item
 - **Branch:** `stabilization/cqa-03-journal-temp`
 - **Starting commit:** `main` at bcd2487
-- **Latest commit:** see PR #64
-- **Pull request:** #64 (draft until the owner reviews)
+- **Latest commit:** 439d487 (merged as 70f02ed; `main` run 46890022195 green). These evidence lines followed in #65
+- **Pull request:** #64, merged
 - **Completed:** `WriteTemporary` and recovery's `RestoreBackup` journal a temporary file's name before writing it; recovery
   removes a named, plain, never-completed temporary file and leaves unnamed ones alone (D-022)
 - **Changed files:** `Deployment/DeploymentCoordinator.cs`, `DeploymentJournal.cs`, `FaultInjection.cs`;
@@ -19,8 +19,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Remaining problems:** the rest of step 2 is assigned to Codex in NEXT_PHASE_ROADMAP.md (bounded wait in
   `ArchiveWorker`, `RetryRecoveryAsync` error coverage, SECURITY_AUDIT §10 wording, pinned actions)
 - **Security risks:** none new. An extra journal record per step (about 0.1 KB)
-- **Next required action:** owner review of #64; Codex's step 2 tickets; owner holds in step 3
-- **Owner approval:** waiting
+- **Next required action:** Codex's step 2 tickets; owner holds in step 3
+- **Owner approval:** given: #64 merged on 2026-12-02
 
 ## Earlier: CQA-02 audit repairs (2026-12-02)
 

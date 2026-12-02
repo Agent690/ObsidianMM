@@ -27,7 +27,8 @@ the fix with D-022 (439d487).
 Totals after: **953 passed / 0 failed** (Core 199, Desktop 161, Integration 593); all three jobs green, with the startup
 self-check, screenshots and installer checks. Every existing crash-recovery case still passes. Screenshots compared with
 `main` run 46883782715: the only real change is on Diagnostics, where the journal folder is 0.6 KB larger (one more
-small record per step); the rest are clock times and the known Games path wrap.
+small record per step); the rest are clock times and the known Games path wrap. Merged as 70f02ed: `main` run
+46890022195 green.
 
 ## CQA-02 audit repairs
 
