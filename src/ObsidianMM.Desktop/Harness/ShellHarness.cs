@@ -217,7 +217,11 @@ internal sealed partial class ShellHarness : IDisposable
 
         written.AddRange(StellarBladeScreens(directory));
 
+        // Overview with the fixture game: status, summary, launch and next steps; then the narrow layout.
         Shell.NavigateTo(PageKey.Overview);
+        Shell.Overview.Refresh();
+        Resize(1280, 900);
+        written.Add(Save(directory, "overview-1-game.png", 1.0));
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
 

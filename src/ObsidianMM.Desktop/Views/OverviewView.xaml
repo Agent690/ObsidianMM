@@ -1,0 +1,126 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
+  <!-- Overview: the active game and its status, a summary, launch, and the next steps. Actions go to their own pages. -->
+  <DataTemplate DataType="{x:Type vm:OverviewViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+
+        <!-- Active game -->
+        <Border Style="{StaticResource GlassPanel}" Padding="24" Margin="0,0,12,0" AutomationProperties.Name="Active game"
+                Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel>
+            <DockPanel LastChildFill="True">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                <Button Content="Run verification check" Style="{StaticResource SubtleButton}" Margin="0,0,8,0"
+                        Command="{Binding ShowVerificationCommand}"
+                        Visibility="{Binding NeedsVerification, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="Check and launch" Style="{StaticResource AccentButton}"
+                        Command="{Binding Diagnostics.LaunchCommand}"
+                        Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Check and launch the game" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Active game" Style="{StaticResource SectionTitleText}" Margin="0,0,0,2" />
+                <TextBlock Text="{Binding GameName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock Text="{Binding GameDetails}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+              </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Margin="0,14,0,0">
+              <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding NeedsVerification}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding IsVerified}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Border>
+            <TextBlock Text="{Binding VerificationText}" Style="{StaticResource BodyText}" Margin="0,8,0,0" />
+
+            <StackPanel Margin="0,12,0,0" Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVisibility}}">
+              <CheckBox IsChecked="{Binding Diagnostics.BackupBeforeLaunch, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}"
+                        Visibility="{Binding Diagnostics.CanBackUpSaves, Converter={StaticResource BoolToVisibility}}"
+                        FocusVisualStyle="{StaticResource AccentFocusVisual}">
+                <TextBlock Text="Back up saves before launching" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+              </CheckBox>
+              <TextBlock Text="{Binding Diagnostics.LaunchStatus}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
+                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Summary -->
+        <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,12,0,0" Focusable="False" AutomationProperties.Name="Summary"
+                      Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:OverviewTile}">
+              <Border Style="{StaticResource GlassPanel}" Margin="0,0,12,0">
+                <StackPanel>
+                  <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding Value}" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,2" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Tone}" Value="Warning">
+                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Tone}" Value="Good">
+                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Next steps -->
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,12,0" AutomationProperties.Name="What to do next">
+          <StackPanel>
+            <TextBlock Text="What to do next" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                       AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,4" />
+            <TextBlock Text="Nothing needs your attention right now." Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                       Visibility="{Binding HasSteps, Converter={StaticResource InverseBoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:OverviewStep}">
+                  <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Content="{Binding ActionText}" Command="{Binding Command}"
+                              Style="{StaticResource SubtleButton}" Margin="16,0,0,0" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding Title}" />
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DataTemplate>
+</ResourceDictionary>

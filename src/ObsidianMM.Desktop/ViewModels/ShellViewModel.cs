@@ -37,9 +37,20 @@ public sealed class ShellViewModel : ObservableObject
             }
         };
 
+        Overview = new OverviewViewModel(myMods.Context.ActiveGame, myMods, NavigateTo, backups, diagnostics,
+            () => profiles?.ActiveProfileName);
+        Overview.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(OverviewViewModel.StatusText) or "" or null)
+            {
+                OnPropertyChanged(nameof(GameStatusText));
+            }
+        };
+
         Pages = new ObservableCollection<PageViewModel>(PageCatalog.All.Select(p =>
             new PageViewModel(p, p.Key switch
             {
+                PageKey.Overview => Overview,
                 PageKey.Settings => appearance,
                 PageKey.Games => games,
                 PageKey.MyMods => myMods,
@@ -88,6 +99,7 @@ public sealed class ShellViewModel : ObservableObject
                 if (e.PropertyName == nameof(ProfilesViewModel.ActiveProfileName))
                 {
                     OnPropertyChanged(nameof(ProfileText));
+                    Overview.Refresh();
                 }
             };
         }
@@ -135,8 +147,8 @@ public sealed class ShellViewModel : ObservableObject
 
     public DiagnosticsViewModel? Diagnostics { get; }
 
-    /// <summary>Placeholder until the Overview page is built.</summary>
-    public OverviewViewModel? Overview { get; }
+    /// <summary>The Overview page; its next steps are also the right panel's quick actions.</summary>
+    public OverviewViewModel Overview { get; }
 
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
@@ -148,12 +160,17 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>The active profile of the active game ("Profile: Default"), or "No profile" without a game.</summary>
     public string ProfileText => Profiles?.ActiveProfileName is { } name ? "Profile: " + name : "No profile";
 
-    public string GameStatusText => "Game status unknown";
+    /// <summary>Whether the active game is verified on this PC, from the Overview page.</summary>
+    public string GameStatusText => Overview.StatusText;
 
     /// <summary>Right-panel diagnostics line; startup recovery results appear here.</summary>
     public string DiagnosticsText { get; set; } = "No interrupted changes found at startup. Use Check files on My Mods to compare installed mods with the game folder.";
 
-    public bool DiagnosticsNeedAttention { get; set; }
+    public bool DiagnosticsNeedAttention
+    {
+        get => Overview.RecoveryNeedsAttention;
+        set => Overview.RecoveryNeedsAttention = value;
+    }
 
     public PageViewModel CurrentPage
     {
