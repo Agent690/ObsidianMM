@@ -3,14 +3,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels"
         Title="{Binding AppName}"
-        Width="1440" Height="900" MinWidth="960" MinHeight="600"
+        Width="1440" Height="900"
+        MinWidth="{DynamicResource UiWindowMinWidth}" MinHeight="{DynamicResource UiWindowMinHeight}"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CanvasBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{DynamicResource BodyFont}"
         FontSize="14"
         UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextFormattingMode="{DynamicResource UiTextFormattingMode}"
         Icon="Assets/ObsidianMM.ico">
 
   <Window.InputBindings>
@@ -35,174 +36,178 @@
     </ResourceDictionary>
   </Window.Resources>
 
-  <Grid x:Name="Root" Background="{DynamicResource CanvasBrush}">
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="240" />
-      <ColumnDefinition Width="*" />
-      <ColumnDefinition Width="Auto" />
-    </Grid.ColumnDefinitions>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="60" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
+  <!-- The host fills the window; Root is laid out larger by the interface size (Settings → Appearance), so text,
+       controls and spacing grow together. Screenshots render the host. -->
+  <Grid x:Name="ScaleHost" Background="{DynamicResource CanvasBrush}">
+    <Grid x:Name="Root" Background="{DynamicResource CanvasBrush}" LayoutTransform="{DynamicResource UiScaleTransform}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="240" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="60" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
 
-    <!-- Sidebar -->
-    <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource SecondaryBrush}"
-            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
-      <DockPanel Margin="12,16">
-        <StackPanel DockPanel.Dock="Top" Margin="8,0,0,20">
-          <TextBlock Text="{Binding AppName}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
-          <TextBlock Text="{Binding Version}" Margin="0,2,0,0" FontSize="12" TextTrimming="CharacterEllipsis"
-                     Foreground="{DynamicResource AccentTextBrush}" ToolTip="{Binding Version}" />
-        </StackPanel>
+      <!-- Sidebar -->
+      <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource SecondaryBrush}"
+              BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="12,16">
+          <StackPanel DockPanel.Dock="Top" Margin="8,0,0,20">
+            <TextBlock Text="{Binding AppName}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding Version}" Margin="0,2,0,0" FontSize="13" TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource AccentTextBrush}" ToolTip="{Binding Version}" />
+          </StackPanel>
 
-        <TextBlock DockPanel.Dock="Bottom" Margin="8,12,0,0" Style="{StaticResource CaptionText}"
-                   Text="Pre-alpha. Game files change only after the verification check and your approval." />
+          <TextBlock DockPanel.Dock="Bottom" Margin="8,12,0,0" Style="{StaticResource CaptionText}"
+                     Text="Pre-alpha. Game files change only after the verification check and your approval." />
 
-        <ListBox x:Name="NavList" Style="{StaticResource NavList}"
-                 ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage, Mode=TwoWay}"
-                 AutomationProperties.Name="Main navigation">
-          <ListBox.ItemTemplate>
-            <DataTemplate DataType="{x:Type vm:PageViewModel}">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" Width="24" />
-                <TextBlock Text="{Binding Title}" Margin="8,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
-    </Border>
-
-    <!-- Top bar: game context always visible, command palette entry, right panel toggle -->
-    <Border Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="0"
-            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
-      <DockPanel Margin="24,0" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
-                    AutomationProperties.Name="Game context">
-          <Border Style="{StaticResource Chip}">
-            <TextBlock Text="{Binding GameContextText}" Style="{StaticResource CaptionText}" />
-          </Border>
-          <Border Style="{StaticResource Chip}">
-            <TextBlock Text="{Binding ProfileText}" Style="{StaticResource CaptionText}" />
-          </Border>
-          <Border Style="{StaticResource Chip}">
-            <TextBlock Text="{Binding GameStatusText}" Style="{StaticResource CaptionText}" />
-          </Border>
-        </StackPanel>
-
-        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Margin="8,0,0,0"
-                VerticalAlignment="Center" Command="{Binding ToggleRightRailCommand}"
-                ToolTip="Show or hide the right panel"
-                AutomationProperties.Name="Show or hide right panel">
-          <TextBlock Text="&#xE8A0;" Style="{StaticResource IconText}" />
-        </Button>
-
-        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" MinWidth="260"
-                VerticalAlignment="Center" Command="{Binding Palette.OpenCommand}"
-                AutomationProperties.Name="Search or run a command (Ctrl+K)">
-          <DockPanel LastChildFill="True" MinWidth="236">
-            <TextBlock DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14" />
-            <TextBlock DockPanel.Dock="Right" Text="Ctrl+K" Style="{StaticResource CaptionText}" Margin="12,0,0,0" />
-            <TextBlock Text="Search or run a command" Margin="8,0,0,0" Style="{StaticResource CaptionText}" />
-          </DockPanel>
-        </Button>
-      </DockPanel>
-    </Border>
-
-    <!-- Page content -->
-    <ContentControl Grid.Column="1" Grid.Row="1" Margin="32,24" Focusable="False"
-                    Content="{Binding CurrentPage}" />
-
-    <!-- Right rail: quick actions, tasks, diagnostics. Collapses before content would clip. -->
-    <Border Grid.Column="2" Grid.Row="1" Width="300"
-            Visibility="{Binding IsRightRailVisible, Converter={StaticResource BoolToVisibility}}"
-            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1,0,0,0"
-            AutomationProperties.Name="Right panel">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="16,24">
-          <Border Style="{StaticResource GlassPanel}">
-            <StackPanel>
-              <TextBlock Text="Quick actions" Style="{StaticResource SectionTitleText}" />
-              <TextBlock Style="{StaticResource CaptionText}"
-                         Text="None yet. Actions appear here only when they actually work." />
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" DataContext="{Binding Tasks}">
-            <StackPanel>
-              <TextBlock Text="Tasks" Style="{StaticResource SectionTitleText}" />
-              <TextBlock Style="{StaticResource CaptionText}" Text="{Binding EmptyMessage}"
-                         Visibility="{Binding HasTasks, Converter={StaticResource InverseBoolToVisibility}}" />
-              <ItemsControl ItemsSource="{Binding Tasks}" AutomationProperties.Name="Background tasks"
-                            Visibility="{Binding HasTasks, Converter={StaticResource BoolToVisibility}}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="{x:Type vm:TaskItemViewModel}">
-                    <DockPanel Margin="0,4">
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource CaptionText}" />
-                      <TextBlock Text="{Binding Title}" Style="{StaticResource BodyText}" />
-                    </DockPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0">
-            <StackPanel>
-              <TextBlock Text="Diagnostics" Style="{StaticResource SectionTitleText}" />
-              <TextBlock x:Name="DiagnosticsLine" Style="{StaticResource CaptionText}" Text="{Binding DiagnosticsText}" />
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </ScrollViewer>
-    </Border>
-
-    <!-- Command palette overlay (Ctrl+K) -->
-    <Grid Grid.ColumnSpan="3" Grid.RowSpan="2"
-          Visibility="{Binding Palette.IsOpen, Converter={StaticResource BoolToVisibility}}">
-      <Border x:Name="PaletteBackdrop" Background="{DynamicResource OverlayBrush}"
-              MouseLeftButtonDown="OnPaletteBackdropClick" />
-      <Grid Width="560" VerticalAlignment="Top" Margin="0,96,0,0">
-      <!-- Glow lives on a separate, empty layer so text is never rendered through an effect. -->
-      <Border CornerRadius="{DynamicResource PanelCornerRadius}" Background="{DynamicResource PanelBrush}"
-              Effect="{DynamicResource AccentGlowEffect}" IsHitTestVisible="False" />
-      <Border Style="{StaticResource GlassPanel}" Background="{DynamicResource PanelBrush}"
-              BorderBrush="{DynamicResource AccentBrush}" Padding="12"
-              DataContext="{Binding Palette}"
-              AutomationProperties.Name="Command palette">
-        <StackPanel>
-          <TextBox x:Name="PaletteQuery" Style="{StaticResource PaletteTextBox}"
-                   Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
-                   AutomationProperties.Name="Type a command or page name">
-            <TextBox.InputBindings>
-              <KeyBinding Key="Down" Command="{Binding MoveNextCommand}" />
-              <KeyBinding Key="Up" Command="{Binding MovePreviousCommand}" />
-              <KeyBinding Key="Enter" Command="{Binding ExecuteSelectedCommand}" />
-              <KeyBinding Key="Escape" Command="{Binding CloseCommand}" />
-            </TextBox.InputBindings>
-          </TextBox>
-
-          <ListBox x:Name="PaletteResults" Margin="0,8,0,0" MaxHeight="360"
-                   Background="Transparent" BorderThickness="0" Focusable="False"
-                   ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedCommand, Mode=TwoWay}"
-                   ItemContainerStyle="{StaticResource PaletteItem}"
-                   MouseDoubleClick="OnPaletteResultDoubleClick"
-                   AutomationProperties.Name="Matching commands">
+          <ListBox x:Name="NavList" Style="{StaticResource NavList}"
+                   ItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage, Mode=TwoWay}"
+                   AutomationProperties.Name="Main navigation">
             <ListBox.ItemTemplate>
-              <DataTemplate DataType="{x:Type vm:PaletteCommand}">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Category}" Style="{StaticResource CaptionText}" />
-                  <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" />
-                </DockPanel>
+              <DataTemplate DataType="{x:Type vm:PageViewModel}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" Width="24" />
+                  <TextBlock Text="{Binding Title}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-
-          <TextBlock Margin="12,8" Style="{StaticResource CaptionText}" Text="No matching commands."
-                     Visibility="{Binding HasResults, Converter={StaticResource InverseBoolToVisibility}}" />
-        </StackPanel>
+        </DockPanel>
       </Border>
+
+      <!-- Top bar: game context always visible, command palette entry, right panel toggle -->
+      <Border Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="0"
+              BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+        <DockPanel Margin="24,0" LastChildFill="False">
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
+                      AutomationProperties.Name="Game context">
+            <Border Style="{StaticResource Chip}">
+              <TextBlock Text="{Binding GameContextText}" Style="{StaticResource CaptionText}" />
+            </Border>
+            <Border Style="{StaticResource Chip}">
+              <TextBlock Text="{Binding ProfileText}" Style="{StaticResource CaptionText}" />
+            </Border>
+            <Border Style="{StaticResource Chip}">
+              <TextBlock Text="{Binding GameStatusText}" Style="{StaticResource CaptionText}" />
+            </Border>
+          </StackPanel>
+
+          <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Margin="8,0,0,0"
+                  VerticalAlignment="Center" Command="{Binding ToggleRightRailCommand}"
+                  ToolTip="Show or hide the right panel"
+                  AutomationProperties.Name="Show or hide right panel">
+            <TextBlock Text="&#xE8A0;" Style="{StaticResource IconText}" />
+          </Button>
+
+          <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" MinWidth="260"
+                  VerticalAlignment="Center" Command="{Binding Palette.OpenCommand}"
+                  AutomationProperties.Name="Search or run a command (Ctrl+K)">
+            <DockPanel LastChildFill="True" MinWidth="236">
+              <TextBlock DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14" />
+              <TextBlock DockPanel.Dock="Right" Text="Ctrl+K" Style="{StaticResource CaptionText}" Margin="12,0,0,0" />
+              <TextBlock Text="Search or run a command" Margin="8,0,0,0" Style="{StaticResource CaptionText}" />
+            </DockPanel>
+          </Button>
+        </DockPanel>
+      </Border>
+
+      <!-- Page content -->
+      <ContentControl Grid.Column="1" Grid.Row="1" Margin="32,24" Focusable="False"
+                      Content="{Binding CurrentPage}" />
+
+      <!-- Right rail: quick actions, tasks, diagnostics. Collapses before content would clip. -->
+      <Border Grid.Column="2" Grid.Row="1" Width="300"
+              Visibility="{Binding IsRightRailVisible, Converter={StaticResource BoolToVisibility}}"
+              BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1,0,0,0"
+              AutomationProperties.Name="Right panel">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="16,24">
+            <Border Style="{StaticResource GlassPanel}">
+              <StackPanel>
+                <TextBlock Text="Quick actions" Style="{StaticResource SectionTitleText}" />
+                <TextBlock Style="{StaticResource CaptionText}"
+                           Text="None yet. Actions appear here only when they actually work." />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" DataContext="{Binding Tasks}">
+              <StackPanel>
+                <TextBlock Text="Tasks" Style="{StaticResource SectionTitleText}" />
+                <TextBlock Style="{StaticResource CaptionText}" Text="{Binding EmptyMessage}"
+                           Visibility="{Binding HasTasks, Converter={StaticResource InverseBoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding Tasks}" AutomationProperties.Name="Background tasks"
+                              Visibility="{Binding HasTasks, Converter={StaticResource BoolToVisibility}}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:TaskItemViewModel}">
+                      <DockPanel Margin="0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource CaptionText}" />
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource BodyText}" />
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Text="Diagnostics" Style="{StaticResource SectionTitleText}" />
+                <TextBlock x:Name="DiagnosticsLine" Style="{StaticResource CaptionText}" Text="{Binding DiagnosticsText}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Command palette overlay (Ctrl+K) -->
+      <Grid Grid.ColumnSpan="3" Grid.RowSpan="2"
+            Visibility="{Binding Palette.IsOpen, Converter={StaticResource BoolToVisibility}}">
+        <Border x:Name="PaletteBackdrop" Background="{DynamicResource OverlayBrush}"
+                MouseLeftButtonDown="OnPaletteBackdropClick" />
+        <Grid Width="560" VerticalAlignment="Top" Margin="0,96,0,0">
+        <!-- Glow lives on a separate, empty layer so text is never rendered through an effect. -->
+        <Border CornerRadius="{DynamicResource PanelCornerRadius}" Background="{DynamicResource PanelBrush}"
+                Effect="{DynamicResource AccentGlowEffect}" IsHitTestVisible="False" />
+        <Border Style="{StaticResource GlassPanel}" Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource AccentBrush}" Padding="12"
+                DataContext="{Binding Palette}"
+                AutomationProperties.Name="Command palette">
+          <StackPanel>
+            <TextBox x:Name="PaletteQuery" Style="{StaticResource PaletteTextBox}"
+                     Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Type a command or page name">
+              <TextBox.InputBindings>
+                <KeyBinding Key="Down" Command="{Binding MoveNextCommand}" />
+                <KeyBinding Key="Up" Command="{Binding MovePreviousCommand}" />
+                <KeyBinding Key="Enter" Command="{Binding ExecuteSelectedCommand}" />
+                <KeyBinding Key="Escape" Command="{Binding CloseCommand}" />
+              </TextBox.InputBindings>
+            </TextBox>
+
+            <ListBox x:Name="PaletteResults" Margin="0,8,0,0" MaxHeight="360"
+                     Background="Transparent" BorderThickness="0" Focusable="False"
+                     ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedCommand, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource PaletteItem}"
+                     MouseDoubleClick="OnPaletteResultDoubleClick"
+                     AutomationProperties.Name="Matching commands">
+              <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:PaletteCommand}">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Category}" Style="{StaticResource CaptionText}" />
+                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <TextBlock Margin="12,8" Style="{StaticResource CaptionText}" Text="No matching commands."
+                       Visibility="{Binding HasResults, Converter={StaticResource InverseBoolToVisibility}}" />
+          </StackPanel>
+        </Border>
+        </Grid>
       </Grid>
     </Grid>
   </Grid>

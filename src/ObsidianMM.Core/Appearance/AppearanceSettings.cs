@@ -11,8 +11,11 @@ public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool 
     /// <summary>Largest size of the whole interface, in percent.</summary>
     public const int MaxUiScale = 150;
 
-    /// <summary>Size used when nothing is saved. Placeholder until the readability change.</summary>
-    public const int DefaultUiScale = 100;
+    /// <summary>Size used when nothing is saved: larger than the original design, so text is easy to read (D-023).</summary>
+    public const int DefaultUiScale = 115;
+
+    /// <summary>The size changes in steps of this many percent.</summary>
+    public const int UiScaleStep = 5;
 
     public const int MinGlow = 0;
     public const int MaxGlow = 100;
@@ -20,12 +23,23 @@ public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool 
 
     public static AppearanceSettings Default { get; } = new(ThemeCatalog.DefaultId, DefaultGlow, false);
 
-    /// <summary>Replaces unknown themes with the default and clamps glow, so bad or old settings files can never break startup.</summary>
+    /// <summary>
+    /// Replaces unknown themes with the default and clamps glow and size, so bad or old settings files can never
+    /// break startup.
+    /// </summary>
     public AppearanceSettings Normalize() => this with
     {
         ThemeId = ThemeCatalog.Find(ThemeId)?.Id ?? ThemeCatalog.DefaultId,
         GlowIntensity = Math.Clamp(GlowIntensity, MinGlow, MaxGlow),
+        UiScale = NormalizeUiScale(UiScale),
     };
+
+    /// <summary>Rounds to the nearest step and keeps the size between <see cref="MinUiScale"/> and <see cref="MaxUiScale"/>.</summary>
+    public static int NormalizeUiScale(int percent)
+    {
+        var stepped = (int)Math.Round(percent / (double)UiScaleStep, MidpointRounding.AwayFromZero) * UiScaleStep;
+        return Math.Clamp(stepped, MinUiScale, MaxUiScale);
+    }
 
     /// <summary>True when effects (glow, translucency) should be drawn.</summary>
     public bool EffectsEnabled => !ReducedEffects && GlowIntensity > 0;
