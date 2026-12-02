@@ -41,6 +41,13 @@ NEXT_PHASE_ROADMAP.md, step 2.
 |---|---|---|---|---|---|---|
 | BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
 
+## CQA-05 archive worker follow-up (#75)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-013 | Low | Archive staging | An unavailable mutex caused extraction to throw without reporting retained staging. The existing retained-staging message gave no cleanup timing. | `ArchiveStager.cs`, `ArchiveWorker.cs`, `ArchiveCheckViewModel.cs` | Windows tests reproduced the refusal and message failures. [Before 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293) | Use a session-local mutex and preserve the refusal state through the worker. Startup retries cleanup once staging is free. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
+| RISK-013 | Low | Archive staging | A session-local mutex cannot coordinate staging cleanup between Windows sessions sharing the same library. | Windows file-lease fixture in `ArchiveStagerTests` | Fixture models an independently held file lease. Two interactive sessions and older app versions were not tested. | A Windows filesystem lease protects updated workers and cleanup processes across sessions. Older builds use the global mutex only. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
+
 ## CQA-04 (2026-12-02, Codex)
 
 Codex's four step-2 tickets from [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md). Each started from `main` at acd4888.
