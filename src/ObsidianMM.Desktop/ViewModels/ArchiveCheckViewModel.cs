@@ -255,7 +255,8 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         }
         catch (ArchiveRejectedException ex)
         {
-            Summary = "This archive was refused. Nothing from it was kept.";
+            Summary = ex.StagingInUse ? "This archive was refused. Temporary files were kept for cleanup."
+                : "This archive was refused. Nothing from it was kept.";
             ErrorText = ex.Message + (ex.Entry is null ? string.Empty : $" (entry: {ex.Entry})");
         }
         catch (OperationCanceledException)

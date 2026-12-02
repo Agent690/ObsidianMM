@@ -98,6 +98,10 @@ public sealed class ArchiveStager : IArchiveStager
 
             return new StagingResult(id, stagingDir, extraction.Format, extraction.Files, extraction.Excluded, scan);
         }
+        catch (ArchiveRejectedException ex) when (ex.StagingInUse)
+        {
+            throw;
+        }
         catch
         {
             DeleteOwned(stagingDir);
@@ -116,21 +120,34 @@ public sealed class ArchiveStager : IArchiveStager
         }
 
         var stagingDir = Path.Combine(_paths.StagingDirectory, request.StagingId);
-        var directory = new DirectoryInfo(stagingDir);
-        if (!directory.Exists || IsLink(directory) || IsLink(directory.Parent!) || IsLink(directory.Parent!.Parent!)
-            || !File.Exists(Path.Combine(stagingDir, MarkerFileName)))
+        using var ownership = OpenStagingMutex(request.StagingId);
+        if (!TryAcquire(ownership))
         {
-            throw new ArchiveRejectedException(RejectReason.UnsafePath, "The staging folder is not owned by ObsidianMM.");
+            throw new ArchiveRejectedException(RejectReason.Unreadable, "The staging folder is in use.") { StagingInUse = true };
         }
 
-        ApplyDecoderLimits();
-        var clock = Stopwatch.StartNew();
-        var source = CheckSource(request.Source);
-        var format = DetectFormat(source);
-        var (files, excluded) = format == ArchiveFormat.LoosePak
-            ? StageLoosePak(source, stagingDir, clock, cancellationToken)
-            : StageArchive(source, stagingDir, clock, cancellationToken);
-        return new ArchiveExtraction(format, files, excluded);
+        try
+        {
+            var directory = new DirectoryInfo(stagingDir);
+            if (!directory.Exists || IsLink(directory) || IsLink(directory.Parent!) || IsLink(directory.Parent!.Parent!)
+                || !File.Exists(Path.Combine(stagingDir, MarkerFileName)))
+            {
+                throw new ArchiveRejectedException(RejectReason.UnsafePath, "The staging folder is not owned by ObsidianMM.");
+            }
+
+            ApplyDecoderLimits();
+            var clock = Stopwatch.StartNew();
+            var source = CheckSource(request.Source);
+            var format = DetectFormat(source);
+            var (files, excluded) = format == ArchiveFormat.LoosePak
+                ? StageLoosePak(source, stagingDir, clock, cancellationToken)
+                : StageArchive(source, stagingDir, clock, cancellationToken);
+            return new ArchiveExtraction(format, files, excluded);
+        }
+        finally
+        {
+            ownership.ReleaseMutex();
+        }
     }
 
     public void Discard(StagingResult staging)
@@ -543,22 +560,63 @@ public sealed class ArchiveStager : IArchiveStager
             var parent = dir.Parent?.FullName;
             if (!dir.Exists || IsLink(dir) || parent is null
                 || !string.Equals(Path.TrimEndingDirectorySeparator(parent), Path.TrimEndingDirectorySeparator(Path.GetFullPath(_paths.StagingDirectory)), StringComparison.OrdinalIgnoreCase)
-                || !File.Exists(Path.Combine(dir.FullName, MarkerFileName)))
+                || IsLink(dir.Parent!))
             {
                 return false;
             }
 
-            foreach (var file in dir.EnumerateFiles("*", SearchOption.AllDirectories))
+            if (!Guid.TryParseExact(dir.Name, "N", out _))
             {
-                file.Attributes = FileAttributes.Normal;
+                return false;
             }
 
-            dir.Delete(recursive: true);
-            return true;
+            using var ownership = OpenStagingMutex(dir.Name);
+            if (!TryAcquire(ownership))
+            {
+                return false;
+            }
+
+            try
+            {
+                var marker = new FileInfo(Path.Combine(dir.FullName, MarkerFileName));
+                if (!marker.Exists || IsLink(marker))
+                {
+                    return false;
+                }
+
+                foreach (var file in dir.EnumerateFiles("*", SearchOption.AllDirectories))
+                {
+                    file.Attributes = FileAttributes.Normal;
+                }
+
+                dir.Delete(recursive: true);
+                return true;
+            }
+            finally
+            {
+                ownership.ReleaseMutex();
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    // Match across processes and Windows sessions. The staging ID is generated before starting the worker.
+    private static Mutex OpenStagingMutex(string id) =>
+        new(false, (OperatingSystem.IsWindows() ? @"Global\" : "") + "ObsidianMM.ArchiveStaging." + id.ToLowerInvariant());
+
+    private static bool TryAcquire(Mutex ownership)
+    {
+        try
+        {
+            return ownership.WaitOne(0);
+        }
+        catch (AbandonedMutexException)
+        {
+            // The previous owner exited; this thread now holds the mutex.
+            return true;
         }
     }
 

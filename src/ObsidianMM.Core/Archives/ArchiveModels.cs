@@ -65,13 +65,16 @@ public enum RejectReason
     TooMuchMemory,
 }
 
-/// <summary>The whole archive was refused. Nothing from it remains on disk.</summary>
+/// <summary>The whole archive was refused. No staged files are approved for use.</summary>
 public sealed class ArchiveRejectedException(RejectReason reason, string message, string? entry = null) : Exception(message)
 {
     public RejectReason Reason { get; } = reason;
 
     /// <summary>The offending entry name, if one caused the rejection (shown to the user, never used as a path).</summary>
     public string? Entry { get; } = entry;
+
+    /// <summary>The extraction worker may still be using the staging folder. Defer cleanup until it releases it.</summary>
+    public bool StagingInUse { get; init; }
 }
 
 public sealed record StagedFile(string RelativePath, long SizeBytes, string Sha256, FileRisk Risk);

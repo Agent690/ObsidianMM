@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using ObsidianMM.Core.Archives;
+using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Infrastructure.Archives;
 
@@ -13,11 +14,14 @@ internal static class ArchiveWorker
 {
     public const string Argument = "--archive-worker";
 
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
+
     private sealed record Result(ArchiveExtraction? Extraction, RejectReason? Reason = null, string? Message = null, string? Entry = null);
 
-    public static async Task<ArchiveExtraction> ExtractAsync(ArchiveExtractionRequest request, CancellationToken cancellationToken)
+    public static async Task<ArchiveExtraction> ExtractAsync(ArchiveExtractionRequest request, CancellationToken cancellationToken, IAppLog log)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        var stagingDirectory = Path.Combine(StoragePaths.Create(request.StateRoot, request.LibraryRoot).StagingDirectory, request.StagingId);
         var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("ObsidianMM's path is unavailable."))
         {
             UseShellExecute = false,
@@ -66,11 +70,12 @@ internal static class ArchiveWorker
         }
         finally
         {
-            await StopAsync(() => process.HasExited, () => process.Kill(), process.WaitForExitAsync).ConfigureAwait(false);
+            await StopAsync(() => process.HasExited, () => process.Kill(), process.WaitForExitAsync, stagingDirectory, log).ConfigureAwait(false);
         }
     }
 
-    internal static async Task StopAsync(Func<bool> hasExited, Action kill, Func<CancellationToken, Task> waitForExit)
+    internal static async Task StopAsync(Func<bool> hasExited, Action kill, Func<CancellationToken, Task> waitForExit,
+        string stagingDirectory, IAppLog log)
     {
         try
         {
@@ -84,10 +89,27 @@ internal static class ArchiveWorker
         }
         catch (Win32Exception)
         {
-            // Windows refused to stop it (it may be exiting). Waiting below still keeps cleanup after its exit.
+            // The worker may be exiting already. Give Windows a short grace period to confirm its exit.
         }
 
-        await waitForExit(CancellationToken.None).ConfigureAwait(false);
+        // This deadline is independent of the extraction token, which may already be cancelled.
+        using var deadline = new CancellationTokenSource(StopTimeout);
+        try
+        {
+            await waitForExit(deadline.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            if (hasExited())
+            {
+                // The process exited as the wait expired; staging can be cleaned up.
+                return;
+            }
+
+            var message = $"The archive checker did not stop within 10 seconds. It may still be using the temporary folder {stagingDirectory}.";
+            log.Warn("archive", message);
+            throw new ArchiveRejectedException(RejectReason.TimedOut, message) { StagingInUse = true };
+        }
     }
 
     public static int Run()
