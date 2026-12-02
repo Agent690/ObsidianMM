@@ -41,6 +41,12 @@ NEXT_PHASE_ROADMAP.md, step 2.
 |---|---|---|---|---|---|---|
 | BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
 
+## CQA-04 (PR #66)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-012 | Low | Diagnostics | SQLite and database integrity exceptions escaped the Retry mod recovery command. | DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, commit 3b3ea17 | Yes, [test-first run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) | Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally. [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Owner review pending. |
+
 ## How findings are classified
 
 **Type:**

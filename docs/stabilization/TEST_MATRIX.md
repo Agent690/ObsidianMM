@@ -12,6 +12,16 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## CQA-04 (Handle database errors during recovery retries, PR #66)
+
+- Before: [Windows CI 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) at `8c098a1`.
+- After: [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) at `3b3ea17`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 163, Integration 593 passed.
+- Two Desktop recovery command cases failed before (SQLite and database integrity errors) and passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
+
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
 Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then
