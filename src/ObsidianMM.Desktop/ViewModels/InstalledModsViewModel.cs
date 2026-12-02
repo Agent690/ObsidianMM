@@ -103,6 +103,13 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool CanSearch => InstalledMods.Count >= SearchFrom;
 
+    /// <summary>Placeholder until the filters are built.</summary>
+    public InstalledModFilter Filter { get; set; }
+
+    public ObservableCollection<InstalledModFilterOption> FilterOptions { get; } = [];
+
+    public bool CanFilter => false;
+
     /// <summary>What the shown list holds, when it is not simply every installed mod.</summary>
     public string ShownSummary
     {
