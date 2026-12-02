@@ -73,13 +73,13 @@ Each step has a gate. Don't start a step until the one before has passed, except
   that recovery does not know about. `RestoreBackup` (used during recovery) writes an unjournaled temporary file too.
   Journal the id before the copy, and decide (D-0xx) what recovery does with a partial temporary file whose name was
   journaled. Write the test first with a new fault point between the copy and the append.
-- **Recovery hang guard.** `ArchiveWorker` waits without limit after a failed `Kill`. Add a bounded wait, and report
+- **Done in CQA-04 (#67, BUG-011).** **Recovery hang guard.** `ArchiveWorker` waits without limit after a failed `Kill`. Add a bounded wait, and report
   the files it leaves for the next startup clean-up.
-- **Retry error coverage.** `DiagnosticsViewModel.RetryRecoveryAsync` catches I/O errors but not `SqliteException` or
+- **Done in CQA-04 (#66, BUG-012).** **Retry error coverage.** `DiagnosticsViewModel.RetryRecoveryAsync` catches I/O errors but not `SqliteException` or
   `DatabaseDamagedException`, which `AsyncRelayCommand` would rethrow. Add a test with a failing store.
-- **SECURITY_AUDIT §10 is stale.** It still says archive parsing runs in-process. Since CQA-01 it runs in a worker
+- **Open:** done in #69, then reverted by the owner in #70; waiting for the owner's decision. **SECURITY_AUDIT §10 is stale.** It still says archive parsing runs in-process. Since CQA-01 it runs in a worker
   process with the same rights: separate, but not a sandbox. Update the wording and the THREAT_MODEL coverage row.
-- **Workflow hardening.** Pin third-party and first-party actions to commit SHAs (Dependabot already watches them),
+- **Done in CQA-04 (#68, RISK-012); the owner-only draft release run is not verified.** **Workflow hardening.** Pin third-party and first-party actions to commit SHAs (Dependabot already watches them),
   and turn off `setup-dotnet` caching in `release-build.yml` when it is called by `release-draft.yml`.
 
 ### Step 3: Owner-dependent holds, in parallel with step 2
