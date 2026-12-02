@@ -59,6 +59,23 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
 - **Owner approval:** given: #62 merged on 2026-12-02
 
+## Where things stand (CQA-04, Handle database errors during recovery retries, 2026-12-02)
+
+- **Agent:** Codex
+- **Phase:** NEXT_PHASE_ROADMAP.md step 2
+- **Branch:** `stabilization/cqa-04-retry-errors`
+- **Starting commit:** main at acd4888
+- **Latest implementation commit:** 3b3ea17
+- **Pull request:** #66, ready for independent review
+- **Completed:** Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally.
+- **Changed files:** DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
+- **Confirmed defects:** BUG-012. Both database exceptions escaped in the test-first Windows run ([run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750)).
+- **Tests:** [Before 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) and [after 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Core 199, Desktop 163, Integration 593 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- **Remaining problems:** No testing on a real game or consumer Windows.
+- **Security risks:** None new.
+- **Next required action:** Claude Code reviews independently. The owner decides whether to merge. PASS for pull request checks. HOLD for owner review.
+- **Owner approval:** waiting
+
 ## Earlier: CQA-01 repairs (2026-12-02)
 
 - **Branch** `stabilization/cqa-01-repairs` from `main` at `7f0b1a4`, which includes documentation PR #58.

@@ -67,6 +67,16 @@ After the merge (96ac381): `main` run 46883782715, all jobs green.
 Not verified by any test: BUG-009's failure path (Windows refusing to start the worker) and RISK-010 (a link carrying
 extra arguments).
 
+## CQA-04 (Handle database errors during recovery retries, PR #66)
+
+- Before: [Windows CI 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) at `8c098a1`.
+- After: [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) at `3b3ea17`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 163, Integration 593 passed.
+- Two Desktop recovery command cases failed before (SQLite and database integrity errors) and passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
+
 ## CQA-01 repairs
 
 Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All game paths and provider responses were fixtures.

@@ -97,6 +97,12 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | RISK-007 | Fixed (S07 repairs) | The setup copied new files over old ones and had no manifest-based removal (a wildcard delete is unsafe and was never added) | #53 (4438484) |
 | RISK-008 | Fixed (S07 repairs) | The build used whichever Inno Setup the runner had, or the latest from Chocolatey | #53 (4438484) |
 
+## CQA-04 (PR #66)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-012 | Low | Diagnostics | SQLite and database integrity exceptions escaped the Retry mod recovery command. | DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, commit 3b3ea17 | Yes, [test-first run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) | Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally. [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Owner review pending. |
+
 ## Risks
 
 | ID | Sev. | Area | Finding | Evidence | How to confirm | Phase |
