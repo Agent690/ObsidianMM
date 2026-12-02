@@ -135,6 +135,9 @@ public sealed class ShellViewModel : ObservableObject
 
     public DiagnosticsViewModel? Diagnostics { get; }
 
+    /// <summary>Placeholder until the Overview page is built.</summary>
+    public OverviewViewModel? Overview { get; }
+
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
     public IRelayCommand ToggleRightRailCommand { get; }
