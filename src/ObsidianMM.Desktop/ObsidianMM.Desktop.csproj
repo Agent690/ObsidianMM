@@ -4,6 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- Cross-targeting includes the DPAPI NuGet package that native Windows restore supplies through WPF. -->
+    <NuGetLockFilePath Condition="'$(OS)' != 'Windows_NT'">$(MSBuildProjectDirectory)/packages.cross-platform.lock.json</NuGetLockFilePath>
     <RootNamespace>ObsidianMM.Desktop</RootNamespace>
     <AssemblyName>ObsidianMM</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>

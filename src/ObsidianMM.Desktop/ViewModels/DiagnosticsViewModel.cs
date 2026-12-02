@@ -90,6 +90,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
     private readonly ISaveFilePicker _savePicker;
     private readonly Func<string, GameProfile?> _findProfile;
     private readonly ISaveBackups? _saves;
+    private readonly Func<long, RecoveryReport>? _recover;
     private DoctorReport? _report;
     private StorageReport? _storageReport;
     private string _summary = "Not checked yet.";
@@ -102,7 +103,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public DiagnosticsViewModel(IActiveGame activeGame, MyModsViewModel myMods, IModDoctor doctor, IGameRunningProbe probe, IShellActions shell,
         IStorageManager storage, IAppLog log, ISaveFilePicker savePicker, Func<string, GameProfile?> findProfile, ISaveBackups? saves = null,
-        string? startupText = null)
+        string? startupText = null, Func<long, RecoveryReport>? recover = null)
     {
         _activeGame = activeGame ?? throw new ArgumentNullException(nameof(activeGame));
         _myMods = myMods ?? throw new ArgumentNullException(nameof(myMods));
@@ -114,10 +115,12 @@ public sealed class DiagnosticsViewModel : ObservableObject
         _savePicker = savePicker ?? throw new ArgumentNullException(nameof(savePicker));
         _findProfile = findProfile ?? throw new ArgumentNullException(nameof(findProfile));
         _saves = saves;
+        _recover = recover;
         StartupText = startupText ?? string.Empty;
 
         RunChecksCommand = new AsyncRelayCommand(RunChecksAsync, () => HasGame && !_busy);
         LaunchCommand = new AsyncRelayCommand(CheckAndLaunchAsync, () => HasGame && !_busy);
+        RetryRecoveryCommand = new AsyncRelayCommand(RetryRecoveryAsync, () => _recover is not null && HasGame && !_busy);
         MeasureStorageCommand = new AsyncRelayCommand(MeasureStorageAsync, () => !_busy);
         ReviewCleanupCommand = new RelayCommand(() => ReviewingCleanup = true, () => _storageReport is { UnusedArchives.Count: > 0 });
         CancelCleanupCommand = new RelayCommand(() => ReviewingCleanup = false);
@@ -150,7 +153,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public bool HasGame => _activeGame.ActiveInstallation is not null;
 
-    public string StartupText { get; }
+    public string StartupText { get; private set; }
 
     public string Summary
     {
@@ -221,6 +224,8 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public IAsyncRelayCommand LaunchCommand { get; }
 
+    public IAsyncRelayCommand RetryRecoveryCommand { get; }
+
     public IAsyncRelayCommand MeasureStorageCommand { get; }
 
     public IRelayCommand ReviewCleanupCommand { get; }
@@ -234,6 +239,36 @@ public sealed class DiagnosticsViewModel : ObservableObject
     public IRelayCommand OpenLogFolderCommand { get; }
 
     public IAsyncRelayCommand ExportReportCommand { get; }
+
+    private async Task RetryRecoveryAsync()
+    {
+        if (_recover is null || _activeGame.ActiveInstallation is not { } installation)
+        {
+            return;
+        }
+
+        SetBusy(true);
+        try
+        {
+            var report = await Task.Run(() => _recover(installation.Id)).ConfigureAwait(true);
+            StartupText = report.NeedsAttention ? string.Join(" ", report.Problems)
+                : report.RolledBack + report.RolledForward > 0
+                    ? $"Recovery finished for this game. {report.RolledBack} change(s) undone, {report.RolledForward} finalized."
+                    : "No pending deployment recovery was found for this game.";
+            _report = null;
+            Findings.Clear();
+            Summary = "Run checks to refresh the findings for this game.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DeploymentRefusedException)
+        {
+            StartupText = "Recovery could not be retried. " + ex.Message;
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(StartupText));
+            SetBusy(false);
+        }
+    }
 
     // ───────────────────────────── Mod Doctor ─────────────────────────────
 
@@ -517,6 +552,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasGame));
         RunChecksCommand.NotifyCanExecuteChanged();
         LaunchCommand.NotifyCanExecuteChanged();
+        RetryRecoveryCommand.NotifyCanExecuteChanged();
         MeasureStorageCommand.NotifyCanExecuteChanged();
         RemoveUnusedCommand.NotifyCanExecuteChanged();
         ExportReportCommand.NotifyCanExecuteChanged();

@@ -39,23 +39,29 @@ public sealed class ArchiveStager : IArchiveStager
     private readonly IMalwareScanner _scanner;
     private readonly StagingLimits _limits;
     private readonly Func<string, long> _freeSpace;
+    private readonly Func<ArchiveExtractionRequest, CancellationToken, Task<ArchiveExtraction>>? _extract;
 
-    public ArchiveStager(StoragePaths paths, IMalwareScanner scanner, StagingLimits? limits = null, Func<string, long>? freeSpaceProbe = null)
+    public ArchiveStager(StoragePaths paths, IMalwareScanner scanner, StagingLimits? limits = null, Func<string, long>? freeSpaceProbe = null,
+        Func<ArchiveExtractionRequest, CancellationToken, Task<ArchiveExtraction>>? extract = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(scanner);
         _paths = paths;
         _scanner = scanner;
         _limits = limits ?? StagingLimits.Default;
+        _extract = extract;
         _freeSpace = freeSpaceProbe ?? (path => new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace);
     }
 
     public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
-        ApplyDecoderLimits();
-        var source = CheckSource(sourcePath);
-        var format = DetectFormat(source);
-        var clock = Stopwatch.StartNew();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(sourcePath) || !Path.IsPathFullyQualified(sourcePath))
+        {
+            throw new ArchiveRejectedException(RejectReason.NotFound, "Choose a mod archive by its full path.");
+        }
+
+        var source = new FileInfo(sourcePath);
 
         PrivateDirectory.Ensure(_paths.LibraryRoot);
         PrivateDirectory.Ensure(_paths.StagingDirectory);
@@ -67,9 +73,21 @@ public sealed class ArchiveStager : IArchiveStager
 
         try
         {
-            var (files, excluded) = format == ArchiveFormat.LoosePak
-                ? StageLoosePak(source, stagingDir, clock, cancellationToken)
-                : StageArchive(source, stagingDir, clock, cancellationToken);
+            var request = new ArchiveExtractionRequest(source.FullName, _paths.StateRoot, _paths.LibraryRoot, id, _limits);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            deadline.CancelAfter(_limits.MaxDuration);
+            ArchiveExtraction extraction;
+            try
+            {
+                extraction = _extract is null
+                    ? Extract(request, deadline.Token)
+                    : await _extract(request, deadline.Token).ConfigureAwait(false);
+                deadline.Token.ThrowIfCancellationRequested();
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new ArchiveRejectedException(RejectReason.TimedOut, "Unpacking took too long and was stopped.");
+            }
 
             var scan = await _scanner.ScanAsync(stagingDir, cancellationToken).ConfigureAwait(false);
             if (scan.Verdict == ScanVerdict.ThreatDetected)
@@ -78,13 +96,41 @@ public sealed class ArchiveStager : IArchiveStager
                     $"{scan.Scanner} reported a threat in this archive. Nothing was kept. {scan.Detail}".Trim());
             }
 
-            return new StagingResult(id, stagingDir, format, files, excluded, scan);
+            return new StagingResult(id, stagingDir, extraction.Format, extraction.Files, extraction.Excluded, scan);
         }
         catch
         {
             DeleteOwned(stagingDir);
             throw;
         }
+    }
+
+    /// <summary>Extracts into the staging folder already created by the caller. Scanning remains in the parent process.</summary>
+    public ArchiveExtraction Extract(ArchiveExtractionRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (request.StateRoot != _paths.StateRoot || request.LibraryRoot != _paths.LibraryRoot
+            || !Guid.TryParseExact(request.StagingId, "N", out _))
+        {
+            throw new ArchiveRejectedException(RejectReason.UnsafePath, "The staging folder is invalid.");
+        }
+
+        var stagingDir = Path.Combine(_paths.StagingDirectory, request.StagingId);
+        var directory = new DirectoryInfo(stagingDir);
+        if (!directory.Exists || IsLink(directory) || IsLink(directory.Parent!) || IsLink(directory.Parent!.Parent!)
+            || !File.Exists(Path.Combine(stagingDir, MarkerFileName)))
+        {
+            throw new ArchiveRejectedException(RejectReason.UnsafePath, "The staging folder is not owned by ObsidianMM.");
+        }
+
+        ApplyDecoderLimits();
+        var clock = Stopwatch.StartNew();
+        var source = CheckSource(request.Source);
+        var format = DetectFormat(source);
+        var (files, excluded) = format == ArchiveFormat.LoosePak
+            ? StageLoosePak(source, stagingDir, clock, cancellationToken)
+            : StageArchive(source, stagingDir, clock, cancellationToken);
+        return new ArchiveExtraction(format, files, excluded);
     }
 
     public void Discard(StagingResult staging)
@@ -203,7 +249,7 @@ public sealed class ArchiveStager : IArchiveStager
             ExtractionPlan plan;
             try
             {
-                plan = Validate(archive);
+                plan = Validate(archive, ct);
             }
             catch (Exception ex) when (ex is not ArchiveRejectedException and not OperationCanceledException and not OutOfMemoryException)
             {
@@ -299,7 +345,7 @@ public sealed class ArchiveStager : IArchiveStager
         List<ExcludedEntry> ExcludedEntries,
         long DeclaredBytes);
 
-    private ExtractionPlan Validate(IArchive archive)
+    private ExtractionPlan Validate(IArchive archive, CancellationToken cancellationToken)
     {
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
         var excluded = new HashSet<string>(StringComparer.Ordinal);
@@ -311,6 +357,7 @@ public sealed class ArchiveStager : IArchiveStager
 
         foreach (var entry in archive.Entries)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (++count > _limits.MaxEntries)
             {
                 throw new ArchiveRejectedException(RejectReason.TooManyEntries, $"The archive has more than {_limits.MaxEntries:N0} entries.");
@@ -451,10 +498,16 @@ public sealed class ArchiveStager : IArchiveStager
         using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
         {
             var buffer = new byte[BufferSize];
-            int read;
-            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            while (true)
             {
                 ct.ThrowIfCancellationRequested();
+                var read = input.Read(buffer, 0, buffer.Length);
+                ct.ThrowIfCancellationRequested();
+                if (read == 0)
+                {
+                    break;
+                }
+
                 written += read;
                 if (written > _limits.MaxEntryBytes)
                 {
@@ -512,3 +565,8 @@ public sealed class ArchiveStager : IArchiveStager
     private static bool IsLink(FileSystemInfo info) =>
         info.Attributes.HasFlag(FileAttributes.ReparsePoint) || info.LinkTarget is not null;
 }
+
+
+public sealed record ArchiveExtractionRequest(string Source, string StateRoot, string LibraryRoot, string StagingId, StagingLimits Limits);
+
+public sealed record ArchiveExtraction(ArchiveFormat Format, List<StagedFile> Files, List<ExcludedEntry> Excluded);

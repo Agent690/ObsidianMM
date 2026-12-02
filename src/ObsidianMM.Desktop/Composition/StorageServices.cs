@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Tasks;
+using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Security;
@@ -18,7 +19,8 @@ internal static class StorageServices
         services.AddSingleton<IContentLibrary>(sp => new FileContentLibrary(sp.GetRequiredService<StoragePaths>()));
         services.AddSingleton<ITaskQueue>(sp => new SqliteTaskQueue(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton(environment.Scanner);
-        services.AddSingleton<IArchiveStager>(sp => new ArchiveStager(sp.GetRequiredService<StoragePaths>(), sp.GetRequiredService<IMalwareScanner>()));
+        services.AddSingleton<IArchiveStager>(sp => new ArchiveStager(sp.GetRequiredService<StoragePaths>(), sp.GetRequiredService<IMalwareScanner>(),
+            extract: environment.UseArchiveWorker ? ArchiveWorker.ExtractAsync : null));
         services.AddSingleton<IArchiveUsage>(sp => new SqliteArchiveUsage(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<ISecretStore>(sp => new DpapiSecretStore(sp.GetRequiredService<StoragePaths>().SecretsDirectory));
         return services;

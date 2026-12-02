@@ -130,6 +130,8 @@
             </DockPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,6"
                        Text="Kept on this PC for 14 days. Your user name, PC name, Steam ID, e-mail, keys and signed download links are removed before anything is written. Nothing is ever sent; a report is a file you can read and share yourself." />
+            <Button Content="Retry mod recovery" Command="{Binding RetryRecoveryCommand}" Style="{StaticResource SubtleButton}"
+                    HorizontalAlignment="Left" Margin="0,0,0,6" />
             <TextBlock Text="{Binding StartupText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" />
             <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" MinHeight="140" MaxHeight="320"
                      TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"

@@ -18,7 +18,7 @@ internal sealed class StartupStatus
         NeedsAttention = report.NeedsAttention;
         if (report.NeedsAttention)
         {
-            DiagnosticsText = $"An interrupted change could not be undone automatically ({report.Blocked}). Changes to that game are locked until it is reviewed.";
+            DiagnosticsText = $"Recovery remains pending for {report.Blocked} change(s). Close the game and retry recovery in Diagnostics. {string.Join(" ", report.Problems)}";
         }
         else if (report.RolledBack + report.RolledForward > 0)
         {

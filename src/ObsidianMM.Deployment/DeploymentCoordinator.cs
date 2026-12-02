@@ -230,10 +230,7 @@ public sealed class DeploymentCoordinator
 
         using var installationLock = AcquireLock(plan.InstallationId);
 
-        if (_probe.IsRunning(plan.GameRoot))
-        {
-            throw new DeploymentRefusedException(RefusalReason.GameRunning, "Close the game before changing mods.");
-        }
+        EnsureGameClosed(plan.GameRoot);
 
         EnsureNotBlocked(plan.InstallationId);
         Revalidate(plan);
@@ -258,6 +255,7 @@ public sealed class DeploymentCoordinator
             foreach (var step in plan.Steps)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                EnsureGameClosed(plan.GameRoot);
                 RunStep(plan, tx, step);
 
                 switch (step.Action)
@@ -286,6 +284,12 @@ public sealed class DeploymentCoordinator
         }
         catch (Exception ex)
         {
+            // Ownership and the committed state are durable together. Journal cleanup can be retried at startup.
+            if (_store.GetState(tx) == TransactionState.Committed)
+            {
+                return new DeploymentResult(tx, plan.FilesWritten, plan.FilesRemoved, plan.Steps.Count);
+            }
+
             var undone = UndoAndClose(tx);
             throw new DeploymentFailedException(
                 undone
@@ -308,18 +312,18 @@ public sealed class DeploymentCoordinator
                 _journal.Append(tx, Intent(step, pre: null, post: step.NewSha256, backup: null));
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-
                 // From here to the verified rename, every folder from the game root to the target is held open so it
                 // cannot be swapped for a junction (RISK-001). The path re-check below stays as a second layer.
-                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!))
+                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!, createMissing: true))
                 {
                     _faults.Hit(FaultPoint.BeforeWrite, step.Seq);
-                    var temp = TempPathFor(target, tx, step.Seq);
-                    SafeFiles.CopyVerified(step.SourcePath!, temp, step.NewSha256!);
+                    EnsureGameClosed(plan.GameRoot);
+                    var temp = WriteTemporary(step, target, tx);
                     _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
 
                     SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
+                    EnsureGameClosed(plan.GameRoot);
+                    SafeFiles.EnsurePlainFile(temp);
                     File.Move(temp, target, overwrite: false);
                     _faults.Hit(FaultPoint.AfterMove, step.Seq);
 
@@ -348,6 +352,7 @@ public sealed class DeploymentCoordinator
                         throw new IOException($"{step.RelativePath} changed while the uninstall was running.");
                     }
 
+                    EnsureGameClosed(plan.GameRoot);
                     File.Delete(target);
                 }
 
@@ -368,12 +373,11 @@ public sealed class DeploymentCoordinator
                 _journal.Append(tx, Intent(step, pre: step.ExpectedSha256, post: step.NewSha256, backup: restoreBackup));
                 _faults.Hit(FaultPoint.AfterIntent, step.Seq);
 
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!))
+                using (SafeFiles.HoldFolders(plan.GameRoot, Path.GetDirectoryName(target)!, createMissing: true))
                 {
                     _faults.Hit(FaultPoint.BeforeWrite, step.Seq);
-                    var restoreTemp = TempPathFor(target, tx, step.Seq);
-                    SafeFiles.CopyVerified(step.SourcePath!, restoreTemp, step.NewSha256!);
+                    EnsureGameClosed(plan.GameRoot);
+                    var restoreTemp = WriteTemporary(step, target, tx);
                     _faults.Hit(FaultPoint.AfterTempWrite, step.Seq);
 
                     SafeFiles.EnsureNoLinksOnPath(plan.GameRoot, Path.GetDirectoryName(target)!);
@@ -383,6 +387,8 @@ public sealed class DeploymentCoordinator
                         throw new IOException($"{step.RelativePath} changed while the repair was running.");
                     }
 
+                    EnsureGameClosed(plan.GameRoot);
+                    SafeFiles.EnsurePlainFile(restoreTemp);
                     File.Move(restoreTemp, target, overwrite: step.ExpectedSha256 is not null);
                     _faults.Hit(FaultPoint.AfterMove, step.Seq);
 
@@ -411,12 +417,14 @@ public sealed class DeploymentCoordinator
     /// from the journal. If the disk no longer matches the journal, the installation is blocked for review instead of guessed at.
     /// Safe to run repeatedly, including after a crash during recovery.
     /// </summary>
-    public RecoveryReport Recover()
+    public RecoveryReport Recover() => Recover(installationId: null);
+
+    public RecoveryReport Recover(long? installationId)
     {
         int rolledBack = 0, rolledForward = 0, blocked = 0;
         var problems = new List<string>();
 
-        foreach (var orphan in _store.GetRunningTransactionIds())
+        foreach (var orphan in installationId is null ? _store.GetRunningTransactionIds() : [])
         {
             var path = _journal.PathFor(orphan);
             if (!File.Exists(path))
@@ -450,18 +458,27 @@ public sealed class DeploymentCoordinator
 
         foreach (var state in _journal.ReadPending())
         {
+            if (installationId is not null && state.Begin.InstallationId != installationId)
+            {
+                continue;
+            }
+
             var tx = state.Begin.TransactionId!.Value;
             using var installationLock = AcquireLock(state.Begin.InstallationId!.Value);
 
             if (_store.GetState(tx) == TransactionState.Committed)
             {
-                _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Commit, Note = "Recovered: database had committed." });
+                if (state.Terminal != DeploymentJournal.Commit)
+                {
+                    _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Commit, Note = "Recovered: database had committed." });
+                }
+
                 _journal.Complete(tx);
                 rolledForward++;
                 continue;
             }
 
-            var issues = Undo(state);
+            var issues = UndoSafely(state);
             if (state.DamagedRecords > 0)
             {
                 // Steps after the damage were undone where they could be read, but unreadable ones may still be on disk (BUG-002).
@@ -477,7 +494,11 @@ public sealed class DeploymentCoordinator
             }
             else
             {
-                _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Blocked, Note = string.Join(" | ", issues) });
+                if (state.Terminal != DeploymentJournal.Blocked)
+                {
+                    _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Blocked, Note = string.Join(" | ", issues) });
+                }
+
                 _store.SetState(tx, TransactionState.RecoveryBlocked);
                 blocked++;
                 problems.AddRange(issues);
@@ -490,7 +511,11 @@ public sealed class DeploymentCoordinator
     private bool UndoAndClose(long tx)
     {
         var state = _journal.Read(_journal.PathFor(tx));
-        var issues = state is null ? new List<string>() : Undo(state);
+        var issues = state is null ? new List<string>() : UndoSafely(state);
+        if (state is { DamagedRecords: > 0 })
+        {
+            issues.Add("The journal is damaged. Review the interrupted change in Diagnostics.");
+        }
         if (issues.Count == 0)
         {
             _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.RolledBack });
@@ -504,17 +529,30 @@ public sealed class DeploymentCoordinator
         return false;
     }
 
+    private List<string> UndoSafely(JournalState state)
+    {
+        try
+        {
+            return Undo(state);
+        }
+        catch (Exception ex) when (ex is DeploymentRefusedException or IOException or UnauthorizedAccessException)
+        {
+            return [ex.Message];
+        }
+    }
+
     /// <summary>Reverses journaled steps, newest first, checking the disk before every action. Returns problems that block recovery.</summary>
     private List<string> Undo(JournalState state)
     {
         var issues = new List<string>();
-        var tx = state.Begin.TransactionId!.Value;
         var root = state.Begin.GameRoot!;
         var deployRoot = state.Begin.DeployRoot!;
 
+        EnsureGameClosed(root);
         foreach (var intent in state.Intents.OrderByDescending(i => i.Seq))
         {
             _faults.Hit(FaultPoint.DuringRecovery, intent.Seq!.Value);
+            EnsureGameClosed(root);
             var relative = intent.RelativePath!;
             string target;
             FolderHold? hold;
@@ -535,13 +573,30 @@ public sealed class DeploymentCoordinator
 
             using var held = hold;
 
-            var temp = TempPathFor(target, tx, intent.Seq.Value);
-            if (File.Exists(temp))
+            var current = SafeFiles.Sha256OrNull(target);
+            if (state.TemporaryFiles.TryGetValue(intent.Seq.Value, out var temporaryId))
             {
-                File.Delete(temp); // Our own partial write; never anything else.
+                var written = TempPathFor(target, temporaryId);
+                if (File.Exists(written))
+                {
+                    SafeFiles.EnsurePlainFile(written);
+                    if (SafeFiles.Sha256OrNull(written) != intent.PostSha256)
+                    {
+                        issues.Add($"{relative}: a temporary file changed and was left in place.");
+                        continue;
+                    }
+
+                    if (current != intent.PreSha256)
+                    {
+                        issues.Add($"{relative}: the target changed before the temporary file was moved. Both files were left in place.");
+                        continue;
+                    }
+
+                    EnsureGameClosed(root);
+                    File.Delete(written);
+                }
             }
 
-            var current = SafeFiles.Sha256OrNull(target);
             switch (intent.Action)
             {
                 case StepAction.Add:
@@ -550,9 +605,11 @@ public sealed class DeploymentCoordinator
                         break; // The new file never landed.
                     }
 
-                    if (current == intent.PostSha256)
+                    if (current == intent.PostSha256
+                        && (state.TemporaryFiles.ContainsKey(intent.Seq.Value) || state.Done.Contains(intent.Seq.Value)))
                     {
                         SafeFiles.EnsurePlainFile(target);
+                        EnsureGameClosed(root);
                         File.Delete(target);
                     }
                     else
@@ -581,9 +638,7 @@ public sealed class DeploymentCoordinator
                         break;
                     }
 
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    SafeFiles.CopyVerified(backup, temp, intent.PreSha256!);
-                    File.Move(temp, target, overwrite: false);
+                    RestoreBackup(root, target, backup, intent.PreSha256!, overwrite: false);
                     break;
 
                 case StepAction.Restore:
@@ -592,7 +647,8 @@ public sealed class DeploymentCoordinator
                         break; // The repaired file never landed.
                     }
 
-                    if (current != intent.PostSha256)
+                    if (current != intent.PostSha256
+                        || (!state.TemporaryFiles.ContainsKey(intent.Seq.Value) && !state.Done.Contains(intent.Seq.Value)))
                     {
                         issues.Add($"{relative} was changed by something else during the repair; it was left in place.");
                         break;
@@ -601,6 +657,7 @@ public sealed class DeploymentCoordinator
                     if (intent.PreSha256 is null)
                     {
                         SafeFiles.EnsurePlainFile(target);
+                        EnsureGameClosed(root);
                         File.Delete(target); // It was missing before the repair.
                         break;
                     }
@@ -612,8 +669,7 @@ public sealed class DeploymentCoordinator
                     }
 
                     SafeFiles.EnsurePlainFile(target);
-                    SafeFiles.CopyVerified(intent.BackupPath, temp, intent.PreSha256);
-                    File.Move(temp, target, overwrite: true);
+                    RestoreBackup(root, target, intent.BackupPath, intent.PreSha256, overwrite: true);
                     break;
             }
         }
@@ -725,10 +781,50 @@ public sealed class DeploymentCoordinator
         BackupPath = backup,
     };
 
-    /// <summary>Deterministic temp name next to the target, so recovery can find and remove its own partial writes.</summary>
-    internal static string TempPathFor(string target, long tx, int seq) =>
-        Path.Combine(Path.GetDirectoryName(target)!,
-            string.Create(CultureInfo.InvariantCulture, $".{Path.GetFileName(target)}.omm-{tx}-{seq}.tmp"));
+    private void EnsureGameClosed(string root)
+    {
+        if (_probe.IsRunning(root))
+        {
+            throw new DeploymentRefusedException(RefusalReason.GameRunning, "Close the game before changing mods or retrying recovery.");
+        }
+    }
+
+    private string WriteTemporary(PlannedStep step, string target, long transactionId)
+    {
+        var id = Guid.NewGuid();
+        var path = TempPathFor(target, id);
+        SafeFiles.CopyVerified(step.SourcePath!, path, step.NewSha256!);
+        try
+        {
+            _journal.Append(transactionId, new JournalRecord { Type = DeploymentJournal.TemporaryWritten, Seq = step.Seq, TemporaryId = id });
+            return path;
+        }
+        catch
+        {
+            File.Delete(path);
+            throw;
+        }
+    }
+
+    private void RestoreBackup(string root, string target, string backup, string hash, bool overwrite)
+    {
+        var parent = Path.GetDirectoryName(target)!;
+        using var hold = SafeFiles.HoldFolders(root, parent, createMissing: true);
+        var temporary = TempPathFor(target, Guid.NewGuid());
+        SafeFiles.CopyVerified(backup, temporary, hash);
+        try
+        {
+            EnsureGameClosed(root);
+            File.Move(temporary, target, overwrite);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
+
+    private static string TempPathFor(string target, Guid id) =>
+        Path.Combine(Path.GetDirectoryName(target)!, $".omm-{id:N}.tmp");
 
     private string BackupPathFor(long tx, int seq) =>
         Path.Combine(_backupsDirectory, string.Create(CultureInfo.InvariantCulture, $"tx-{tx:D10}"), string.Create(CultureInfo.InvariantCulture, $"{seq:D5}.bak"));

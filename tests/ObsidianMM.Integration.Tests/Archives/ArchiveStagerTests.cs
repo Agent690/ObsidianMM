@@ -45,6 +45,32 @@ public sealed class ArchiveStagerTests : StorageFixture
     }
 
     [Fact]
+    public async Task Extraction_deadline_cancels_the_worker_and_cleans_staging()
+    {
+        var source = Zip("timeout.zip", ("fixture.pak", Text("fixture")));
+        var workerStopped = false;
+        var stager = new ArchiveStager(Paths, new NoOpScanner(), StagingLimits.Default with { MaxDuration = TimeSpan.FromMilliseconds(50) },
+            extract: async (_, cancellationToken) =>
+            {
+                try
+                {
+                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                    throw new InvalidOperationException("The worker should have been cancelled.");
+                }
+                finally
+                {
+                    workerStopped = true;
+                }
+            });
+
+        var error = await Assert.ThrowsAsync<ArchiveRejectedException>(() => stager.StageAsync(source, CancellationToken.None));
+
+        Assert.Equal(RejectReason.TimedOut, error.Reason);
+        Assert.True(workerStopped);
+        AssertNothingLeftInStaging();
+    }
+
+    [Fact]
     public async Task Zip_is_staged_with_hashes_risks_and_blocked_files_excluded()
     {
         var pak = new byte[50_000];

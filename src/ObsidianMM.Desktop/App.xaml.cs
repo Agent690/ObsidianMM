@@ -47,6 +47,13 @@ public partial class App
     {
         base.OnStartup(e);
 
+        if (e.Args is [ArchiveWorker.Argument])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(ArchiveWorker.Run());
+            return;
+        }
+
         if (e.Args.Contains(UnregisterNxmArgument, StringComparer.OrdinalIgnoreCase))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -79,6 +86,7 @@ public partial class App
                 detectors,
                 new NoOpScanner("Scanning is off in CI checks."))
             {
+                UseArchiveWorker = true,
                 LocalAppData = Path.Combine(_scratchRoot, "LocalAppData"),
             });
             CompositionRoot.InitializeStorage(_services);
@@ -120,6 +128,7 @@ public partial class App
             new DefenderScanner())
         {
             ManageProtocol = true,
+            UseArchiveWorker = true,
         });
 
         for (var attempt = 0; ; attempt++)

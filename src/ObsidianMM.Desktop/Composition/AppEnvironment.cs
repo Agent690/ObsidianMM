@@ -14,6 +14,8 @@ internal sealed record AppEnvironment(StoragePaths Paths, string SettingsDirecto
     /// <summary>Whether the Nexus page may read or change the per-user nxm:// handler. Off for CI checks.</summary>
     public bool ManageProtocol { get; init; }
 
+    public bool UseArchiveWorker { get; init; }
+
     /// <summary>The user's local application data folder, used to find save games. A scratch folder in CI checks.</summary>
     public string LocalAppData { get; init; } = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 }

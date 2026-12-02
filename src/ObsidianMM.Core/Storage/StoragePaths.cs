@@ -104,7 +104,7 @@ public static class PathRules
             return true;
         }
 
-        var prefix = r + Path.DirectorySeparatorChar;
+        var prefix = Path.EndsInDirectorySeparator(r) ? r : r + Path.DirectorySeparatorChar;
         return c.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 }

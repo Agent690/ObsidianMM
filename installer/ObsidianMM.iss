@@ -109,9 +109,66 @@ Type: dirifempty; Name: "{app}"
 
 [Code]
 const
-  NxmCommandKey = 'Software\Classes\nxm\shell\open\command';
+  InvalidAttributes = $FFFFFFFF;
+  ReparseAttribute = $400;
+  DirectoryAttribute = $10;
+  GenericRead = $80000000;
+  ShareReadWrite = 3;
+  OpenExisting = 3;
+  OpenDirectoryWithoutFollowingLinks = $02200000;
   MarkerKey = 'Software\ObsidianMM\Installation';
   OwnUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F0C2B7E-3D4A-4E59-9B1E-0B6C5A8D2F31}_is1';
+
+function PathAttributes(Name: String): LongWord;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+function OpenPath(Name: String; Access, Share: LongWord; Security: LongWord; Creation, Flags, Template: LongWord): THandle;
+  external 'CreateFileW@kernel32.dll stdcall';
+function ReleasePath(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+type
+  TDirectoryHandles = array of THandle;
+
+procedure ReleaseDirectories(var Handles: TDirectoryHandles);
+var
+  I: Integer;
+begin
+  for I := GetArrayLength(Handles) - 1 downto 0 do
+    ReleasePath(Handles[I]);
+end;
+
+// Hold each parent open without delete sharing from the drive root to the target.
+function HoldDirectories(Dir: String; var Handles: TDirectoryHandles): Boolean;
+var
+  Parent: String;
+  Handle: THandle;
+  Attributes: LongWord;
+  Count: Integer;
+begin
+  Result := False;
+  Parent := ExtractFileDir(Dir);
+  if (Parent <> '') and (CompareText(Parent, Dir) <> 0) then
+    if not HoldDirectories(Parent, Handles) then
+      exit;
+
+  Handle := OpenPath(Dir, GenericRead, ShareReadWrite, 0, OpenExisting, OpenDirectoryWithoutFollowingLinks, 0);
+  if Handle = THandle(-1) then
+    exit;
+  Count := GetArrayLength(Handles);
+  SetArrayLength(Handles, Count + 1);
+  Handles[Count] := Handle;
+  Attributes := PathAttributes(Dir);
+  Result := (Attributes <> InvalidAttributes) and ((Attributes and ReparseAttribute) = 0) and
+    ((Attributes and DirectoryAttribute) <> 0);
+end;
+
+function IsPlainFile(Name: String): Boolean;
+var
+  Attributes: LongWord;
+begin
+  Attributes := PathAttributes(Name);
+  Result := (Attributes <> InvalidAttributes) and ((Attributes and (ReparseAttribute or DirectoryAttribute)) = 0);
+end;
 
 // One installation per user: refuse to install over the MSI, or over a copy someone unzipped into the same folder.
 // Upgrading or repairing an installation made by this setup is always allowed.
@@ -141,28 +198,17 @@ begin
   end;
 end;
 
-// Remove the per-user nxm:// handler, but only if it still opens this copy of ObsidianMM.
-procedure RemoveOurNxmHandler();
-var
-  Current, Ours: String;
-begin
-  Ours := '"' + ExpandConstant('{app}\ObsidianMM.exe') + '" "%1"';
-  if RegQueryStringValue(HKEY_CURRENT_USER, NxmCommandKey, '', Current) then
-  begin
-    if CompareText(Current, Ours) = 0 then
-    begin
-      RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Classes\nxm');
-      Log('Removed the nxm:// handler that pointed at ObsidianMM.');
-    end
-    else
-      Log('Kept the nxm:// handler: it belongs to another program (' + Current + ').');
-  end;
-end;
-
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
-    RemoveOurNxmHandler();
+  begin
+    // Keep association restoration in the same implementation used by the app and MSI.
+    if not Exec(ExpandConstant('{app}\ObsidianMM.exe'), '--unregister-nxm-handler', '',
+      SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+      Log('ObsidianMM could not restore or remove its nxm:// association.');
+  end;
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
     MsgBox('ObsidianMM was removed. Your data folder was kept:' + #13#10 +
       ExpandConstant('{localappdata}\ObsidianMM') + #13#10#13#10 +
@@ -181,6 +227,7 @@ function ParseManifestLine(Line: String; var Hash, RelPath: String): Boolean;
 var
   I: Integer;
   C: Char;
+  Part: String;
 begin
   Result := False;
   if (Length(Line) < 67) or (Copy(Line, 65, 2) <> '  ') then
@@ -200,6 +247,24 @@ begin
   if (RelPath = '') or (RelPath[1] = '\') or (Pos(':', RelPath) > 0) or (Pos('..', RelPath) > 0) or
      (Pos('*', RelPath) > 0) or (Pos('?', RelPath) > 0) or (CompareText(RelPath, 'FILES.sha256') = 0) then
     exit;
+  Part := '';
+  for I := 1 to Length(RelPath) + 1 do
+  begin
+    if I <= Length(RelPath) then
+      C := RelPath[I]
+    else
+      C := '\';
+    if C = '\' then
+    begin
+      if Part = '' then
+        exit;
+      if (Part[Length(Part)] = ' ') or (Part[Length(Part)] = '.') then
+        exit;
+      Part := '';
+    end
+    else
+      Part := Part + C;
+  end;
   Result := True;
 end;
 
@@ -217,24 +282,34 @@ begin
     end;
 end;
 
-// Removes folders that became empty, walking up but never reaching the program folder itself.
+// Removes empty plain directories after releasing the file's parent handles.
 procedure RemoveEmptyFolders(Dir: String);
 var
-  Root: String;
+  Root, Parent: String;
+  Handles: TDirectoryHandles;
+  Removed: Boolean;
 begin
   Root := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
   while (Length(Dir) > Length(Root)) and (CompareText(Copy(Dir, 1, Length(Root) + 1), Root + '\') = 0) do
   begin
-    if not RemoveDir(Dir) then
+    Parent := ExtractFileDir(Dir);
+    SetArrayLength(Handles, 0);
+    try
+      Removed := HoldDirectories(Parent, Handles) and ((PathAttributes(Dir) and ReparseAttribute) = 0) and RemoveDir(Dir);
+    finally
+      ReleaseDirectories(Handles);
+    end;
+    if not Removed then
       exit;
-    Dir := ExtractFileDir(Dir);
+    Dir := Parent;
   end;
 end;
 
 procedure RemoveIfNoLongerShipped(Line: String; var Current: TArrayOfString);
 var
   Hash, RelPath, FileName, Actual: String;
-  Readable: Boolean;
+  Removed: Boolean;
+  Handles: TDirectoryHandles;
 begin
   if not ParseManifestLine(Line, Hash, RelPath) then
   begin
@@ -245,27 +320,30 @@ begin
   if ListedIn(Current, RelPath) then
     exit;
   FileName := ExpandConstant('{app}\') + RelPath;
-  if not FileExists(FileName) then
-    exit;
-  Actual := '';
-  Readable := True;
+  Removed := False;
   try
-    Actual := GetSHA256OfFile(FileName);
-  except
-    Readable := False;
-    Log('Kept ' + RelPath + ': it could not be read (' + GetExceptionMessage + ').');
+    if not HoldDirectories(ExtractFileDir(FileName), Handles) or not IsPlainFile(FileName) then
+      exit;
+    try
+      Actual := GetSHA256OfFile(FileName);
+    except
+      Log('Kept ' + RelPath + ': it could not be read (' + GetExceptionMessage + ').');
+      exit;
+    end;
+    if CompareText(Actual, Hash) <> 0 then
+      Log('Kept ' + RelPath + ': no longer shipped, but it changed after it was installed.')
+    else if IsPlainFile(FileName) and DeleteFile(FileName) then
+    begin
+      Log('Removed ' + RelPath + ': shipped by the previous version only.');
+      Removed := True;
+    end
+    else
+      Log('Could not remove ' + RelPath + '; it was left in place.');
+  finally
+    ReleaseDirectories(Handles);
   end;
-  if not Readable then
-    exit;
-  if CompareText(Actual, Hash) <> 0 then
-    Log('Kept ' + RelPath + ': no longer shipped, but it changed after it was installed.')
-  else if DeleteFile(FileName) then
-  begin
-    Log('Removed ' + RelPath + ': shipped by the previous version only.');
+  if Removed then
     RemoveEmptyFolders(ExtractFileDir(FileName));
-  end
-  else
-    Log('Could not remove ' + RelPath + '; it was left in place.');
 end;
 
 procedure RemoveFilesNoLongerShipped();

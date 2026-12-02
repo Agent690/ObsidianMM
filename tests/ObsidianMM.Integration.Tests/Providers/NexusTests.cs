@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Infrastructure.Downloads;
@@ -82,6 +83,7 @@ public sealed class NexusTests : StorageFixture
         {
             Content = new ByteArrayContent(bytes[(int)from..]),
         };
+        response.Headers.ETag = new EntityTagHeaderValue("\"v1\"");
         if (from > 0)
         {
             response.Content.Headers.ContentRange = new ContentRangeHeaderValue(from, bytes.Length - 1, bytes.Length);
@@ -345,7 +347,7 @@ public sealed class NexusTests : StorageFixture
         var partial = Path.Combine(Root, "dl", "a.part");
         Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
         File.WriteAllBytes(partial, Archive[..10]);
-        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(new PartialInfo(Archive.Length, "\"v1\"", null)));
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(PartialRecord(Archive.Length, "\"v1\"")));
         _http.Route = r => Body(Archive, r);
 
         var length = await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
@@ -380,7 +382,7 @@ public sealed class NexusTests : StorageFixture
         var partial = Path.Combine(Root, "dl", "a.part");
         Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
         File.WriteAllBytes(partial, Archive[..10]);
-        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(new PartialInfo(999, "\"v1\"", null)));
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(PartialRecord(999, "\"v1\"")));
         _http.Route = r => Body(Archive, r);
 
         await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
@@ -396,7 +398,7 @@ public sealed class NexusTests : StorageFixture
         var partial = Path.Combine(Root, "dl", "a.part");
         Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
         File.WriteAllBytes(partial, Archive[..10]);
-        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(new PartialInfo(Archive.Length, "\"old\"", null)));
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(PartialRecord(Archive.Length, "\"old\"")));
         _http.Route = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Archive) }; // If-Range failed: full body
 
         var length = await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
@@ -404,6 +406,47 @@ public sealed class NexusTests : StorageFixture
 
         Assert.Equal(Archive.Length, length);
         Assert.Equal(Archive, File.ReadAllBytes(partial)); // replaced, not appended
+    }
+
+    private static PartialInfo PartialRecord(long length, string? etag) =>
+        new(length, etag, null, Convert.ToHexStringLower(SHA256.HashData(
+            Encoding.UTF8.GetBytes(new Uri(Cdn).GetLeftPart(UriPartial.Path)))));
+
+    [Theory]
+    [InlineData("different validator")]
+    [InlineData("different total")]
+    [InlineData("no validator")]
+    public async Task Ambiguous_partial_identity_restarts_without_appending(string reason)
+    {
+        var partial = Path.Combine(Root, "dl", "a.part");
+        Directory.CreateDirectory(Path.GetDirectoryName(partial)!);
+        File.WriteAllBytes(partial, new byte[10]);
+        File.WriteAllText(partial + ".json", System.Text.Json.JsonSerializer.Serialize(
+            PartialRecord(Archive.Length, reason == "no validator" ? null : "\"v1\"")));
+        _http.Route = request =>
+        {
+            var response = Body(Archive, request);
+            if (request.Headers.Range is not null)
+            {
+                if (reason == "different validator")
+                {
+                    response.Headers.ETag = new EntityTagHeaderValue("\"v2\"");
+                }
+                else
+                {
+                    response.Content.Headers.ContentRange = new ContentRangeHeaderValue(10, Archive.Length - 1, Archive.Length + 1);
+                }
+            }
+
+            return response;
+        };
+
+        await new SafeDownloader(new HttpMessageInvoker(_http), SafeDownloader.NexusHosts, 1000)
+            .DownloadAsync(new Uri(Cdn), partial, Archive.Length, null, CancellationToken.None);
+
+        Assert.Equal(Archive, File.ReadAllBytes(partial));
+        Assert.Equal(reason == "no validator" ? 1 : 2, _http.Requests.Count);
+        Assert.Null(_http.Requests.Last().RangeFrom);
     }
 
     [Fact]
@@ -624,7 +667,9 @@ public sealed class NexusTests : StorageFixture
             if (cut && r.RequestUri!.Host.EndsWith("nexus-cdn.com", StringComparison.Ordinal))
             {
                 cut = false;
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Archive[..12]) };
+                var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Archive[..12]) };
+                response.Headers.ETag = new EntityTagHeaderValue("\"v1\"");
+                return response;
             }
 
             return inner!(r);

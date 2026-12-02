@@ -2,6 +2,22 @@
 
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
+
+## CQA-01 independent review follow-ups
+
+| Severity | Finding | Repair and evidence still needed |
+|---|---|---|
+| High | Save recovery rebuilt its deletion and overwrite set at startup, after saves might have changed. | Persist the approved paths and before/after hashes. Reject unexpected changes. Legacy markers without the original plan require review. Fixture tests cover interrupted restores, new saves and unexpected byte changes. |
+| High | An I/O failure after ownership committed could unwind files while keeping committed owner rows. | Treat the database commit as final. Retry journal finalization at startup. A fixture injects an I/O failure after commit and checks both disk and ownership. |
+| High | Startup rollback could change files while the game was running. | Defer rollback, keep deployment blocked, and offer a retry in Diagnostics. A fixture verifies no file changes until the process exits. |
+| Medium | Cleanup treated a predictable or suffix-matching filename as proof of ownership. | Use per-operation temporary names, record verified deployment temps, and remove the save-folder suffix sweep. Leave unverified leftovers for review. |
+| Medium | Inno upgrade cleanup validated manifest text without checking reparse points in the destination path. | Check plain paths and hold parent directories through file cleanup. Verify the compiled setup and upgrade behavior on Windows. |
+| Medium | Nexus appended some partial responses without proving identity. | Require matching resource, validator, byte range and total before append. Mock HTTP covers ambiguous validators and ranges. |
+| Medium | The archive deadline could not stop a blocked parser read. | Run desktop extraction in a separate process. On deadline or cancellation, stop the worker before cleaning staged files. The staging cancellation test uses an injected worker. Windows self-check exercises the actual worker. |
+| Medium | Disabling or uninstalling NXM support discarded the prior association. | Save and restore prior values while the app owns the command. Use the same registry path from both uninstallers. Registry tests use isolated Windows keys and require Windows execution. |
+| Build | Linux locked WPF restore used a different DPAPI dependency graph. | Select a dedicated lock file for cross-targeting, keeping the native Windows lock files. |
+
+
 ## How findings are classified
 
 **Type:**

@@ -5,7 +5,7 @@
     ObsidianMM/
     |-- ObsidianMM-Setup-x64.exe      setup (Inno Setup, recommended)
     |-- ObsidianMM-Setup-x64.msi      per-user MSI (optional)
-    |-- ObsidianMM-x64.zip            portable zip
+    |-- ObsidianMM-x64.zip            unpacked zip
     |-- SHA256SUMS.txt                SHA-256 of the three packages and the SBOM
     |-- ObsidianMM.sbom.cdx.json      CycloneDX 1.5 SBOM
     |-- README.txt                    version, commit, signature state, how to install, verify and remove
@@ -93,7 +93,7 @@ WHICH FILE TO USE (use only one at a time)
                              update. Remove it from Settings > Apps.
   ObsidianMM-Setup-x64.msi   The same install as a Windows Installer package, for managed deployment:
                              msiexec /i ObsidianMM-Setup-x64.msi /qn      (repair: /fa, remove: /x)
-  ObsidianMM-x64.zip         Portable. Unpack it to a folder you own, for example %USERPROFILE%\Apps\ObsidianMM, and
+  ObsidianMM-x64.zip         Unpack it to a folder you own, for example %USERPROFILE%\Apps\ObsidianMM, and
                              run ObsidianMM.exe. Remove it by deleting that folder.
 
   The setup and the MSI refuse to install over each other or over an unpacked copy in their folder: uninstall the

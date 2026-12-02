@@ -210,4 +210,49 @@ public sealed class CrashRecoveryTests : DeploymentFixture
         File.Delete(unrelatedTemp);
         AssertSameFolder(before, Snapshot());
     }
+    [Fact]
+    public void An_io_failure_after_the_database_commit_keeps_the_installed_files_and_owners()
+    {
+        var coordinator = Coordinator(new FailAfterCommit());
+        var file = Files().First();
+        var result = coordinator.Execute(coordinator.PlanInstall(Installation, DeployRoot, [file]));
+
+        Assert.Equal(TransactionState.Committed, Store.GetState(result.TransactionId));
+        Assert.Single(Store.GetOwners(Installation.Id, file.RelativePath));
+        Assert.True(File.Exists(Full(file.RelativePath)));
+        Assert.Equal(1, Coordinator().Recover().RolledForward);
+        Assert.Single(Store.GetOwners(Installation.Id, file.RelativePath));
+        Assert.True(File.Exists(Full(file.RelativePath)));
+    }
+
+    [Fact]
+    public void Startup_defers_rollback_until_the_game_is_closed()
+    {
+        var coordinator = Coordinator(new CrashAt(FaultPoint.AfterMove, 0));
+        var file = Files().First();
+        Assert.Throws<SimulatedCrashException>(() =>
+            coordinator.Execute(coordinator.PlanInstall(Installation, DeployRoot, [file])));
+        Probe.Running = true;
+
+        Assert.Equal(1, Coordinator().Recover().Blocked);
+        Assert.True(File.Exists(Full(file.RelativePath)));
+        Assert.True(Store.HasBlockedTransactions(Installation.Id));
+
+        Probe.Running = false;
+        Assert.Equal(1, Coordinator().Recover().RolledBack);
+        Assert.False(File.Exists(Full(file.RelativePath)));
+        Assert.False(Store.HasBlockedTransactions(Installation.Id));
+    }
+
+    private sealed class FailAfterCommit : IFaultInjector
+    {
+        public void Hit(FaultPoint point, int seq)
+        {
+            if (point == FaultPoint.AfterDatabaseCommit)
+            {
+                throw new IOException("Journal finalization failed.");
+            }
+        }
+    }
+
 }

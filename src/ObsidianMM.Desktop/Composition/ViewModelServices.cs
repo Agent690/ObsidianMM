@@ -51,7 +51,8 @@ internal static class ViewModelServices
             sp.GetRequiredService<ISaveFilePicker>(),
             GameProfiles.Find,
             sp.GetRequiredService<ISaveBackups>(),
-            sp.GetRequiredService<StartupStatus>().DiagnosticsText));
+            sp.GetRequiredService<StartupStatus>().DiagnosticsText,
+            id => sp.GetRequiredService<DeploymentCoordinator>().Recover(id)));
         services.AddSingleton(sp => new ProfilesViewModel(
             sp.GetRequiredService<IActiveGame>(),
             sp.GetRequiredService<IProfileStore>(),

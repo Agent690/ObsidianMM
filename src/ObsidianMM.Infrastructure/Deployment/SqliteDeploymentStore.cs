@@ -166,7 +166,7 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
     {
         using var connection = database.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT EXISTS (SELECT 1 FROM Transactions WHERE installation_id = $i AND state = 'recovery_blocked');";
+        command.CommandText = "SELECT EXISTS (SELECT 1 FROM Transactions WHERE installation_id = $i AND state IN ('running', 'recovery_blocked'));";
         command.Parameters.AddWithValue("$i", installationId);
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) == 1;
     }

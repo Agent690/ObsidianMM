@@ -112,23 +112,32 @@ public static partial class SafeFiles
     /// <summary>Copies to a new temporary file next to the destination and verifies the hash. Returns the temp path.</summary>
     public static void CopyVerified(string source, string destination, string expectedSha256)
     {
-        using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.SequentialScan))
-        using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize))
-        using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+        using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.SequentialScan);
+        var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize);
+        try
         {
-            var buffer = new byte[BufferSize];
-            int read;
-            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            using (output)
+            using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
-                sha.AppendData(buffer, 0, read);
-                output.Write(buffer, 0, read);
-            }
+                var buffer = new byte[BufferSize];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    sha.AppendData(buffer, 0, read);
+                    output.Write(buffer, 0, read);
+                }
 
-            output.Flush(flushToDisk: true);
-            if (!string.Equals(Convert.ToHexStringLower(sha.GetHashAndReset()), expectedSha256, StringComparison.Ordinal))
-            {
-                throw new IOException($"Copy of {Path.GetFileName(source)} did not match its expected content.");
+                output.Flush(flushToDisk: true);
+                if (!string.Equals(Convert.ToHexStringLower(sha.GetHashAndReset()), expectedSha256, StringComparison.Ordinal))
+                {
+                    throw new IOException($"Copy of {Path.GetFileName(source)} did not match its expected content.");
+                }
             }
+        }
+        catch
+        {
+            File.Delete(destination);
+            throw;
         }
     }
 

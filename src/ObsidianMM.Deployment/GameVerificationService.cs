@@ -373,7 +373,8 @@ public sealed class GameVerificationService(
     {
         var root = installation.RootPath;
         long? probeVersion = null;
-        var target = Path.Combine(folder, $"ObsidianMM-check-{Guid.NewGuid():N}"[..34] + ".txt");
+        var fileName = $"ObsidianMM-check-{Guid.NewGuid():N}"[..34] + ".txt";
+        var target = folder + "\\" + fileName;
         try
         {
             var (stored, file) = ImportProbe(target);
@@ -446,7 +447,7 @@ public sealed class GameVerificationService(
         {
             var stored = library.Import(temp);
             var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
-            return (stored, new TargetFile(Path.GetFileName(target), target, sha, bytes.Length));
+            return (stored, new TargetFile(Path.GetFileName(SafeFiles.ToPlatform(target)), target, sha, bytes.Length));
         }
         finally
         {

@@ -45,6 +45,9 @@ public sealed record JournalRecord
     [JsonPropertyName("backup")]
     public string? BackupPath { get; init; }
 
+    [JsonPropertyName("temp")]
+    public Guid? TemporaryId { get; init; }
+
     [JsonPropertyName("note")]
     public string? Note { get; init; }
 }
@@ -59,6 +62,8 @@ public sealed record JournalState(
 {
     /// <summary>Records that could not be read and were not the torn last line. Any steps they held are unknown.</summary>
     public int DamagedRecords { get; init; }
+
+    public IReadOnlyDictionary<int, Guid> TemporaryFiles { get; init; } = new Dictionary<int, Guid>();
 }
 
 /// <summary>What could be read from a journal file, whether or not it has a "begin" record.</summary>
@@ -74,6 +79,7 @@ public sealed class DeploymentJournal
     public const string Extension = ".journal";
     public const string Begin = "begin";
     public const string Intent = "intent";
+    public const string TemporaryWritten = "temporary-written";
     public const string DoneType = "done";
     public const string Commit = "commit";
     public const string RolledBack = "rolledback";
@@ -121,7 +127,7 @@ public sealed class DeploymentJournal
         return Directory.EnumerateFiles(_directory, "*" + Extension, SearchOption.TopDirectoryOnly)
             .Order(StringComparer.Ordinal)
             .Select(Read)
-            .Where(s => s is not null && s.Terminal is not (Commit or RolledBack))
+            .Where(s => s is not null && s.Terminal != RolledBack)
             .Select(s => s!)
             .ToList();
     }
@@ -145,6 +151,7 @@ public sealed class DeploymentJournal
         JournalRecord? begin = null;
         var intents = new List<JournalRecord>();
         var done = new HashSet<int>();
+        var temporaryFiles = new Dictionary<int, Guid>();
         string? terminal = null;
         int readable = 0, damaged = 0;
 
@@ -180,6 +187,9 @@ public sealed class DeploymentJournal
                 case Intent when record.Seq is not null:
                     intents.Add(record);
                     break;
+                case TemporaryWritten when record.Seq is int temporaryStep && record.TemporaryId is Guid temporaryId:
+                    temporaryFiles[temporaryStep] = temporaryId;
+                    break;
                 case DoneType when record.Seq is int seq:
                     done.Add(seq);
                     break;
@@ -189,7 +199,7 @@ public sealed class DeploymentJournal
             }
         }
 
-        var state = begin is null ? null : new JournalState(path, begin, intents, done, terminal) { DamagedRecords = damaged };
+        var state = begin is null ? null : new JournalState(path, begin, intents, done, terminal) { DamagedRecords = damaged, TemporaryFiles = temporaryFiles };
         return new JournalContents(state, readable, damaged);
     }
 

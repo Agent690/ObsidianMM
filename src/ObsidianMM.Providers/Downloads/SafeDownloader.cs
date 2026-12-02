@@ -14,7 +14,7 @@ public sealed class DownloadVerificationException(string message) : DownloadExce
 public sealed class DownloadLinkExpiredException(string message) : DownloadException(message);
 
 /// <summary>What was recorded about a partial download, so a resume only continues the same file.</summary>
-public sealed record PartialInfo(long? ExpectedSize, string? ETag, DateTimeOffset? LastModified);
+public sealed record PartialInfo(long? ExpectedSize, string? ETag, DateTimeOffset? LastModified, string? Resource = null);
 
 /// <summary>
 /// Downloads one file over HTTPS from an allowlisted host into a partial file, resuming with a validated Range request
@@ -60,17 +60,13 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
 
         var existing = File.Exists(partialPath) ? new FileInfo(partialPath).Length : 0;
         var recorded = ReadInfo(partialPath);
-        if (existing > 0 && (recorded is null || (expectedSize is { } size && (recorded.ExpectedSize != size || existing > size))))
+        var validator = StrongETag(recorded?.ETag);
+        if (existing > 0 && (recorded?.Resource is null || (validator is null && recorded.LastModified is null)
+            || recorded.ExpectedSize is not long size || size > maxBytes || existing >= size
+            || (expectedSize is long requestedSize && requestedSize != size)))
         {
-            // Not provably the same file: start again rather than glue two different files together.
             Discard(partialPath);
             existing = 0;
-            recorded = null;
-        }
-
-        if (expectedSize is { } complete && existing == complete && complete > 0)
-        {
-            return existing; // Already fully downloaded by an earlier attempt.
         }
 
         var current = uri;
@@ -83,12 +79,14 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
 
             using var request = new HttpRequestMessage(HttpMethod.Get, current);
             request.Headers.UserAgent.Add(new ProductInfoHeaderValue("ObsidianMM", "1"));
-            if (existing > 0)
+            var resource = ResourceIdentity(current);
+            var ranged = existing > 0 && recorded?.Resource == resource;
+            if (ranged)
             {
                 request.Headers.Range = new RangeHeaderValue(existing, null);
-                if (recorded?.ETag is { } etag && !etag.StartsWith("W/", StringComparison.Ordinal))
+                if (validator is not null)
                 {
-                    request.Headers.TryAddWithoutValidation("If-Range", etag);
+                    request.Headers.IfRange = new RangeConditionHeaderValue(validator);
                 }
                 else if (recorded?.LastModified is { } modified)
                 {
@@ -128,8 +126,10 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                 {
                     case HttpStatusCode.Forbidden or HttpStatusCode.Gone or HttpStatusCode.Unauthorized:
                         throw new DownloadLinkExpiredException("The download link has expired. Start the download again from Nexus Mods.");
-                    case HttpStatusCode.RequestedRangeNotSatisfiable when expectedSize == existing:
-                        return existing;
+                    case HttpStatusCode.RequestedRangeNotSatisfiable when ranged:
+                        Discard(partialPath);
+                        existing = 0;
+                        continue;
                     case HttpStatusCode.RequestedRangeNotSatisfiable:
                         Discard(partialPath);
                         throw new DownloadException("The partial download did not match the server's file and was discarded. Try again.");
@@ -141,27 +141,47 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                         $"The download server returned an error ({status})."));
                 }
 
-                var append = response.StatusCode == HttpStatusCode.PartialContent && existing > 0
-                    && response.Content.Headers.ContentRange?.From == existing;
-                if (!append)
+                var append = response.StatusCode == HttpStatusCode.PartialContent;
+                var range = response.Content.Headers.ContentRange;
+                var responseValidatorMatches = validator is not null
+                    ? validator.Equals(response.Headers.ETag)
+                    : recorded?.LastModified is { } modified && modified == response.Content.Headers.LastModified;
+                if (append && (!ranged || !responseValidatorMatches || range is null || !string.Equals(range.Unit, "bytes", StringComparison.OrdinalIgnoreCase)
+                    || range.From != existing || range.Length != recorded?.ExpectedSize || range.To != range.Length - 1
+                    || (response.Content.Headers.ContentLength is long bodySize && bodySize != range.Length - existing)))
                 {
-                    existing = 0; // Server ignored the range: start over.
+                    if (!ranged)
+                    {
+                        throw new DownloadException("The server returned a partial file without a range request.");
+                    }
+
+                    Discard(partialPath);
+                    existing = 0;
+                    continue;
                 }
 
-                var expectedTotal = expectedSize
-                    ?? (response.Content.Headers.ContentRange?.Length)
-                    ?? (response.Content.Headers.ContentLength is { } length ? length + existing : null);
+                if (!append)
+                {
+                    Discard(partialPath);
+                    existing = 0;
+                }
+
+                var expectedTotal = expectedSize ?? (append ? range!.Length : response.Content.Headers.ContentLength);
                 if (expectedTotal > maxBytes)
                 {
                     throw new DownloadException("This file is larger than the download size limit.");
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(partialPath))!);
-                WriteInfo(partialPath, new PartialInfo(expectedTotal, response.Headers.ETag?.ToString(), response.Content.Headers.LastModified));
                 var total = existing;
                 await using (var output = new FileStream(partialPath, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
                 await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
                 {
+                    if (!append)
+                    {
+                        WriteInfo(partialPath, new PartialInfo(expectedTotal, response.Headers.ETag?.ToString(), response.Content.Headers.LastModified, resource));
+                    }
+
                     var buffer = new byte[81920];
                     using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                     while (true)
@@ -177,7 +197,7 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
                         {
                             await output.FlushAsync(CancellationToken.None).ConfigureAwait(false);
                             throw new DownloadException(string.Create(CultureInfo.InvariantCulture,
-                                $"The download stalled: no data arrived for {ReadTimeout.TotalSeconds:0} seconds. What was downloaded is kept, and the download resumes from there next time."));
+                                $"The download stalled: no data arrived for {ReadTimeout.TotalSeconds:0} seconds. The partial download is kept and can resume if the server confirms its identity."));
                         }
 
                         if (read == 0)
@@ -202,7 +222,7 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
 
                 if (expectedTotal is { } finalSize && total != finalSize)
                 {
-                    throw new DownloadException("The download ended early. It will resume from where it stopped next time.");
+                    throw new DownloadException("The download ended early. Retry to continue if the server confirms its identity.");
                 }
 
                 File.Delete(InfoPath(partialPath));
@@ -214,8 +234,11 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
     /// <summary>Deletes a partial file and its record.</summary>
     public static void Discard(string partialPath)
     {
-        File.Delete(partialPath);
-        File.Delete(InfoPath(partialPath));
+        if (Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(partialPath))))
+        {
+            File.Delete(partialPath);
+            File.Delete(InfoPath(partialPath));
+        }
     }
 
     public static PartialInfo? ReadInfo(string partialPath)
@@ -232,6 +255,13 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
             return null;
         }
     }
+
+    private static string ResourceIdentity(Uri uri) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(uri.GetLeftPart(UriPartial.Path))));
+
+    private static EntityTagHeaderValue? StrongETag(string? value) =>
+        EntityTagHeaderValue.TryParse(value, out var tag) && !tag.IsWeak && tag != EntityTagHeaderValue.Any ? tag : null;
 
     private static void WriteInfo(string partialPath, PartialInfo info) =>
         File.WriteAllText(InfoPath(partialPath), JsonSerializer.Serialize(info));

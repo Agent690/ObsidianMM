@@ -88,7 +88,7 @@ Installing, either way (no administrator rights or .NET install needed; Obsidian
   - Setup (recommended): run ObsidianMM-Setup-....exe. It installs for your Windows user into
     %LOCALAPPDATA%\Programs\ObsidianMM, adds a Start menu shortcut and an entry in Settings > Apps.
   - MSI (for managed setups): ObsidianMM-....msi installs the same files the same way, per user.
-  - Zip (portable): unpack it to a folder you own, for example %USERPROFILE%\Apps\ObsidianMM, and start ObsidianMM.exe.
+  - Zip (no installer): unpack it to a folder you own, for example %USERPROFILE%\Apps\ObsidianMM, and start ObsidianMM.exe.
     Don't unpack it into %LOCALAPPDATA%\Programs\ObsidianMM: that folder belongs to the setup and the MSI.
   Use one of the three. The setup and the MSI refuse to install over each other or over an unpacked copy. Every format
   uses the same data folder, so your library and backups carry over when you switch formats or versions.
