@@ -108,6 +108,17 @@ internal sealed partial class ShellHarness
         }
 
         written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
+
+        // Details pane for the fixture mod: facts and the files it put in the game folder, read from the real database.
+        Shell.MyMods.Installed.InstalledMods[0].ShowDetailsCommand.Execute(null);
+        Flush();
+        if (!Shell.MyMods.Installed.HasDetails || Shell.MyMods.Installed.DetailsFiles.Count == 0)
+        {
+            throw new InvalidOperationException("The details pane did not list the fixture mod's files: " + Shell.MyMods.Installed.DetailsFilesSummary);
+        }
+
+        written.Add(Save(directory, "mymods-13-details.png", 1.0));
+        Shell.MyMods.Installed.CloseDetailsCommand.Execute(null);
     }
 
     private void SeedDisabledFixtureMod(string archivePath)

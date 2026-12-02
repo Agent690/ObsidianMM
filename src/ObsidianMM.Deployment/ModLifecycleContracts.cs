@@ -81,7 +81,7 @@ public interface IModLifecycle
 {
     IReadOnlyList<InstalledMod> ListInstalled(LifecycleGame game);
 
-    /// <summary>Placeholder until the details pane: the files a version put in the game folder.</summary>
+    /// <summary>The files an installed version owns in the game folder, for the details pane. Read only.</summary>
     IReadOnlyList<ModFileRecord> ListFiles(long modVersionId) => [];
 
     bool IsVanilla(LifecycleGame game);

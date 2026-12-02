@@ -33,6 +33,8 @@ public sealed partial class ModLifecycleService(
         return mods.ListInstalled(game.InstallationId);
     }
 
+    public IReadOnlyList<ModFileRecord> ListFiles(long modVersionId) => mods.GetFiles(modVersionId);
+
     public bool IsVanilla(LifecycleGame game)
     {
         ArgumentNullException.ThrowIfNull(game);

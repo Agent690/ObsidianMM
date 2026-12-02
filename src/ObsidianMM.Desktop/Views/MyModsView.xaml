@@ -132,6 +132,29 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:InstalledModRow}">
                   <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                    <!-- Right-click: the same actions as the buttons, plus Details. Each still shows its plan first. -->
+                    <Border.ContextMenu>
+                      <ContextMenu Style="{StaticResource DarkContextMenu}">
+                        <MenuItem Header="Details" Command="{Binding ShowDetailsCommand}" FontWeight="SemiBold" />
+                        <Separator />
+                        <MenuItem Header="{Binding ToggleText}" Command="{Binding ToggleCommand}" />
+                        <MenuItem Header="Get update" Command="{Binding GetUpdateCommand}"
+                                  Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
+                        <MenuItem Header="Switch to this version" Command="{Binding SwitchCommand}"
+                                  Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVisibility}}" />
+                        <MenuItem Header="Repair" Command="{Binding RepairCommand}"
+                                  Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                        <MenuItem Header="Reinstall" Command="{Binding ReinstallCommand}"
+                                  Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
+                        <MenuItem Header="{Binding PinText}" Command="{Binding PinCommand}" />
+                        <MenuItem Header="It works in game" Command="{Binding WorksCommand}"
+                                  Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
+                        <MenuItem Header="Mod page" Command="{Binding OpenPageCommand}"
+                                  Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
+                        <Separator />
+                        <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" />
+                      </ContextMenu>
+                    </Border.ContextMenu>
                     <DockPanel>
                       <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                                 AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
@@ -155,6 +178,8 @@
                         <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                    Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
                         <WrapPanel Margin="0,2,0,0">
+                          <Button Content="Details" Command="{Binding ShowDetailsCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
+                                  AutomationProperties.Name="{Binding Name, StringFormat=Details of {0}}" />
                           <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0" />
                           <Button Content="It works in game" Command="{Binding WorksCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
                                   Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
@@ -167,6 +192,65 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Details pane: read only; every change still goes through the row's actions and their plan. -->
+            <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" BorderBrush="{DynamicResource AccentBrush}"
+                    Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Mod details">
+              <StackPanel DataContext="{Binding DetailsRow}">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource SubtleButton}" VerticalAlignment="Top"
+                          Command="{Binding DataContext.CloseDetailsCommand, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=1}}"
+                          AutomationProperties.Name="Close mod details" />
+                  <TextBlock Text="{Binding Mod.Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                             Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level3" />
+                </DockPanel>
+                <Grid Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Text="Version" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VersionText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="1" Text="Status" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="2" Text="Archive" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Mod.OriginalFileName}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="3" Text="SHA-256" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Mod.ArchiveSha256}" FontFamily="Cascadia Mono, Consolas" FontSize="13"
+                             Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </Grid>
+                <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
+              </StackPanel>
+            </Border>
+            <StackPanel Margin="12,0,12,0" Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="Files in the game folder" Style="{StaticResource SectionTitleText}" Margin="0,10,0,2" />
+              <TextBlock Text="{Binding DetailsFilesSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding DetailsFiles}" Focusable="False" Margin="0,4,0,0" MaxHeight="320"
+                            AutomationProperties.Name="Files of this mod in the game folder">
+                <ItemsControl.Template>
+                  <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                      <ItemsPresenter />
+                    </ScrollViewer>
+                  </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" FontFamily="Cascadia Mono, Consolas" FontSize="13" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
 
             <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
               <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
