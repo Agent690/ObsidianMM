@@ -13,6 +13,7 @@
 | Document | |
 |---|---|
 | [Roadmap](stabilization/ROADMAP.md) | What each phase must close |
+| [Next-phase roadmap](stabilization/NEXT_PHASE_ROADMAP.md) | Project status after CQA-02, the ordered plan to a V1 release candidate, and the Codex / Claude Code split |
 | [Bug tracker](stabilization/BUG_TRACKER.md) | Defects, risks, missing items, each with its evidence and target phase |
 | [Security audit](stabilization/SECURITY_AUDIT.md) | S00 self-review of every control against the threat model |
 | [Test matrix](stabilization/TEST_MATRIX.md) | Real CI results per phase, and test coverage by area |

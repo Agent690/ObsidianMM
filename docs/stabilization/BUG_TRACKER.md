@@ -18,6 +18,23 @@ Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading 
 | Build | Linux locked WPF restore used a different DPAPI dependency graph. | Select a dedicated lock file for cross-targeting, keeping the native Windows lock files. |
 
 
+## CQA-02 audit findings (2026-12-02)
+
+Found by reading the code at `main` a4465e6 and running what can run on Linux without NuGet
+([NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md), section 2). Branch `stabilization/cqa-02-audit-repairs`.
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-008 | Medium | My Mods | A check started from Downloads or Nexus (`ShellViewModel.CheckInMyMods`, `async void`) skipped the page's busy guard. A second check replaced the first's `CancellationTokenSource`. The first to finish disposed it and set it to null, the second's `finally` threw `NullReferenceException`, and the app closed. A check started during an install also cleared the install's busy flag. | `Desktop/ViewModels/ArchiveCheckViewModel.cs` `CheckAsync`; `ShellViewModel.cs` L59–63 | Test written: `MyModsViewModelTests.A_check_started_from_another_page_while_one_is_running_is_refused_and_the_running_one_finishes`. **Not run** (Windows-only project) | Fixed: `CheckAsync` refuses while My Mods is busy, logs why and returns false |
+| BUG-009 | Low | Archive worker | `Process.Start` for the CQA-01 archive worker can throw `Win32Exception` (for example security software blocking child processes). No caller catches it, so it reached the `async void` handler and closed the app. A failed `Kill` could do the same. | `Desktop/Platform/ArchiveWorker.cs` | Not reproduced (needs Windows) | Fixed: reported as a refusal ("nothing was unpacked"); a failed `Kill` is tolerated and the wait still runs |
+| RISK-009 | Low | Input validation | Validation patterns ended in `$`, which in .NET also matches before a final newline. The download key is checked after URL decoding, so `key=abc%0A` was accepted. A profile file's `archiveSha256` with a trailing newline was accepted (it is not checked for control characters). The secret-name and database-backup patterns had the same anchor. | `Providers/Nexus/NxmLink.cs`, `Core/Profiles/ProfileManifest.cs`, `Infrastructure/Security/DpapiSecretStore.cs`, `Infrastructure/Database/ObsidianDatabase.cs` | Yes: `ProfileManifestTests.Untrusted_files_are_rejected_with_a_reason("hash with a trailing newline")` fails on `main` (198/199) and passes after (199/199). `NexusTests` case added, not run (needs SQLite) | Fixed: anchored with `\z` |
+| RISK-010 | Low | Startup | Maintenance switches were honoured anywhere on the command line, even next to an `nxm://` link, which comes from a web page. `--measure` and `--screenshots` write files to a path given on the command line. Whether a browser can smuggle extra arguments through the `"%1"` handler was not tested. | `Desktop/App.xaml.cs` `OnStartup` | Not reproduced | Hardened: with an `nxm://` argument present, every switch is ignored |
+
+Open items found but not changed here (each needs a test first or an owner decision): journal-before-write for
+deployment temporary files, an unbounded wait after a failed worker `Kill`, `RetryRecoveryAsync` not catching database
+errors, stale SECURITY_AUDIT §10 wording about in-process parsing, and actions not pinned to SHAs. See
+NEXT_PHASE_ROADMAP.md, step 2.
+
 ## How findings are classified
 
 **Type:**

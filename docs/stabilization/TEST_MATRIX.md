@@ -12,6 +12,23 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## CQA-02 audit repairs
+
+Ran on Ubuntu 24.04 x64 with .NET SDK 10.0.115 (Ubuntu package). **NuGet was blocked**, so a local empty package
+source was used, with `-p:NuGetAudit=false -p:RuntimeIdentifiers= -p:EnableWindowsTargeting=false` and the lock files
+removed in a scratch copy only.
+
+| Command | Result |
+|---|---|
+| `dotnet build src/ObsidianMM.{Core,Application,Deployment,Games,Providers}` | PASS, 0 warnings, 0 errors (warnings as errors, repository analyzers) |
+| `dotnet build src/ObsidianMM.Infrastructure` with package references removed | Only CS0246/CS0234 (missing package types); no other errors |
+| `dotnet format whitespace --folder --verify-no-changes` (whole repository) | PASS |
+| `dotnet format <project> --verify-no-changes` on the five projects above | PASS |
+| `tests/ObsidianMM.Core.Tests`, compiled with a minimal xunit stand-in and a reflection runner | **199 passed / 0 failed** with CQA-02; **198 / 1 failed** on `main` a4465e6 with only the new test case (RISK-009) |
+| Desktop, Desktop.Tests, Integration.Tests | **NOT RUN**: they need NuGet packages, WPF reference packs and Windows |
+
+**HOLD for Windows CI.** BUG-008, BUG-009 and RISK-010 are fixed in Desktop code that was not compiled here.
+
 ## CQA-01 repairs
 
 Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All game paths and provider responses were fixtures.

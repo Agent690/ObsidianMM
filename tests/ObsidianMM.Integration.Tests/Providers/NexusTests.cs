@@ -130,6 +130,7 @@ public sealed class NexusTests : StorageFixture
     [InlineData("nxm://blackmythwukong/mods/1/files/2?key=abc&expires=soon")]
     [InlineData("nxm://blackmythwukong/mods/1/files/2#fragment")]
     [InlineData("nxm://blackmythwukong/mods/99999999999999/files/2")]
+    [InlineData("nxm://blackmythwukong/mods/1/files/2?key=abc%0A&expires=1")] // "$" also matched before a final newline (CQA-02)
     public void Malformed_nxm_links_are_refused(string text)
     {
         Assert.False(NxmLink.TryParse(text, out var link, out var error));

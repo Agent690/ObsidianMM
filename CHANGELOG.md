@@ -4,6 +4,12 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Fixes and hardening (CQA-02, not yet verified on Windows)
+- Checking an archive from the Downloads or Nexus page while My Mods is busy no longer closes ObsidianMM. That check is not started (start it again once My Mods is free), and a running install keeps its busy state.
+- If Windows or security software blocks the archive checker from starting, the archive is refused with a clear message instead of closing ObsidianMM.
+- Download links, profile files and stored-secret names with a hidden trailing line break are now refused.
+- When ObsidianMM is opened from a "Mod Manager Download" link, it ignores every other command-line option.
+
 ### Documentation
 - New user guide, support page, GitHub and coding-agent workflow guides, per-game compatibility tables, and ten architecture diagrams drawn from the code.
 - The security specifications now say which requirements are implemented and list the residual risks.

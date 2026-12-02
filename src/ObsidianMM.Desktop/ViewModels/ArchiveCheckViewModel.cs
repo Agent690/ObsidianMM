@@ -191,9 +191,20 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         }
     }
 
-    public async Task CheckAsync(string path)
+    /// <summary>
+    /// Checks an archive. Refused (returns false, nothing changes) while another My Mods action is running: the Downloads
+    /// and Nexus pages call this directly, past the page's own command guard, and two runs at once would share one
+    /// cancellation source and one busy flag (a second check could clear the flag of an install that is still running).
+    /// </summary>
+    public async Task<bool> CheckAsync(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (_context.IsBusy)
+        {
+            _context.Log?.Info("mods", $"{Path.GetFileName(path)} was not checked because another action is running in My Mods. Check it again when that finishes.");
+            return false;
+        }
+
         _checkStarting();
         _checkedPath = null;
         _checkedStaging = null;
@@ -246,6 +257,8 @@ public sealed class ArchiveCheckViewModel : ObservableObject
             _cts.Dispose();
             _cts = null;
         }
+
+        return true;
     }
 
     private void ShowResult(StagingResult result)

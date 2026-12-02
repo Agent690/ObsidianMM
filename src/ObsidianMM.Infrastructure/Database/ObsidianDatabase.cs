@@ -151,7 +151,7 @@ public sealed partial class ObsidianDatabase
         }
     }
 
-    [GeneratedRegex(@"^obsidianmm-v\d+-(\d{8}T\d{6}Z)-[0-9a-f]{32}\.db$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^obsidianmm-v\d+-(\d{8}T\d{6}Z)-[0-9a-f]{32}\.db\z", RegexOptions.CultureInvariant)]
     private static partial Regex BackupName();
 
     /// <summary>ObsidianMM's own migration backups (by their exact name pattern), newest first.</summary>

@@ -2,7 +2,22 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (CQA-01 repairs, 2026-12-02)
+## Where things stand (CQA-02 audit repairs, 2026-12-02)
+
+- **Agent:** Claude Code (cloud workspace, no NuGet)
+- **Branch:** `stabilization/cqa-02-audit-repairs` from `main` at a4465e6
+- **Completed:** a code and security audit of the repository, focused on the CQA-01 changes that have only run on
+  Linux; four fixes (BUG-008, BUG-009, RISK-009, RISK-010); [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md), with
+  work split between Codex and Claude Code
+- **Changed files:** `ArchiveCheckViewModel.cs`, `ArchiveWorker.cs`, `App.xaml.cs`, `NxmLink.cs`,
+  `ProfileManifest.cs`, `DpapiSecretStore.cs`, `ObsidianDatabase.cs`; tests in `MyModsViewModelTests`,
+  `ProfileManifestTests`, `NexusTests`; this ledger, BUG_TRACKER, TEST_MATRIX, CHANGELOG
+- **Tests:** see TEST_MATRIX.md, "CQA-02". Core 199/199 locally; Desktop and Integration **not run**
+- **Release gate:** HOLD. CI is still blocked by GitHub billing; CQA-01 and CQA-02 both need a green Windows run
+- **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
+- **Owner approval:** none yet. Not merged, not pushed by the assistant
+
+## Earlier: CQA-01 repairs (2026-12-02)
 
 - **Branch** `stabilization/cqa-01-repairs` from `main` at `7f0b1a4`, which includes documentation PR #58.
 - **Scope** Deployment journal and filesystem safety, save restore, archive staging, Nexus download resume, NXM association,
