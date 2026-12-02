@@ -110,6 +110,27 @@
                      AutomationProperties.Name="Search installed mods by name, version or archive file name"
                      ToolTip="Search installed mods by name, version or archive file name"
                      Visibility="{Binding CanSearch, Converter={StaticResource BoolToVisibility}}" />
+            <!-- Filter chips: once a game has two or more mods; they work together with the search -->
+            <ItemsControl ItemsSource="{Binding FilterOptions}" Margin="0,10,0,0" Focusable="False" AutomationProperties.Name="Show installed mods"
+                          Visibility="{Binding CanFilter, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:InstalledModFilterOption}">
+                  <RadioButton Style="{StaticResource FilterChip}" GroupName="InstalledModFilter"
+                               IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}"
+                               AutomationProperties.Name="{Binding AccessibleName}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Text="{Binding CountText}" Margin="8,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                  </RadioButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <TextBlock Text="{Binding ShownSummary}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding HasShownSummary, Converter={StaticResource BoolToVisibility}}" />
 

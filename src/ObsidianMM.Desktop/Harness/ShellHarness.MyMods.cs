@@ -108,6 +108,15 @@ internal sealed partial class ShellHarness
         }
 
         written.Add(Save(directory, "mymods-12-version-and-compatibility.png", 1.0));
+
+        // Filter chips, when the fixture game has two or more mods at this point.
+        if (Shell.MyMods.Installed.CanFilter)
+        {
+            Shell.MyMods.Installed.Filter = InstalledModFilter.Enabled;
+            Flush();
+            written.Add(Save(directory, "mymods-14-filter-enabled.png", 1.0));
+            Shell.MyMods.Installed.Filter = InstalledModFilter.All;
+        }
     }
 
     private void SeedDisabledFixtureMod(string archivePath)
