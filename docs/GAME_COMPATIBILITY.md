@@ -8,7 +8,7 @@ Phase 11: the bundled Wukong profile stays `IsVerified = false`. Each installati
 - writes and then removes one `.txt` probe file through the deployment pipeline;
 - proves that every other file in `~mods` is byte-for-byte unchanged.
 
-The result is recorded per installation and bound to the build ID plus the size and timestamp of the game executable, so a game update voids it. Whether the game actually loads a PAK from `~mods` is recorded separately, only when the owner confirms it. Status: fixture-tested only, with no real-game result yet. See SMOKE_TEST_WUKONG.md.
+The result is recorded per installation and bound to the build ID plus the size and timestamp of the game executable, so a game update voids it. Whether the game actually loads a PAK from `~mods` is recorded separately, only when the owner confirms it. Status: fixture-tested only, with no real-game result yet. See [SMOKE_TEST_WUKONG.md](guides/SMOKE_TEST_WUKONG.md).
 
 Phase 15: the Wukong profile lists two frameworks, both **not verified** on a recorded build:
 - **UE4SS** in its current layout: `b1\Binaries\Win64\dwmapi.dll` plus `b1\Binaries\Win64\ue4ss\`, with mods in `ue4ss\Mods`. The older layout (UE4SS.dll and Mods next to the executable) is refused.
@@ -25,4 +25,4 @@ Phase 18: the second adapter, **Stellar Blade** (SHIFT UP, Unreal Engine), bundl
 - Nexus domain `stellarblade`. A Nexus file downloaded for one game is refused for any other game.
 - Sources (public, not a recorded build): SteamDB (app id), Nexus Mods install notes (`SB\Content\Paks\~mods`, executable name), save-location guides.
 
-The same per-installation verification check applies; it has no framework step for this game. Status: fixture-tested only. See SMOKE_TEST_STELLAR_BLADE.md.
+The same per-installation verification check applies; it has no framework step for this game. Status: fixture-tested only. See [SMOKE_TEST_STELLAR_BLADE.md](guides/SMOKE_TEST_STELLAR_BLADE.md).

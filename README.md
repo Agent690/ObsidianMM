@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Pre-alpha, not yet tested on a real game.** Every feature below has been tested only on throwaway copies of a game's folder layout. Your game folder changes only after you run the verification check on your PC and approve each change. The first real-game smoke test is still pending ([guide](docs/SMOKE_TEST_WUKONG.md)).
+> **Pre-alpha, not yet tested on a real game.** Every feature below has been tested only on throwaway copies of a game's folder layout. Your game folder changes only after you run the verification check on your PC and approve each change. The first real-game smoke test is still pending ([guide](docs/guides/SMOKE_TEST_WUKONG.md)).
 
 ## Contents
 
@@ -116,7 +116,7 @@ App data lives in `%LOCALAPPDATA%\ObsidianMM` (`State`, `Library` and `appearanc
 
 ## Project status
 
-**Features (phases 00–19):** all merged. The phase list is in [docs/CODEX_PHASES.md](docs/CODEX_PHASES.md) and the evidence for each in [docs/PROGRESS.md](docs/PROGRESS.md).
+**Features (phases 00–19):** all merged. The phase list is in [docs/CODEX_PHASES.md](docs/CODEX_PHASES.md) and the evidence for each in [docs/history/PROGRESS.md](docs/history/PROGRESS.md).
 
 **Stabilization (S00–S11):** hardening before any release. Status, bugs, decisions and test results are in [docs/stabilization/](docs/stabilization/HANDOVER.md).
 
@@ -181,7 +181,7 @@ Layering is enforced by tests: Core never references WPF or packages, and only t
 | [Threat model](docs/THREAT_MODEL.md) | Obsidian Shield security policies and residual risks |
 | [Test plan](docs/TEST_PLAN.md) | Acceptance gates for every phase |
 | [Game compatibility](docs/GAME_COMPATIBILITY.md) | Supported and candidate games |
-| [Wukong smoke test](docs/SMOKE_TEST_WUKONG.md) | Step-by-step owner check on a real, backed-up install |
+| [Wukong smoke test](docs/guides/SMOKE_TEST_WUKONG.md) | Step-by-step owner check on a real, backed-up install |
 
 ## Contributing and security
 

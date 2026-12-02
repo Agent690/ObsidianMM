@@ -35,16 +35,16 @@
 
 | Document | |
 |---|---|
-| [Wukong smoke test](SMOKE_TEST_WUKONG.md) | The first real-game check, with a backup and an undo path |
-| [Stellar Blade smoke test](SMOKE_TEST_STELLAR_BLADE.md) | Optional real-game check for the second adapter |
+| [Wukong smoke test](guides/SMOKE_TEST_WUKONG.md) | The first real-game check, with a backup and an undo path |
+| [Stellar Blade smoke test](guides/SMOKE_TEST_STELLAR_BLADE.md) | Optional real-game check for the second adapter |
 
 ## History (kept as written; not updated)
 
 | Document | |
 |---|---|
-| [Progress ledger](PROGRESS.md) | Phases 00–19: what each delivered, commands, CI results, PASS/HOLD |
+| [Progress ledger](history/PROGRESS.md) | Phases 00–19: what each delivered, commands, CI results, PASS/HOLD |
 | [Phase roadmap](CODEX_PHASES.md) | The original 00–19 phase prompts and acceptance gates |
-| [Release audit](RELEASE_AUDIT.md) | Phase 19 gate-by-gate snapshot (HOLD); superseded by the [release checklist](stabilization/RELEASE_CHECKLIST.md) |
+| [Release audit](history/RELEASE_AUDIT.md) | Phase 19 gate-by-gate snapshot (HOLD); superseded by the [release checklist](stabilization/RELEASE_CHECKLIST.md) |
 
 Screenshots in [`images/`](images) are rendered by CI from synthetic data. Every relative link in these documents is
 checked in CI (`tools/dev/test-doc-links.ps1`).

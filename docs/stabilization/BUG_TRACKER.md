@@ -46,7 +46,7 @@ Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading 
 
 | ID | Area | What is missing | Owner input needed | Phase |
 |---|---|---|---|---|
-| MISS-001 | Real-world | No real game has been tested (Wukong and Stellar Blade are fixture-only; both profiles are `IsVerified = false`). | Run SMOKE_TEST_WUKONG.md | S10 |
+| MISS-001 | Real-world | No real game has been tested (Wukong and Stellar Blade are fixture-only; both profiles are `IsVerified = false`). | Run [SMOKE_TEST_WUKONG](../guides/SMOKE_TEST_WUKONG.md).md | S10 |
 | MISS-002 | Nexus | Public app registration and SSO. The app uses a personal API key, which is fine for testing only. | Register with Nexus Mods, or decide "testing only" **S04:** design note written: `NEXUS_SIGN_IN_DESIGN.md` (OAuth with PKCE after registration) | S04 (prep) / release |
 | MISS-003 | Release | Code signing: releases are unsigned, with visible notice. **S07:** signing path built; it runs only with owner-provided secrets and only accepts signatures Windows reports Valid; self-tested with a throwaway certificate (run 46641886712). No real certificate tested | Decide: stay unsigned, or provide a certificate | Release |
 | MISS-004 | Branding | **"OG branding / OG logo" is not defined anywhere in the repository.** **S07:** a placeholder icon is in place on the exe, window, shortcuts, setup and MSI (D-009); the real logo is still missing. There are **seven** themes, while the stabilization plan asks for **eight**. | Provide or approve the logo, and name or describe the eighth theme | S08 |

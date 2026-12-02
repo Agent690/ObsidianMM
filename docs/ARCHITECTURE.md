@@ -92,7 +92,7 @@ Add a constant to `SettingKeys` with a comment saying what the value means. Read
 
 | Topic | File |
 |---|---|
-| Phase evidence and known risks | [PROGRESS.md](PROGRESS.md) |
-| Release process and gates | [RELEASE.md](RELEASE.md), [RELEASE_AUDIT.md](RELEASE_AUDIT.md) |
+| Phase evidence and known risks | [PROGRESS.md](history/PROGRESS.md) |
+| Release process and gates | [RELEASE.md](RELEASE.md), [RELEASE_AUDIT.md](history/RELEASE_AUDIT.md) |
 | Game support status | [GAME_COMPATIBILITY.md](GAME_COMPATIBILITY.md) |
 | Test strategy | [TEST_PLAN.md](TEST_PLAN.md) |

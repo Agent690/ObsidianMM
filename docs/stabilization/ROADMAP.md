@@ -101,7 +101,7 @@ Then: an app and installer icon, the logo in the title bar and sidebar, the eigh
 
 ## S10 — Real-world testing (owner + Claude Code)
 
-- Follow SMOKE_TEST_WUKONG.md, then optionally SMOKE_TEST_STELLAR_BLADE.md.
+- Follow [SMOKE_TEST_WUKONG.md](../guides/SMOKE_TEST_WUKONG.md), then optionally [SMOKE_TEST_STELLAR_BLADE.md](../guides/SMOKE_TEST_STELLAR_BLADE.md).
 - Run the clean-install and installer scripts on Windows 10 and 11.
 - Turn every result into a fix, a test or a documented limitation.
 

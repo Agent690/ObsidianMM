@@ -1,6 +1,6 @@
 # Release checklist (after stabilization)
 
-Tick an item only with evidence: a run id, a PR or a file. It complements [RELEASE.md](../RELEASE.md) (process) and [RELEASE_AUDIT.md](../RELEASE_AUDIT.md) (Phase 19 gate audit).
+Tick an item only with evidence: a run id, a PR or a file. It complements [RELEASE.md](../RELEASE.md) (process) and [RELEASE_AUDIT.md](../history/RELEASE_AUDIT.md) (Phase 19 gate audit).
 
 ## Stabilization phases
 

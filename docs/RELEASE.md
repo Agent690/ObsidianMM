@@ -1,6 +1,6 @@
 # Release policy and process
 
-ObsidianMM has **not been released**. This page says what a release is, what every release candidate already gets automatically, and the steps that only the owner can take. The current gate status is in [RELEASE_AUDIT.md](RELEASE_AUDIT.md).
+ObsidianMM has **not been released**. This page says what a release is, what every release candidate already gets automatically, and the steps that only the owner can take. The current gate status is in [RELEASE_AUDIT.md](history/RELEASE_AUDIT.md).
 
 ## What a release is
 
@@ -86,7 +86,7 @@ Each step runs on a fresh Windows runner, on every push and pull request:
 
 ## Owner steps before the first release
 
-1. **Real-game evidence:** run [SMOKE_TEST_WUKONG.md](SMOKE_TEST_WUKONG.md) (and, optionally, [SMOKE_TEST_STELLAR_BLADE.md](SMOKE_TEST_STELLAR_BLADE.md)) and report the results. No game can be advertised as supported before that.
+1. **Real-game evidence:** run [SMOKE_TEST_WUKONG.md](guides/SMOKE_TEST_WUKONG.md) (and, optionally, [SMOKE_TEST_STELLAR_BLADE.md](guides/SMOKE_TEST_STELLAR_BLADE.md)) and report the results. No game can be advertised as supported before that.
 2. **Nexus Mods:** a public app must be registered with Nexus Mods (API Acceptable Use Policy). Choose one:
    - register ObsidianMM and get its SSO slug; supporting SSO in the app then needs a small follow-up phase;
    - or release with the Nexus Mods features marked "personal API key, testing only".

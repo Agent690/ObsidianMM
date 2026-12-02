@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes are listed here. Entries describe merged, tested work only. Evidence for phases 00–19 is in [docs/PROGRESS.md](docs/PROGRESS.md); for the stabilization phases (S00 onward) it is in [docs/stabilization/](docs/stabilization/HANDOVER.md). No version has been released.
+All notable changes are listed here. Entries describe merged, tested work only. Evidence for phases 00–19 is in [docs/history/PROGRESS.md](docs/history/PROGRESS.md); for the stabilization phases (S00 onward) it is in [docs/stabilization/](docs/stabilization/HANDOVER.md). No version has been released.
 
 ## Unreleased
 

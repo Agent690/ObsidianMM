@@ -36,7 +36,7 @@ Thanks for helping. ObsidianMM changes files inside people's game folders, so ev
 
 - **Tests come with the code.** For a defect, write a failing test first, then the fix.
 - **Synthetic fixtures only.** Tests use temporary folders and never touch a real game directory or real saves.
-- **Record what actually happened.** For stabilization work, update [HANDOVER.md](docs/stabilization/HANDOVER.md), [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md) and [TEST_MATRIX.md](docs/stabilization/TEST_MATRIX.md) with the CI run, the results and open risks. Anything not verified is written as "not verified". ([docs/PROGRESS.md](docs/PROGRESS.md) is the record of feature phases 00–19.)
+- **Record what actually happened.** For stabilization work, update [HANDOVER.md](docs/stabilization/HANDOVER.md), [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md) and [TEST_MATRIX.md](docs/stabilization/TEST_MATRIX.md) with the CI run, the results and open risks. Anything not verified is written as "not verified". ([docs/PROGRESS.md](docs/history/PROGRESS.md) is the record of feature phases 00–19.)
 
 ## Dependencies
 
