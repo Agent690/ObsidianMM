@@ -25,6 +25,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/release-build.yml
     with:
+      use-cache: false
       require_signed: ${{ inputs.require_signed }}
     secrets:
       OBSIDIANMM_SIGN_PFX_BASE64: ${{ secrets.OBSIDIANMM_SIGN_PFX_BASE64 }}
@@ -53,7 +54,7 @@ jobs:
           echo "CI passed on $GITHUB_SHA."
 
       - name: Download the tested release folder
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
           name: ObsidianMM
           path: ObsidianMM
