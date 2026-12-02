@@ -326,6 +326,60 @@ public sealed class ArchiveStagerTests : StorageFixture
     }
 
     [Fact]
+    public void Staging_mutex_uses_the_local_namespace()
+    {
+        var prefix = OperatingSystem.IsWindows() ? @"Local\" : "";
+        Assert.Equal(prefix + "ObsidianMM.ArchiveStaging.fixture", ArchiveStager.StagingMutexName("FIXTURE"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_unavailable_staging_mutex_refuses_extraction_and_keeps_the_folder(bool accessDenied)
+    {
+        var source = Zip("lock-unavailable.zip", ("fixture.pak", Text("fixture")));
+        var stager = new ArchiveStager(Paths, new NoOpScanner())
+        {
+            StagingMutexFactory = _ => throw (accessDenied
+                ? new UnauthorizedAccessException("Fixture lock error.")
+                : new WaitHandleCannotBeOpenedException("Fixture lock error.")),
+        };
+
+        var refusal = await Assert.ThrowsAsync<ArchiveRejectedException>(() => stager.StageAsync(source, CancellationToken.None));
+
+        Assert.Equal(RejectReason.Unreadable, refusal.Reason);
+        Assert.True(refusal.StagingInUse);
+        var staging = Assert.Single(Directory.GetDirectories(Paths.StagingDirectory));
+        Assert.Single(Directory.GetFiles(staging));
+        Assert.Equal(0, stager.ReconcileAbandoned());
+        Assert.Equal(1, CreateStager().ReconcileAbandoned());
+    }
+
+    [Fact]
+    public async Task Startup_cleanup_keeps_staging_when_the_windows_file_lease_is_held()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var source = Zip("staging-lease.zip", ("fixture.pak", Text("fixture")));
+        var stager = CreateStager();
+        var staging = await stager.StageAsync(source, CancellationToken.None);
+
+        // A file lease can be held independently of the current session's mutex.
+        var leasePath = Path.Combine(Paths.StagingDirectory, staging.StagingId + ".lock");
+        using (File.Open(leasePath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Equal(0, stager.ReconcileAbandoned());
+            Assert.True(Directory.Exists(staging.Directory));
+        }
+
+        File.Delete(leasePath);
+        Assert.Equal(1, stager.ReconcileAbandoned());
+    }
+
+    [Fact]
     public async Task Restart_cleanup_skips_a_folder_while_extraction_holds_it()
     {
         var source = Zip("active.zip", ("fixture.pak", Text("fixture")));

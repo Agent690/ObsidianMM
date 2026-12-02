@@ -93,6 +93,25 @@ public class MyModsViewModelTests
     }
 
     [Fact]
+    public async Task Refusal_with_retained_staging_explains_when_cleanup_will_retry()
+    {
+        var vm = TestShell.CreateMyMods(new FakeStager
+        {
+            OnStage = _ => throw new ArchiveRejectedException(RejectReason.TimedOut, "The archive checker is still using staging.")
+            {
+                StagingInUse = true,
+            },
+        });
+
+        await vm.Check.CheckAsync(@"C:\retained.zip");
+
+        Assert.True(vm.Check.HasError);
+        Assert.Equal("This archive was refused. ObsidianMM will try to remove the temporary files at startup once they are no longer in use.",
+            vm.Check.Summary);
+        Assert.Empty(vm.Check.Files);
+    }
+
+    [Fact]
     public async Task A_new_check_clears_the_previous_report()
     {
         var stager = new FakeStager { OnStage = _ => Result(ScanVerdict.NoThreatsDetected, fileCount: 5) };

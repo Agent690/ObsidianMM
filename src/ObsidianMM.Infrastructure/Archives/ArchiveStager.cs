@@ -53,6 +53,8 @@ public sealed class ArchiveStager : IArchiveStager
         _freeSpace = freeSpaceProbe ?? (path => new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace);
     }
 
+    internal Func<string, Mutex> StagingMutexFactory { get; init; } = OpenStagingMutex;
+
     public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -120,7 +122,7 @@ public sealed class ArchiveStager : IArchiveStager
         }
 
         var stagingDir = Path.Combine(_paths.StagingDirectory, request.StagingId);
-        using var ownership = OpenStagingMutex(request.StagingId);
+        using var ownership = OpenExtractionMutex(request.StagingId);
         if (!TryAcquire(ownership))
         {
             throw new ArchiveRejectedException(RejectReason.Unreadable, "The staging folder is in use.") { StagingInUse = true };
@@ -128,12 +130,9 @@ public sealed class ArchiveStager : IArchiveStager
 
         try
         {
-            var directory = new DirectoryInfo(stagingDir);
-            if (!directory.Exists || IsLink(directory) || IsLink(directory.Parent!) || IsLink(directory.Parent!.Parent!)
-                || !File.Exists(Path.Combine(stagingDir, MarkerFileName)))
-            {
-                throw new ArchiveRejectedException(RejectReason.UnsafePath, "The staging folder is not owned by ObsidianMM.");
-            }
+            EnsureOwnedExtractionFolder(stagingDir);
+            using var lease = OpenExtractionFileLease(request.StagingId);
+            EnsureOwnedExtractionFolder(stagingDir);
 
             ApplyDecoderLimits();
             var clock = Stopwatch.StartNew();
@@ -147,6 +146,40 @@ public sealed class ArchiveStager : IArchiveStager
         finally
         {
             ownership.ReleaseMutex();
+        }
+    }
+
+    private static void EnsureOwnedExtractionFolder(string stagingDir)
+    {
+        var directory = new DirectoryInfo(stagingDir);
+        if (!directory.Exists || IsLink(directory) || IsLink(directory.Parent!) || IsLink(directory.Parent!.Parent!)
+            || !File.Exists(Path.Combine(stagingDir, MarkerFileName)))
+        {
+            throw new ArchiveRejectedException(RejectReason.UnsafePath, "The staging folder is not owned by ObsidianMM.");
+        }
+    }
+
+    private Mutex OpenExtractionMutex(string id)
+    {
+        try
+        {
+            return StagingMutexFactory(id);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
+        {
+            throw new ArchiveRejectedException(RejectReason.Unreadable, "ObsidianMM could not open the archive staging lock.") { StagingInUse = true };
+        }
+    }
+
+    private FileStream? OpenExtractionFileLease(string id)
+    {
+        try
+        {
+            return OpenStagingFileLease(id);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ArchiveRejectedException(RejectReason.Unreadable, "ObsidianMM could not reserve the archive staging folder.") { StagingInUse = true };
         }
     }
 
@@ -570,7 +603,7 @@ public sealed class ArchiveStager : IArchiveStager
                 return false;
             }
 
-            using var ownership = OpenStagingMutex(dir.Name);
+            using var ownership = StagingMutexFactory(dir.Name);
             if (!TryAcquire(ownership))
             {
                 return false;
@@ -578,6 +611,7 @@ public sealed class ArchiveStager : IArchiveStager
 
             try
             {
+                using var lease = OpenStagingFileLease(dir.Name);
                 var marker = new FileInfo(Path.Combine(dir.FullName, MarkerFileName));
                 if (!marker.Exists || IsLink(marker))
                 {
@@ -597,15 +631,25 @@ public sealed class ArchiveStager : IArchiveStager
                 ownership.ReleaseMutex();
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
         {
             return false;
         }
     }
 
-    // Match across processes and Windows sessions. The staging ID is generated before starting the worker.
+    // Windows sessions can share a library. The lease lives beside the folder so cleanup can delete the
+    // folder while it holds the lease, and Windows removes the lease when its handle closes.
+    private FileStream? OpenStagingFileLease(string id) => OperatingSystem.IsWindows()
+        ? new FileStream(Path.Combine(_paths.StagingDirectory, id.ToLowerInvariant() + ".lock"),
+            FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose)
+        : null;
+
+    // The app and its archive worker run in the same Windows session.
     private static Mutex OpenStagingMutex(string id) =>
-        new(false, (OperatingSystem.IsWindows() ? @"Global\" : "") + "ObsidianMM.ArchiveStaging." + id.ToLowerInvariant());
+        new(false, StagingMutexName(id));
+
+    internal static string StagingMutexName(string id) =>
+        (OperatingSystem.IsWindows() ? @"Local\" : "") + "ObsidianMM.ArchiveStaging." + id.ToLowerInvariant();
 
     private static bool TryAcquire(Mutex ownership)
     {
