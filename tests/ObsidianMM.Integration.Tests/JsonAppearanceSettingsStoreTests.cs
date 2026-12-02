@@ -96,6 +96,40 @@ public sealed class JsonAppearanceSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Interface_size_is_saved_and_loaded()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+
+        store.Save(new AppearanceSettings("cyan", 20, false, 135));
+
+        Assert.Equal(135, new JsonAppearanceSettingsStore(_dir).Load().UiScale);
+        Assert.Contains("\"uiScale\": 135", File.ReadAllText(store.FilePath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_saved_before_the_size_setting_existed_gets_the_larger_default()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, JsonAppearanceSettingsStore.FileName),
+            """{ "schemaVersion": 1, "themeId": "neon", "glowIntensity": 40, "reducedEffects": false }""");
+
+        var loaded = new JsonAppearanceSettingsStore(_dir).Load();
+
+        Assert.Equal(AppearanceSettings.DefaultUiScale, loaded.UiScale);
+        Assert.Equal(115, loaded.UiScale);
+    }
+
+    [Fact]
+    public void An_out_of_range_interface_size_is_clamped_on_load()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, JsonAppearanceSettingsStore.FileName),
+            """{ "themeId": "neon", "uiScale": 900 }""");
+
+        Assert.Equal(150, new JsonAppearanceSettingsStore(_dir).Load().UiScale);
+    }
+
+    [Fact]
     public void Relative_directory_is_rejected() =>
         Assert.Throws<ArgumentException>(() => new JsonAppearanceSettingsStore("relative\\path"));
 }

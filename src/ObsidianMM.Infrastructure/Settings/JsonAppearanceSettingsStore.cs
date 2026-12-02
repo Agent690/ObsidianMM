@@ -76,7 +76,8 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
             return new AppearanceSettings(
                 dto.ThemeId ?? ThemeCatalog.DefaultId,
                 dto.GlowIntensity ?? AppearanceSettings.DefaultGlow,
-                dto.ReducedEffects ?? false).Normalize();
+                dto.ReducedEffects ?? false,
+                dto.UiScale ?? AppearanceSettings.DefaultUiScale).Normalize();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -102,6 +103,7 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
                 ThemeId = normalized.ThemeId,
                 GlowIntensity = normalized.GlowIntensity,
                 ReducedEffects = normalized.ReducedEffects,
+                UiScale = normalized.UiScale,
             };
 
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -130,5 +132,8 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
         public int? GlowIntensity { get; set; }
 
         public bool? ReducedEffects { get; set; }
+
+        /// <summary>Interface size in percent. Missing in files saved before it existed; those get the default.</summary>
+        public int? UiScale { get; set; }
     }
 }

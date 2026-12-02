@@ -89,7 +89,7 @@
                          AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
               <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2" VerticalAlignment="Center"
                       Visibility="{Binding IsVanilla, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="Vanilla Mode on" FontSize="11.5" Foreground="{DynamicResource WarningBrush}" />
+                <TextBlock Text="Vanilla Mode on" FontSize="13" Foreground="{DynamicResource WarningBrush}" />
               </Border>
             </DockPanel>
             <TextBlock Text="No mods installed in this game yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
@@ -209,7 +209,7 @@
                 <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                      <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -276,7 +276,7 @@
                   <ItemsControl ItemsSource="{Binding Targets}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -422,7 +422,7 @@
                   <ItemsControl ItemsSource="{Binding PlanLines}" Focusable="False" AutomationProperties.Name="Exact install plan">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -455,7 +455,7 @@
                     <DockPanel Margin="0,2">
                       <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Width="80" TextAlignment="Right" Style="{StaticResource CaptionText}" />
                       <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Padding="6,0" Margin="8,0">
-                        <TextBlock x:Name="RiskText" Text="{Binding Risk}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                        <TextBlock x:Name="RiskText" Text="{Binding Risk}" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" />
                       </Border>
                       <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextSecondaryBrush}"
                                  ToolTip="{Binding Path}" />

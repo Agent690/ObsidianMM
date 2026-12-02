@@ -2,6 +2,25 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (readability: larger interface, solid panels, thinner glow, 2026-12-02)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; the owner asked for larger text and UI and less blur
+- **Branch:** `fix/ui-readability-scale` from `main` at 4853f4b (after #71 was reverted in #73)
+- **Pull request:** #74 (draft)
+- **Completed:** Settings → Appearance → Size (100–150 %, default 115 %) scales the whole window; text uses Ideal
+  formatting when scaled; panels and the palette backdrop are solid; the glow is a thin halo; no text below 13 and
+  disabled controls at 60 %; the top bar's chips give way to the search box in narrow windows (D-023, MISS-009)
+- **Changed files:** `AppearanceSettings.cs`, `JsonAppearanceSettingsStore.cs`, `ThemeService.cs`,
+  `AppearanceViewModel.cs`, `ShellViewModel.cs`, `MainWindow.xaml`, `Controls.xaml`, `SettingsView.xaml`, three other
+  views (font floor), the screenshot harness; tests in Core, Desktop and Integration (`ReadabilityTests`); DECISIONS,
+  DESIGN_SYSTEM, CHANGELOG, this ledger, BUG_TRACKER, TEST_MATRIX
+- **Tests:** run 46932506019 before (30 new cases fail), run 46933395642 after (**1009 pass**: Core 206, Desktop 178,
+  Integration 625; all three jobs green). Screenshots read from run 46933395642
+- **Not verified:** how text looks on a real monitor at Windows display scaling above 100 %; only CI screenshots
+- **Next required action:** the owner tries it and merges or asks for a different default size
+- **Owner approval:** needed to merge
+
 ## Where things stand (CQA-03: temporary files journaled first, 2026-12-02)
 
 - **Agent:** Claude Code

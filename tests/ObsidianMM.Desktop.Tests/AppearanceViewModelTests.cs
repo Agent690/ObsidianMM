@@ -93,6 +93,42 @@ public class AppearanceViewModelTests
     }
 
     [Fact]
+    public void Interface_size_previews_live_and_is_saved_on_apply()
+    {
+        var (vm, store, applier) = Create();
+        Assert.Equal(AppearanceSettings.DefaultUiScale, vm.UiScale);
+
+        vm.UiScale = 130;
+
+        Assert.Equal(130, applier.Current!.UiScale);
+        Assert.True(vm.IsDirty);
+        Assert.Equal("130%", vm.UiScaleText);
+        Assert.Equal(0, store.SaveCount);
+
+        vm.ApplyCommand.Execute(null);
+
+        Assert.Equal(130, store.Stored.UiScale);
+        Assert.False(vm.IsDirty);
+    }
+
+    [Fact]
+    public void Interface_size_is_kept_in_range_and_restored_by_cancel()
+    {
+        var (vm, _, applier) = Create(AppearanceSettings.Default with { UiScale = 125 });
+        Assert.Equal(125, vm.UiScale);
+
+        vm.UiScale = 900;
+        Assert.Equal(AppearanceSettings.MaxUiScale, vm.UiScale);
+        vm.UiScale = 10;
+        Assert.Equal(AppearanceSettings.MinUiScale, vm.UiScale);
+
+        vm.CancelCommand.Execute(null);
+
+        Assert.Equal(125, vm.UiScale);
+        Assert.Equal(125, applier.Current!.UiScale);
+    }
+
+    [Fact]
     public void Save_failure_keeps_the_preview_and_reports_it()
     {
         var (vm, store, _) = Create();
@@ -198,16 +234,66 @@ public class ThemeServiceTests
         Assert.Null(ThemeService.BuildDictionary(tokens, new AppearanceSettings("cyan", 0, false))["AccentGlowEffect"]);
     }
 
+    [Theory]
+    [MemberData(nameof(ThemeIds))]
+    public void Panels_and_overlays_are_opaque_so_text_on_them_stays_sharp(string id)
+    {
+        var tokens = ThemeCatalog.Find(id)!.Derive();
+
+        foreach (var reduced in new[] { false, true })
+        {
+            var dict = ThemeService.BuildDictionary(tokens, AppearanceSettings.Default with { ThemeId = id, ReducedEffects = reduced });
+            foreach (var key in new[] { "GlassBrush", "OverlayBrush" })
+            {
+                var brush = (SolidColorBrush)dict[key];
+                Assert.True(brush.Opacity == 1.0 && brush.Color.A == 255, $"{id} {key} reduced={reduced} is see-through");
+            }
+        }
+    }
+
     [Fact]
-    public void Reduced_effects_makes_glass_opaque()
+    public void Glass_keeps_its_look_as_a_solid_mix_of_panel_and_canvas()
     {
         var tokens = ThemeCatalog.Default.Derive();
 
-        var glass = (SolidColorBrush)ThemeService.BuildDictionary(tokens, AppearanceSettings.Default)["GlassBrush"];
-        var opaque = (SolidColorBrush)ThemeService.BuildDictionary(tokens, AppearanceSettings.Default with { ReducedEffects = true })["GlassBrush"];
+        var glass = ((SolidColorBrush)ThemeService.BuildDictionary(tokens, AppearanceSettings.Default)["GlassBrush"]).Color;
+        var solid = ((SolidColorBrush)ThemeService.BuildDictionary(tokens, AppearanceSettings.Default with { ReducedEffects = true })["GlassBrush"]).Color;
 
-        Assert.True(glass.Opacity < 1.0);
-        Assert.Equal(1.0, opaque.Opacity);
+        // Effects on: 80 % panel over the canvas, as the translucent brush used to look. Reduced effects: the plain panel.
+        Assert.Equal(Mix(tokens.Panel.R, tokens.Canvas.R), glass.R);
+        Assert.Equal(Mix(tokens.Panel.G, tokens.Canvas.G), glass.G);
+        Assert.Equal(Mix(tokens.Panel.B, tokens.Canvas.B), glass.B);
+        Assert.Equal(Color.FromRgb(tokens.Panel.R, tokens.Panel.G, tokens.Panel.B), solid);
+
+        static byte Mix(byte panel, byte canvas) => (byte)Math.Round((panel * 0.8) + (canvas * 0.2), MidpointRounding.AwayFromZero);
+    }
+
+    [Fact]
+    public void Glow_stays_a_thin_halo_even_at_full_strength()
+    {
+        var tokens = ThemeCatalog.Default.Derive();
+
+        var full = Assert.IsType<DropShadowEffect>(ThemeService.BuildDictionary(tokens, new AppearanceSettings("cyan", 100, false))["AccentGlowEffect"]);
+        var standard = Assert.IsType<DropShadowEffect>(ThemeService.BuildDictionary(tokens, AppearanceSettings.Default)["AccentGlowEffect"]);
+
+        Assert.True(full.BlurRadius <= 10, $"BlurRadius {full.BlurRadius}");
+        Assert.True(full.Opacity <= 0.45, $"Opacity {full.Opacity}");
+        Assert.True(standard.BlurRadius <= 6, $"BlurRadius {standard.BlurRadius}");
+    }
+
+    [Theory]
+    [InlineData(100, 1.0, TextFormattingMode.Display)]
+    [InlineData(115, 1.15, TextFormattingMode.Ideal)]
+    [InlineData(150, 1.5, TextFormattingMode.Ideal)]
+    public void Interface_size_scales_the_window_and_picks_text_formatting(int percent, double factor, TextFormattingMode mode)
+    {
+        var dict = ThemeService.BuildDictionary(ThemeCatalog.Default.Derive(), AppearanceSettings.Default with { UiScale = percent });
+
+        var transform = Assert.IsType<ScaleTransform>(dict["UiScaleTransform"]);
+        Assert.Equal(factor, transform.ScaleX, 3);
+        Assert.Equal(factor, transform.ScaleY, 3);
+        Assert.True(transform.IsFrozen);
+        Assert.Equal(mode, Assert.IsType<TextFormattingMode>(dict["UiTextFormattingMode"]));
     }
 
     [Fact]

@@ -17,6 +17,7 @@ public sealed class ShellViewModel : ObservableObject
     private PageViewModel _currentPage;
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
+    private double _windowWidth;
 
     public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null, DownloadsViewModel? downloads = null,
         FrameworksViewModel? frameworks = null, ProfilesViewModel? profiles = null, BackupsViewModel? backups = null, DiagnosticsViewModel? diagnostics = null)
@@ -28,6 +29,13 @@ public sealed class ShellViewModel : ObservableObject
         Tasks = tasks;
         MyMods = myMods;
         Appearance = appearance;
+        Appearance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppearanceViewModel.UiScale))
+            {
+                UpdateRightRailCollapse();
+            }
+        };
         Games = games;
         Games.PropertyChanged += (_, e) =>
         {
@@ -206,8 +214,21 @@ public sealed class ShellViewModel : ObservableObject
         IsRightRailOpen = !IsRightRailOpen;
     }
 
-    public void UpdateWindowWidth(double width) =>
-        IsRightRailAutoCollapsed = width > 0 && width < RightRailCollapseWidth;
+    /// <summary>
+    /// Records the window's width. The right rail collapses when the room left after the interface size is applied
+    /// is narrower than <see cref="RightRailCollapseWidth"/>.
+    /// </summary>
+    public void UpdateWindowWidth(double width)
+    {
+        _windowWidth = width;
+        UpdateRightRailCollapse();
+    }
+
+    private void UpdateRightRailCollapse()
+    {
+        var room = _windowWidth / (Appearance.UiScale / 100.0);
+        IsRightRailAutoCollapsed = room > 0 && room < RightRailCollapseWidth;
+    }
 
     private IEnumerable<PaletteCommand> BuildPaletteCommands()
     {
