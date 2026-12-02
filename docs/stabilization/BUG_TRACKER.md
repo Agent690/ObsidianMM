@@ -41,6 +41,12 @@ NEXT_PHASE_ROADMAP.md, step 2.
 |---|---|---|---|---|---|---|
 | BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
 
+## CQA-04 (PR #68)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Owner review pending. |
+
 ## How findings are classified
 
 **Type:**

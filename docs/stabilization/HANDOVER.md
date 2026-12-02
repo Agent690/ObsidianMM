@@ -2,6 +2,23 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (CQA-04, Pin GitHub Actions and isolate release draft caches, 2026-12-02)
+
+- **Agent:** Codex
+- **Phase:** NEXT_PHASE_ROADMAP.md step 2
+- **Branch:** `chore/cqa-04-pin-actions`
+- **Starting commit:** main at acd4888
+- **Latest implementation commit:** f6a4443
+- **Pull request:** #68, ready for independent review
+- **Completed:** Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it.
+- **Changed files:** .github/workflows/ci.yml, release-build.yml and release-draft.yml, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
+- **Confirmed defects:** None. RISK-012 was identified by workflow inspection.
+- **Tests:** [Before 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) and [after 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Core 199, Desktop 161, Integration 593 passed after. Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- **Remaining problems:** The owner-only Draft release run is not verified. It was not dispatched.
+- **Security risks:** Draft execution with caching disabled still requires the owner to exercise the manual workflow.
+- **Next required action:** Claude Code reviews independently. The owner decides whether to merge. PASS for pull request checks. HOLD for owner review.
+- **Owner approval:** waiting
+
 ## Where things stand (CQA-03: temporary files journaled first, 2026-12-02)
 
 - **Agent:** Claude Code
