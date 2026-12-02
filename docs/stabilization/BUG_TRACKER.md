@@ -41,11 +41,11 @@ NEXT_PHASE_ROADMAP.md, step 2.
 |---|---|---|---|---|---|---|
 | BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
 
-## CQA-04 (PR #67)
+## CQA-04 (PR #69)
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
 |---|---|---|---|---|---|---|
-| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Owner review pending. |
+| RISK-011 | Low | Security documentation | Security documentation still said the archive parser ran inside the desktop app. | README.md, THREAT_MODEL.md and SECURITY_AUDIT.md, commit d8f6364 | Source review | Describes the separate, unsandboxed worker, its same-user permissions and the post-V1 restricted-worker backlog. [Windows CI 46911457362](https://github.com/Agent690/ObsidianMM/actions/runs/46911457362). Owner review pending. |
 
 ## How findings are classified
 
@@ -61,6 +61,12 @@ NEXT_PHASE_ROADMAP.md, step 2.
 - **Low:** an edge case with small impact, or hardening.
 
 **No Critical or High defects were found.** The design holds up: a single journaled writer, a re-check before every write, an undo that inspects the disk, and strict archive limits. The findings below are what the next phases should fix or prove.
+
+## CQA-04 (PR #67)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Owner review pending. |
 
 ## Defects
 
