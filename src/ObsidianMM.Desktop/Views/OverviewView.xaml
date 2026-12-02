@@ -53,8 +53,9 @@
                         FocusVisualStyle="{StaticResource AccentFocusVisual}">
                 <TextBlock Text="Back up saves before launching" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
               </CheckBox>
-              <TextBlock Text="{Binding Diagnostics.LaunchStatus}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
-                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+              <TextBlock Text="{Binding LaunchStatus}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
+                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
+                         Visibility="{Binding HasLaunchStatus, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
           </StackPanel>
         </Border>
@@ -72,7 +73,7 @@
               <Border Style="{StaticResource GlassPanel}" Margin="0,0,12,0">
                 <StackPanel>
                   <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                  <TextBlock Text="{Binding Value}" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,2" TextTrimming="CharacterEllipsis">
+                  <TextBlock Text="{Binding Value}" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,2" TextWrapping="Wrap">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock">
                         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />

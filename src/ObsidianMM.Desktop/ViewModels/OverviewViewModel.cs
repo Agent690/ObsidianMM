@@ -67,6 +67,11 @@ public sealed class OverviewViewModel : ObservableObject
                 {
                     Refresh();
                 }
+                else if (e.PropertyName == nameof(DiagnosticsViewModel.LaunchStatus))
+                {
+                    OnPropertyChanged(nameof(LaunchStatus));
+                    OnPropertyChanged(nameof(HasLaunchStatus));
+                }
             };
         }
 
@@ -87,6 +92,11 @@ public sealed class OverviewViewModel : ObservableObject
     public bool HasGame => _activeGame.ActiveInstallation is not null;
 
     public bool CanLaunch => HasGame && Diagnostics is not null;
+
+    /// <summary>What happened at the last launch attempt, from the Diagnostics page.</summary>
+    public string LaunchStatus => Diagnostics?.LaunchStatus ?? string.Empty;
+
+    public bool HasLaunchStatus => LaunchStatus.Length > 0;
 
     public string GameName => _activeGame.ActiveInstallation is { } game
         ? GameProfiles.Find(game.AdapterId)?.DisplayName ?? game.AdapterId
@@ -123,8 +133,8 @@ public sealed class OverviewViewModel : ObservableObject
     /// <summary>One plain sentence on what verification means for installs right now.</summary>
     public string VerificationText =>
         !HasGame ? string.Empty
-        : NeedsVerification ? "Not verified on this PC yet, so installs are a dry run: you see the exact plan and nothing changes."
-        : IsVerified ? "Verified on this PC. Mods change the game folder only after you approve each plan."
+        : NeedsVerification ? "Until it is, installs are a dry run: you see the exact plan and nothing changes."
+        : IsVerified ? "Mods change the game folder only after you approve each plan."
         : _myMods.Verification.VerificationStatusText is { Length: > 0 } text ? text
         : "ObsidianMM can't check this game on this PC yet.";
 
