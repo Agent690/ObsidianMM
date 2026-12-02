@@ -1,8 +1,8 @@
 # Documentation inventory and migration plan (Phase A)
 
-Status: **proposal, awaiting owner approval.** Nothing has been moved or rewritten yet. This is Phase A of the
-documentation brief ("ObsidianMM — professional documentation engineering"): inventory first, then changes in
-small commits only after approval.
+Status: **approved on 2026-12-02 ("start next step") and carried out** on the same branch in eight commits. Sections
+1–8 are the proposal as approved; [section 9](#9-results) records what was done and how it was checked. Open owner
+decisions are in section 8.
 
 Owner choices already made (2026-12-02): a few plain topic folders, no number prefixes; keep decision D-002 (Claude
 Code does S00–S10, Codex the S11 independent audit); the eighth theme stays undefined for now (D-005).
@@ -202,3 +202,53 @@ else. CI checks every relative link (`tools/dev/test-doc-links.ps1`).
 4. F5: keep the "game hero" in DESIGN_SYSTEM.md as a page element, or remove it?
 5. F11: a contact for CODE_OF_CONDUCT.md (an email address or a GitHub username), or skip that file for now.
 6. Branding inputs for S08 (unchanged): logo artwork and rights, and the eighth theme's definition.
+
+## 9. Results
+
+### What was done
+
+| Commit | Step | Findings closed |
+|---|---|---|
+| Docs 1/8 | Stale facts: "portable" in README and RELEASE.md, ARCHITECTURE, AGENTS.md ledger and numbering, CHANGELOG | F1 (documents only), F2, F3, F4, F12 |
+| Docs 2/8 | The four moves in section 6, with every link updated | — |
+| Docs 3/8 | Ten Mermaid diagrams in ARCHITECTURE.md, each naming its source files | — |
+| Docs 4/8 | GAME_COMPATIBILITY.md as one table per game; candidates and the Universal Game Adapter as proposals | F8 |
+| Docs 5/8 | The three V3.3 specs reflowed, words unchanged, with an implementation status; SECURITY_AUDIT sections 9 and 10 | F6, F9 |
+| Docs 6/8 | ROADMAP gates, BUG_TRACKER root causes, `development/` guides with the handover template | F13, F14 |
+| Docs 7/8 | User guide, SUPPORT.md, README requirements and limitations | F10, F11 (SUPPORT.md) |
+| Docs 8/8 | CLAUDE.md current track, HANDOVER entry, CHANGELOG, this report | AGENTS.md/CLAUDE.md conflict |
+
+### File migration report
+
+| From | To | How | History |
+|---|---|---|---|
+| `docs/SMOKE_TEST_WUKONG.md` | `docs/guides/SMOKE_TEST_WUKONG.md` | `git mv`, unchanged | kept (`git log --follow`) |
+| `docs/SMOKE_TEST_STELLAR_BLADE.md` | `docs/guides/SMOKE_TEST_STELLAR_BLADE.md` | `git mv`, unchanged | kept |
+| `docs/PROGRESS.md` | `docs/history/PROGRESS.md` | `git mv`; one note added at the top | kept (29 earlier commits) |
+| `docs/RELEASE_AUDIT.md` | `docs/history/RELEASE_AUDIT.md` | `git mv`; note at the top, one relative link fixed | kept |
+| — | `docs/guides/USER_GUIDE.md`, `docs/development/GITHUB_WORKFLOW.md`, `docs/development/AGENT_WORKFLOW.md`, `SUPPORT.md` | new | — |
+
+Nothing was deleted. The specs cited from source code stay at their paths (F7).
+
+### Quality control
+
+Run on 2026-12-02 in Claude's cloud workspace (Linux; no .NET SDK, no PowerShell).
+
+| # | Check | How | Result |
+|---|---|---|---|
+| 1 | Internal links | A Python port of `tools/dev/test-doc-links.ps1` (same rules) over every Markdown file | **PASS**: 152 relative links in 37 files, none broken |
+| 2 | Source paths named in documents | A script over all 24 changed documents: every quoted path or file name must be a tracked file or folder | **PASS with notes**: 253 checked before this report was added (it quotes the same names); 21 not in the repository, all expected: build outputs (`deps.json`, SBOM, `THIRD-PARTY-NOTICES.md`, `release-manifest.json`, `measure.json`), the runtime `appearance.json`, names in history kept as written (`build_exe.bat`, `MyModsViewModel.Lifecycle.cs` "before S06"), and `CODE_OF_CONDUCT.md` (pending) |
+| 3 | Mermaid syntax | `mermaid.parse` from mermaid 11.17.2 under jsdom, every block in ARCHITECTURE.md | **PASS**: 10 of 10 (one error found and fixed: a semicolon in a sequence message) |
+| 4 | Markdown tables | Every table row has as many cells as its header, in all changed documents | **PASS**: 37 tables |
+| 5 | Consistent facts | Versions and names checked against the code: Inno Setup 6.7.4, WiX 5.0.2, .NET 10, version 0.1.0, adapter ids, paths, test class names, button labels from the XAML | **PASS** (each cited name was looked up in the code; corrections made while writing are in the commits) |
+| 6 | Duplicate requirements | Security stays in three places with different roles: THREAT_MODEL (requirements), SECURITY_AUDIT (evidence), SECURITY.md (public summary), linked both ways | reviewed; no copy added |
+| 7 | Claims match evidence | PR merge states and commits read from GitHub; run ids from the existing records | **PASS** |
+| 8 | Historical evidence kept | `git diff -M` of the moved files: only the notes and one link | **PASS** |
+| 9 | AGENTS.md and CLAUDE.md agree | Both name HANDOVER.md as the current ledger; CLAUDE.md no longer says "S01 is next" | **PASS** |
+| 10 | No runtime changes | `git diff --name-only origin/main...HEAD -- src tests installer tools .github` | **PASS**: no files |
+| 11 | Documentation workflow in CI | The "Developer tools" job | **NOT RUN**: GitHub doesn't start any job since 2026-12-01 21:42 UTC ("recent account payments have failed or your spending limit needs to be increased"); run 46756230683 |
+| 12 | Build and tests | CI, the only compiler (no SDK here) | **NOT RUN**, same reason. Nothing that builds was changed (check 10) |
+
+**Decision: HOLD.** Every check that can run here passed, but CI hasn't run on this branch. The owner decisions in
+section 8 are still open.
+

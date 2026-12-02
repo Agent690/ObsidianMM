@@ -8,10 +8,11 @@ Instructions for Claude Code in this repository. AGENTS.md is the binding contra
 2. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, conventions, and recipes for games, pages, settings, migrations and providers.
 3. [docs/stabilization/HANDOVER.md](docs/stabilization/HANDOVER.md): the current phase and the next step.
 4. [docs/stabilization/ROADMAP.md](docs/stabilization/ROADMAP.md) and [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md): what each phase must close.
+5. [docs/development/AGENT_WORKFLOW.md](docs/development/AGENT_WORKFLOW.md): roles, one writer per branch, and the handover template.
 
 ## Current track
 
-**Stabilization S00–S11.** S00 (baseline audit) and S07 (distribution, run ahead by owner waiver, DECISIONS D-008) are merged. **S01 is next. Do not start it until the owner says so.**
+**Stabilization S00–S11.** Where each phase stands is in the gate table of [ROADMAP.md](docs/stabilization/ROADMAP.md) and at the top of [HANDOVER.md](docs/stabilization/HANDOVER.md); read them rather than relying on this file. On 2026-12-02, S00–S06 had passed, and S07, S08, S09, S10 and S11 were on hold, each for a stated reason. **Do not start a phase until the owner says so.**
 
 ## Non-negotiables
 

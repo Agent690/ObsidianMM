@@ -2,11 +2,34 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (end of S09 without the reference-PC run, 2026-12-02)
+## Where things stand (documentation reorganization, 2026-12-02)
 
-- **Branch:** `stabilization/s09-performance`, PR #55 into `main`. PR #54 (the same branch, opened while #53 was still
-  open) was merged into the S07 repairs branch at 8b999f9, after #53 had already gone into `main`, so none of S09 reached
-  `main`. #55 carries all of it. Not merged; waiting for owner approval.
+- **Agent:** Claude Code
+- **Phase:** documentation work between S09 and the owner-dependent phases; not a stabilization phase
+- **Branch:** `docs/professional-organization`
+- **Starting commit:** `main` at 5116e0c
+- **Latest commit:** see PR #58 (the last commit before this entry was 4865eb7)
+- **Pull request:** #58, draft
+- **Completed:** inventory and plan (docs/DOCUMENTATION_PLAN.md); stale facts corrected; four documents moved with `git mv`;
+  ten Mermaid diagrams in ARCHITECTURE.md; one table per game in GAME_COMPATIBILITY.md; the three V3.3 specs reflowed with
+  their words unchanged and an implementation status; SECURITY_AUDIT sections 9 and 10; ROADMAP gates; BUG_TRACKER root
+  causes; development/ guides with the handover template; user guide; SUPPORT.md
+- **Changed files:** documentation only. No file under `src/`, `tests/`, `installer/`, `tools/` or `.github/` changed
+- **Confirmed defects:** none new. Stale statements fixed: the zip called "portable", ARCHITECTURE before S06/S09,
+  two progress ledgers, CLAUDE.md naming S01 as next
+- **Tests:** local link check (a port of `tools/dev/test-doc-links.ps1`): PASS. Mermaid: 10 of 10 parse with mermaid
+  11.17.2. Tables: 37 checked, all well-formed. **CI: NOT RUN**: since 2026-12-01 21:42 UTC GitHub doesn't start any job
+  ("recent account payments have failed or your spending limit needs to be increased")
+- **Remaining problems:** CI is blocked by billing; the release scripts still say "portable" in the generated README.txt
+  (owner decision); CODE_OF_CONDUCT.md needs a contact; stale PR #45 is still open
+- **Security risks:** none changed; residual risks are now listed in SECURITY_AUDIT section 10
+- **Next required action:** the owner fixes GitHub billing, reviews #58 and decides the open points in its description
+- **Owner approval:** plan approved ("start next step", 2026-12-02); the pull request waits for review
+
+## Earlier: end of S09 without the reference-PC run (2026-12-02)
+
+- **Branch:** `stabilization/s09-performance`, PR #55 into `main`. Merged (87b027e). PR #54 (the same branch, opened
+  while #53 was still open) was merged into the S07 repairs branch at 8b999f9 only.
 - **MISS-006 done.** Search across installed mods (D-021). `--measure` now writes 10,000 synthetic installed mods to its
   throwaway database: the slowest search took 57 ms on the CI runner (target < 200 ms on reference hardware).
 - **BUG-007 found and fixed.** Before, opening My Mods with 10,000 mods took 101–121 s: every row was built, and the
@@ -208,7 +231,7 @@ gh api repos/Agent690/ObsidianMM/actions/jobs/<job>/logs | grep -E "error |\[FAI
 | Phase | Branch / PR | Result | Evidence |
 |---|---|---|---|
 | S00 | `stabilization/s00-baseline` (#40, merged) | Docs only; audit complete | Run 46617634522 (baseline) plus the S00 branch run (see the PR) |
-| S09 | `stabilization/s09-performance` (#54 merged into the S07 branch only; #55) | MISS-006 done (57 ms search, 10k records, CI); BUG-007 fixed; MAINT-002 done; reference PC open | Before: run 46738279783 (8 new cases fail; open 101–121 s). After: run 46746668270 (934 pass; open 1.0 s) |
+| S09 | `stabilization/s09-performance` (#54 merged into the S07 branch only; #55, merged) | MISS-006 done (57 ms search, 10k records, CI); BUG-007 fixed; MAINT-002 done; reference PC open | Before: run 46738279783 (8 new cases fail; open 101–121 s). After: run 46746668270 (934 pass; open 1.0 s) |
 | S07 repairs | `stabilization/s07-installer-repairs` (#53, merged) | RISK-007 and RISK-008 fixed | Before: run 46725982746 (2 new checks fail). After: run 46727776356 (all green, 917 pass) |
 | S06 | `stabilization/s06-mod-lifecycle` (#51, merged at 723a1d3; #52, merged) | BUG-006 fixed (partial runs explicit, cancellation, stop for review); MAINT-001 done (My Mods split in four parts) | Before: run 46706696659 (9 new cases fail). After: run 46708136949 (917 pass). Split: runs 46710310567, 46713456510, 46716117607, 46718337261 (917 pass, screenshots unchanged) |
 | S05 | `stabilization/s05-database-reliability` (#50, merged) | RISK-004 fixed (integrity check, restore, retention, synchronous) | Before: run 46698152089 (4 of 5 new cases fail). After: run 46699516285 (908 pass) |

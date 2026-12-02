@@ -4,6 +4,11 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Documentation
+- New user guide, support page, GitHub and coding-agent workflow guides, per-game compatibility tables, and ten architecture diagrams drawn from the code.
+- The security specifications now say which requirements are implemented and list the residual risks.
+- The zip download is no longer called portable: like the setup, it keeps its data in `%LOCALAPPDATA%\ObsidianMM`.
+
 ### Performance (stabilization S09)
 - My Mods has a search box once a game has ten or more installed mods. It finds mods by name, version or archive file name.
 - My Mods opens in about a second with 10,000 installed mods instead of one to two minutes, and the list shows at most 200 rows at a time.
