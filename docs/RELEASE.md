@@ -1,6 +1,6 @@
 # Release policy and process
 
-ObsidianMM has **not been released**. This page says what a release is, what every release candidate already gets automatically, and the steps that only the owner can take. The current gate status is in [RELEASE_AUDIT.md](history/RELEASE_AUDIT.md).
+ObsidianMM has an unsigned [Windows x64 pre-alpha](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). It passed automated Windows build and installer checks. Real-game smoke testing is still pending. See the [release checklist](stabilization/RELEASE_CHECKLIST.md) for open gates.
 
 ## What a release is
 
