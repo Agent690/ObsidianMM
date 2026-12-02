@@ -41,11 +41,11 @@ NEXT_PHASE_ROADMAP.md, step 2.
 |---|---|---|---|---|---|---|
 | BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
 
-## CQA-04 (PR #68)
+## CQA-04 (PR #69)
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
 |---|---|---|---|---|---|---|
-| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Owner review pending. |
+| RISK-011 | Low | Security documentation | Security documentation still said the archive parser ran inside the desktop app. | README.md, THREAT_MODEL.md and SECURITY_AUDIT.md, commit d8f6364 | Source review | Describes the separate, unsandboxed worker, its same-user permissions and the post-V1 restricted-worker backlog. [Windows CI 46911457362](https://github.com/Agent690/ObsidianMM/actions/runs/46911457362). Owner review pending. |
 
 ## How findings are classified
 
@@ -109,6 +109,12 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | RISK-006 | Low | Nexus downloads | **Large slow downloads are cut off every 30 minutes.** The shared `HttpClient` timeout of 30 minutes covers the whole download. The download resumes next time, but the user sees a failure. | `Desktop/Composition/NexusServices.cs` L31 | `NexusTests.A_stalled_download_stops_after_the_read_timeout_and_keeps_what_arrived` and `A_download_is_streamed_so_the_size_limit_stops_it_early`, through an `HttpClient` as the app uses it. **Worse than described** (run 46688008436): the body was read fully into memory before anything was written (a 64 MiB body was read before a 1 MiB limit applied), so a cut-off download left nothing to resume | **Fixed in S04.** Bodies are streamed (`ResponseHeadersRead`); a 60-second read timeout replaces the 30-minute total and keeps what arrived; the `HttpClient` timeout (2 min) covers API calls and headers only. Evidence: run 46689520759 |
 | RISK-007 | Low | Installer | **Upgrades leave files that a newer version no longer ships.** There is deliberately no wildcard pre-install delete, because deleting a folder by wildcard is unsafe. .NET loads assemblies through `deps.json`, so stale files should be inert. | `installer/ObsidianMM.iss` | `installer/ObsidianMM.iss`; `tools/release/test-installer.ps1`, upgrade step: before the fix a file only the previous `FILES.sha256` listed was still there after the upgrade (run 46725982746) | **Fixed in S07 (repairs).** The setup reads the previous `FILES.sha256` before installing and afterwards removes only files it listed that this version doesn't ship: plain relative paths inside the program folder, and only if their hash still matches; then folders that became empty. Changed files, user files and paths outside the folder are kept and named in the setup log. Evidence: run 46727776356 |
 | RISK-008 | Low | Build / CI | **Inno Setup isn't pinned.** CI uses whatever version is preinstalled on the runner, or the latest from Chocolatey. | `tools/release/build-installer.ps1`; `.github/workflows/ci.yml` | `test-installer.ps1` requires the pinned version from a hash-checked download. Before the fix the setup was built with the runner's preinstalled `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`, version unknown (reported 0.0.0.0) (run 46725982746) | **Fixed in S07 (repairs).** CI installs Inno Setup 6.7.4 from the official GitHub release, only if its SHA-256 matches the pinned value and its signature is Valid from Pyrsys B.V.; any other version is refused; Chocolatey is no longer used (D-020). Evidence: run 46727776356 |
+
+## CQA-04 (PR #68)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Owner review pending. |
 
 ## Missing functionality
 

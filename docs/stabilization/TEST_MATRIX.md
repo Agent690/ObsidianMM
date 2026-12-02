@@ -12,15 +12,15 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
-## CQA-04 (Pin GitHub Actions and isolate release draft caches, PR #68)
+## CQA-04 (Correct archive worker security documentation, PR #69)
 
 - Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
-- After: [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) at `f6a4443`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
-- All three ordinary CI jobs passed. Baseline is the last unchanged main run. actionlint also passed locally.
+- After: [Windows CI 46911457362](https://github.com/Agent690/ObsidianMM/actions/runs/46911457362) at `d8f6364`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
+- Developer tools passed, including the documentation link check. Baseline is the last unchanged main run.
 - Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
   `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- The owner-only Draft release run is not verified. It was not dispatched.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- The restricted-token or AppContainer worker is a post-V1 item.
 
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
@@ -89,6 +89,16 @@ Windows build and test: build, formatting, **943 passed / 0 failed** (Core 198, 
 self-check, screenshots (job 143415129361). Release candidate: 51 installer and package checks passed, among them the
 S07 upgrade cleanup and the MSI/setup conflict.
 
+
+## CQA-04 (Pin GitHub Actions and isolate release draft caches, PR #68)
+
+- Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
+- After: [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) at `f6a4443`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
+- All three ordinary CI jobs passed. Baseline is the last unchanged main run. actionlint also passed locally.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- The owner-only Draft release run is not verified. It was not dispatched.
 
 ## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)
 
