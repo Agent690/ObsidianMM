@@ -16,7 +16,7 @@ internal static class ArchiveWorker
 
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
 
-    private sealed record Result(ArchiveExtraction? Extraction, RejectReason? Reason = null, string? Message = null, string? Entry = null);
+    private sealed record Result(ArchiveExtraction? Extraction, RejectReason? Reason = null, string? Message = null, string? Entry = null, bool StagingInUse = false);
 
     public static async Task<ArchiveExtraction> ExtractAsync(ArchiveExtractionRequest request, CancellationToken cancellationToken, IAppLog log)
     {
@@ -54,7 +54,10 @@ internal static class ArchiveWorker
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
             if (result?.Reason is { } reason)
             {
-                throw new ArchiveRejectedException(reason, result.Message ?? "The archive was refused.", result.Entry);
+                throw new ArchiveRejectedException(reason, result.Message ?? "The archive was refused.", result.Entry)
+                {
+                    StagingInUse = result.StagingInUse,
+                };
             }
 
             if (process.ExitCode != 0 || result?.Extraction is null)
@@ -125,7 +128,7 @@ internal static class ArchiveWorker
         }
         catch (ArchiveRejectedException ex)
         {
-            result = new Result(null, ex.Reason, ex.Message, ex.Entry);
+            result = new Result(null, ex.Reason, ex.Message, ex.Entry, ex.StagingInUse);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or JsonException)
         {

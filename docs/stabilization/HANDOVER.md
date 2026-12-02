@@ -224,6 +224,23 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 - **Not verified:** the screenshot comparison script is not in the repository, so CI does not repeat it. Nothing was run
   against a real game.
 
+## Where things stand (CQA-05 archive worker follow-up, 2026-12-02)
+
+- **Agent:** Codex
+- **Phase:** CQA-05 Part B
+- **Branch:** `stabilization/cqa-05-worker-notes`
+- **Starting commit:** main at 9e34319
+- **Latest implementation commit:** 34c5f6c
+- **Pull request:** [#75](https://github.com/Agent690/ObsidianMM/pull/75), ready for review
+- **Completed:** Use a Windows session-local mutex and a filesystem lease that protects active extraction across sessions. Return a staging-preserving refusal when the lock is unavailable, carry that state through the worker response, and explain when startup cleanup retries.
+- **Changed files:** `ArchiveStager.cs`, `ArchiveWorker.cs`, `ArchiveCheckViewModel.cs`, their Integration and Desktop tests, and the stabilization evidence.
+- **Confirmed defects:** BUG-013. The test-first Windows run reproduced lock and wording failures. [Run 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293)
+- **Tests:** Windows build and test, Developer tools and Release candidate passed after the fix (Core 199, Desktop 165, Integration 599). Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally. [Run 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005)
+- **Remaining problems:** B3 keeps the timeout refusal when shutdown fails following cancellation. That message reports that the worker may still be active. Ordinary cancellation remains unchanged.
+- **Security risks:** RISK-013. The Windows fixture models a held file lock without requiring a second interactive session. Cross-session interoperability with older builds that use only the global mutex remains unverified.
+- **Next required action:** Owner review. PASS for PR verification. HOLD for merge.
+- **Owner approval:** Waiting
+
 ## Earlier: end of S05 (2026-12-01)
 
 - **Branch:** `stabilization/s05-database-reliability`, PR #50. Merged.

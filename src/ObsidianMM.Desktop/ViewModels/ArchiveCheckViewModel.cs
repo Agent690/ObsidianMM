@@ -255,7 +255,7 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         }
         catch (ArchiveRejectedException ex)
         {
-            Summary = ex.StagingInUse ? "This archive was refused. Temporary files were kept for cleanup."
+            Summary = ex.StagingInUse ? "This archive was refused. ObsidianMM will try to remove the temporary files at startup once they are no longer in use."
                 : "This archive was refused. Nothing from it was kept.";
             ErrorText = ex.Message + (ex.Entry is null ? string.Empty : $" (entry: {ex.Entry})");
         }
