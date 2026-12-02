@@ -62,6 +62,12 @@ NEXT_PHASE_ROADMAP.md, step 2.
 
 **No Critical or High defects were found.** The design holds up: a single journaled writer, a re-check before every write, an undo that inspects the disk, and strict archive limits. The findings below are what the next phases should fix or prove.
 
+## CQA-04 (PR #67)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Owner review pending. |
+
 ## Defects
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Phase |

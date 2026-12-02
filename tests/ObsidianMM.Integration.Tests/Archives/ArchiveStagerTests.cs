@@ -312,6 +312,56 @@ public sealed class ArchiveStagerTests : StorageFixture
     }
 
     [Fact]
+    public async Task A_worker_timeout_preserves_owned_staging_for_later_cleanup()
+    {
+        var source = Zip("timeout.zip", ("fixture.pak", Text("fixture")));
+        var stager = new ArchiveStager(Paths, new NoOpScanner(), extract: (_, _) =>
+            throw new ArchiveRejectedException(RejectReason.TimedOut, "The worker may still be using staging.") { StagingInUse = true });
+
+        await Assert.ThrowsAsync<ArchiveRejectedException>(() => stager.StageAsync(source, CancellationToken.None));
+
+        Assert.Single(Directory.GetDirectories(Paths.StagingDirectory));
+        Assert.Equal(1, stager.ReconcileAbandoned());
+        AssertNothingLeftInStaging();
+    }
+
+    [Fact]
+    public async Task Restart_cleanup_skips_a_folder_while_extraction_holds_it()
+    {
+        var source = Zip("active.zip", ("fixture.pak", Text("fixture")));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var continueExtraction = new ManualResetEventSlim();
+        var extractor = CreateStager(freeSpace: _ =>
+        {
+            entered.TrySetResult();
+            if (!continueExtraction.Wait(TimeSpan.FromSeconds(15)))
+            {
+                throw new TimeoutException("The fixture did not release extraction.");
+            }
+
+            return long.MaxValue / 2;
+        });
+        var stager = new ArchiveStager(Paths, new NoOpScanner(),
+            extract: (request, token) => Task.Run(() => extractor.Extract(request, token), token));
+        var staging = stager.StageAsync(source, CancellationToken.None);
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.Equal(0, stager.ReconcileAbandoned());
+            Assert.Single(Directory.GetDirectories(Paths.StagingDirectory));
+        }
+        finally
+        {
+            continueExtraction.Set();
+            await staging;
+        }
+
+        Assert.Equal(1, stager.ReconcileAbandoned());
+        AssertNothingLeftInStaging();
+    }
+
+    [Fact]
     public async Task Discard_and_restart_cleanup_remove_only_owned_folders()
     {
         var stager = CreateStager();
