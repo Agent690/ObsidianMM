@@ -22,6 +22,7 @@
 - [What it does](#what-it-does)
 - [Download a test build](#download-a-test-build)
 - [Build from source](#build-from-source)
+- [Requirements and limitations](#requirements-and-limitations)
 - [Safety principles](#safety-principles)
 - [Project status](#project-status)
 - [Repository layout](#repository-layout)
@@ -105,6 +106,25 @@ dotnet test ObsidianMM.slnx -c Release --no-build
 
 App data lives in `%LOCALAPPDATA%\ObsidianMM` (`State`, `Library` and `appearance.json`).
 
+## Requirements and limitations
+
+**Requirements:** Windows 10 or 11, 64-bit; one of the supported games below. No administrator rights, no account, no
+internet connection unless you use Nexus Mods.
+
+| Game | Status |
+|---|---|
+| Black Myth: Wukong | Adapter bundled; PAK and IoStore mods, UE4SS and CSharpLoader. **Tested on synthetic folders only** |
+| Stellar Blade | Adapter bundled; PAK and IoStore mods only. **Tested on synthetic folders only** |
+| Others | Not supported; candidates are listed in [GAME_COMPATIBILITY.md](docs/GAME_COMPATIBILITY.md) |
+
+**Known limitations:**
+- No real-game run yet, and no run on consumer Windows or reference hardware (CI uses Windows Server).
+- Builds are unsigned, so SmartScreen warns; there are no automatic updates.
+- Nexus Mods needs your personal API key; the app isn't registered with Nexus Mods yet.
+- No independent security review yet (stabilization phase S11).
+- Archive unpacking isn't sandboxed beyond its limits; Defender is the only malware scanner supported. The residual
+  risks are listed in the [security audit](docs/stabilization/SECURITY_AUDIT.md), section 10.
+
 ## Safety principles
 
 - **Local-first.** No telemetry, no cloud, no account required. Network access is opt-in and limited to explicit Nexus Mods actions.
@@ -172,7 +192,8 @@ Layering is enforced by tests: Core never references WPF or packages, and only t
 | Document | What it covers |
 |---|---|
 | [Documentation index](docs/README.md) | Every document, grouped by purpose |
-| [Architecture](docs/ARCHITECTURE.md) | Projects and layering, conventions, recipes for extending the app |
+| [User guide](docs/guides/USER_GUIDE.md) | How to use ObsidianMM, page by page |
+| [Architecture](docs/ARCHITECTURE.md) | Projects and layering, ten diagrams drawn from the code, recipes for extending the app |
 | [Stabilization](docs/stabilization/HANDOVER.md) | The current hardening track: status, bug tracker, decisions, test matrix |
 | [Release policy](docs/RELEASE.md) | Packages, signing, the release folder and the owner's steps |
 | [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) | Architecture, data model, deployment workflow, scope |
@@ -185,7 +206,8 @@ Layering is enforced by tests: Core never references WPF or packages, and only t
 
 ## Contributing and security
 
-- **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Coding agents follow [AGENTS.md](AGENTS.md).
+- **Help:** see [SUPPORT.md](SUPPORT.md).
+- **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Coding agents follow [AGENTS.md](AGENTS.md); how agents and the owner work together is in [docs/development/](docs/development/AGENT_WORKFLOW.md).
 - **Bugs and ideas:** open an issue with the bug report or feature request form.
 - **Security problems:** report them privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
 

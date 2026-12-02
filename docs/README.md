@@ -5,7 +5,7 @@
 | Document | |
 |---|---|
 | [Stabilization handover](stabilization/HANDOVER.md) | **Current work:** where the S00–S11 hardening track stands and what comes next |
-| [Architecture](ARCHITECTURE.md) | How the code is organised, and recipes for adding a game, page, setting, migration or provider |
+| [Architecture](ARCHITECTURE.md) | How the code is organised, ten diagrams drawn from the code, and recipes for adding a game, page, setting, migration or provider |
 | [Release policy](RELEASE.md) | The three packages, the release folder, signing, the draft-release workflow and the owner's steps |
 
 ## Stabilization track (S00–S11)
@@ -26,10 +26,25 @@
 |---|---|
 | [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, data model, deployment workflow |
 | [Design system](DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, layout and accessibility rules |
-| [Smart Mod Engine](SMART_MOD_ENGINE.md) | Detection, classification, Safe Install / Smart Auto / Manual, task queue |
-| [Threat model](THREAT_MODEL.md) | Obsidian Shield: assets, trust boundaries, mandatory controls |
+| [Smart Mod Engine](SMART_MOD_ENGINE.md) | Detection, classification, Safe Install / Smart Auto / Manual, task queue; implementation status |
+| [Threat model](THREAT_MODEL.md) | Obsidian Shield: assets, trust boundaries, mandatory controls; implementation status |
 | [Test plan](TEST_PLAN.md) | Required tests and release gates |
-| [Game compatibility](GAME_COMPATIBILITY.md) | Supported and candidate games and their evidence |
+| [Game compatibility](GAME_COMPATIBILITY.md) | One table per supported game (paths, formats, saves, evidence) and the candidates |
+
+## Guides
+
+| Document | |
+|---|---|
+| [User guide](guides/USER_GUIDE.md) | How to use ObsidianMM, page by page |
+| [Support](../SUPPORT.md) | Where to get help and how to report a problem |
+
+## Development
+
+| Document | |
+|---|---|
+| [GitHub workflow](development/GITHUB_WORKFLOW.md) | Branches, pull requests, required checks, commits, dependencies, releases and rollback |
+| [Working with coding agents](development/AGENT_WORKFLOW.md) | Roles (D-002), rules that keep agents apart, the handover template |
+| [Documentation plan](DOCUMENTATION_PLAN.md) | The 2026-12-02 inventory, findings and migration map behind this layout |
 
 ## Owner guides
 
