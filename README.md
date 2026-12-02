@@ -68,7 +68,7 @@
 
 ## Download a test build
 
-Nothing has been released yet. Every CI run builds an **unsigned** test version: open the latest green run on `main` under **Actions** and download the `ObsidianMM` artifact. It holds three packages of the same build, plus `README.txt`, `SHA256SUMS.txt`, the SBOM and licences:
+[⬇️ Download the Windows pre-alpha](https://github.com/Agent690/ObsidianMM/releases) from GitHub Releases. The **unsigned** Windows x64 build is available in three formats, with checksums, an SBOM and licence notices:
 
 | Package | Use it for |
 |---|---|
