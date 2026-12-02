@@ -85,6 +85,11 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         private set => SetProperty(ref _kindText, value);
     }
 
+    /// <summary>Says on the page that an archive sent from another page was not checked (CQA-02). Placeholder: tests first.</summary>
+    public string Notice => string.Empty;
+
+    public bool HasNotice => Notice.Length > 0;
+
     public string StatusText
     {
         get => _statusText;

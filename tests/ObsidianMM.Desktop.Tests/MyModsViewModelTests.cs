@@ -219,6 +219,39 @@ public class MyModsViewModelTests
     }
 
     [Fact]
+    public async Task A_refused_check_says_so_on_the_page_until_the_next_check()
+    {
+        // CQA-02: a refused check only went to the log, so after switching to My Mods the user saw nothing happen.
+        using var started = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var stager = new FakeStager
+        {
+            OnStage = _ =>
+            {
+                started.Set();
+                release.Wait(TimeSpan.FromSeconds(30));
+                return Result(ScanVerdict.NoThreatsDetected);
+            },
+        };
+        var vm = TestShell.CreateMyMods(stager);
+        var first = vm.Check.CheckAsync(@"C:\Downloads\First.zip");
+        Assert.True(started.Wait(TimeSpan.FromSeconds(30)));
+
+        Assert.False(await vm.Check.CheckAsync(@"C:\Downloads\Second.zip"));
+
+        Assert.True(vm.Check.HasNotice);
+        Assert.Equal("Second.zip wasn't checked because something else is running in My Mods. It's kept: check it again from the Downloads page when this finishes.", vm.Check.Notice);
+
+        release.Set();
+        await first;
+        Assert.True(vm.Check.HasNotice); // still there after the running check finishes
+
+        Assert.True(await vm.Check.CheckAsync(@"C:\Downloads\Second.zip"));
+        Assert.False(vm.Check.HasNotice);
+        Assert.Equal(string.Empty, vm.Check.Notice);
+    }
+
+    [Fact]
     public void My_Mods_page_hosts_the_archive_check()
     {
         var shell = TestShell.Create();
