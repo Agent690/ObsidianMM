@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
 using ObsidianMM.Core;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
@@ -11,6 +12,7 @@ using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Text;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Infrastructure.Database;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
@@ -258,6 +260,11 @@ public sealed class DiagnosticsViewModel : ObservableObject
             _report = null;
             Findings.Clear();
             Summary = "Run checks to refresh the findings for this game.";
+        }
+        catch (Exception ex) when (ex is SqliteException or DatabaseDamagedException)
+        {
+            _log.Error("recovery", "The recovery retry encountered a database error.", ex);
+            StartupText = "Recovery could not be retried because the database had an error. Your backups were kept. Recovery may still be pending.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DeploymentRefusedException)
         {
