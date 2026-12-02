@@ -12,6 +12,26 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## Readability: interface size, solid panels, thinner glow (PR #74)
+
+Branch `fix/ui-readability-scale` from `main` at 4853f4b. Tests first (edc65f1; raw-string delimiters fixed in 0cc07ea after run 46931774839 stopped at CS8998),
+then the change (D-023). Runs started by hand on the branch: the pull-request event did not start CI.
+
+| Tests | Before (run 46932506019) | After (run 46933395642) |
+|---|---|---|
+| `AppearanceSettingsTests`: default 115 %, `Normalize` to 100–150 in steps of 5 (6 cases) | **FAIL** ×5 | PASS |
+| `ThemeServiceTests`: solid glass and backdrop (7 themes), glass colour, thin glow, scale and text formatting (3) | **FAIL** ×12 | PASS |
+| `AppearanceViewModelTests`: Size previews, applies, clamps and cancels | **FAIL** ×2 | PASS |
+| `ShellViewModelTests.Right_rail_collapses_by_the_room_left_after_the_interface_size_is_applied` | **FAIL** | PASS |
+| `JsonAppearanceSettingsStoreTests`: `uiScale` saved, old file gets 115, out of range clamped | **FAIL** ×3 | PASS |
+| `ReadabilityTests`: no text below 13 (5 files), no fading below 0.6, window scaled | **FAIL** ×7 | PASS |
+
+Totals after: **1009 passed / 0 failed** (Core 206, Desktop 178, Integration 625); all three jobs green with the startup
+self-check, screenshots and installer checks. The existing `Reduced_effects_makes_glass_opaque` test was replaced:
+glass is now solid with effects on too, which is the requested change. Screenshots read: every page at 115 %, the
+1000 px narrow window (chips clipped at the edge instead of under the search box), and Settings at 100 %, 115 % and
+150 % (new). Not verified on a physical monitor.
+
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
 Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then
