@@ -66,23 +66,28 @@ internal static class ArchiveWorker
         }
         finally
         {
-            try
-            {
-                if (!process.HasExited)
-                {
-                    process.Kill();
-                }
-            }
-            catch (InvalidOperationException) when (process.HasExited)
-            {
-            }
-            catch (Win32Exception)
-            {
-                // Windows refused to stop it (it may be exiting). Waiting below still keeps cleanup after its exit.
-            }
-
-            await process.WaitForExitAsync().ConfigureAwait(false);
+            await StopAsync(() => process.HasExited, () => process.Kill(), process.WaitForExitAsync).ConfigureAwait(false);
         }
+    }
+
+    internal static async Task StopAsync(Func<bool> hasExited, Action kill, Func<CancellationToken, Task> waitForExit)
+    {
+        try
+        {
+            if (!hasExited())
+            {
+                kill();
+            }
+        }
+        catch (InvalidOperationException) when (hasExited())
+        {
+        }
+        catch (Win32Exception)
+        {
+            // Windows refused to stop it (it may be exiting). Waiting below still keeps cleanup after its exit.
+        }
+
+        await waitForExit(CancellationToken.None).ConfigureAwait(false);
     }
 
     public static int Run()
