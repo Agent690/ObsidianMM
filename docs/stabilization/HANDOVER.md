@@ -2,23 +2,6 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (CQA-04, Correct archive worker security documentation, 2026-12-02)
-
-- **Agent:** Codex
-- **Phase:** NEXT_PHASE_ROADMAP.md step 2
-- **Branch:** `docs/cqa-04-worker-wording`
-- **Starting commit:** main at acd4888
-- **Latest implementation commit:** d8f6364
-- **Pull request:** #69, ready for independent review
-- **Completed:** Describes the separate, unsandboxed worker, its same-user permissions and the post-V1 restricted-worker backlog.
-- **Changed files:** README.md, THREAT_MODEL.md and SECURITY_AUDIT.md, HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md
-- **Confirmed defects:** None. RISK-011 was confirmed by comparing the docs with ArchiveWorker.cs and App.xaml.cs.
-- **Tests:** [Before 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) and [after 46911457362](https://github.com/Agent690/ObsidianMM/actions/runs/46911457362). Core 199, Desktop 161, Integration 593 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- **Remaining problems:** The restricted-token or AppContainer worker is a post-V1 item.
-- **Security risks:** Same-user parsing remains unsandboxed.
-- **Next required action:** Claude Code reviews independently. The owner decides whether to merge. PASS for pull request checks. HOLD for owner review.
-- **Owner approval:** waiting
-
 ## Where things stand (CQA-03: temporary files journaled first, 2026-12-02)
 
 - **Agent:** Claude Code
