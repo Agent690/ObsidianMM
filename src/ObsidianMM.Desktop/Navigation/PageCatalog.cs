@@ -37,7 +37,7 @@ public static class PageCatalog
     public static IReadOnlyList<PageDefinition> All { get; } =
     [
         new(PageKey.Overview, "Overview", "\uE80F",
-            "Your game at a glance: its status, mods, backups, launch and what to do next.",
+            "Your game at a glance: its status, installed mods, saves, launch and what to do next.",
             "Nothing to summarise yet",
             "Add your game on the Games page. Nothing on your PC has been changed.",
             11),
