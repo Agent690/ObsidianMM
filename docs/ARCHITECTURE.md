@@ -264,7 +264,8 @@ flowchart LR
     review --> codex["Codex: S11 independent audit, when available"]
 ```
 
-Sources: [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), DECISIONS D-002.
+Sources: [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), DECISIONS D-002;
+[development/AGENT_WORKFLOW.md](development/AGENT_WORKFLOW.md) has the details and the handover template.
 
 ## Conventions
 
