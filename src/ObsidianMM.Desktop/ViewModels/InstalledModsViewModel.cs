@@ -88,6 +88,17 @@ public sealed class InstalledModsViewModel : ObservableObject
     /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
     public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
 
+    /// <summary>Placeholder until the details pane.</summary>
+    public InstalledModRow? DetailsRow => null;
+
+    public bool HasDetails => false;
+
+    public ObservableCollection<string> DetailsFiles { get; } = [];
+
+    public string DetailsFilesSummary => string.Empty;
+
+    public IRelayCommand CloseDetailsCommand { get; } = new RelayCommand(() => { });
+
     /// <summary>Words to find in a mod's name, version or archive file name. Kept when the list is reloaded.</summary>
     public string SearchText
     {

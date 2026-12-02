@@ -81,6 +81,9 @@ public interface IModLifecycle
 {
     IReadOnlyList<InstalledMod> ListInstalled(LifecycleGame game);
 
+    /// <summary>Placeholder until the details pane: the files a version put in the game folder.</summary>
+    IReadOnlyList<ModFileRecord> ListFiles(long modVersionId) => [];
+
     bool IsVanilla(LifecycleGame game);
 
     HistoryEntry? LastUndoable(LifecycleGame game);

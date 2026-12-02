@@ -33,7 +33,11 @@ public sealed class InstalledModRow : ObservableObject
         SwitchCommand = new AsyncRelayCommand(() => owner?.SwitchToAsync(this) ?? Task.CompletedTask, () => owner is not null && Info.SwitchFromVersionId is not null);
         GetUpdateCommand = new RelayCommand(() => owner?.GetUpdate(this), () => owner is not null && Info.Update?.Status == UpdateStatus.UpdateAvailable);
         OpenPageCommand = new RelayCommand(() => owner?.OpenPage(this), () => owner is not null && Info.Linked is not null);
+        ShowDetailsCommand = new RelayCommand(() => { });
     }
+
+    /// <summary>Placeholder until the details pane.</summary>
+    public IRelayCommand ShowDetailsCommand { get; }
 
     public InstalledMod Mod { get; }
 
