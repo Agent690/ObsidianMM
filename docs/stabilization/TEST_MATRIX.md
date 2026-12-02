@@ -12,6 +12,20 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## My Mods details pane and right-click menu (PR #79)
+
+Branch `feature/mymods-details` from `main` at d9ddf9a. Runs started by hand on the branch.
+
+| Tests | Before (run 46962817985) | After (run 46964173673) |
+|---|---|---|
+| `MyModsDetailsTests`: details show the mod and its files; follow the same mod on reload; 200 files then "…and N more" | **FAIL** ×3 | PASS |
+| `MyModsDetailsTests`: Close hides the details; they close when another game is chosen | PASS (placeholder) | PASS |
+| `MyModsViewTests`: right-click menu with Details and six row actions (7 cases); details pane on the page | **FAIL** ×8 | PASS |
+
+Totals after: Core 199, Desktop 170, Integration 607, all three jobs green. The harness opened the details of the
+fixture mod from the real fixture database (`mymods-13-details.png`: 1 file, `b1\Content\Paks\~mods\Cloak_P.pak`).
+The right-click menu is a popup, which the screenshots don't capture: its look is **not verified**.
+
 ## CQA-04: Codex's step-2 tickets (#66, #67, #68)
 
 Each PR started from `main` at acd4888 and reported its totals against that base, so the per-PR counts differ.

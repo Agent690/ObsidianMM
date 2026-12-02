@@ -2,6 +2,24 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (My Mods details pane and right-click menu, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; second item of the owner-requested incomplete-UI work (the Overview page, #78,
+  was the first)
+- **Branch:** `feature/mymods-details` from `main` at d9ddf9a
+- **Pull request:** #79 (draft)
+- **Completed:** each installed mod has a "Details" link and a right-click menu with Details and the row's own actions;
+  the read-only details pane shows version, status, archive, SHA-256, update and compatibility notes, and the files
+  the mod put in the game folder (MISS-011)
+- **Changed files:** `IModLifecycle.ListFiles` (default: none) and `ModLifecycleService`, `InstalledModsViewModel`,
+  `InstalledModRow`, `MyModsView.xaml`, `Controls.xaml` (menu styles), the screenshot harness; `MyModsDetailsTests`,
+  `MyModsViewTests` (new), `LifecycleFlowTests.FakeLifecycle.ListFiles`
+- **Tests:** run 46962817985 before (11 new cases fail), run 46964173673 after; `mymods-13-details.png` read
+- **Not verified:** the right-click menu's look (WPF screenshots don't capture popups); a real game
+- **Next required action:** the owner reviews #79
+- **Owner approval:** needed to merge
+
 ## Where things stand (after CQA-04, 2026-12-02)
 
 - **Agent:** Claude Code
