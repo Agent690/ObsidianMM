@@ -15,7 +15,10 @@
 ## Overview page (PR #78)
 
 Branch `feature/overview-page` from `main` at 4853f4b; `main` at c824316 merged in on 2026-12-03. Runs started by hand
-on the branch. After the merge: run AFTER_MERGE_RUN (pending).
+on the branch. After the merge: pull-request run 46977705773 and branch run
+46977692669 at be23430, both green: Core 206, Desktop 192, Integration 631, startup self-check exit code 0. Overview
+screenshots read at 1280 px and 1000 px, at the default 115 % size; at both widths the right panel is collapsed, so the
+Quick actions panel was last seen in run 46951249485, before the merge.
 
 | Test (`OverviewViewModelTests`) | Before (run 46946307807) | After (run 46951249485) |
 |---|---|---|

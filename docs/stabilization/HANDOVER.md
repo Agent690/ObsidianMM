@@ -21,7 +21,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   `DiagnosticsViewModel.cs` (`HasReport`), `PageCatalog.cs` (summary), `MainWindow.xaml`, the screenshot harness;
   `OverviewViewModelTests` (new), one assertion in `AppearanceViewModelTests`; HANDOVER, BUG_TRACKER, TEST_MATRIX,
   CHANGELOG
-- **Tests:** before: run 46946307807 (7 new cases fail); after the merge with `main`: TEST_MATRIX.md, "Overview page"
+- **Tests:** before: run 46946307807 (7 new cases fail). After the merge with `main` (be23430): runs 46977705773
+  (pull request) and 46977692669 (branch), all green: Core 206, Desktop 192, Integration 631, self-check exit 0
 - **Records reconciled here:** #74, #75, #80/#81 and the CQA-03/CQA-04 entries now say merged; the CQA-04 review
   outcome lost with #76 is summarised again in BUG_TRACKER.md
 - **Not verified:** a real game and a real launch from the page; a physical monitor
