@@ -2,23 +2,6 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (desktop text readability, 2026-12-02)
-
-- **Agent:** Codex
-- **Phase:** Desktop readability follow-up requested by the owner
-- **Branch:** `fix/desktop-text-readability`
-- **Starting commit:** main at 9feeb6c
-- **Latest implementation commit:** 66fb0b8
-- **Pull request:** [#71](https://github.com/Agent690/ObsidianMM/pull/71), ready for owner review
-- **Completed:** Raised body text to 15 DIP and captions, compact labels and log text to 14 DIP. Brightened secondary and muted text, used contrast-checked accent text for controls and labels, and wrapped installed-mod actions, narrow-window game context and diagnostic log lines.
-- **Changed files:** `ThemePalette.cs`, shared controls, the main window, affected views, `ThemeTests.cs` and the stabilization evidence.
-- **Confirmed defects:** BUG-013. All seven themes fell short of the new 7:1 muted-text target in the test-first run.
-- **Tests:** [Run 46924023151](https://github.com/Agent690/ObsidianMM/actions/runs/46924023151) reproduced the contrast shortfall. [Run 46926268876](https://github.com/Agent690/ObsidianMM/actions/runs/46926268876) passed. Linux locked restore, Release cross-build and format check passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions were verified in CI.
-- **Remaining problems:** Owner confirmation on the display that prompted the report is pending.
-- **Security risks:** None introduced by this presentation change.
-- **Next required action:** Owner review. PASS for PR verification. HOLD for merge and delivery in a public build.
-- **Owner approval:** Waiting
-
 ## Where things stand (CQA-03: temporary files journaled first, 2026-12-02)
 
 - **Agent:** Claude Code

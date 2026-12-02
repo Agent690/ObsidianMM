@@ -8,7 +8,7 @@
         <DockPanel Margin="0,0,0,12">
           <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Margin="0"
                   Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource WarningBrush}" FontSize="14" />
+            <TextBlock Text="Unsaved changes" Foreground="{DynamicResource WarningBrush}" FontSize="13" />
           </Border>
           <TextBlock Text="Appearance" FontSize="18" FontWeight="SemiBold"
                      Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
