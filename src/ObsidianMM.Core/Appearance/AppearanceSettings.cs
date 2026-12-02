@@ -3,8 +3,17 @@ namespace ObsidianMM.Core.Appearance;
 /// <summary>
 /// User appearance preferences. Purely cosmetic: no security setting may live here (DESIGN_SYSTEM.md).
 /// </summary>
-public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool ReducedEffects)
+public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool ReducedEffects, int UiScale = AppearanceSettings.DefaultUiScale)
 {
+    /// <summary>Smallest size of the whole interface, in percent of the original design.</summary>
+    public const int MinUiScale = 100;
+
+    /// <summary>Largest size of the whole interface, in percent.</summary>
+    public const int MaxUiScale = 150;
+
+    /// <summary>Size used when nothing is saved. Placeholder until the readability change.</summary>
+    public const int DefaultUiScale = 100;
+
     public const int MinGlow = 0;
     public const int MaxGlow = 100;
     public const int DefaultGlow = 40;

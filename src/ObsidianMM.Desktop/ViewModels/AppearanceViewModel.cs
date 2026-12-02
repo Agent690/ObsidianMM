@@ -126,6 +126,12 @@ public sealed class AppearanceViewModel : ObservableObject
 
     public bool IsGlowAdjustable => !ReducedEffects;
 
+    /// <summary>Placeholder until the readability change.</summary>
+    public int UiScale { get; set; } = AppearanceSettings.DefaultUiScale;
+
+    /// <summary>Placeholder until the readability change.</summary>
+    public string UiScaleText => string.Empty;
+
     public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects);
 
     public AppearanceSettings SavedSettings => _saved;
