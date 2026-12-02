@@ -1,4 +1,5 @@
 using System.IO;
+using Microsoft.Data.Sqlite;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
@@ -9,6 +10,7 @@ using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
+using ObsidianMM.Infrastructure.Database;
 
 namespace ObsidianMM.Desktop.Tests;
 
@@ -87,7 +89,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
     private sealed record Setup(DiagnosticsViewModel Vm, FakeDoctor Doctor, FakeShell Shell, FakeSaves Saves, FakeStorage Storage, MyModsViewModel MyMods);
 
-    private Setup Create(string? savePath = null)
+    private Setup Create(string? savePath = null, Func<long, RecoveryReport>? recover = null)
     {
         var active = new TestActiveGame(Game);
         var lifecycle = new LifecycleFlowTests.FakeLifecycle([new InstalledMod(1, 1, "Alpha", new string('a', 64), "Alpha.zip", true, 1)]);
@@ -97,8 +99,25 @@ public sealed class DiagnosticsPagesTests : IDisposable
         var saves = new FakeSaves();
         var storage = new FakeStorage();
         var vm = new DiagnosticsViewModel(active, myMods, doctor, new FakeProbe(), shell, storage, new MemoryLog(), new FakeSavePicker(savePath),
-            GameProfiles.Find, saves, "No interrupted changes found at startup.");
+            GameProfiles.Find, saves, "No interrupted changes found at startup.", recover);
         return new Setup(vm, doctor, shell, saves, storage, myMods);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retry_recovery_reports_database_failures_and_releases_the_command(bool damaged)
+    {
+        var s = Create(recover: _ => throw (damaged
+            ? new DatabaseDamagedException("Database integrity check failed.", null)
+            : new SqliteException("Database is busy.", 5)));
+
+        Assert.True(s.Vm.RetryRecoveryCommand.CanExecute(null));
+        await s.Vm.RetryRecoveryCommand.ExecuteAsync(null);
+
+        Assert.Contains("Recovery could not be retried", s.Vm.StartupText, StringComparison.Ordinal);
+        Assert.Contains("backups were kept", s.Vm.StartupText, StringComparison.Ordinal);
+        Assert.True(s.Vm.RetryRecoveryCommand.CanExecute(null));
     }
 
     private static DoctorFinding Finding(FindingSeverity severity, string title, FindingAction action = FindingAction.None) =>
