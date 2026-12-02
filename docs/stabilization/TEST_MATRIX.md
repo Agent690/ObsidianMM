@@ -12,6 +12,16 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## CQA-04 (Bound archive worker shutdown, PR #67)
+
+- Before: [Windows CI 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) at `239eab4`.
+- After: [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640) at `d8e28bc`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 162, Integration 595 passed.
+- The Desktop shutdown regression failed in the initial Windows test job. The later push canceled its still-running packaging job. The shutdown regression and two staging cleanup tests passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
+
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
 Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then
