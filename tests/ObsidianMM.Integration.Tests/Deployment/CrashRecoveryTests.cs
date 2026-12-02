@@ -210,6 +210,79 @@ public sealed class CrashRecoveryTests : DeploymentFixture
         File.Delete(unrelatedTemp);
         AssertSameFolder(before, Snapshot());
     }
+    // ───────────── CQA-03: a temporary file is journaled before it is written ─────────────
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_crash_between_the_temporary_copy_and_its_journal_record_leaves_no_hidden_file(int seq)
+    {
+        // Before CQA-03 the copy came first and its name was journaled after it, so a crash in between left a hidden
+        // .omm-<id>.tmp in the mods folder that recovery did not know about.
+        var before = Snapshot();
+        var crashing = Coordinator(new CrashAt(FaultPoint.AfterTempCopy, seq));
+        Assert.Throws<SimulatedCrashException>(() => crashing.Execute(crashing.PlanInstall(Installation, DeployRoot, Files())));
+
+        var report = Coordinator().Recover();
+
+        Assert.Equal((1, 0), (report.RolledBack, report.Blocked));
+        AssertSameFolder(before, Snapshot());
+        Assert.Empty(Journal.ReadPending());
+        AssertNothingToRecover(Coordinator().Recover());
+    }
+
+    [Fact]
+    public void A_partly_written_temporary_file_is_removed_by_recovery()
+    {
+        // A crash during the copy leaves a partial file whose content matches nothing; its journaled name proves it is ours.
+        var before = Snapshot();
+        var crashing = Coordinator(new CrashAt(FaultPoint.AfterTempPlanned, 0));
+        Assert.Throws<SimulatedCrashException>(() => crashing.Execute(crashing.PlanInstall(Installation, DeployRoot, Files())));
+        var planned = Assert.Single(Assert.Single(Journal.ReadPending()).PlannedTemporaryFiles[0]);
+        var partial = Full($@"b1\Content\Paks\~mods\.omm-{planned:N}.tmp");
+        File.WriteAllText(partial, "half a fi");
+
+        var report = Coordinator().Recover();
+
+        Assert.Equal((1, 0), (report.RolledBack, report.Blocked));
+        Assert.False(File.Exists(partial));
+        AssertSameFolder(before, Snapshot());
+    }
+
+    [Fact]
+    public void A_temporary_file_the_journal_does_not_name_is_left_alone()
+    {
+        // Ownership: only names this transaction journaled are removed, even when they look like ours.
+        var crashing = Coordinator(new CrashAt(FaultPoint.AfterTempCopy, 0));
+        Assert.Throws<SimulatedCrashException>(() => crashing.Execute(crashing.PlanInstall(Installation, DeployRoot, Files())));
+        var lookalike = Full($@"b1\Content\Paks\~mods\.omm-{Guid.NewGuid():N}.tmp");
+        File.WriteAllText(lookalike, "not named in the journal");
+
+        Coordinator().Recover();
+
+        Assert.True(File.Exists(lookalike));
+        Assert.Single(Snapshot().Keys, k => k.EndsWith(".tmp", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_crash_while_recovery_restores_a_backup_leaves_no_hidden_file()
+    {
+        // Recovery's own restore wrote an unjournaled temporary file too.
+        var files = Files();
+        Coordinator().Execute(Coordinator().PlanInstall(Installation, DeployRoot, files));
+        var installed = Snapshot();
+        var crashing = Coordinator(new CrashAt(FaultPoint.AfterMove, 0));
+        Assert.Throws<SimulatedCrashException>(() => crashing.Execute(crashing.PlanUninstall(Installation, DeployRoot, files.Select(f => f.ModFileId).ToList())));
+
+        Assert.Throws<SimulatedCrashException>(() => Coordinator(new CrashAt(FaultPoint.AfterTempCopy, 0)).Recover());
+        var report = Coordinator().Recover();
+
+        Assert.Equal((1, 0), (report.RolledBack, report.Blocked));
+        AssertSameFolder(installed, Snapshot());
+        AssertNothingToRecover(Coordinator().Recover());
+    }
+
     [Fact]
     public void An_io_failure_after_the_database_commit_keeps_the_installed_files_and_owners()
     {

@@ -64,6 +64,9 @@ public sealed record JournalState(
     public int DamagedRecords { get; init; }
 
     public IReadOnlyDictionary<int, Guid> TemporaryFiles { get; init; } = new Dictionary<int, Guid>();
+
+    /// <summary>Temporary file names journaled before they were written, by step (CQA-03; placeholder, tests first).</summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<Guid>> PlannedTemporaryFiles { get; init; } = new Dictionary<int, IReadOnlyList<Guid>>();
 }
 
 /// <summary>What could be read from a journal file, whether or not it has a "begin" record.</summary>
