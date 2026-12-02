@@ -48,7 +48,7 @@
                         <Button DockPanel.Dock="Right" Content="{Binding ActLabel}" Command="{Binding ActCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top"
                                 Visibility="{Binding CanAct, Converter={StaticResource BoolToVisibility}}" />
                         <StackPanel>
-                          <TextBlock x:Name="Severity" Text="{Binding Severity}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
+                          <TextBlock x:Name="Severity" Text="{Binding Severity}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
                           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                       </DockPanel>
@@ -133,8 +133,8 @@
             <Button Content="Retry mod recovery" Command="{Binding RetryRecoveryCommand}" Style="{StaticResource SubtleButton}"
                     HorizontalAlignment="Left" Margin="0,0,0,6" />
             <TextBlock Text="{Binding StartupText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" />
-            <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" MinHeight="140" MaxHeight="320"
-                     TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+            <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="14" MinHeight="140" MaxHeight="320"
+                     TextWrapping="Wrap" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                      Background="{DynamicResource SecondaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
                      AutomationProperties.Name="Recent log lines" />
             <TextBlock Text="{Binding ExportStatus}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />

@@ -38,11 +38,11 @@
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource TextPrimaryBrush}" />
                         <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2">
-                          <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource SuccessBrush}" />
+                          <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" FontSize="14" Foreground="{DynamicResource SuccessBrush}" />
                         </Border>
                         <Border Style="{StaticResource Chip}" Margin="6,0,0,0" Padding="8,2"
                                 Visibility="{Binding ShowActiveChip, Converter={StaticResource BoolToVisibility}}">
-                          <TextBlock Text="In use" FontSize="12" Foreground="{DynamicResource AccentBrush}" />
+                          <TextBlock Text="In use" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" />
                         </Border>
                       </StackPanel>
                       <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />

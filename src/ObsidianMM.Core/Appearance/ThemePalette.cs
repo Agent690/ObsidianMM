@@ -20,8 +20,8 @@ public sealed record ThemePalette(
     public const double MinimumUiContrast = 3.0;
 
     private static readonly ColorRgb NeutralPrimary = ColorRgb.Parse("#F4F6F8");
-    private static readonly ColorRgb NeutralSecondary = ColorRgb.Parse("#B4BEC8");
-    private static readonly ColorRgb NeutralMuted = ColorRgb.Parse("#9AA4AE");
+    private static readonly ColorRgb NeutralSecondary = ColorRgb.Parse("#D0D8E0");
+    private static readonly ColorRgb NeutralMuted = ColorRgb.Parse("#B8C2CD");
 
     public ThemeTokens Derive()
     {
