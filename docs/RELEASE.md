@@ -51,8 +51,13 @@ build record.
 ## Signing and updates
 
 - **Unsigned, and visibly so:** releases are **not code-signed** today. There is no signing certificate, and the docs require visible disclosure instead of pretending. The final folder's `README.txt` says UNSIGNED at the top, `README-FIRST.txt` inside the zip explains the SmartScreen warning, and users are told to check the SHA-256. The versioned build-record files also say `unsigned` in their names.
-- **Signing, when the owner provides a certificate:** add three repository secrets: `OBSIDIANMM_SIGN_PFX_BASE64` (the .pfx, base64), `OBSIDIANMM_SIGN_PFX_PASSWORD` and `OBSIDIANMM_SIGN_TIMESTAMP_URL` (the CA's RFC 3161 timestamp server). CI then signs `ObsidianMM*.exe`/`.dll`, the setup and its uninstaller, and the MSI with SHA-256 and a timestamp (`tools/release/signing.ps1`).
-  - A build counts as signed **only if Windows reports every signature Valid**; otherwise the build fails. Names drop `-unsigned` only then.
+- **Signing a draft release:** in **Settings → Secrets and variables → Actions**, add the three repository secrets:
+  `OBSIDIANMM_SIGN_PFX_BASE64` (the code-signing certificate with its private key, as a base64-encoded .pfx),
+  `OBSIDIANMM_SIGN_PFX_PASSWORD` and `OBSIDIANMM_SIGN_TIMESTAMP_URL` (the certificate issuer's RFC 3161 timestamp server).
+  Then run **Actions → Draft release** on `main` with **Require a code-signed draft** selected. The workflow signs
+  `ObsidianMM*.exe`/`.dll`, the setup and its uninstaller, and the MSI with SHA-256 and a timestamp.
+  Pull request CI and drafts run without the option produce unsigned test packages.
+  - The signed-draft run stops if any signing secret is missing or Windows fails to verify a signature. Names drop `-unsigned` only after verification.
   - The certificate is removed from the runner's store after use. The assistant never handles the certificate or its password.
   - `tools/release/test-signing.ps1` checks this path on every run with a throwaway, untrusted certificate on a copy of the exe, and proves such a signature is refused.
 - **No automatic updates:** ObsidianMM never updates itself, and there is no update code in the app (THREAT_MODEL.md: unsigned means no automatic updates). Mod update checks for Nexus mods are a separate, opt-in feature.

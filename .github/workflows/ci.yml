@@ -141,7 +141,6 @@ jobs:
     name: Release candidate
     # Defined once in release-build.yml (zip, setup, MSI, SBOM, scans, install tests, final release folder).
     uses: ./.github/workflows/release-build.yml
-    secrets: inherit
 
   setup-script:
     name: Developer tools (setup dry run, script lint, doc links)

@@ -4,6 +4,17 @@ name: Package and test release
 # release-draft.yml when the owner asks for a draft release, so both run exactly the same steps.
 on:
   workflow_call:
+    inputs:
+      require_signed:
+        type: boolean
+        default: false
+    secrets:
+      OBSIDIANMM_SIGN_PFX_BASE64:
+        required: false
+      OBSIDIANMM_SIGN_PFX_PASSWORD:
+        required: false
+      OBSIDIANMM_SIGN_TIMESTAMP_URL:
+        required: false
 
 permissions:
   contents: read
@@ -15,15 +26,28 @@ jobs:
     timeout-minutes: 30
     env:
       GITLEAKS_VERSION: "8.30.1"
-      # Code signing happens ONLY when the owner adds these repository secrets (docs/RELEASE.md, "Signing"). Without
-      # them every package is built and named "-unsigned"; nothing is ever called signed unless Windows says Valid.
-      OBSIDIANMM_SIGN_PFX_BASE64: ${{ secrets.OBSIDIANMM_SIGN_PFX_BASE64 }}
-      OBSIDIANMM_SIGN_PFX_PASSWORD: ${{ secrets.OBSIDIANMM_SIGN_PFX_PASSWORD }}
-      OBSIDIANMM_SIGN_TIMESTAMP_URL: ${{ secrets.OBSIDIANMM_SIGN_TIMESTAMP_URL }}
+      # The manual signed-draft path is the only caller that enables signing.
+      OBSIDIANMM_SIGN_PFX_BASE64: ${{ inputs.require_signed && secrets.OBSIDIANMM_SIGN_PFX_BASE64 || '' }}
+      OBSIDIANMM_SIGN_PFX_PASSWORD: ${{ inputs.require_signed && secrets.OBSIDIANMM_SIGN_PFX_PASSWORD || '' }}
+      OBSIDIANMM_SIGN_TIMESTAMP_URL: ${{ inputs.require_signed && secrets.OBSIDIANMM_SIGN_TIMESTAMP_URL || '' }}
       # Recorded from the first verified download (matched the release checksums file); later downloads must match it.
       GITLEAKS_PINNED_SHA256: "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
 
     steps:
+      - name: Check required code-signing configuration
+        if: inputs.require_signed
+        shell: pwsh
+        run: |
+          $required = @(
+            'OBSIDIANMM_SIGN_PFX_BASE64'
+            'OBSIDIANMM_SIGN_PFX_PASSWORD'
+            'OBSIDIANMM_SIGN_TIMESTAMP_URL'
+          )
+          $missing = $required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) }
+          if ($missing) {
+            throw "Signed draft requested. Missing GitHub Actions secrets: $($missing -join ', ')."
+          }
+
       - name: Checkout (full history for the secret scan)
         uses: actions/checkout@v5
         with:
@@ -125,6 +149,16 @@ jobs:
       - name: Assemble the final release folder (byte-identical copies of the tested packages)
         shell: pwsh
         run: ./tools/release/assemble-release.ps1 -ReleaseDirectory (Join-Path $env:RUNNER_TEMP 'release') -OutputDirectory (Join-Path $env:RUNNER_TEMP 'final') -Commit ("${{ github.sha }}".Substring(0, 12))
+
+      - name: Verify the signed release manifest
+        if: inputs.require_signed
+        shell: pwsh
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'release/release-manifest.json'
+          $manifest = Get-Content $path -Raw | ConvertFrom-Json
+          if ($manifest.signed -ne $true) {
+            throw 'Signed draft requested. Windows did not verify this release as signed.'
+          }
 
       - name: Upload the final release folder (workflow artifact only; nothing is published)
         uses: actions/upload-artifact@v6

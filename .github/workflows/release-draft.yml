@@ -6,6 +6,11 @@ name: Draft release
 # draft on the Releases page and presses "Publish release". This workflow never publishes (docs/RELEASE.md).
 on:
   workflow_dispatch:
+    inputs:
+      require_signed:
+        description: Require a code-signed draft
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +24,12 @@ jobs:
     name: Package and test
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/release-build.yml
-    secrets: inherit
+    with:
+      require_signed: ${{ inputs.require_signed }}
+    secrets:
+      OBSIDIANMM_SIGN_PFX_BASE64: ${{ secrets.OBSIDIANMM_SIGN_PFX_BASE64 }}
+      OBSIDIANMM_SIGN_PFX_PASSWORD: ${{ secrets.OBSIDIANMM_SIGN_PFX_PASSWORD }}
+      OBSIDIANMM_SIGN_TIMESTAMP_URL: ${{ secrets.OBSIDIANMM_SIGN_TIMESTAMP_URL }}
 
   draft:
     name: Create the draft pre-release
