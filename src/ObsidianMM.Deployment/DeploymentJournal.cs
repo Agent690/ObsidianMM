@@ -64,6 +64,13 @@ public sealed record JournalState(
     public int DamagedRecords { get; init; }
 
     public IReadOnlyDictionary<int, Guid> TemporaryFiles { get; init; } = new Dictionary<int, Guid>();
+
+    /// <summary>
+    /// Temporary file names journaled before anything was written to them, by step (CQA-03). Such a file may be missing,
+    /// partial or complete; its random name, journaled first, is what proves it is ours. Recovery's own restores add
+    /// names here too.
+    /// </summary>
+    public IReadOnlyDictionary<int, IReadOnlyList<Guid>> PlannedTemporaryFiles { get; init; } = new Dictionary<int, IReadOnlyList<Guid>>();
 }
 
 /// <summary>What could be read from a journal file, whether or not it has a "begin" record.</summary>
@@ -79,6 +86,7 @@ public sealed class DeploymentJournal
     public const string Extension = ".journal";
     public const string Begin = "begin";
     public const string Intent = "intent";
+    public const string TemporaryPlanned = "temporary-planned";
     public const string TemporaryWritten = "temporary-written";
     public const string DoneType = "done";
     public const string Commit = "commit";
@@ -152,6 +160,7 @@ public sealed class DeploymentJournal
         var intents = new List<JournalRecord>();
         var done = new HashSet<int>();
         var temporaryFiles = new Dictionary<int, Guid>();
+        var plannedTemporaryFiles = new Dictionary<int, List<Guid>>();
         string? terminal = null;
         int readable = 0, damaged = 0;
 
@@ -187,6 +196,14 @@ public sealed class DeploymentJournal
                 case Intent when record.Seq is not null:
                     intents.Add(record);
                     break;
+                case TemporaryPlanned when record.Seq is int plannedStep && record.TemporaryId is Guid plannedId:
+                    if (!plannedTemporaryFiles.TryGetValue(plannedStep, out var names))
+                    {
+                        plannedTemporaryFiles[plannedStep] = names = [];
+                    }
+
+                    names.Add(plannedId);
+                    break;
                 case TemporaryWritten when record.Seq is int temporaryStep && record.TemporaryId is Guid temporaryId:
                     temporaryFiles[temporaryStep] = temporaryId;
                     break;
@@ -199,7 +216,12 @@ public sealed class DeploymentJournal
             }
         }
 
-        var state = begin is null ? null : new JournalState(path, begin, intents, done, terminal) { DamagedRecords = damaged, TemporaryFiles = temporaryFiles };
+        var state = begin is null ? null : new JournalState(path, begin, intents, done, terminal)
+        {
+            DamagedRecords = damaged,
+            TemporaryFiles = temporaryFiles,
+            PlannedTemporaryFiles = plannedTemporaryFiles.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<Guid>)kv.Value),
+        };
         return new JournalContents(state, readable, damaged);
     }
 

@@ -9,6 +9,12 @@ public enum FaultPoint
 
     /// <summary>The target's folder exists; the temporary file is about to be written into it.</summary>
     BeforeWrite,
+
+    /// <summary>The temporary file's name is journaled; nothing has been copied yet (CQA-03).</summary>
+    AfterTempPlanned,
+
+    /// <summary>The temporary file is copied and verified; its "written" record is not journaled yet (CQA-03). Recovery's restore hits it too.</summary>
+    AfterTempCopy,
     AfterTempWrite,
     AfterMove,
     AfterDone,

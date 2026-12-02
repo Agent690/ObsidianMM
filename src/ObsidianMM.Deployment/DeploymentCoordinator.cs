@@ -547,6 +547,7 @@ public sealed class DeploymentCoordinator
         var issues = new List<string>();
         var root = state.Begin.GameRoot!;
         var deployRoot = state.Begin.DeployRoot!;
+        var tx = state.Begin.TransactionId!.Value;
 
         EnsureGameClosed(root);
         foreach (var intent in state.Intents.OrderByDescending(i => i.Seq))
@@ -572,6 +573,20 @@ public sealed class DeploymentCoordinator
             }
 
             using var held = hold;
+
+            // Temporary files whose names were journaled but which never got a "written" record (CQA-03, D-022): missing,
+            // partial or complete, none was moved into place, so a plain file with that name is removed. A link is not.
+            state.TemporaryFiles.TryGetValue(intent.Seq.Value, out var completeId);
+            foreach (var plannedId in state.PlannedTemporaryFiles.GetValueOrDefault(intent.Seq.Value, []))
+            {
+                var planned = TempPathFor(target, plannedId);
+                if (plannedId != completeId && File.Exists(planned))
+                {
+                    SafeFiles.EnsurePlainFile(planned);
+                    EnsureGameClosed(root);
+                    File.Delete(planned);
+                }
+            }
 
             var current = SafeFiles.Sha256OrNull(target);
             if (state.TemporaryFiles.TryGetValue(intent.Seq.Value, out var temporaryId))
@@ -638,7 +653,7 @@ public sealed class DeploymentCoordinator
                         break;
                     }
 
-                    RestoreBackup(root, target, backup, intent.PreSha256!, overwrite: false);
+                    RestoreBackup(tx, intent.Seq.Value, root, target, backup, intent.PreSha256!, overwrite: false);
                     break;
 
                 case StepAction.Restore:
@@ -669,7 +684,7 @@ public sealed class DeploymentCoordinator
                     }
 
                     SafeFiles.EnsurePlainFile(target);
-                    RestoreBackup(root, target, intent.BackupPath, intent.PreSha256, overwrite: true);
+                    RestoreBackup(tx, intent.Seq.Value, root, target, intent.BackupPath, intent.PreSha256, overwrite: true);
                     break;
             }
         }
@@ -791,9 +806,14 @@ public sealed class DeploymentCoordinator
 
     private string WriteTemporary(PlannedStep step, string target, long transactionId)
     {
+        // The name is journaled before the copy (CQA-03, D-022): a crash during or right after the copy then leaves a file
+        // recovery knows is ours. "temporary-written" still follows the verified copy; only then may it be moved into place.
         var id = Guid.NewGuid();
         var path = TempPathFor(target, id);
+        _journal.Append(transactionId, new JournalRecord { Type = DeploymentJournal.TemporaryPlanned, Seq = step.Seq, TemporaryId = id });
+        _faults.Hit(FaultPoint.AfterTempPlanned, step.Seq);
         SafeFiles.CopyVerified(step.SourcePath!, path, step.NewSha256!);
+        _faults.Hit(FaultPoint.AfterTempCopy, step.Seq);
         try
         {
             _journal.Append(transactionId, new JournalRecord { Type = DeploymentJournal.TemporaryWritten, Seq = step.Seq, TemporaryId = id });
@@ -806,12 +826,17 @@ public sealed class DeploymentCoordinator
         }
     }
 
-    private void RestoreBackup(string root, string target, string backup, string hash, bool overwrite)
+    private void RestoreBackup(long transactionId, int seq, string root, string target, string backup, string hash, bool overwrite)
     {
         var parent = Path.GetDirectoryName(target)!;
         using var hold = SafeFiles.HoldFolders(root, parent, createMissing: true);
-        var temporary = TempPathFor(target, Guid.NewGuid());
+        var id = Guid.NewGuid();
+        var temporary = TempPathFor(target, id);
+
+        // Journaled first, like the forward step (CQA-03): a crash here leaves a file the next recovery removes.
+        _journal.Append(transactionId, new JournalRecord { Type = DeploymentJournal.TemporaryPlanned, Seq = seq, TemporaryId = id });
         SafeFiles.CopyVerified(backup, temporary, hash);
+        _faults.Hit(FaultPoint.AfterTempCopy, seq);
         try
         {
             EnsureGameClosed(root);

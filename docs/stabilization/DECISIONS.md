@@ -196,3 +196,17 @@ Newest last. Each entry says what was decided, why, and what would change it.
 - **Why:** with 10,000 mods the page took minutes to open (BUG-007). Acting only on visible selections means a hidden
   selection can never be changed by surprise; every action still shows its exact plan before Apply.
 - **Short lists:** with fewer than 10 mods nothing changes on screen, which keeps the existing screenshots comparable.
+
+## D-022 — Temporary files are journaled before they are written (CQA-03, 2026-12-02)
+
+- **Decision:** before copying a file into a game folder, the coordinator journals a `temporary-planned` record with the
+  temporary file's random name (`.omm-<id>.tmp`). After the verified copy it journals `temporary-written`, as before;
+  only then may the file be moved into place. Recovery's own restore from a backup does the same.
+- **What recovery does with a planned name that has no `temporary-written` record:** it removes the file if it exists
+  and is a plain file, whatever its content (missing, partial or complete). It was never moved into place, because the
+  move comes after `temporary-written`, and its name was chosen at random and journaled first, so it is ours. A link
+  with that name is not followed or removed; recovery stops for review instead. A `.omm-*.tmp` the journal does not
+  name is never touched.
+- **Why:** a crash between the copy and the old journal record left a hidden file in the mods folder that no one knew
+  about (NEXT_PHASE_ROADMAP.md, step 2). Evidence: `CrashRecoveryTests`, six cases failing in run 46887664728.
+
