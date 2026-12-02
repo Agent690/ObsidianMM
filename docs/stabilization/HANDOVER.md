@@ -15,9 +15,9 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   - The archive worker wording (#69) was reverted in #70 (3fdb2d1) without a stated reason. README.md, THREAT_MODEL.md
     and SECURITY_AUDIT.md §10 again say parsing runs in the app's own process; since CQA-01 it runs in a separate
     worker process with the same rights (not a sandbox). Owner decision needed.
-  - Claude Code's independent review of #66, #67 and #68: not done yet.
+  - Claude Code's independent review of #66, #67 and #68: done, no defect found (BUG_TRACKER.md, CQA-04).
   - The draft release workflow changed in #68 has not been run (owner only).
-- **Next required action:** the owner decides about #69; then the review above; then the owner holds in step 3
+- **Next required action:** the owner decides about #69; then the owner holds in step 3
   (S08 logo and eighth theme, S09 `--measure` on the reference PC, MISS-002 Nexus, MISS-003 signing)
 - **Owner approval:** needed to merge this PR
 
@@ -39,7 +39,7 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 - **Tests:** [Before 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) and [after 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Core 199, Desktop 163, Integration 593 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
 - **Remaining problems:** No testing on a real game or consumer Windows.
 - **Security risks:** None new.
-- **Next required action:** Claude Code reviews independently (not done yet).
+- **Next required action:** none; independently reviewed by Claude Code, no defect found (BUG_TRACKER.md, CQA-04).
 - **Owner approval:** given: merged on 2026-12-02
 
 ### #67: bounded archive worker shutdown (BUG-011)
@@ -56,7 +56,7 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 - **Tests:** [Before 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) and [after 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Core 199, Desktop 162, Integration 595 passed after. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
 - **Remaining problems:** No testing on a real game or consumer Windows.
 - **Security risks:** The worker still has the same user rights as the app. Sandboxing remains in the post-V1 backlog.
-- **Next required action:** Claude Code reviews independently (not done yet).
+- **Next required action:** none; independently reviewed by Claude Code, no defect found (BUG_TRACKER.md, CQA-04).
 - **Owner approval:** given: merged on 2026-12-02
 
 ### #68: pinned actions, no cache for release drafts (RISK-012)
@@ -73,7 +73,7 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 - **Tests:** [Before 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) and [after 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Core 199, Desktop 161, Integration 593 passed after. Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
 - **Remaining problems:** The owner-only Draft release run is not verified. It was not dispatched.
 - **Security risks:** Draft execution with caching disabled still requires the owner to exercise the manual workflow.
-- **Next required action:** Claude Code reviews independently (not done yet).
+- **Next required action:** none; independently reviewed by Claude Code, no defect found (BUG_TRACKER.md, CQA-04).
 - **Owner approval:** given: merged on 2026-12-02
 
 ## Earlier: CQA-03, temporary files journaled first (2026-12-02)
@@ -320,7 +320,7 @@ Four PRs from `main` at acd4888, merged the same day. #69 (documents) was merged
 ## What is left (2026-12-02)
 
 In [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md) order:
-1. **Step 2:** the archive worker wording (owner decision on #69), then the independent review of CQA-04.
+1. **Step 2:** the archive worker wording (owner decision on #69). The independent review of CQA-04 is done.
 2. **Step 3, owner:** S08 needs the logo (or a brief), the rights to it, and the eighth theme (MISS-004, D-005); the
    S07 installer icon follows from it. S09 needs the reference-PC `--measure` run. MISS-002 (Nexus) and MISS-003
    (signing) need decisions.

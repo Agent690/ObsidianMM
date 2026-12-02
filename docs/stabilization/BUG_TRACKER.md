@@ -46,7 +46,21 @@ NEXT_PHASE_ROADMAP.md, step 2.
 Codex's four step-2 tickets from [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md). Each started from `main` at acd4888.
 RISK-011 was not assigned. The documentation ticket (#69, SECURITY_AUDIT §10, THREAT_MODEL and README wording about
 the archive worker) was merged and then reverted by the owner in #70 (3fdb2d1), so that wording is **open** again.
-Claude Code's independent review of #66, #67 and #68: not done yet.
+Claude Code's independent review of #66, #67 and #68 (2026-12-02, reading the merged code at 9feeb6c; nothing
+changed): **no defect found**.
+- #66: `RetryRecoveryAsync` catches `SqliteException` and `DatabaseDamagedException`, logs the error, says the backups
+  were kept, and the existing `finally` clears the busy state (`DiagnosticsViewModel.cs`).
+- #67: the 10-second wait after stopping the worker is independent of the cancelled token; a worker that may still be
+  running leaves its staging folder, which a per-folder named mutex protects from cleanup until it is released
+  (`ArchiveWorker.StopAsync`, `ArchiveStager.Extract` and `DeleteOwned`). Staging ids are always `Guid` "N"
+  (`ArchiveStager.cs` L68), so the new name check skips no folder ObsidianMM made.
+- #68: each pinned commit matches its release tag, checked with `git ls-remote`: checkout v5.1.0 fbc6f39,
+  setup-dotnet v5.4.0 26b0ec1, upload-artifact v6.0.0 b7c566a, download-artifact v5.0.0 634f93c. Only the draft
+  release passes `use-cache: false`; its run is still not verified (owner only).
+- Notes, not defects: the mutex is created in the `Global\` namespace although the worker runs in the same session
+  (`Local\` would do); if the worker can't be stopped within 10 seconds after the user cancels, the check reports a
+  refusal rather than a cancellation (the message is accurate: the temporary files were kept); the refusal text
+  could add that those files are removed at the next start.
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
 |---|---|---|---|---|---|---|
