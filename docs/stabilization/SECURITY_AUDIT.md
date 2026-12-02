@@ -13,8 +13,8 @@
 - **Each step:** journal the intent (fsync) → back up → write to a temp file next to the target → re-check for links → rename without overwrite → verify the hash afterwards.
 - **Never touches what isn't ours:** unmanaged files are never overwritten or deleted. A managed file changed outside the app ("drift") blocks the change.
 - **Strict targets:** `ResolveTarget` keeps every target inside the deploy root, rejects `..`, rooted, device and UNC names, and refuses a path through a link or junction. `EnsurePlainFile` refuses symlinks and files with more than one hard link.
-- **Locks and the game:** one lock file per installation (`FileShare.None`), and no change runs while the game process is running.
-- **Lockdown:** any `recovery_blocked` transaction stops all further changes to that game (`EnsureNotBlocked`).
+- **Locks and the game:** one lock file per installation (`FileShare.None`), and the app checks the game process before forward writes and rollback and defers recovery if the game is running. The process can still start between a check and a write.
+- **Lockdown:** any running or recovery-blocked transaction stops all further changes to that game (`EnsureNotBlocked`).
 
 **Risks:**
 - RISK-001: link checks are by path, not by handle (TOCTOU). **Fixed in S01** (folders held during writes; run 46656058378).
@@ -67,7 +67,7 @@
 **In place:**
 - **API key:** stored with DPAPI (current user) and sent per request on `api.nexusmods.com` only, never as a default header (`NexusApiClient` L193).
 - **Redirects:** followed by hand (at most 3). Every hop must be HTTPS on an allow-listed host (`nexus-cdn.com`, `nexusmods.com` and their subdomains), on the default port, with no user-info.
-- **Partial files:** resumed only with `If-Range` (ETag or Last-Modified) and a recorded size; anything not provably the same file starts over. Partial files never install.
+- **Partial files:** resumed only for the same recorded resource with a strong ETag or Last-Modified value and a matching byte range and total size. The app restarts ambiguous partial downloads. Partial files never install.
 - **Size limits:** an over-limit or longer-than-expected stream is discarded.
 - **NXM links** are parsed strictly: scheme, game, numeric ids, `key` and `expires` together, and an expiry check. Signed query values are redacted from logs.
 - **Cross-game guard:** a file downloaded for one game is refused for another (Phase 18).
@@ -103,13 +103,13 @@
 **In place (`installer/ObsidianMM.iss`):**
 - Per-user install with no administrator rights and nothing machine-wide (tested: no HKLM entry).
 - No wildcard deletes.
-- Uninstall removes the `nxm://` handler only if it points at this install, and keeps user data.
+- Disable and uninstall restore the saved per-user `nxm://` association if it still points at this install. Uninstall keeps user data.
 - Restart Manager closes a running copy before installing.
 - **Tested on every CI run:** install, file hashes, shortcuts, Apps entry, self-check, a real start, upgrade and uninstall.
 
 **Risks:**
 - RISK-007: upgrades leave stale files. **Fixed in S07 repairs:** only unchanged files the previous `FILES.sha256`
-  listed, inside the program folder (run 46727776356).
+  listed (run 46727776356). CQA-01 adds a plain-path check and holds parent directories during cleanup. Installers still need a fresh Windows run.
 - RISK-008: the Inno Setup version isn't pinned. **Fixed in S07 repairs:** 6.7.4, hash- and signature-checked (D-020).
 - MISS-003: releases are unsigned.
 

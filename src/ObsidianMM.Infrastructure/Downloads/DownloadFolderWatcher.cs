@@ -243,7 +243,8 @@ public sealed class DownloadFolderWatcher : IDownloadFolderScanner, IDisposable
         try
         {
             // Succeeds only if nobody holds the file open for writing.
-            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var share = OperatingSystem.IsWindows() ? FileShare.Read : FileShare.None;
+            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, share);
             return false;
         }
         catch (IOException)

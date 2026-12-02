@@ -23,11 +23,11 @@ How to use ObsidianMM, page by page. Button names are written as they appear in 
 
 ## 1. Before you start
 
-- **Supported:** Windows 10 or 11 (64-bit), and Black Myth: Wukong or Stellar Blade from Steam, the Epic Games Store
-  or a folder you choose ([GAME_COMPATIBILITY.md](../GAME_COMPATIBILITY.md)).
+- **Test targets:** Windows 10 or 11 (64-bit), and Black Myth: Wukong or Stellar Blade from Steam, the Epic Games Store
+  or a folder you choose. Consumer Windows and real-game smoke tests are pending ([GAME_COMPATIBILITY.md](../GAME_COMPATIBILITY.md)).
 - **Install ObsidianMM** with the setup from a test build; see "Download a test build" in the [README](../../README.md).
   No administrator rights are needed.
-- **Close the game** whenever you change mods. ObsidianMM refuses to change anything while the game is running.
+- **Close the game** whenever you change mods. ObsidianMM checks the game at write boundaries and defers rollback if it detects a running game.
 - **Your data** (library, backups, settings) is kept in `%LOCALAPPDATA%\ObsidianMM`, also after uninstalling.
 - **Keyboard:** <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette, which can go to any page.
 
@@ -123,11 +123,10 @@ On **Nexus Mods**:
 1. Paste your personal API key (Nexus Mods → Account settings → API Keys) and click **Connect**. It is checked with
    Nexus Mods and stored encrypted for your Windows user. **Disconnect** removes it.
 2. Turn on **Open "Mod Manager Download" links with ObsidianMM**, then click **Mod Manager Download** on a mod's Files tab,
-   or paste the `nxm://` link and click **Add to queue**.
+   or paste the `nxm://` link and click **Add to queue**. Turning the option off restores the previous per-user handler if it still points to ObsidianMM.
 
 On **Downloads**, the queue runs one download at a time and never downloads the same file twice. An interrupted download
-keeps its progress. ObsidianMM checks each finished download with Nexus Mods; a file that isn't the one Nexus has on
-record is deleted. Click **Check in My Mods** to check and install it as in section 4.
+can resume if the server confirms that the partial file matches. ObsidianMM asks Nexus Mods to verify finished downloads. A mismatch blocks import. If Nexus Mods cannot be reached, the download is marked unverified. Click **Check in My Mods** to check and install it as in section 4.
 
 **Watched folders** (optional): **Add folder…** for the folder your browser saves to. When a `.zip`, `.7z` or `.rar`
 there has finished downloading, ObsidianMM copies it into its library and lists it under **Found archives**. Your file

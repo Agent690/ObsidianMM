@@ -165,9 +165,9 @@ public sealed class SaveBackupTests : DeploymentFixture
     }
 
     [Fact]
-    public async Task A_file_cut_short_by_power_loss_after_the_rename_is_rewritten_when_the_restore_is_finished()
+    public async Task An_unexpected_save_change_after_the_rename_requires_review()
     {
-        var (good, game, _) = await Diverged();
+        var (good, _, _) = await Diverged();
         await Assert.ThrowsAsync<SimulatedCrashException>(() =>
             Service(faults: new CrashOnHit(FaultPoint.AfterMove, 2)).RestoreAsync(_known, good.Id, CancellationToken.None));
         foreach (var file in Directory.EnumerateFiles(_gameSaves, "*.sav", SearchOption.AllDirectories))
@@ -177,8 +177,27 @@ public sealed class SaveBackupTests : DeploymentFixture
 
         var resumed = Service().ResumeInterrupted(_known);
 
-        Assert.True(resumed?.Succeeded, resumed?.Message);
-        Assert.Equal(game, Folder(_gameSaves));
+        Assert.NotNull(resumed);
+        Assert.False(resumed.Succeeded);
+        Assert.Contains("changed", resumed.Message, StringComparison.Ordinal);
+        Assert.All(Folder(_gameSaves).Values, value => Assert.Empty(value));
+    }
+
+    [Fact]
+    public async Task Recovery_preserves_new_saves_and_does_not_continue_the_restore()
+    {
+        var (good, _, _) = await Diverged();
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            Service(faults: new CrashOnHit(FaultPoint.AfterMove, 1)).RestoreAsync(_known, good.Id, CancellationToken.None));
+        Write(_gameSaves, $@"{SteamId}\NewAfterCrash.sav", "new progress");
+        var before = Folder(_gameSaves);
+
+        var resumed = Service().ResumeInterrupted(_known);
+
+        Assert.NotNull(resumed);
+        Assert.False(resumed.Succeeded);
+        Assert.Contains("NewAfterCrash.sav", resumed.Message, StringComparison.Ordinal);
+        Assert.Equal(before, Folder(_gameSaves));
     }
 
     [Fact]

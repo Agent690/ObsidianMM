@@ -215,7 +215,7 @@ public sealed class NexusViewModel : ObservableObject
                 ? "No app handles \"Mod Manager Download\" links right now."
                 : _protocol.IsOurs()
                     ? "ObsidianMM opens \"Mod Manager Download\" links."
-                    : "Another app opens \"Mod Manager Download\" links now (" + Shorten(current) + "). Turning this on makes ObsidianMM open them instead; turning it off later does not restore the other app.";
+                    : "Another app opens \"Mod Manager Download\" links now (" + Shorten(current) + "). Turning this on makes ObsidianMM open them instead; turning it off restores the previous association if ObsidianMM still handles the links.";
         }
     }
 

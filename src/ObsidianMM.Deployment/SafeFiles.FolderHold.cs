@@ -24,7 +24,7 @@ public static partial class SafeFiles
     /// checks and its write (S01, RISK-001). Each folder is opened without following reparse points and refused if it
     /// is one, so a swap made before the hold is caught as well.
     /// </summary>
-    public static FolderHold HoldFolders(string root, string directory)
+    public static FolderHold HoldFolders(string root, string directory, bool createMissing = false)
     {
         var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
@@ -36,6 +36,12 @@ public static partial class SafeFiles
         if (!OperatingSystem.IsWindows())
         {
             EnsureNoLinksOnPath(rootFull, full);
+            if (createMissing)
+            {
+                Directory.CreateDirectory(full);
+                EnsureNoLinksOnPath(rootFull, full);
+            }
+
             return new FolderHold([]);
         }
 
@@ -50,6 +56,11 @@ public static partial class SafeFiles
                 foreach (var part in relative.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
                 {
                     current = Path.Combine(current, part);
+                    if (createMissing && !Directory.Exists(current))
+                    {
+                        Directory.CreateDirectory(current);
+                    }
+
                     handles.Add(OpenFolder(current, $"A folder on the way ({part})"));
                 }
             }

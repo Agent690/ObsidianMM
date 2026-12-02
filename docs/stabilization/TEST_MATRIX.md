@@ -11,6 +11,25 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+
+## CQA-01 repairs
+
+Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All game paths and provider responses were fixtures.
+
+| Command | Result |
+|---|---|
+| `dotnet restore ObsidianMM.slnx --locked-mode` | PASS, including the Desktop cross-targeting lock files |
+| `dotnet build ObsidianMM.slnx -c Release --no-restore` | PASS, 0 warnings and 0 errors |
+| `dotnet test tests/ObsidianMM.Core.Tests/ObsidianMM.Core.Tests.csproj -c Release --no-build` | PASS, 198 passed |
+| `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release --no-build` | PASS, 586 passed, including the nine integration tests that failed during the Linux audit |
+| `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore` | PASS |
+| Markdown relative links and `git diff --check` | PASS |
+
+**HOLD for Windows.** The solution compiles on Linux. Desktop execution, the Windows registry cases, the archive worker
+self-check, native filesystem assertions and setup/MSI checks require a Windows runner. Run 46852994853 was stopped
+before any job started by the GitHub billing/spending gate.
+
+
 ## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)
 
 Branch `stabilization/s09-performance`, built on the S07 repairs branch; CI started by hand. Tests first (commit

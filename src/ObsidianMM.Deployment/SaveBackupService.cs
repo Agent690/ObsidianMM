@@ -46,7 +46,7 @@ public interface ISaveBackups
 /// file into a private temporary folder, checked against the source and the copy, and only then published with one atomic
 /// rename. Old unpinned snapshots are removed only after a new one is verified. Restoring shows exactly what changes,
 /// verifies the snapshot first, takes a snapshot of the current saves, refuses unknown paths and a running game, writes
-/// each file through a temporary file, and verifies the result; if anything fails, the saves are put back.
+/// each file through a temporary file, and verifies the result. An interrupted restore keeps its original plan and pre-restore snapshot.
 /// </summary>
 public sealed class SaveBackupService : ISaveBackups
 {
@@ -409,6 +409,10 @@ public sealed class SaveBackupService : ISaveBackups
             return new SaveRestoreResult(true, "Your saves already match this snapshot. Nothing was changed.", null);
         }
 
+        var changes = files.Select(file => new RestoreChange(file.Target, SafeFiles.Sha256OrNull(file.Target), file.Entry.Sha256, Guid.NewGuid()))
+            .Concat(removeTargets.Select(file => new RestoreChange(file.Path, file.Sha256, null, null)))
+            .ToArray();
+
         // A verified copy of the current saves first. If that fails, nothing is touched.
         SaveSnapshot? before = null;
         if (Roots(installation).Any(r => r.Exists && Directory.EnumerateFileSystemEntries(r.Path).Any()))
@@ -425,48 +429,33 @@ public sealed class SaveBackupService : ISaveBackups
 
         // From here until the saves are verified, a marker records the restore. If the app stops part-way, the next start
         // finishes it from the verified snapshot (BUG-001). The marker is only removed once this method has an outcome.
-        WriteMarker(installation.Id, new RestoreMarker(snapshotId, preview.Snapshot.Label, before?.Id, before?.Label));
+        WriteMarker(installation.Id, new RestoreMarker(snapshotId, preview.Snapshot.Label, before?.Id, before?.Label, changes));
         _faults.Hit(FaultPoint.AfterBegin, -1);
 
-        // A file to be deleted that changed since the preview means the user's saves moved on: change nothing (BUG-005).
-        var changed = removeTargets.Where(t => File.Exists(t.Path) && Hash(t.Path) != t.Sha256).Select(t => t.Display).ToList();
-        if (changed.Count > 0)
+        try
+        {
+            CheckPlan(installation, files, removeTargets, changes, recovering: false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException or DeploymentRefusedException)
         {
             ClearMarker(installation.Id);
-            return new SaveRestoreResult(false, $"Not restored: {string.Join(", ", changed)} changed after the preview, so nothing was changed. Preview the restore again.", before);
+            return new SaveRestoreResult(false, "No saves were changed. " + ex.Message, before);
         }
 
         try
         {
-            Write(files, removeTargets);
+            Write(installation, files, removeTargets, changes);
             ClearMarker(installation.Id);
             _log.Info("saves", $"Restored save snapshot \"{preview.Snapshot.Label}\": {preview.Replaced.Count} replaced, {preview.Added.Count} added, {preview.Removed.Count} removed.");
             return new SaveRestoreResult(true, string.Create(CultureInfo.CurrentCulture,
                 $"Restored \"{preview.Snapshot.Label}\": {preview.Replaced.Count} file(s) replaced, {preview.Added.Count} added, {preview.Removed.Count} removed, all verified.")
                 + (before is null ? string.Empty : $" Your previous saves are in \"{before.Label}\"."), before);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException or DeploymentRefusedException)
         {
-            _log.Error("saves", "Restoring a save snapshot failed; putting the previous saves back.", ex);
-            if (before is null)
-            {
-                ClearMarker(installation.Id);
-                return new SaveRestoreResult(false, "The restore failed: " + ex.Message, null);
-            }
-
-            try
-            {
-                var (_, back, extra) = Preview(installation, before.Id, cancellationToken);
-                Write(back, extra);
-                ClearMarker(installation.Id);
-                return new SaveRestoreResult(false, $"The restore failed ({ex.Message}). Your saves were put back as they were.", before);
-            }
-            catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException or SaveBackupException)
-            {
-                _log.Error("saves", "Putting the previous saves back failed.", rollback);
-                ClearMarker(installation.Id);
-                return new SaveRestoreResult(false, $"The restore failed and the previous saves could not be put back automatically. They are safe in \"{before.Label}\"; restore it from the list.", before);
-            }
+            _log.Error("saves", "Restoring a save snapshot was interrupted.", ex);
+            var backup = before is null ? string.Empty : $" Your previous saves are in \"{before.Label}\".";
+            return new SaveRestoreResult(false, "The restore was interrupted. " + ex.Message + backup, before);
         }
     }
 
@@ -503,7 +492,7 @@ public sealed class SaveBackupService : ISaveBackups
             marker = null;
         }
 
-        if (marker is null)
+        if (marker?.Changes is null)
         {
             return new SaveRestoreResult(false, "A save restore was interrupted, and its record is damaged, so it cannot be finished automatically. Check your saves; your previous saves are in the newest \"Before restoring\" snapshot.", null);
         }
@@ -518,61 +507,124 @@ public sealed class SaveBackupService : ISaveBackups
                 return new SaveRestoreResult(false, $"A restore of \"{marker.SnapshotLabel}\" was interrupted and could not be finished yet: {string.Join(" ", preview.Problems)} {where}", before);
             }
 
-            Write(files, removeTargets);
-            RemoveRestoreTemps(installation);
+            CheckPlan(installation, files, removeTargets, marker.Changes, recovering: true);
+            Write(installation, files, removeTargets, marker.Changes);
             ClearMarker(installation.Id);
             _log.Info("saves", $"Finished the interrupted restore of save snapshot \"{marker.SnapshotLabel}\".");
             return new SaveRestoreResult(true, $"A restore of \"{marker.SnapshotLabel}\" was interrupted; it was finished and verified when ObsidianMM started. {where}", before);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException or DeploymentRefusedException)
         {
             _log.Error("saves", "Finishing an interrupted restore failed.", ex);
             return new SaveRestoreResult(false, $"A restore of \"{marker.SnapshotLabel}\" was interrupted and could not be finished: {ex.Message} {where}", before);
         }
     }
 
-    /// <remarks>Fault points (tests only): AfterTempWrite and AfterMove for each file written, AfterMove after each delete.</remarks>
-    private void Write(List<(SaveFileEntry Entry, string Source, string Target)> files, List<RemoveTarget> removeTargets)
+    private void CheckPlan(KnownInstallation installation, List<(SaveFileEntry Entry, string Source, string Target)> files,
+        List<RemoveTarget> removeTargets, IReadOnlyList<RestoreChange> changes, bool recovering)
     {
+        EnsureGameClosed(installation);
+        var approved = changes.ToDictionary(change => change.Path, StringComparer.OrdinalIgnoreCase);
+        foreach (var (entry, _, target) in files)
+        {
+            if (!approved.TryGetValue(target, out var change) || change.AfterHash != entry.Sha256 || change.TemporaryId is null)
+            {
+                throw new SaveBackupException("The snapshot or save location changed. Preview the restore again.");
+            }
+
+            SafeFiles.EnsurePlainFile(target);
+            var current = SafeFiles.Sha256OrNull(target);
+            if (current != change.BeforeHash && (!recovering || current != change.AfterHash))
+            {
+                throw new SaveBackupException($"{entry.RelativePath} changed after the restore was planned. Preview the restore again.");
+            }
+        }
+
+        foreach (var target in removeTargets)
+        {
+            if (!approved.TryGetValue(target.Path, out var change) || change.AfterHash is not null
+                || change.BeforeHash != SafeFiles.Sha256OrNull(target.Path))
+            {
+                throw new SaveBackupException($"{target.Display} changed after the restore was planned. Preview the restore again.");
+            }
+        }
+
+        if (changes.Count(c => c.AfterHash is not null) != files.Count)
+        {
+            throw new SaveBackupException("The snapshot or save location changed. Preview the restore again.");
+        }
+    }
+
+    private void EnsureGameClosed(KnownInstallation installation)
+    {
+        if (_probe.IsRunning(installation.RootPath))
+        {
+            throw new SaveBackupException("Close the game before restoring saves.");
+        }
+    }
+
+    /// <remarks>Fault points (tests only): AfterTempWrite and AfterMove for each file written, AfterMove after each delete.</remarks>
+    private void Write(KnownInstallation installation, List<(SaveFileEntry Entry, string Source, string Target)> files,
+        List<RemoveTarget> removeTargets, IReadOnlyList<RestoreChange> changes)
+    {
+        var approved = changes.ToDictionary(change => change.Path, StringComparer.OrdinalIgnoreCase);
         foreach (var (entry, source, target) in files)
         {
-            if (File.Exists(target) && Hash(target) == entry.Sha256)
+            EnsureGameClosed(installation);
+            var change = approved[target];
+            var parent = Path.GetDirectoryName(target)!;
+            var root = Path.GetPathRoot(parent)!;
+            using var hold = SafeFiles.HoldFolders(root, parent, createMissing: true);
+            SafeFiles.EnsurePlainFile(target);
+            var current = SafeFiles.Sha256OrNull(target);
+            if (current == change.AfterHash)
             {
                 continue;
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            var temporary = target + ".obsidianmm-restore";
-            if (File.Exists(temporary))
+            if (current != change.BeforeHash)
             {
-                File.Delete(temporary); // Our own leftover from an interrupted restore.
+                throw new SaveBackupException($"{entry.RelativePath} changed while the restore was running.");
             }
 
-            // Copied, flushed to disk and hash-checked before the rename, so a power cut cannot leave a short save (BUG-003).
-            try
+            var temporary = Path.Combine(parent, $".omm-{change.TemporaryId:N}.obsidianmm-restore");
+            if (File.Exists(temporary))
+            {
+                SafeFiles.EnsurePlainFile(temporary);
+                if (Hash(temporary) != entry.Sha256)
+                {
+                    throw new SaveBackupException("A restore temporary file changed and was left in place.");
+                }
+            }
+            else
             {
                 SafeFiles.CopyVerified(source, temporary, entry.Sha256);
             }
-            catch (IOException)
-            {
-                File.Delete(temporary); // Never leave a partial copy; the error says what went wrong.
-                throw;
-            }
 
             _faults.Hit(FaultPoint.AfterTempWrite, -1);
-            File.Move(temporary, target, overwrite: true);
+            EnsureGameClosed(installation);
+            SafeFiles.EnsurePlainFile(target);
+            if (SafeFiles.Sha256OrNull(target) != change.BeforeHash)
+            {
+                throw new SaveBackupException($"{entry.RelativePath} changed while the restore was running.");
+            }
+
+            File.Move(temporary, target, overwrite: change.BeforeHash is not null);
             _faults.Hit(FaultPoint.AfterMove, -1);
         }
 
         foreach (var target in removeTargets)
         {
+            EnsureGameClosed(installation);
             if (!File.Exists(target.Path))
             {
                 continue;
             }
 
-            // Re-checked right before deleting, like every other destructive step (BUG-005).
-            if (Hash(target.Path) != target.Sha256)
+            var parent = Path.GetDirectoryName(target.Path)!;
+            using var hold = SafeFiles.HoldFolders(Path.GetPathRoot(parent)!, parent);
+            SafeFiles.EnsurePlainFile(target.Path);
+            if (SafeFiles.Sha256OrNull(target.Path) != approved[target.Path].BeforeHash)
             {
                 throw new SaveBackupException($"{target.Display} changed after the preview, so it was not deleted.");
             }
@@ -598,14 +650,22 @@ public sealed class SaveBackupService : ISaveBackups
     {
         var path = MarkerPath(installationId);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporary = path + ".tmp";
-        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        var temporary = path + $".{Guid.NewGuid():N}.tmp";
+        var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
         {
-            stream.Write(JsonSerializer.SerializeToUtf8Bytes(marker));
-            stream.Flush(flushToDisk: true);
-        }
+            using (stream)
+            {
+                stream.Write(JsonSerializer.SerializeToUtf8Bytes(marker));
+                stream.Flush(flushToDisk: true);
+            }
 
-        File.Move(temporary, path, overwrite: true);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
     }
 
     private void ClearMarker(long installationId)
@@ -617,29 +677,9 @@ public sealed class SaveBackupService : ISaveBackups
         }
     }
 
-    /// <summary>Deletes leftover <c>*.obsidianmm-restore</c> temp files (only ever ours) from the save folders, never through links.</summary>
-    private void RemoveRestoreTemps(KnownInstallation installation)
-    {
-        foreach (var root in Roots(installation).Where(r => r.Exists))
-        {
-            var rootInfo = new DirectoryInfo(root.Path);
-            if ((rootInfo.Attributes & FileAttributes.ReparsePoint) != 0)
-            {
-                continue;
-            }
+    private sealed record RestoreMarker(long SnapshotId, string SnapshotLabel, long? BeforeId, string? BeforeLabel, RestoreChange[]? Changes);
 
-            var leftovers = rootInfo.EnumerateFileSystemInfos("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false })
-                .OfType<FileInfo>()
-                .Where(f => (f.Attributes & FileAttributes.ReparsePoint) == 0 && f.Name.EndsWith(".obsidianmm-restore", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            foreach (var file in leftovers)
-            {
-                file.Delete();
-            }
-        }
-    }
-
-    private sealed record RestoreMarker(long SnapshotId, string SnapshotLabel, long? BeforeId, string? BeforeLabel);
+    private sealed record RestoreChange(string Path, string? BeforeHash, string? AfterHash, Guid? TemporaryId);
 
     private sealed record RemoveTarget(string Path, string Sha256, string Display);
 
@@ -674,7 +714,7 @@ public sealed class SaveBackupService : ISaveBackups
                 throw new SaveBackupException($"The save folder contains a link ({entry.Name}). ObsidianMM does not back up through links.");
             }
 
-            if (entry is FileInfo file && !file.Name.EndsWith(".obsidianmm-restore", StringComparison.OrdinalIgnoreCase))
+            if (entry is FileInfo file && !IsRestoreTemporary(file.Name))
             {
                 result.Add((Path.GetRelativePath(root.Path, file.FullName), file));
             }
@@ -687,6 +727,11 @@ public sealed class SaveBackupService : ISaveBackups
 
         return result.OrderBy(r => r.Item1, StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    private static bool IsRestoreTemporary(string name) =>
+        name.Length == 5 + 32 + 19 && name.StartsWith(".omm-", StringComparison.Ordinal)
+        && name.EndsWith(".obsidianmm-restore", StringComparison.Ordinal)
+        && Guid.TryParseExact(name.AsSpan(5, 32), "N", out _);
 
     private static string CopyWithHash(string source, string target)
     {

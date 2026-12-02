@@ -2,14 +2,27 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (documentation reorganization, 2026-12-02)
+## Where things stand (CQA-01 repairs, 2026-12-02)
+
+- **Branch** `stabilization/cqa-01-repairs` from `main` at `7f0b1a4`, which includes documentation PR #58.
+- **Scope** Deployment journal and filesystem safety, save restore, archive staging, Nexus download resume, NXM association,
+  installer cleanup, cross-target build and the release ledger. See [BUG_TRACKER.md](BUG_TRACKER.md).
+- **Release gate** HOLD. GitHub Actions run 46852994853 still failed before starting jobs. GitHub reported a failed payment or
+  a spending limit. A fresh Windows build, Desktop and registry tests, self-check, and installer checks are pending.
+  Reference-PC performance, real games, and the other owner release decisions remain open.
+- **Recovery behavior** Close the game before retrying mod recovery in Diagnostics. An interrupted save restore stops for
+  review if it sees unexpected changes or predates the saved-plan format. Retain old or unverified temporary files for review.
+- **PR cleanup** The earlier distribution PR #45 was closed as superseded. Its branch was kept.
+- **Evidence** See [TEST_MATRIX.md](TEST_MATRIX.md) for commands and results.
+
+## Earlier: documentation reorganization (2026-12-02)
 
 - **Agent:** Claude Code
 - **Phase:** documentation work between S09 and the owner-dependent phases; not a stabilization phase
 - **Branch:** `docs/professional-organization`
 - **Starting commit:** `main` at 5116e0c
 - **Latest commit:** see PR #58 (the last commit before this entry was 4865eb7)
-- **Pull request:** #58, draft
+- **Pull request:** #58, merged as 7f0b1a4
 - **Completed:** inventory and plan (docs/DOCUMENTATION_PLAN.md); stale facts corrected; four documents moved with `git mv`;
   ten Mermaid diagrams in ARCHITECTURE.md; one table per game in GAME_COMPATIBILITY.md; the three V3.3 specs reflowed with
   their words unchanged and an implementation status; SECURITY_AUDIT sections 9 and 10; ROADMAP gates; BUG_TRACKER root
@@ -20,11 +33,10 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Tests:** local link check (a port of `tools/dev/test-doc-links.ps1`): PASS. Mermaid: 10 of 10 parse with mermaid
   11.17.2. Tables: 37 checked, all well-formed. **CI: NOT RUN**: since 2026-12-01 21:42 UTC GitHub doesn't start any job
   ("recent account payments have failed or your spending limit needs to be increased")
-- **Remaining problems:** CI is blocked by billing; the release scripts still say "portable" in the generated README.txt
-  (owner decision); CODE_OF_CONDUCT.md needs a contact; stale PR #45 is still open
+- **Remaining problems:** CI was blocked by billing; CODE_OF_CONDUCT.md needs a contact; PR #45 was still open at the time
 - **Security risks:** none changed; residual risks are now listed in SECURITY_AUDIT section 10
-- **Next required action:** the owner fixes GitHub billing, reviews #58 and decides the open points in its description
-- **Owner approval:** plan approved ("start next step", 2026-12-02); the pull request waits for review
+- **Next required action:** the owner resolves GitHub billing and the remaining release decisions
+- **Owner approval:** plan approved ("start next step", 2026-12-02); the pull request was merged
 
 ## Earlier: end of S09 without the reference-PC run (2026-12-02)
 
