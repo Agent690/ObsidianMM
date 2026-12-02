@@ -5,6 +5,9 @@ name: Package and test release
 on:
   workflow_call:
     inputs:
+      use-cache:
+        type: boolean
+        default: true
       require_signed:
         type: boolean
         default: false
@@ -49,15 +52,15 @@ jobs:
           }
 
       - name: Checkout (full history for the secret scan)
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
       - name: Set up .NET (from global.json)
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
-          cache: true
+          cache: ${{ inputs.use-cache }}
           cache-dependency-path: '**/packages.lock.json'
 
       - name: Secret scan (gitleaks, whole git history)
@@ -161,7 +164,7 @@ jobs:
           }
 
       - name: Upload the final release folder (workflow artifact only; nothing is published)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: ObsidianMM
           path: ${{ runner.temp }}/final/ObsidianMM/
@@ -169,7 +172,7 @@ jobs:
 
       - name: Upload release candidate build record (workflow artifact only; nothing is published)
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: release-candidate
           path: |
