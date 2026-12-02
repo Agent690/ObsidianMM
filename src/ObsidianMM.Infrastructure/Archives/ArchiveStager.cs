@@ -53,6 +53,8 @@ public sealed class ArchiveStager : IArchiveStager
         _freeSpace = freeSpaceProbe ?? (path => new DriveInfo(Path.GetPathRoot(path)!).AvailableFreeSpace);
     }
 
+    internal Func<string, Mutex> StagingMutexFactory { get; init; } = OpenStagingMutex;
+
     public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -120,7 +122,7 @@ public sealed class ArchiveStager : IArchiveStager
         }
 
         var stagingDir = Path.Combine(_paths.StagingDirectory, request.StagingId);
-        using var ownership = OpenStagingMutex(request.StagingId);
+        using var ownership = StagingMutexFactory(request.StagingId);
         if (!TryAcquire(ownership))
         {
             throw new ArchiveRejectedException(RejectReason.Unreadable, "The staging folder is in use.") { StagingInUse = true };
@@ -570,7 +572,7 @@ public sealed class ArchiveStager : IArchiveStager
                 return false;
             }
 
-            using var ownership = OpenStagingMutex(dir.Name);
+            using var ownership = StagingMutexFactory(dir.Name);
             if (!TryAcquire(ownership))
             {
                 return false;
@@ -605,7 +607,10 @@ public sealed class ArchiveStager : IArchiveStager
 
     // Match across processes and Windows sessions. The staging ID is generated before starting the worker.
     private static Mutex OpenStagingMutex(string id) =>
-        new(false, (OperatingSystem.IsWindows() ? @"Global\" : "") + "ObsidianMM.ArchiveStaging." + id.ToLowerInvariant());
+        new(false, StagingMutexName(id));
+
+    internal static string StagingMutexName(string id) =>
+        (OperatingSystem.IsWindows() ? @"Global\" : "") + "ObsidianMM.ArchiveStaging." + id.ToLowerInvariant();
 
     private static bool TryAcquire(Mutex ownership)
     {
