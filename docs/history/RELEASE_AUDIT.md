@@ -1,6 +1,8 @@
 # Release audit (Phase 19)
 
-Audited on 2026-12-01 against `main` at 7fb94ff plus the Phase 19 branch. Sources: [PROGRESS.md](PROGRESS.md) for phase evidence, the release-candidate CI run listed there, [TEST_PLAN.md](TEST_PLAN.md) and blueprint §11.
+> **History, superseded** by the [release checklist](../stabilization/RELEASE_CHECKLIST.md). Moved here from `docs/` on 2026-12-02; only relative links were adjusted.
+
+Audited on 2026-12-01 against `main` at 7fb94ff plus the Phase 19 branch. Sources: [PROGRESS.md](PROGRESS.md) for phase evidence, the release-candidate CI run listed there, [TEST_PLAN.md](../TEST_PLAN.md) and blueprint §11.
 
 **Verdict: HOLD.** The release candidate builds, passes every automated gate and is packaged, but a public release still needs owner-only gates: real-game evidence, a Nexus Mods decision and approval. Nothing has been published.
 

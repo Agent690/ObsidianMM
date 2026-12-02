@@ -36,12 +36,236 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 | Folder | Contents |
 |---|---|
 | `Composition/` | `CompositionRoot.Build` plus one `*Services.cs` per area: `PlatformServices`, `StorageServices`, `GameServices`, `ModServices`, `NexusServices` and `ViewModelServices`. Also `AppEnvironment` (what differs between a normal run and CI checks) and `StartupStatus`. |
-| `ViewModels/` | One view model per page. My Mods is split into partial files by concern (`.Install`, `.Lifecycle`, `.Verification`, `.Updates`). `IActiveGame` is the game every page works on. |
+| `ViewModels/` | One view model per page. My Mods is a page view model with four parts (S06, DECISIONS D-019): `ArchiveCheckViewModel` (`MyMods.Check`), `InstallPreviewViewModel` (`.Install`), `VerificationPanelViewModel` (`.Verification`) and `InstalledModsViewModel` (`.Installed`, with search, D-021), sharing a `MyModsContext`. `IActiveGame` is the game every page works on. |
 | `Views/` | One `ResourceDictionary` per page holding a `DataTemplate` for its view model, merged in `MainWindow.xaml`. |
 | `Navigation/` | `PageKey` and `PageCatalog`: titles and descriptions of the ten pages. |
 | `Platform/` | Windows adapters: pickers, shell, the `nxm://` registration and the single-instance hand-off. |
 | `Themes/` | Seven palettes and the shared control styles. |
-| `Harness/` | CI only: `--self-check`, `--screenshots`, `--measure`, and the synthetic fixtures they use. |
+| `Harness/` | CI only: `--self-check`, `--screenshots`, `--measure`, and the synthetic fixtures they use. The screenshots of each page are in their own `ShellHarness.<Page>.cs` file (S09). |
+
+## Diagrams
+
+Each diagram is drawn from the source files named under it and shows what is **implemented**. Proposed work is
+labelled as such. GitHub renders the Mermaid blocks; the text around them says the same in words.
+
+### 1. System overview
+
+```mermaid
+flowchart LR
+    user([User]) --> ui["Desktop: WPF views and view models"]
+    ui --> dep["Deployment: install, lifecycle, verification, profiles"]
+    ui --> games["Games: profiles, detection, classification"]
+    ui --> prov["Providers: Nexus Mods client, download queue"]
+    dep --> coord["DeploymentCoordinator: the only writer of mod files"]
+    coord --> gamefolder[("Game folder")]
+    dep --> saves["SaveBackupService: save restore only"]
+    saves --> savefolder[("Save folders")]
+    dep --> infra["Infrastructure: SQLite, library, DPAPI, private folders"]
+    prov --> nexus(("nexusmods.com, HTTPS, opt-in"))
+    infra --> data[("%LOCALAPPDATA%\ObsidianMM")]
+```
+
+Sources: the projects in `src/`; the two writers are the rule in [CLAUDE.md](../CLAUDE.md) and `ArchitectureTests`.
+
+### 2. Project references
+
+```mermaid
+flowchart TD
+    Desktop --> Application
+    Desktop --> Infrastructure
+    Desktop --> Deployment
+    Desktop --> Games
+    Desktop --> Providers
+    Desktop --> Core
+    Infrastructure --> Application
+    Infrastructure --> Core
+    Application --> Core
+    Deployment --> Core
+    Games --> Core
+    Providers --> Core
+```
+
+Sources: the `ProjectReference` items in each `src/*/*.csproj`. `ArchitectureTests` fails the build if this changes
+without the rules in the table above.
+
+### 3. Installing a mod
+
+```mermaid
+flowchart TD
+    a["Archive chosen, or a finished download"] --> b["Import into the immutable library (SHA-256)"]
+    b --> c["Stage from the library copy: limits, path rules, Defender scan"]
+    c --> d["Classify for the game profile"]
+    d --> e["Pick options, scan for conflicts"]
+    e --> f{"Policy decision: mode, security profile, verification"}
+    f -- blocked --> x["Dry run only: the reasons are shown"]
+    f -- allowed --> g["Exact plan and preview"]
+    g --> h{"User approves, or a Smart Auto rule matches"}
+    h -- no --> y["Nothing changes"]
+    h -- yes --> i["Re-check the approval"]
+    i --> j["DeploymentCoordinator.Execute"]
+    j --> k["Record the mod, version and files"]
+```
+
+Sources: `InstallService` (`PrepareAsync`, `Preview`, `Install`), `ArchiveStager`, `UnrealPackageClassifier`,
+`ConflictScanner`, `InstallPolicy`. Every step before `Execute` is read-only for the game folder.
+
+### 4. One deployment transaction
+
+```mermaid
+sequenceDiagram
+    participant S as Service (install, lifecycle)
+    participant C as DeploymentCoordinator
+    participant J as Journal file
+    participant G as Game folder
+    participant D as Database
+    S->>C: Execute(plan)
+    C->>C: lock the installation, refuse if the game runs or recovery is blocked, re-check the plan
+    C->>D: BeginTransaction (Running)
+    C->>J: Begin record (flushed)
+    loop each step
+        C->>G: back up the old file first, if the step removes or replaces one
+        C->>J: intent (flushed)
+        C->>G: write a temp file, rename it into place, verify
+    end
+    C->>D: Commit owners (Committed)
+    C->>J: Commit record, then complete
+    Note over C,G: Any failure: undo newest first. If the disk no longer matches, the state is RecoveryBlocked
+```
+
+Sources: `DeploymentCoordinator.Execute` and `RunStep`, `DeploymentJournal`, `TransactionState` (Running,
+Committed, RolledBack, RecoveryBlocked). Folders on the way are held open while writing (`SafeFiles.HoldFolders`).
+
+### 5. Recovery at startup
+
+```mermaid
+flowchart TD
+    s["App starts"] --> m["Storage: integrity check, migrations; a damaged database is restored from its backup"]
+    m --> st["Remove leftover staging folders this app created"]
+    st --> r["DeploymentCoordinator.Recover"]
+    r --> q{"For each unfinished transaction"}
+    q -- "database says Committed" --> f["Finish: write the journal commit"]
+    q -- "journal readable and disk matches" --> u["Undo, newest step first"]
+    q -- "nothing journaled yet" --> n["Mark rolled back: nothing changed"]
+    q -- "journal damaged or disk differs" --> b["RecoveryBlocked: no changes to this game until reviewed in Diagnostics"]
+    f & u & n & b --> sv["Finish any interrupted save restore from its snapshot"]
+    sv --> ui["Pages open; the status bar says what recovery did"]
+```
+
+Sources: `CompositionRoot.InitializeStorage` (order of the startup steps), `StorageBootstrapper`,
+`DeploymentCoordinator.Recover`, `SaveBackupService.ResumeInterrupted`.
+
+### 6. A Nexus Mods download
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as ObsidianMM
+    participant N as Nexus Mods API
+    participant CDN as Download host
+    B->>A: nxm:// link (handed to the running instance)
+    A->>A: parse strictly, check the game, require the user's API key (DPAPI)
+    A->>N: request download links (key in the header)
+    N-->>A: signed link
+    A->>A: queue the job (persisted, one at a time, never twice)
+    A->>CDN: HTTPS GET to an allowlisted host, no credentials, Range + If-Range when resuming
+    CDN-->>A: bytes, size enforced while streaming, 60 s read timeout
+    A->>N: md5_search for the downloaded bytes
+    alt Nexus lists this mod file
+        N-->>A: match: verified
+    else Nexus answers without it
+        N-->>A: no match: the download is deleted, nothing is added
+    else Nexus cannot be asked
+        A->>A: kept, checked by size only, marked "not verified by Nexus Mods"
+    end
+    A->>A: import into the library, then the user checks it in My Mods
+```
+
+Sources: `NxmLink`, `NexusService`, `NexusApiClient` (`FindFilesByMd5Async`), `NexusDownloadQueue`,
+`SafeDownloader`. Tested against simulated Nexus responses only.
+
+### 7. Main database tables
+
+```mermaid
+erDiagram
+    Games ||--o{ Installations : has
+    Games ||--o{ Mods : has
+    Installations ||--o{ Profiles : has
+    Mods ||--o{ ModVersions : has
+    Archives ||--o{ ModVersions : "stored as"
+    ModVersions ||--o{ ModFiles : contains
+    Profiles ||--o{ ProfileMods : lists
+    ModVersions ||--o{ ProfileMods : "listed in"
+    Installations ||--o{ FileOwners : tracks
+    ModFiles ||--o{ FileOwners : owns
+    Installations ||--o{ Transactions : records
+    Transactions ||--o{ TransactionSteps : contains
+    Backups ||--o{ TransactionSteps : preimage
+    Archives ||--o{ DownloadJobs : "result of"
+    ModVersions ||--o{ ProviderLinks : "linked to"
+    Installations ||--o{ GameVerifications : "checked by"
+    Installations ||--o{ SaveSnapshots : has
+```
+
+Sources: `Infrastructure/Database/Schema.cs`. About 30 tables in all; this shows the ones every install touches.
+The rest (restore points, lifecycle history, automation rules, watched folders, compatibility evidence, task
+jobs, settings) are in the same file.
+
+### 8. Game adapters
+
+```mermaid
+flowchart LR
+    gp["GameProfiles.All"] --> w["BlackMythWukongProfile"]
+    gp --> sb["StellarBladeProfile"]
+    w & sb --> prof["GameProfile: adapter id, Steam app, Epic names, required files, mods folder, processes, Nexus domain, frameworks, save roots, IsVerified"]
+    steam["SteamDetector"] --> cand["GameCandidate"]
+    epic["EpicDetector"] --> cand
+    manual["Folder chosen by the user"] --> cand
+    cand --> val["InstallValidator"]
+    prof --> val
+    val --> inst["Known installation"]
+    inst --> ver["GameVerificationService: per-PC check, bound to the game build"]
+    prof --> roots["DeployRoots: the only folders a deployment may write"]
+```
+
+Sources: `ObsidianMM.Games` (`GameProfiles`, `Profiles/*`, `Steam/`, `Epic/`, `InstallValidator`),
+`Core/Games/GameDetection.cs`, `Core/Games/Frameworks.cs`, `Deployment/GameVerificationService.cs`. A
+"Universal Game Adapter" (adapters loaded from files) is **not implemented**; adapters are compiled in and reviewed.
+
+### 9. Release build
+
+```mermaid
+flowchart TD
+    pr["Pull request into main, push to main, or run by hand"] --> ci["ci.yml"]
+    ci --> bt["Windows build and test: locked restore, build, format, tests, self-check, screenshots"]
+    ci --> dt["Developer tools: setup dry run, script lint, doc links"]
+    ci --> rb["release-build.yml"]
+    owner["Owner runs Draft release on main"] --> rd["release-draft.yml"] --> rb
+    rb --> p1["Secret scan and vulnerability scan"]
+    p1 --> p2["Self-contained build once; SBOM and notices; signed only with the owner's certificate"]
+    p2 --> p3["Zip test, setup (Inno Setup 6.7.4, pinned), MSI (WiX 5.0.2)"]
+    p3 --> p4["Install tests: setup and MSI install, repair, upgrade, conflicts, uninstall, data kept"]
+    p4 --> p5["Release folder with SHA256SUMS.txt, uploaded as a workflow artifact"]
+    rd --> draft["Draft pre-release: visible to collaborators; publishing is the owner's click"]
+```
+
+Sources: `.github/workflows/ci.yml`, `release-build.yml`, `release-draft.yml`; [RELEASE.md](RELEASE.md).
+
+### 10. How the coding agents work (process, not code)
+
+```mermaid
+flowchart LR
+    owner["Owner: 'start next step'"] --> agent["Claude Code (S00–S10, D-002)"]
+    agent --> br["One phase per branch; one writer per branch"]
+    br --> tf["Failing tests first, pushed alone: the before run"]
+    tf --> fix["Fix: the after run"]
+    fix --> docs["Evidence in stabilization/: HANDOVER, BUG_TRACKER, TEST_MATRIX"]
+    docs --> prr["Pull request into main, CI green"]
+    prr --> review["Owner reviews and merges"]
+    review --> codex["Codex: S11 independent audit, when available"]
+```
+
+Sources: [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), DECISIONS D-002;
+[development/AGENT_WORKFLOW.md](development/AGENT_WORKFLOW.md) has the details and the handover template.
 
 ## Conventions
 
@@ -70,7 +294,7 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 2. Write `ViewModels/<Name>ViewModel.cs`. Take dependencies through the constructor, including `IActiveGame` if it is per game, and subscribe to `ActiveGameChanged`.
 3. Write `Views/<Name>View.xaml` as a `DataTemplate` for the view model, and merge it in `MainWindow.xaml`.
 4. Register the view model in `Composition/ViewModelServices.cs`, then give it a constructor parameter and a page-map entry in `ShellViewModel`.
-5. Add view-model tests using the fakes in `Desktop.Tests/Fakes.cs` (`TestActiveGame`, `FakeStager`, …), and a screenshot step in `Harness/ShellHarness.cs`.
+5. Add view-model tests using the fakes in `Desktop.Tests/Fakes.cs` (`TestActiveGame`, `FakeStager`, …), and a screenshot method in a new `Harness/ShellHarness.<Name>.cs`, called from `RenderScreenshots` in `ShellHarness.cs`.
 
 ### Adding a stored setting
 
@@ -92,7 +316,7 @@ Add a constant to `SettingKeys` with a comment saying what the value means. Read
 
 | Topic | File |
 |---|---|
-| Phase evidence and known risks | [PROGRESS.md](PROGRESS.md) |
-| Release process and gates | [RELEASE.md](RELEASE.md), [RELEASE_AUDIT.md](RELEASE_AUDIT.md) |
+| Phase evidence and known risks | [PROGRESS.md](history/PROGRESS.md) |
+| Release process and gates | [RELEASE.md](RELEASE.md), [RELEASE_AUDIT.md](history/RELEASE_AUDIT.md) |
 | Game support status | [GAME_COMPATIBILITY.md](GAME_COMPATIBILITY.md) |
 | Test strategy | [TEST_PLAN.md](TEST_PLAN.md) |

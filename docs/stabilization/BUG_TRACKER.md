@@ -29,6 +29,29 @@ Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading 
 | BUG-006 | Medium | Mod lifecycle | **A partial bulk run did not say what it changed, ignored cancellation, and carried on after a change it could not undo.** Found in S06 while testing every stop point. When a bulk run stopped because the game started, the mods after the stop were not reported as not attempted, and the result had no "N of M changed" summary saying what Undo would restore. Cancelling did not stop the run: the next change was not reported as cancelled. When a change failed and its undo found a file it had not written, the run went on to the next mods instead of stopping for review. | `Deployment/ModLifecycleService.cs` `ApplyAsync`; `Desktop/ViewModels/MyModsViewModel.Lifecycle.cs` (before S06) | Yes: `LifecycleTests.A_bulk_run_stopped_because_the_game_started_says_what_changed_and_undo_restores_exactly_that` (4 stop points), `A_cancelled_bulk_run_keeps_what_changed_undoable` (4) and `A_change_that_could_not_be_undone_stops_the_run_and_says_it_needs_review` failed: 9 cases (run 46706696659) | **Fixed in S06.** The run checks for cancellation before each change and stops after a change that needs review; mods after a stop are reported "not attempted"; the result starts "N of M changed" and says what Undo restores ("Undo restores all 2."), or that a change needs review in Diagnostics first. Evidence: run 46708136949 |
 | BUG-007 | High | Performance | **My Mods froze for minutes with many installed mods.** Found in S09 by the 10,000-record measurement. Opening My Mods with 10,000 installed mods took 101–121 s: WPF built every row, and the Frameworks page, which refreshes after every reload of the list, read each mod's files with its own database query (17.9–18.5 s per refresh, about three refreshes per open). Mod Doctor, dependency checks and the install preview's framework check read files the same way. | `Desktop/ViewModels/FrameworksViewModel.cs` `Refresh`; `Views/MyModsView.xaml` installed list | Yes: `--measure` search section, runs 46738279783 (open 120.7 s / 101.0 s) and 46742667005 (breakdown) | **Fixed in S09.** One query reads every installed mod's files (`IModRepository.GetInstalledFiles`, `LifecycleTests.Installed_files_read_at_once_are_the_same_as_reading_each_mod`); the list is virtualized and shows at most 200 rows. Open: 1.0 s, Frameworks refresh 95 ms (run 46746668270). Mod Doctor, dependency checks and the install preview use the same read; their timing was not measured |
 
+### Root cause and fixing change
+
+Status on 2026-12-02. "Fixed by" names the pull request and its merge commit on `main`; the before and after runs are
+in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
+
+| ID | Status | Root cause | Fixed by |
+|---|---|---|---|
+| BUG-001 | Fixed (S02) | Save restore wrote files one by one with no journal of its own, so nothing at startup knew about an interrupted restore | #47 (a7b0352) |
+| BUG-002 | Fixed (S02) | The journal reader stopped at the first unreadable line and trusted only the records before it | #47 (a7b0352) |
+| BUG-003 | Fixed (S02) | Restore copied to the temp file without flushing it before the rename | #47 (a7b0352) |
+| BUG-004 | Fixed (S02) | `Recover` did not treat a running transaction whose journal had no readable "begin" record as an orphan | #47 (a7b0352) |
+| BUG-005 | Fixed (S02) | The files to delete came from the preview and were not re-hashed right before deletion | #47 (a7b0352) |
+| BUG-006 | Fixed (S06) | `ModLifecycleService.ApplyAsync` did not check for cancellation between mods, did not mark mods after a stop as not attempted, did not stop after a change that needed review, and wrote no summary | #51 (merged at 723a1d3) |
+| BUG-007 | Fixed (S09) | The Frameworks refresh read each installed mod's files with its own database query, and the installed list built a row for every mod | #55 (87b027e) |
+| RISK-001 | Fixed (S01) | Links were checked by path, then the write used the path again (check-then-use) | #46 (80fed5c) |
+| RISK-002 | Fixed (S01; partial runs in S06) | Bulk runs rebuilt each mod's plan just before running it without comparing it with the preview | #46 (80fed5c); #51 |
+| RISK-003 | Not reproducible as written; limit gap fixed (S03) | Decoder memory limits were not set by ObsidianMM before each staging | #48 (1bb3039) |
+| RISK-004 | Fixed (S05) | No integrity check at startup; `synchronous` left to the SQLite build's default | #50 (c80037b) |
+| RISK-005 | Fixed (S04) | Nexus file lists carry no hash, and nothing else checked the downloaded bytes against Nexus's record | #49 (3855332) |
+| RISK-006 | Fixed (S04) | One 30-minute `HttpClient` timeout covered the whole download instead of a read timeout | #49 (3855332) |
+| RISK-007 | Fixed (S07 repairs) | The setup copied new files over old ones and had no manifest-based removal (a wildcard delete is unsafe and was never added) | #53 (4438484) |
+| RISK-008 | Fixed (S07 repairs) | The build used whichever Inno Setup the runner had, or the latest from Chocolatey | #53 (4438484) |
+
 ## Risks
 
 | ID | Sev. | Area | Finding | Evidence | How to confirm | Phase |
@@ -46,7 +69,7 @@ Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading 
 
 | ID | Area | What is missing | Owner input needed | Phase |
 |---|---|---|---|---|
-| MISS-001 | Real-world | No real game has been tested (Wukong and Stellar Blade are fixture-only; both profiles are `IsVerified = false`). | Run SMOKE_TEST_WUKONG.md | S10 |
+| MISS-001 | Real-world | No real game has been tested (Wukong and Stellar Blade are fixture-only; both profiles are `IsVerified = false`). | Run [SMOKE_TEST_WUKONG.md](../guides/SMOKE_TEST_WUKONG.md) | S10 |
 | MISS-002 | Nexus | Public app registration and SSO. The app uses a personal API key, which is fine for testing only. | Register with Nexus Mods, or decide "testing only" **S04:** design note written: `NEXUS_SIGN_IN_DESIGN.md` (OAuth with PKCE after registration) | S04 (prep) / release |
 | MISS-003 | Release | Code signing: releases are unsigned, with visible notice. **S07:** signing path built; it runs only with owner-provided secrets and only accepts signatures Windows reports Valid; self-tested with a throwaway certificate (run 46641886712). No real certificate tested | Decide: stay unsigned, or provide a certificate | Release |
 | MISS-004 | Branding | **"OG branding / OG logo" is not defined anywhere in the repository.** **S07:** a placeholder icon is in place on the exe, window, shortcuts, setup and MSI (D-009); the real logo is still missing. There are **seven** themes, while the stabilization plan asks for **eight**. | Provide or approve the logo, and name or describe the eighth theme | S08 |

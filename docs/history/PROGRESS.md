@@ -1,4 +1,7 @@
 # V3.3 progress ledger
+
+> **History, kept as written.** The record of phases 00–19. Current work is recorded in [stabilization/HANDOVER.md](../stabilization/HANDOVER.md). Moved here from `docs/` on 2026-12-02; only relative links were adjusted.
+
 Phase 00: documentation prepared for review; owner merged PR #2 (commit d55b0a2). Earlier V1 planning PR merged. No application build, security tests, live game tests or Nexus registration verified at that point.
 
 ## Phase 01 — Foundation

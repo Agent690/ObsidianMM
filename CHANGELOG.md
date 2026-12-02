@@ -1,8 +1,13 @@
 # Changelog
 
-All notable changes are listed here. Entries describe merged, tested work only; evidence for each phase is in [docs/PROGRESS.md](docs/PROGRESS.md). No version has been released.
+All notable changes are listed here. Entries describe merged, tested work only. Evidence for phases 00–19 is in [docs/history/PROGRESS.md](docs/history/PROGRESS.md); for the stabilization phases (S00 onward) it is in [docs/stabilization/](docs/stabilization/HANDOVER.md). No version has been released.
 
 ## Unreleased
+
+### Documentation
+- New user guide, support page, GitHub and coding-agent workflow guides, per-game compatibility tables, and ten architecture diagrams drawn from the code.
+- The security specifications now say which requirements are implemented and list the residual risks.
+- The zip download is no longer called portable: like the setup, it keeps its data in `%LOCALAPPDATA%\ObsidianMM`.
 
 ### Performance (stabilization S09)
 - My Mods has a search box once a game has ten or more installed mods. It finds mods by name, version or archive file name.

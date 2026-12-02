@@ -50,7 +50,7 @@
 - **Entries are validated before anything is written:**
   - encryption and multi-volume archives are refused;
   - symlink and junction entries are refused (Windows reparse and Unix mode bits);
-  - unsafe names are refused: absolute, `..`, device names, reserved characters, depth or length limits;
+  - unsafe names are refused (path traversal included): absolute, `..`, device names, reserved characters, depth or length limits;
   - Windows case and look-alike name collisions, and file/folder name clashes, are refused;
   - the declared size per entry and in total is checked;
   - installers and scripts are excluded and never extracted.
@@ -120,6 +120,41 @@ On run 46617634522:
 - gitleaks found no leaks across the whole history.
 - No known vulnerable packages.
 - SBOM and licence allow-list: 12 third-party components, all MIT or Apache-2.0.
+
+## 9. Frameworks and native code (added 2026-12-02)
+
+**In place (`FrameworkLayouts`, `FileTypePolicy`, `InstallPolicy`, `GameVerificationService`):**
+- `.dll`, `.asi` and `.lua` files are blocked everywhere except inside an exact, reviewed framework layout: UE4SS and
+  CSharpLoader for Wukong. Stellar Blade offers none.
+- A framework installs only after the verification check has also covered the framework folder on the current game
+  build, and only with the user's consent each time. It is never installed automatically, and Maximum Security
+  blocks it.
+- ObsidianMM never runs framework or mod code. The game loads it when it starts.
+
+**Limit:** once the game loads a framework, that code runs with the user's rights. A checksum or a clean scan doesn't
+make it safe (THREAT_MODEL), so this is a residual risk (section 10).
+
+**Tests:** `FrameworkTests`, `InstallPolicyTests`.
+
+## 10. Residual risks (added 2026-12-02)
+
+These remain by design or because nothing can remove them. Each is stated in THREAT_MODEL.md or found in the code.
+
+- **Same-user malware** can change files, the database, logs and backups. ObsidianMM detects what it can
+  (hashes, drift, the startup integrity check) but cannot prevent it.
+- **Code the game loads** (frameworks and their mods) runs with the user's rights once the game starts.
+- **Archive parsing is not sandboxed.** It runs in the app's own process, limited by size, entry count, time, disk
+  space and decoder memory (S03). The THREAT_MODEL's restricted parser worker is not implemented.
+- **Malware scanning can miss things**, and it may be unavailable. The five scan states are shown honestly. Only
+  Defender is supported.
+- **The game can be started between the running check and a write.** The window is short and is detected where
+  possible (`ProcessGameRunningProbe`); recovery handles an interrupted change.
+- **Logs are local, bounded and redacted, but not tamper-proof.** Backup hashes detect corruption, not same-user
+  tampering.
+- **A Nexus download that Nexus can't confirm** (no MD5 answer) is kept, checked by size only and labelled "not
+  verified by Nexus Mods" (S04).
+- **Builds are unsigned** until the owner provides a certificate (MISS-003).
+- **No real-game run** (MISS-001), and **no independent review** yet (S11).
 
 ## Threat-model coverage
 
