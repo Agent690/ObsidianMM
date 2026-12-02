@@ -128,6 +128,6 @@ public sealed partial class DpapiSecretStore : ISecretStore
     // Including the name stops one secret's blob being swapped in for another.
     private static byte[] Entropy(string name) => [.. AppEntropy, .. Encoding.UTF8.GetBytes("/" + name)];
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,63}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,63}\\z", RegexOptions.CultureInvariant)]
     private static partial Regex NamePattern();
 }

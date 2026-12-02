@@ -13,6 +13,10 @@
                   Command="{Binding CancelCommand}"
                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
+        <!-- CQA-02: an archive sent from Downloads or Nexus while My Mods was busy; takes no space when empty -->
+        <TextBlock Text="{Binding Check.Notice}" Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite"
+                   Visibility="{Binding Check.HasNotice, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Verification check (Phase 11): installs are dry runs until the active game passes it on its current build -->
         <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" DataContext="{Binding Verification}"

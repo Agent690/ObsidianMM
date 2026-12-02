@@ -12,6 +12,23 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## CQA-02 audit repairs
+
+Ran on Ubuntu 24.04 x64 with .NET SDK 10.0.115 (Ubuntu package). **NuGet was blocked**, so a local empty package
+source was used, with `-p:NuGetAudit=false -p:RuntimeIdentifiers= -p:EnableWindowsTargeting=false` and the lock files
+removed in a scratch copy only.
+
+| Command | Result |
+|---|---|
+| `dotnet build src/ObsidianMM.{Core,Application,Deployment,Games,Providers}` | PASS, 0 warnings, 0 errors (warnings as errors, repository analyzers) |
+| `dotnet build src/ObsidianMM.Infrastructure` with package references removed | Only CS0246/CS0234 (missing package types); no other errors |
+| `dotnet format whitespace --folder --verify-no-changes` (whole repository) | PASS |
+| `dotnet format <project> --verify-no-changes` on the five projects above | PASS |
+| `tests/ObsidianMM.Core.Tests`, compiled with a minimal xunit stand-in and a reflection runner | **199 passed / 0 failed** with CQA-02; **198 / 1 failed** on `main` a4465e6 with only the new test case (RISK-009) |
+| Desktop, Desktop.Tests, Integration.Tests | **NOT RUN**: they need NuGet packages, WPF reference packs and Windows |
+
+**HOLD for Windows CI.** BUG-008, BUG-009 and RISK-010 are fixed in Desktop code that was not compiled here.
+
 ## CQA-01 repairs
 
 Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All game paths and provider responses were fixtures.
@@ -28,6 +45,11 @@ Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All gam
 **HOLD for Windows.** The solution compiles on Linux. Desktop execution, the Windows registry cases, the archive worker
 self-check, native filesystem assertions and setup/MSI checks require a Windows runner. Run 46852994853 was stopped
 before any job started by the GitHub billing/spending gate.
+
+**Later verified on Windows:** main run 46868214049 at a4465e6, which contains CQA-01 (and #61): every job green.
+Windows build and test: build, formatting, **943 passed / 0 failed** (Core 198, Desktop 159, Integration 586), startup
+self-check, screenshots (job 143415129361). Release candidate: 51 installer and package checks passed, among them the
+S07 upgrade cleanup and the MSI/setup conflict.
 
 
 ## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)

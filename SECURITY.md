@@ -14,7 +14,8 @@ Leave out real credentials, API keys, personal paths and save files; describe th
 
 ## Supported versions
 
-No version has been released. Only the `main` branch is supported, and fixes go there.
+There is no stable release. Pre-releases (the first, `v0.1.0-prealpha-build.1`, on 2026-12-02) are for testing. Fixes go to `main`
+and the next pre-release; older pre-releases are not updated.
 
 ## Scope
 

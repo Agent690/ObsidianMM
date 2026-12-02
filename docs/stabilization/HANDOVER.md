@@ -2,13 +2,31 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (CQA-01 repairs, 2026-12-02)
+## Where things stand (CQA-02 audit repairs, 2026-12-02)
+
+- **Agent:** Claude Code (cloud workspace, no NuGet)
+- **Branch:** `stabilization/cqa-02-audit-repairs` from `main` at a4465e6
+- **Completed:** a code and security audit of the repository, focused on the CQA-01 changes that have only run on
+  Linux; four fixes (BUG-008, BUG-009, RISK-009, RISK-010); [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md), with
+  work split between Codex and Claude Code
+- **Changed files:** `ArchiveCheckViewModel.cs`, `ArchiveWorker.cs`, `App.xaml.cs`, `NxmLink.cs`,
+  `ProfileManifest.cs`, `DpapiSecretStore.cs`, `ObsidianDatabase.cs`; tests in `MyModsViewModelTests`,
+  `ProfileManifestTests`, `NexusTests`; this ledger, BUG_TRACKER, TEST_MATRIX, CHANGELOG
+- **Tests:** see TEST_MATRIX.md, "CQA-02". Core 199/199 locally; Desktop and Integration **not run**
+- **Release gate:** HOLD. (Corrected 2026-12-02: CI was already working again; CQA-01 passed on Windows in main run
+  46868214049. CQA-02 is verified in PR #62.)
+- **Next required action:** the owner restores CI; then NEXT_PHASE_ROADMAP.md step 1
+- **Owner approval:** none yet. Not merged, not pushed by the assistant
+
+## Earlier: CQA-01 repairs (2026-12-02)
 
 - **Branch** `stabilization/cqa-01-repairs` from `main` at `7f0b1a4`, which includes documentation PR #58.
 - **Scope** Deployment journal and filesystem safety, save restore, archive staging, Nexus download resume, NXM association,
   installer cleanup, cross-target build and the release ledger. See [BUG_TRACKER.md](BUG_TRACKER.md).
 - **Release gate** HOLD. GitHub Actions run 46852994853 still failed before starting jobs. GitHub reported a failed payment or
   a spending limit. A fresh Windows build, Desktop and registry tests, self-check, and installer checks are pending.
+  **Later verified:** main run 46868214049 at a4465e6 (contains CQA-01) passed build, formatting, 943 tests, the
+  startup self-check, screenshots and the installer checks.
   Reference-PC performance, real games, and the other owner release decisions remain open.
 - **Recovery behavior** Close the game before retrying mod recovery in Diagnostics. An interrupted save restore stops for
   review if it sees unexpected changes or predates the saved-plan format. Retain old or unverified temporary files for review.

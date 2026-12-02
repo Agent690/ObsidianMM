@@ -47,14 +47,20 @@ public partial class App
     {
         base.OnStartup(e);
 
-        if (e.Args is [ArchiveWorker.Argument])
+        // A Mod Manager Download link reaches ObsidianMM from a web page through Windows, so its text is untrusted. When
+        // one is present, the maintenance switches below are ignored: a link that smuggles in extra arguments cannot start
+        // them (several write files to a path given on the command line).
+        var nxm = e.Args.FirstOrDefault(a => a.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase));
+        string[] switches = nxm is null ? e.Args : [];
+
+        if (switches is [ArchiveWorker.Argument])
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Shutdown(ArchiveWorker.Run());
             return;
         }
 
-        if (e.Args.Contains(UnregisterNxmArgument, StringComparer.OrdinalIgnoreCase))
+        if (switches.Contains(UnregisterNxmArgument, StringComparer.OrdinalIgnoreCase))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try
@@ -70,9 +76,9 @@ public partial class App
             return;
         }
 
-        var selfCheck = e.Args.Contains(SelfCheckArgument, StringComparer.OrdinalIgnoreCase);
-        var shotIndex = Array.FindIndex(e.Args, a => string.Equals(a, ScreenshotsArgument, StringComparison.OrdinalIgnoreCase));
-        var measureIndex = Array.FindIndex(e.Args, a => string.Equals(a, MeasureArgument, StringComparison.OrdinalIgnoreCase));
+        var selfCheck = switches.Contains(SelfCheckArgument, StringComparer.OrdinalIgnoreCase);
+        var shotIndex = Array.FindIndex(switches, a => string.Equals(a, ScreenshotsArgument, StringComparison.OrdinalIgnoreCase));
+        var measureIndex = Array.FindIndex(switches, a => string.Equals(a, MeasureArgument, StringComparison.OrdinalIgnoreCase));
 
         if (selfCheck || shotIndex >= 0 || measureIndex >= 0)
         {
@@ -93,7 +99,7 @@ public partial class App
 
             if (measureIndex >= 0)
             {
-                Shutdown(PerformanceProbe.Run(_services, measureIndex + 1 < e.Args.Length ? e.Args[measureIndex + 1] : null));
+                Shutdown(PerformanceProbe.Run(_services, measureIndex + 1 < switches.Length ? switches[measureIndex + 1] : null));
             }
             else if (selfCheck)
             {
@@ -107,14 +113,13 @@ public partial class App
             }
             else
             {
-                Shutdown(RunScreenshots(_services, shotIndex + 1 < e.Args.Length ? e.Args[shotIndex + 1] : null));
+                Shutdown(RunScreenshots(_services, shotIndex + 1 < switches.Length ? switches[shotIndex + 1] : null));
             }
 
             return;
         }
 
         // Windows starts a new process for each "Mod Manager Download" click; hand the link to the open window instead.
-        var nxm = e.Args.FirstOrDefault(a => a.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase));
         if (nxm is not null && SingleInstance.TrySend(nxm))
         {
             Shutdown(0);

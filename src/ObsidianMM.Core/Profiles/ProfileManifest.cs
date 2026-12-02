@@ -314,12 +314,12 @@ public static partial class ProfileManifests
 
     private static string Clip(string? value) => value is null ? string.Empty : new string(value.Take(40).Where(c => !char.IsControl(c)).ToArray());
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}$", RegexOptions.CultureInvariant, 100)]
+    [GeneratedRegex("^[a-z0-9][a-z0-9-]{0,63}\\z", RegexOptions.CultureInvariant, 100)]
     private static partial Regex GameId();
 
-    [GeneratedRegex("^[A-Za-z0-9_-]{1,32}$", RegexOptions.CultureInvariant, 100)]
+    [GeneratedRegex("^[A-Za-z0-9_-]{1,32}\\z", RegexOptions.CultureInvariant, 100)]
     private static partial Regex KeyPattern();
 
-    [GeneratedRegex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant, 100)]
+    [GeneratedRegex("^[0-9a-f]{64}\\z", RegexOptions.CultureInvariant, 100)]
     private static partial Regex Sha256();
 }

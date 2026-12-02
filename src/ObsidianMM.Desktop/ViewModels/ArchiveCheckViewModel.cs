@@ -35,6 +35,7 @@ public sealed class ArchiveCheckViewModel : ObservableObject
     private readonly Action _checkStarting;
     private string _kindText = string.Empty;
     private string _statusText = string.Empty;
+    private string _notice = string.Empty;
     private ClassificationStatus? _classificationStatus;
     private CancellationTokenSource? _cts;
     private string? _checkedPath;
@@ -84,6 +85,24 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         get => _kindText;
         private set => SetProperty(ref _kindText, value);
     }
+
+    /// <summary>
+    /// Says on the page that an archive sent from another page was not checked because My Mods was busy (CQA-02). It stays
+    /// until the next check starts, so it is still there when the running action finishes.
+    /// </summary>
+    public string Notice
+    {
+        get => _notice;
+        private set
+        {
+            if (SetProperty(ref _notice, value))
+            {
+                OnPropertyChanged(nameof(HasNotice));
+            }
+        }
+    }
+
+    public bool HasNotice => Notice.Length > 0;
 
     public string StatusText
     {
@@ -191,9 +210,23 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         }
     }
 
-    public async Task CheckAsync(string path)
+    /// <summary>
+    /// Checks an archive. Refused (returns false, nothing changes) while another My Mods action is running: the Downloads
+    /// and Nexus pages call this directly, past the page's own command guard, and two runs at once would share one
+    /// cancellation source and one busy flag (a second check could clear the flag of an install that is still running).
+    /// </summary>
+    public async Task<bool> CheckAsync(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (_context.IsBusy)
+        {
+            Notice = $"{Path.GetFileName(path)} wasn't checked because something else is running in My Mods. It's kept: check it again from the Downloads page when this finishes.";
+            _context.Log?.Info("mods", $"{Path.GetFileName(path)} was not checked because another action is running in My Mods. Check it again when that finishes.");
+            return false;
+        }
+
+        Notice = string.Empty;
+
         _checkStarting();
         _checkedPath = null;
         _checkedStaging = null;
@@ -246,6 +279,8 @@ public sealed class ArchiveCheckViewModel : ObservableObject
             _cts.Dispose();
             _cts = null;
         }
+
+        return true;
     }
 
     private void ShowResult(StagingResult result)

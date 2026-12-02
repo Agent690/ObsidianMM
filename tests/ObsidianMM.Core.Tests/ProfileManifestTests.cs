@@ -36,6 +36,7 @@ public class ProfileManifestTests
         { "unknown field", """{"format":"obsidianmm-profile","version":1,"game":"g","name":"n","exportedUtc":"2026-01-01T00:00:00Z","mods":[],"run":"cmd.exe"}""" },
         { "unknown mod field", """{"format":"obsidianmm-profile","version":1,"game":"g","name":"n","exportedUtc":"2026-01-01T00:00:00Z","mods":[{"key":"a","name":"A","archiveSha256":"AAAA","enabled":true,"path":"C:\\x"}]}""" },
         { "bad hash", """{"format":"obsidianmm-profile","version":1,"game":"g","name":"n","exportedUtc":"2026-01-01T00:00:00Z","mods":[{"key":"a","name":"A","archiveSha256":"not-a-hash","enabled":true}]}""" },
+        { "hash with a trailing newline", """{"format":"obsidianmm-profile","version":1,"game":"g","name":"n","exportedUtc":"2026-01-01T00:00:00Z","mods":[{"key":"a","name":"A","archiveSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n","enabled":true}]}""" },
         { "bad game", """{"format":"obsidianmm-profile","version":1,"game":"../../x","name":"n","exportedUtc":"2026-01-01T00:00:00Z","mods":[]}""" },
         { "control characters", """{"format":"obsidianmm-profile","version":1,"game":"g","name":"n\u0007","exportedUtc":"2026-01-01T00:00:00Z","mods":[]}""" },
         { "missing mods", """{"format":"obsidianmm-profile","version":1,"game":"g","name":"n","exportedUtc":"2026-01-01T00:00:00Z"}""" },

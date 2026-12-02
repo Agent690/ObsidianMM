@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -26,7 +27,19 @@ internal static class ArchiveWorker
         };
         start.ArgumentList.Add(Argument);
 
-        using var process = Process.Start(start) ?? throw new IOException("The archive worker could not be started.");
+        Process? started;
+        try
+        {
+            started = Process.Start(start);
+        }
+        catch (Win32Exception ex)
+        {
+            // For example security software that blocks child processes. Callers handle refusals, not Win32Exception.
+            throw new ArchiveRejectedException(RejectReason.Unreadable,
+                "ObsidianMM could not start its archive checker, so nothing was unpacked. Security software may be blocking it: " + ex.Message);
+        }
+
+        using var process = started ?? throw new IOException("The archive worker could not be started.");
         try
         {
             await JsonSerializer.SerializeAsync(process.StandardInput.BaseStream, request, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -62,6 +75,10 @@ internal static class ArchiveWorker
             }
             catch (InvalidOperationException) when (process.HasExited)
             {
+            }
+            catch (Win32Exception)
+            {
+                // Windows refused to stop it (it may be exiting). Waiting below still keeps cleanup after its exit.
             }
 
             await process.WaitForExitAsync().ConfigureAwait(false);

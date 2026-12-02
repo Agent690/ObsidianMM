@@ -111,10 +111,10 @@ public sealed partial record NxmLink(string GameDomain, long ModId, long FileId,
 
     private static string Clip(string value) => value.Length > 20 ? value[..20] + "…" : value;
 
-    [GeneratedRegex(@"^nxm://(?<game>[A-Za-z0-9]{1,64})/mods/(?<mod>[0-9]{1,12})/files/(?<file>[0-9]{1,12})/?(\?(?<query>[A-Za-z0-9_\-.=&%+/]*))?$",
+    [GeneratedRegex(@"^nxm://(?<game>[A-Za-z0-9]{1,64})/mods/(?<mod>[0-9]{1,12})/files/(?<file>[0-9]{1,12})/?(\?(?<query>[A-Za-z0-9_\-.=&%+/]*))?\z",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, 200)]
     private static partial Regex Shape();
 
-    [GeneratedRegex(@"^[A-Za-z0-9_\-+/=]{1,256}$", RegexOptions.CultureInvariant, 200)]
+    [GeneratedRegex(@"^[A-Za-z0-9_\-+/=]{1,256}\z", RegexOptions.CultureInvariant, 200)]
     private static partial Regex KeyShape();
 }
