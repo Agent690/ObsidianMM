@@ -54,7 +54,7 @@ From the code and tests on 2026-12-02. Details and test names are in
 | Path checks at mutation; links, reparse points, hardlinks, ADS, device names, case and Unicode aliases refused | implemented | `ArchivePathRules`, `SafeFiles`, `SafeFiles.HoldFolders` (S01) |
 | Bounded streamed extraction: 2 GiB total by default, 20,000 entries, 15 minutes, a free-space margin | implemented | `ArchiveLimits` in `Core/Archives/ArchiveModels.cs` (S03) |
 | Nested archives | not extracted: an archive inside an archive is an unknown file, so the classifier stops | `UnrealPackageClassifier` |
-| Restricted parser worker | **not implemented**. Residual risk: archive parsing runs in the app's own process, under the user's account, inside the limits above | — |
+| Restricted parser worker | A separate worker runs archive parsing within the limits above with the same user rights as the app. It is unsandboxed. A restricted-token or AppContainer worker remains unimplemented and is in the post-V1 backlog | — |
 | Per-install lock, game-running check, journal with preimages, verified rollback, startup reconciliation, lockdown on unresolved recovery | implemented | `DeploymentCoordinator` (`Execute`, `Recover`, `EnsureNotBlocked`) |
 | Never disable antivirus or add exclusions | implemented (no such code) | — |
 | Defender scan; the five scan states | implemented | `ScanVerdict` (no threats detected, threat detected, unavailable, failed, not checked) |
