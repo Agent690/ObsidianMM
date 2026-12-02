@@ -31,9 +31,15 @@ Found by reading the code at `main` a4465e6 and running what can run on Linux wi
 | RISK-010 | Low | Startup | Maintenance switches were honoured anywhere on the command line, even next to an `nxm://` link, which comes from a web page. `--measure` and `--screenshots` write files to a path given on the command line. Whether a browser can smuggle extra arguments through the `"%1"` handler was not tested. | `Desktop/App.xaml.cs` `OnStartup` | Not reproduced; no automated test. The app's own switches still work in CI (self-check, screenshots, measure: run 46882664777) | Hardened: with an `nxm://` argument present, every switch is ignored |
 
 Open items found but not changed here (each needs a test first or an owner decision): journal-before-write for
-deployment temporary files, an unbounded wait after a failed worker `Kill`, `RetryRecoveryAsync` not catching database
+deployment temporary files (done in CQA-03, BUG-010), an unbounded wait after a failed worker `Kill`, `RetryRecoveryAsync` not catching database
 errors, stale SECURITY_AUDIT §10 wording about in-process parsing, and actions not pinned to SHAs. See
 NEXT_PHASE_ROADMAP.md, step 2.
+
+## CQA-03 (2026-12-02)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 |
 
 ## How findings are classified
 

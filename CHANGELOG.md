@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Recovery (CQA-03)
+- If ObsidianMM stops while it is copying a mod file into the game folder, the next start now removes the hidden temporary file it was writing. Before, it could be left in the mods folder.
+
 ### Fixes and hardening (CQA-02)
 - Checking an archive from the Downloads or Nexus page while My Mods is busy no longer closes ObsidianMM. That check is not started, My Mods says so, and a running install keeps its busy state; check it again from Downloads once My Mods is free.
 - If Windows or security software blocks the archive checker from starting, the archive is refused with a clear message instead of closing ObsidianMM.

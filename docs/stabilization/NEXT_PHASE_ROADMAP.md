@@ -68,7 +68,7 @@ Each step has a gate. Don't start a step until the one before has passed, except
   TEST_MATRIX.md.
 
 ### Step 2: Close what CQA-01 left open (after step 1)
-- **Journal-before-write for temporary files.** `DeploymentCoordinator.WriteTemporary` copies the file first and only
+- **Done in CQA-03 (PR #64, D-022, BUG-010).** **Journal-before-write for temporary files.** `DeploymentCoordinator.WriteTemporary` copies the file first and only
   then journals `temporary-written`. A crash between the two leaves a hidden `.omm-<guid>.tmp` in the mods folder
   that recovery does not know about. `RestoreBackup` (used during recovery) writes an unjournaled temporary file too.
   Journal the id before the copy, and decide (D-0xx) what recovery does with a partial temporary file whose name was
