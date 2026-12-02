@@ -66,26 +66,6 @@ self-check, screenshots and installer checks. Every existing crash-recovery case
 small record per step); the rest are clock times and the known Games path wrap. Merged as 70f02ed: `main` run
 46890022195 green.
 
-## Readability: interface size, solid panels, thinner glow (PR #74)
-
-Branch `fix/ui-readability-scale` from `main` at 4853f4b. Tests first (edc65f1; raw-string delimiters fixed in 0cc07ea after run 46931774839 stopped at CS8998),
-then the change (D-023). Runs started by hand on the branch: the pull-request event did not start CI.
-
-| Tests | Before (run 46932506019) | After (run 46933395642) |
-|---|---|---|
-| `AppearanceSettingsTests`: default 115 %, `Normalize` to 100–150 in steps of 5 (6 cases) | **FAIL** ×5 | PASS |
-| `ThemeServiceTests`: solid glass and backdrop (7 themes), glass colour, thin glow, scale and text formatting (3) | **FAIL** ×12 | PASS |
-| `AppearanceViewModelTests`: Size previews, applies, clamps and cancels | **FAIL** ×2 | PASS |
-| `ShellViewModelTests.Right_rail_collapses_by_the_room_left_after_the_interface_size_is_applied` | **FAIL** | PASS |
-| `JsonAppearanceSettingsStoreTests`: `uiScale` saved, old file gets 115, out of range clamped | **FAIL** ×3 | PASS |
-| `ReadabilityTests`: no text below 13 (5 files), no fading below 0.6, window scaled | **FAIL** ×7 | PASS |
-
-Totals after: **1009 passed / 0 failed** (Core 206, Desktop 178, Integration 625); all three jobs green with the startup
-self-check, screenshots and installer checks. The existing `Reduced_effects_makes_glass_opaque` test was replaced:
-glass is now solid with effects on too, which is the requested change. Screenshots read: every page at 115 %, the
-1000 px narrow window (chips clipped at the edge instead of under the search box), and Settings at 100 %, 115 % and
-150 % (new). Not verified on a physical monitor.
-
 ## CQA-02 audit repairs
 
 Ran on Ubuntu 24.04 x64 with .NET SDK 10.0.115 (Ubuntu package). **NuGet was blocked**, so a local empty package
@@ -228,6 +208,26 @@ theme and Stellar Blade install screenshot was identical outside those lines. In
 contains a random temporary folder id, and a different id wraps the path at another point, which moves the card
 heights. That was checked by eye on cropped before/after images, not by the script. Not verified: the script is not
 in the repository, so CI does not repeat the comparison.
+
+## Readability: interface size, solid panels, thinner glow (PR #74)
+
+Branch `fix/ui-readability-scale` from `main` at 4853f4b. Tests first (edc65f1; raw-string delimiters fixed in 0cc07ea after run 46931774839 stopped at CS8998),
+then the change (D-023). Runs started by hand on the branch: the pull-request event did not start CI.
+
+| Tests | Before (run 46932506019) | After (run 46933395642) |
+|---|---|---|
+| `AppearanceSettingsTests`: default 115 %, `Normalize` to 100–150 in steps of 5 (6 cases) | **FAIL** ×5 | PASS |
+| `ThemeServiceTests`: solid glass and backdrop (7 themes), glass colour, thin glow, scale and text formatting (3) | **FAIL** ×12 | PASS |
+| `AppearanceViewModelTests`: Size previews, applies, clamps and cancels | **FAIL** ×2 | PASS |
+| `ShellViewModelTests.Right_rail_collapses_by_the_room_left_after_the_interface_size_is_applied` | **FAIL** | PASS |
+| `JsonAppearanceSettingsStoreTests`: `uiScale` saved, old file gets 115, out of range clamped | **FAIL** ×3 | PASS |
+| `ReadabilityTests`: no text below 13 (5 files), no fading below 0.6, window scaled | **FAIL** ×7 | PASS |
+
+Totals after: **1009 passed / 0 failed** (Core 206, Desktop 178, Integration 625); all three jobs green with the startup
+self-check, screenshots and installer checks. The existing `Reduced_effects_makes_glass_opaque` test was replaced:
+glass is now solid with effects on too, which is the requested change. Screenshots read: every page at 115 %, the
+1000 px narrow window (chips clipped at the edge instead of under the search box), and Settings at 100 %, 115 % and
+150 % (new). Not verified on a physical monitor.
 
 ## S05 database reliability: runs 46698152089 (before) and 46699516285 (after)
 
