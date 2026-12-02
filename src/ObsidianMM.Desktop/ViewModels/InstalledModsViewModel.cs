@@ -361,7 +361,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     {
         var wanted = Enum.GetValues<InstalledModFilter>()
             .Where(f => f is InstalledModFilter.All or InstalledModFilter.Enabled or InstalledModFilter.Disabled
-                || f == _filter || InstalledMods.Any(f.Keeps))
+                || f == _filter || InstalledMods.Any(r => f.Keeps(r)))
             .ToList();
         if (!FilterOptions.Select(o => o.Filter).SequenceEqual(wanted))
         {
@@ -374,7 +374,7 @@ public sealed class InstalledModsViewModel : ObservableObject
 
         foreach (var option in FilterOptions)
         {
-            option.Count = InstalledMods.Count(option.Filter.Keeps);
+            option.Count = InstalledMods.Count(r => option.Filter.Keeps(r));
             option.IsSelected = option.Filter == _filter;
         }
     }
