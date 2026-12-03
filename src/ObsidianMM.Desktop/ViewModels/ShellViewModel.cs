@@ -210,6 +210,37 @@ public sealed class ShellViewModel : ObservableObject
 
     public IRelayCommand ManageGamesCommand { get; }
 
+    // U02 shell frame: placeholders until the implementation (tests first).
+    public bool IsSidebarCollapsed => false;
+
+    public double SidebarWidth => 240;
+
+    public string StatusReadyText => string.Empty;
+
+    public string StatusGameText => string.Empty;
+
+    public string StatusProfileText => string.Empty;
+
+    public string StatusModsText => string.Empty;
+
+    public string StatusTasksText => string.Empty;
+
+    public string StatusDownloadsText => string.Empty;
+
+    public string StatusVerificationText => string.Empty;
+
+    public bool IsProfileSwitcherOpen => false;
+
+    public bool CanSwitchProfile => false;
+
+    public string ProfileSwitcherHint => string.Empty;
+
+    public IRelayCommand OpenProfileSwitcherCommand { get; } = new RelayCommand(() => { });
+
+    public IAsyncRelayCommand<ProfileRow> SwitchProfileCommand { get; } = new AsyncRelayCommand<ProfileRow>(_ => Task.CompletedTask);
+
+    public IRelayCommand ManageProfilesCommand { get; } = new RelayCommand(() => { });
+
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
     public string GameContextText => Games.ActiveGameName ?? "No game selected";
 
