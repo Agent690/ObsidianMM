@@ -4,8 +4,6 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
-- Save recovery keeps interrupted restore records and the snapshots they need. Backups asks before permanently deleting a snapshot.
-
 ### Window frame
 - The sidebar shows the logo, and in a narrow window it shows icons only.
 - The top bar has labelled Game and Profile drop-downs. Choosing a profile shows its changes on My Mods first, as on the Profiles page.
@@ -14,6 +12,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ### Controls
 - Uninstall and Delete buttons are red, so they stand out from actions that change nothing.
 - Check boxes and text boxes match the theme, with clear hover, focus, disabled and error states.
+
+### Save recovery
+- Save recovery keeps interrupted restore records and the snapshots they need. Backups asks before permanently deleting a snapshot.
 
 ### Diagnostics
 - Mod Doctor findings that block launching are shown in red again, and the finding cards and the log have their borders back.
