@@ -506,7 +506,7 @@
                 </ControlTemplate>
               </ToggleButton.Template>
             </ToggleButton>
-            <ContentPresenter Margin="{TemplateBinding Padding}" Padding="0,0,24,0" IsHitTestVisible="False"
+            <ContentPresenter Margin="10,6,34,6" IsHitTestVisible="False"
                               VerticalAlignment="Center" HorizontalAlignment="Left"
                               Content="{TemplateBinding SelectionBoxItem}"
                               ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
