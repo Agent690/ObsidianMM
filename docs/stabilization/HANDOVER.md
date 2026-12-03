@@ -8,7 +8,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Branch:** `fix/appearance-storage-failures` from `main` at `14813c9`.
 - **Changed:** `AppearanceViewModel.cs`, `PerGameThemeTests.cs`, the changelog and stabilization records.
 - **Result:** A failed game-theme read keeps the saved override and shows the shared theme. Apply skips unchanged settings. If the shared settings save and the game theme fails, the status reports both outcomes. Retry and Cancel use the saved state.
-- **Evidence:** See [TEST_MATRIX.md](TEST_MATRIX.md#appearance-storage-failures). The tests inject read and write failures into the game-theme store.
+- **Evidence:** [Windows CI 47086879052](https://github.com/Agent690/ObsidianMM/actions/runs/47086879052) on `7f59f10` passed all 1,098 tests, startup self-check and packaging. See [TEST_MATRIX.md](TEST_MATRIX.md#appearance-storage-failures) for the local commands and injected failure cases.
 - **Release:** HOLD pending signing, Windows 10/11 desktop checks and real-game evidence.
 
 ## Earlier: theme per game (2026-12-03)

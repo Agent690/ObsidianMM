@@ -15,8 +15,10 @@
 
 Branch `fix/appearance-storage-failures` from `main` at `14813c9`.
 
-- Four regressions use fixture stores: failed load, failed write followed by Cancel or retry, and shared-only Apply when the game-theme store rejects writes. All four failed against the original view model.
-- Local view-model check: `dotnet test <scratch>/ThemeAudit.Tests.csproj --no-restore` links the production appearance classes and `PerGameThemeTests.cs` and uses a fake theme applier. This check runs without WPF.
+- Four regressions use fixture stores: failed load, failed write followed by Cancel or retry, and shared-only Apply when the game-theme store rejects writes. All four failed against the original view model and passed after the fix.
+- Local view-model check: `dotnet test <scratch>/ThemeAudit.Tests.csproj --no-restore` links the production appearance classes and `PerGameThemeTests.cs` and uses a fake theme applier. All 11 tests passed without WPF.
+- Linux cross-build and test commands: `dotnet restore ObsidianMM.slnx --locked-mode -p:EnableWindowsTargeting=true -p:NuGetAudit=false`, `dotnet build ObsidianMM.slnx -c Release --no-restore -p:EnableWindowsTargeting=true`, `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build` and `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`. Zero build warnings or errors. Core 207 and Integration 663 passed.
+- [Windows CI run 47086879052](https://github.com/Agent690/ObsidianMM/actions/runs/47086879052) on `7f59f10`: Core 207, Desktop 228, Integration 663. All four new cases passed, startup self-check exited 0, and the scans and ZIP, Setup and MSI checks passed.
 
 ## Theme per game (PR #90)
 
