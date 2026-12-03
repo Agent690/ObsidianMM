@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### My Mods remembers your view
+- Each game's filter and sort on My Mods are kept when you close ObsidianMM, and come back the next time you open that game.
+
 ### My Mods sorting
 - With two or more installed mods, you can sort the list by load order (the default), name, enabled first, or updates first. Sorting only changes how the list is shown; the load order the game uses stays the same.
 

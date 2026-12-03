@@ -138,6 +138,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-011 | My Mods | **No details for an installed mod and no right-click menus** (DESIGN_SYSTEM.md: details pane, context menus). **Done in #79:** a read-only details pane with the mod's files in the game folder, and a right-click menu on every row. Before: run 46962817985 (11 new cases fail) | — | UI |
 | MISS-012 | My Mods | **No way to narrow the installed list except the search** (DESIGN_SYSTEM.md: filters). **Done in #80:** filter chips with counts, combined with the search; kept per game while ObsidianMM runs (saving them between runs is not done). Before: run 46967340171 (5 new cases fail) | — | UI |
 | MISS-013 | My Mods | **The installed list could not be sorted** (DESIGN_SYSTEM.md: sorting). **Done in #85:** sort chips; display order only, the load order never changes. Before: run 47061098554 (5 new cases fail) | — | UI |
+| MISS-014 | My Mods | **Filters were forgotten when ObsidianMM closed** (DESIGN_SYSTEM.md: saved filters). **Done in #86:** each game's filter and sort are kept in the database. Before: run 47065364827 (5 new cases fail) | — | UI |
 
 ## Maintainability
 

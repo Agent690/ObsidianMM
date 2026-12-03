@@ -2,12 +2,30 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (My Mods sorting, 2026-12-03)
+## Where things stand (My Mods remembers filter and sort, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: saved filters), MISS-014
+- **Branch:** `feature/mymods-view-memory` from `main` at 1b8d5d6
+- **Pull request:** #86 (draft)
+- **Completed:** each game's filter and sort are saved when chosen and restored the next time that game is shown,
+  also after a restart (`SqliteModListViewStore`, Settings key `mymods.view.<installation id>`). A saved name that
+  isn't today's filter or sort is ignored (All, Load order). Sort is now per game, like the filter. Display only
+- **Changed files:** `Core/Installation/ModListView.cs` (new), `SqliteModListViewStore.cs` (new), `SettingKeys.cs`,
+  `GameServices.cs`, `MyModsViewModel.cs`, `InstalledModsViewModel.cs`; `MyModsViewMemoryTests`,
+  `SqliteModListViewStoreTests` (new)
+- **Tests:** before: run 47065364827 (5 new cases fail; the fallback theory passes against the placeholder). After: run 47066405614, all
+  green: Core 206, Desktop 209, Integration 641, self-check exit 0
+- **Not verified:** a real restart on Windows (covered by a new store on the same database in the Integration test)
+- **Next required action:** the owner reviews #86
+- **Owner approval:** needed to merge
+
+## Earlier: My Mods sorting (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: sorting), MISS-013
 - **Branch:** `feature/mymods-sorting` from `main` at 8438c6a
-- **Pull request:** #85 (draft)
+- **Pull request:** #85, merged as 1b8d5d6
 - **Completed:** sort chips under the filter chips (Load order by default, Name, Enabled first, and Updates first when a
   mod has an update), with the search and the filter. Display only: the installed list the load order comes from is
   never reordered, and a note says so while another order is chosen. Kept for every game while ObsidianMM runs
@@ -16,8 +34,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Tests:** before: run 47061098554 (5 new cases fail; the Updates-first case passes against the placeholder). After:
   run 47062076762, all green: Core 206, Desktop 203, Integration 639, self-check exit 0; `mymods-15-sort-name.png` read
 - **Not verified:** a real game
-- **Next required action:** the owner reviews #85
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #85 merged on 2026-12-03
 
 ## Earlier: records reordered, R06 (2026-12-03)
 
