@@ -42,7 +42,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border x:Name="Card" Padding="12,10" Margin="0,0,0,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}" BorderThickness="1"
-                          BorderBrush="{DynamicResource BorderBrush}">
+                          BorderBrush="{DynamicResource BorderSubtleBrush}">
                     <StackPanel>
                       <DockPanel>
                         <Button DockPanel.Dock="Right" Content="{Binding ActLabel}" Command="{Binding ActCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top"
@@ -66,8 +66,8 @@
                   </Border>
                   <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsBlocker}" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
-                      <Setter TargetName="Severity" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+                      <Setter TargetName="Severity" Property="Foreground" Value="{DynamicResource ErrorBrush}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsWarning}" Value="True">
                       <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
@@ -135,7 +135,7 @@
             <TextBlock Text="{Binding StartupText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" />
             <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="14" MinHeight="140" MaxHeight="320"
                      TextWrapping="Wrap" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                     Background="{DynamicResource SecondaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                     Background="{DynamicResource SecondaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                      AutomationProperties.Name="Recent log lines" />
             <TextBlock Text="{Binding ExportStatus}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
           </StackPanel>
