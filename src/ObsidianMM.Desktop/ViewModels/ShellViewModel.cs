@@ -162,6 +162,21 @@ public sealed class ShellViewModel : ObservableObject
 
     public IRelayCommand ToggleRightRailCommand { get; }
 
+    // Quick game switch: placeholders until the implementation (tests first).
+    public bool IsGameSwitcherOpen { get; private set; }
+
+    public bool CanSwitchGame => false;
+
+    public string GameSwitcherHint => string.Empty;
+
+    public IRelayCommand OpenGameSwitcherCommand { get; } = new RelayCommand(() => { });
+
+    public IRelayCommand CloseGameSwitcherCommand { get; } = new RelayCommand(() => { });
+
+    public IRelayCommand<InstalledGameItem> SwitchGameCommand { get; } = new RelayCommand<InstalledGameItem>(_ => { });
+
+    public IRelayCommand ManageGamesCommand { get; } = new RelayCommand(() => { });
+
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
     public string GameContextText => Games.ActiveGameName ?? "No game selected";
 
