@@ -125,7 +125,7 @@
             </DockPanel>
           </Button>
 
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True"
+          <StackPanel x:Name="GameContext" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True"
                       AutomationProperties.Name="Game context">
             <!-- The game chip opens the game switcher (quick game switch). -->
             <Button Style="{StaticResource SubtleButton}" Padding="10,4" Margin="0,0,8,0"

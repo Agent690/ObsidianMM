@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Installation;
@@ -246,6 +247,26 @@ internal sealed partial class ShellHarness : IDisposable
     /// Every sidebar item has the same template and one line of text, so they must all be the same height. A shorter one
     /// was laid out with old spacing (for example after compact spacing was turned off) and draws its text cut off.
     /// </summary>
+    private void CheckTopBarFits(string screenshot)
+    {
+        // At the smallest supported width (1280) and the default interface size, the Game, Profile and status chips must
+        // fit next to the search and Tasks buttons. Narrower windows or larger sizes may cut them at the edge.
+        if (_layoutWidth < 1280 || Shell.Appearance.UiScale > AppearanceSettings.DefaultUiScale)
+        {
+            return;
+        }
+
+        var context = _window.GameContext;
+        context.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var needed = context.DesiredSize.Width;
+        context.InvalidateMeasure();
+        if (needed > context.ActualWidth + 1)
+        {
+            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture,
+                $"The top bar's chips are cut off in {screenshot}: they need {needed:0} units and have {context.ActualWidth:0}."));
+        }
+    }
+
     private void CheckSidebarItems(string screenshot)
     {
         var heights = Enumerable.Range(0, _window.NavList.Items.Count)
@@ -273,6 +294,7 @@ internal sealed partial class ShellHarness : IDisposable
         root.Measure(size);
         root.Arrange(new Rect(size));
         CheckSidebarItems(name);
+        CheckTopBarFits(name);
 
         var width = (int)Math.Round(_layoutWidth * scale);
         var height = (int)Math.Round(_layoutHeight * scale);
