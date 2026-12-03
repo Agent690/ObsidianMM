@@ -115,6 +115,18 @@ public class ControlLibraryXamlTests
     }
 
     [Fact]
+    public void Indeterminate_progress_is_striped_so_it_never_looks_finished()
+    {
+        var style = ImplicitStyle("ProgressBar");
+        var indeterminate = style.Descendants(Presentation + "Border").Single(b => (string?)b.Attribute(Xaml + "Name") == "Indeterminate");
+
+        var stripes = indeterminate.Descendants(Presentation + "DrawingBrush").SingleOrDefault();
+        Assert.NotNull(stripes);
+        Assert.Equal("Tile", (string?)stripes!.Attribute("TileMode"));
+        Assert.Empty(style.Descendants(Presentation + "Storyboard"));
+    }
+
+    [Fact]
     public void The_required_badge_always_says_required_and_cannot_be_switched_off()
     {
         var badge = KeyedStyle("RequiredBadge").ToString();
