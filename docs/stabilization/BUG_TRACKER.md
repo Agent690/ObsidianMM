@@ -9,6 +9,18 @@ Found on 2026-12-03 while checking the Obsidian Glass V2 blueprint against the c
 | ID | Sev. | Area | Finding | Evidence | Status |
 |---|---|---|---|---|---|
 | BUG-024 | Medium | Diagnostics | `DiagnosticsView.xaml` used `DangerBrush` and `BorderBrush`, which no theme defines. WPF draws nothing for a missing key, so blocking Mod Doctor findings lost their red border and label, and the finding cards and the log box had no border. | `ResourceKeyTests.Every_dynamic_resource_a_view_uses_is_defined` (7 themes): run 47095095003 fails in all 7 | Fixed in #95 (run 47096233562): `ErrorBrush` and `BorderSubtleBrush` |
+## UI audit (#91, #94)
+
+Found on 2026-12-03 by reading all 53 CI screenshots of `main` at 14813c9 (run 47083903463) and the XAML.
+
+| ID | Sev. | Area | Finding | Evidence | Status |
+|---|---|---|---|---|---|
+| BUG-018 | Medium | Sidebar | After compact spacing was turned off (or Cancel), sidebar items kept the compact height (39 instead of 48 units) and their text was cut off. The new padding did not make them measure again. | Harness `CheckSidebarItems`: run 47091744062 fails at the screenshots; `ThemeService.RemeasureOpenWindows` | Fixed in #94 (run 47092961131) |
+| BUG-019 | Low | My Mods | "Files in the game folder" hung below the details card's border instead of inside it. | `UiAuditXamlTests.The_mod_details_card_holds_its_file_list` | Fixed in #91 |
+| BUG-020 | Low | Profiles | The drop-down lists under Mod relationships used the light Windows look on the dark theme. | `UiAuditXamlTests.Drop_down_lists_have_a_dark_style` | Fixed in #91 |
+| BUG-021 | Low | Diagnostics | Long log lines ran off the right edge of the log box. | `UiAuditXamlTests.The_log_wraps_long_lines` | Fixed in #91 |
+| BUG-022 | Low | Readability | Section titles were the same size as captions (13), so headings did not stand out, and 16 places set text to 13. | `ReadabilityTests.No_text_is_smaller_than_14`, `UiAuditXamlTests.Text_sizes_keep_titles_above_body_and_body_above_captions` | Fixed in #91 |
+| BUG-023 | Low | Diagnostics | The "Check and launch" card has empty space under its buttons. Cosmetic. | `diagnostics-1-doctor-and-storage.png` (run 47092961131) | Open |
 
 ## Appearance storage failures
 

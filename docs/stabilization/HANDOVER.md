@@ -16,7 +16,23 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   chosen before U01
 - **Owner approval:** needed to merge #95
 
-## Earlier: appearance storage failures, 2026-12-03
+## Earlier: UI audit and sidebar spacing (2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; the owner asked for a UI audit with text-size fixes
+- **Branches:** `fix/ui-audit` (PR #91, merged as ae4cb28) and `fix/sidebar-spacing` (PR #94, merged as ef3af83)
+- **Completed:** text sizes raised (captions 14, body and window text 15, section titles 15, page titles 26; no text
+  below 14); the sidebar list no longer virtualizes; the mod details card holds its file list; dark drop-down lists;
+  the Diagnostics log wraps; a long game name in the top bar ends in "…". #94: sidebar items keep their height after
+  compact spacing is turned off (BUG-018), with a harness check on every screenshot. BUG-018 to BUG-023
+- **Tests:** see TEST_MATRIX.md, "UI audit". After #94: run 47092961131, all green: Core 207, Desktop 228,
+  Integration 671, self-check exit 0
+- **Not verified:** turning compact spacing on and off by hand on a real Windows desktop; BUG-023 (empty space in the
+  Check and launch card) is open
+- **Owner action:** delete the temporary branch `ci/ui-audit-tests-first`
+- **Owner approval:** given: #94 merged on 2026-12-03
+
+## Earlier: appearance storage failures (2026-12-03)
 
 - **Agent:** Codex
 - **Branch:** `fix/appearance-storage-failures` from `main` at `14813c9`.

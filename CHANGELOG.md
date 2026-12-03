@@ -6,6 +6,10 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ### Diagnostics
 - Mod Doctor findings that block launching are shown in red again, and the finding cards and the log have their borders back.
+### Easier to read
+- Text is larger: captions and small labels are 14, normal text 15 and section titles 15, so headings stand out from the text under them.
+- The sidebar keeps its spacing after compact spacing is turned off.
+- A mod's file list stays inside its details card, drop-down lists use the dark theme, and long log lines wrap.
 
 ### Appearance reliability
 - If a game's theme cannot be read, the app shows the shared theme and keeps the saved game preference. If a game theme fails to save, Apply reports whether the shared settings were saved, and Cancel restores the latest saved appearance.
