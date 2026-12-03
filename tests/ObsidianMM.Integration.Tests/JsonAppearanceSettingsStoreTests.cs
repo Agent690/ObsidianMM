@@ -130,6 +130,20 @@ public sealed class JsonAppearanceSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Compact_spacing_is_saved_and_loaded_and_old_files_stay_comfortable()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+
+        store.Save(AppearanceSettings.Default with { Compact = true });
+
+        Assert.True(new JsonAppearanceSettingsStore(_dir).Load().Compact);
+        Assert.Contains("\"compact\": true", File.ReadAllText(store.FilePath), StringComparison.Ordinal);
+
+        File.WriteAllText(store.FilePath, """{ "schemaVersion": 1, "themeId": "neon", "glowIntensity": 40 }""");
+        Assert.False(new JsonAppearanceSettingsStore(_dir).Load().Compact);
+    }
+
+    [Fact]
     public void Relative_directory_is_rejected() =>
         Assert.Throws<ArgumentException>(() => new JsonAppearanceSettingsStore("relative\\path"));
 }

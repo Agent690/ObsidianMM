@@ -145,6 +145,9 @@ public sealed class AppearanceViewModel : ObservableObject
         }
     }
 
+    /// <summary>Placeholder until density is built.</summary>
+    public bool Compact { get; set; }
+
     public string UiScaleText => string.Create(CultureInfo.InvariantCulture, $"{UiScale}%");
 
     public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale);

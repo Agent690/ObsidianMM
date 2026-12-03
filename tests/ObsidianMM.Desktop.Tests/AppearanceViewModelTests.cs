@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using ObsidianMM.Core.Appearance;
@@ -109,6 +110,25 @@ public class AppearanceViewModelTests
 
         Assert.Equal(130, store.Stored.UiScale);
         Assert.False(vm.IsDirty);
+    }
+
+    [Fact]
+    public void Compact_spacing_previews_live_is_saved_on_apply_and_restored_by_cancel()
+    {
+        var (vm, store, applier) = Create();
+        Assert.False(vm.Compact);
+
+        vm.Compact = true;
+
+        Assert.True(applier.Current!.Compact);
+        Assert.True(vm.IsDirty);
+        vm.CancelCommand.Execute(null);
+        Assert.False(vm.Compact);
+        Assert.False(applier.Current!.Compact);
+
+        vm.Compact = true;
+        vm.ApplyCommand.Execute(null);
+        Assert.True(store.Stored.Compact);
     }
 
     [Fact]
@@ -280,6 +300,21 @@ public class ThemeServiceTests
         Assert.True(full.BlurRadius <= 10, $"BlurRadius {full.BlurRadius}");
         Assert.True(full.Opacity <= 0.45, $"Opacity {full.Opacity}");
         Assert.True(standard.BlurRadius <= 6, $"BlurRadius {standard.BlurRadius}");
+    }
+
+    [Theory]
+    [InlineData(false, 16, 12, 6, 10, 8, 3)]
+    [InlineData(true, 10, 10, 3, 8, 4, 1)]
+    public void Density_sets_the_spacing_of_panels_buttons_and_list_rows(bool compact, double panel, double buttonX, double buttonY,
+        double rowX, double rowY, double rowGap)
+    {
+        var dict = ThemeService.BuildDictionary(ThemeCatalog.Default.Derive(), AppearanceSettings.Default with { Compact = compact });
+
+        Assert.Equal(new Thickness(panel), dict["PanelPadding"]);
+        Assert.Equal(new Thickness(buttonX, buttonY, buttonX, buttonY), dict["ButtonPadding"]);
+        Assert.Equal(new Thickness(rowX, rowY, rowX, rowY), dict["RowPadding"]);
+        Assert.Equal(new Thickness(0, rowGap, 0, rowGap), dict["RowMargin"]);
+        Assert.IsType<Thickness>(dict["NavItemPadding"]);
     }
 
     [Theory]
