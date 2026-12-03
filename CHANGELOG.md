@@ -4,6 +4,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Diagnostics
+- Mod Doctor findings that block launching are shown in red again, and the finding cards and the log have their borders back.
+
 ### Appearance reliability
 - If a game's theme cannot be read, the app shows the shared theme and keeps the saved game preference. If a game theme fails to save, Apply reports whether the shared settings were saved, and Cancel restores the latest saved appearance.
 

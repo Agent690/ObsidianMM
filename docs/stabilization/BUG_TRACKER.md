@@ -2,6 +2,14 @@
 
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
+## Undefined resource names (#95)
+
+Found on 2026-12-03 while checking the Obsidian Glass V2 blueprint against the code.
+
+| ID | Sev. | Area | Finding | Evidence | Status |
+|---|---|---|---|---|---|
+| BUG-024 | Medium | Diagnostics | `DiagnosticsView.xaml` used `DangerBrush` and `BorderBrush`, which no theme defines. WPF draws nothing for a missing key, so blocking Mod Doctor findings lost their red border and label, and the finding cards and the log box had no border. | `ResourceKeyTests.Every_dynamic_resource_a_view_uses_is_defined` (7 themes): run 47095095003 fails in all 7 | Fixed in #95 (run 47096233562): `ErrorBrush` and `BorderSubtleBrush` |
+
 ## Appearance storage failures
 
 | ID | Sev. | Area | Finding | Evidence | Status |

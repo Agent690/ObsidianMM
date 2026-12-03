@@ -2,7 +2,21 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (appearance storage failures, 2026-12-03)
+## Where things stand (undefined resource names, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Branch:** `fix/danger-brush` from `main` at 16ce19c; PR #95 (draft)
+- **Completed:** BUG-024. Diagnostics used `DangerBrush` and `BorderBrush`, which no theme defines, so blocking Mod
+  Doctor findings were not red and the finding cards and log had no border. They now use `ErrorBrush` and
+  `BorderSubtleBrush`. `ResourceKeyTests` checks every `{DynamicResource}` in every theme from now on
+- **Tests:** before: run 47095095003 (fails in all 7 themes). After: run 47096233562, all green: Core 207, Desktop 235,
+  Integration 671, self-check exit 0
+- **Not verified:** a blocking finding on screen (no fixture produces one; the test covers the colour)
+- **Note:** the Obsidian Glass V2 blueprint names this colour `DangerBrush`; the code uses `ErrorBrush`. One name should be
+  chosen before U01
+- **Owner approval:** needed to merge #95
+
+## Earlier: appearance storage failures, 2026-12-03
 
 - **Agent:** Codex
 - **Branch:** `fix/appearance-storage-failures` from `main` at `14813c9`.
