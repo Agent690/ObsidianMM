@@ -82,7 +82,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Agent and branch:** Codex, `ui/u10-settings` from `5b4c6bd`, [PR #106](https://github.com/Agent690/ObsidianMM/pull/106). U02 is merged.
 - **Changed:** Settings view and navigation, appearance preferences and JSON storage, the screenshot harness, and focused XAML, appearance and persistence tests.
 - **Result:** Appearance and Security & Safety are separate sections. Simple, Advanced and Expert change appearance detail. Existing files default to Expert to preserve visible controls. Required protections are explained with read-only badges.
-- **Status:** HOLD for Windows verification and owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u10-settings). U08 and U09 still depend on U05 Safety UX.
+- **Status:** Windows CI and the Settings screenshot review passed on `341f492`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u10-settings). U08 and U09 still depend on U05 Safety UX.
 
 ## Earlier: Obsidian Glass V2: U00 baseline and U01 control library (2026-12-03)
 
