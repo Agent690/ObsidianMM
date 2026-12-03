@@ -1,5 +1,12 @@
 # Handover
 
+## Obsidian Glass V2 — U06 Games
+
+- **Agent and branch:** Codex, `ui/u06-games` from `c73e2e4`, [PR #104](https://github.com/Agent690/ObsidianMM/pull/104). U02 is merged. U03 is still in review and the owner started U06 separately.
+- **Completed:** Game cards show folder status, current game, source and build where available. Paths use one line with a full tooltip and Copy path action. Open folder uses the existing Explorer service after revalidating the install. Missing and rejected locations remain copyable. Moved games continue to require confirmation.
+- **Changed paths:** Games view and view model, shell actions and composition, the Games screenshot harness, and focused desktop and XAML tests.
+- **Evidence and outstanding work:** [TEST_MATRIX.md](TEST_MATRIX.md#u06-games). HOLD for Windows verification and owner review. Tests use synthetic game folders.
+
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
 ## S08 complete — cyan shard and Obsidian Pro (2026-12-03)

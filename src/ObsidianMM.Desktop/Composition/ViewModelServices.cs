@@ -36,7 +36,8 @@ internal static class ViewModelServices
             sp.GetRequiredService<IGameRepository>(),
             sp.GetRequiredService<GameScanner>(),
             sp.GetRequiredService<IFolderPicker>(),
-            activeStore: sp.GetRequiredService<IActiveGameStore>()));
+            activeStore: sp.GetRequiredService<IActiveGameStore>(),
+            shell: sp.GetRequiredService<IShellActions>()));
         services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
         services.AddSingleton(sp => new BackupsViewModel(sp.GetRequiredService<IActiveGame>(), sp.GetRequiredService<ISaveBackups>()));

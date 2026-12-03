@@ -30,6 +30,9 @@ internal sealed partial class ShellHarness
         Shell.Games.Found.FirstOrDefault(f => f.Candidate.AdapterId == GameProfiles.BlackMythWukong.AdapterId)?.AddCommand.Execute(null);
 
         written.Add(Save(directory, "games-3-fixture-added.png", 1.0));
+        Resize(1000, 700);
+        written.Add(Save(directory, "games-4-fixture-added-narrow.png", 1.0));
+        Resize(1280, 720);
     }
 
     /// <summary>

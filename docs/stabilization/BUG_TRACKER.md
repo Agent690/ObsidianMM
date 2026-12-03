@@ -1,5 +1,9 @@
 # Bug tracker (stabilization)
 
+## Obsidian Glass V2 — U06 Games
+
+Game cards lacked full-path copy controls, and long paths wrapped through the card. The scan gave text feedback without a progress indicator. The four new XAML checks failed on the baseline before this correction. See [TEST_MATRIX.md](TEST_MATRIX.md#u06-games) for the test and screenshot evidence.
+
 ## Save recovery lifecycle
 
 | ID | Sev. | Finding | Correction |

@@ -1,5 +1,12 @@
 # Test matrix
 
+## U06 Games
+
+- Before the change the four cases in `GamesViewXamlTests` failed locally at `0425068`. The test-only commit is also in [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47188654478).
+- `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true` cross-built the WPF app and desktop tests on Linux with zero warnings and errors.
+- `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests'` passed 96 tests locally.
+- Windows CI exercises the existing fixture detection and move checks, plus the new tests for exact path copying and for refusing to open an invalidated path. The screenshot harness covers before scan, candidate detected, game added and narrow layouts. Explorer and clipboard are represented by a test double for path-action tests.
+
 ## S08 branding and Obsidian Pro
 
 Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.

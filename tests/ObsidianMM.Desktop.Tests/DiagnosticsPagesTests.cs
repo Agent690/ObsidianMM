@@ -300,6 +300,10 @@ public sealed class DiagnosticsPagesTests : IDisposable
         public void OpenFolder(string path)
         {
         }
+
+        public void CopyText(string text)
+        {
+        }
     }
 
     private sealed class FakeStorage : IStorageManager
