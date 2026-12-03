@@ -77,7 +77,7 @@ Each step has a gate. Don't start a step until the one before has passed, except
   the files it leaves for the next startup clean-up.
 - **Retry error coverage.** `DiagnosticsViewModel.RetryRecoveryAsync` catches I/O errors but not `SqliteException` or
   `DatabaseDamagedException`, which `AsyncRelayCommand` would rethrow. Add a test with a failing store.
-- **SECURITY_AUDIT §10 is stale.** It still says archive parsing runs in-process. Since CQA-01 it runs in a worker
+- **Done in `docs/archive-worker-wording` (2026-12-03), after #69 was reverted in #70.** **SECURITY_AUDIT §10 is stale.** It still says archive parsing runs in-process. Since CQA-01 it runs in a worker
   process with the same rights: separate, but not a sandbox. Update the wording and the THREAT_MODEL coverage row.
 - **Workflow hardening.** Pin third-party and first-party actions to commit SHAs (Dependabot already watches them),
   and turn off `setup-dotnet` caching in `release-build.yml` when it is called by `release-draft.yml`.

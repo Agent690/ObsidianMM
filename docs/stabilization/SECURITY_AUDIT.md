@@ -143,8 +143,12 @@ These remain by design or because nothing can remove them. Each is stated in THR
 - **Same-user malware** can change files, the database, logs and backups. ObsidianMM detects what it can
   (hashes, drift, the startup integrity check) but cannot prevent it.
 - **Code the game loads** (frameworks and their mods) runs with the user's rights once the game starts.
-- **Archive parsing is not sandboxed.** It runs in the app's own process, limited by size, entry count, time, disk
-  space and decoder memory (S03). The THREAT_MODEL's restricted parser worker is not implemented.
+- **Archive parsing is not sandboxed.** Since CQA-01 it runs in a separate worker process (`ObsidianMM.exe
+  --archive-worker`, `Platform/ArchiveWorker.cs`), so a decoder that hangs or crashes can be stopped without the app.
+  The worker runs as the same user with the same rights, so a decoder flaw it hits could still read or change that
+  user's files. It is limited by size, entry count, time, disk space and decoder memory (S03), and stopped after
+  10 seconds if it does not exit (CQA-04). The THREAT_MODEL's restricted parser worker (reduced rights) is not
+  implemented.
 - **Malware scanning can miss things**, and it may be unavailable. The five scan states are shown honestly. Only
   Defender is supported.
 - **The game can be started between the running check and a write.** The window is short and is detected where

@@ -2,13 +2,28 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (My Mods details pane and right-click menu, #79 updated to main, 2026-12-03)
+## Where things stand (archive worker wording, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** none; documents only. The open item of NEXT_PHASE_ROADMAP.md step 2 (#69, reverted in #70)
+- **Branch:** `docs/archive-worker-wording` from `main` at e473d5d
+- **Completed:** SECURITY_AUDIT.md §10, THREAT_MODEL.md (restricted parser worker row) and README.md (known
+  limitations) now say that archive parsing runs in a separate worker process with the same user rights, which the app
+  can stop, and that it is not a sandbox. The worker is used in both production start paths (`App.xaml.cs`,
+  `UseArchiveWorker = true` at lines 95 and 136)
+- **Requested by:** the owner's unfinished-work report of 2026-12-03 ("Correct the documentation so it accurately
+  describes the implementation and its residual risks")
+- **Tests:** documents only; the CI documentation-link check covers the links
+- **Next required action:** the owner reviews the PR
+- **Owner approval:** needed to merge
+
+## Earlier: My Mods details pane and right-click menu, #79 updated to main (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; second item of the owner-requested incomplete-UI work (MISS-011)
 - **Branch:** `feature/mymods-details`, first from `main` at d9ddf9a; `main` at 2ef696c (with #78) merged in (no rebase,
   no force-push)
-- **Pull request:** #79 (draft)
+- **Pull request:** #79, merged as e473d5d
 - **Completed:** each installed mod has a "Details" link and a right-click menu with Details and the row's own actions
   (each still shows its plan first); the read-only details pane shows version, status, archive, SHA-256, update and
   compatibility notes, and the files the mod put in the game folder (up to 200, then "…and N more")
@@ -22,8 +37,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Tests:** before: run 46962817985 (11 new cases fail). After the merge with `main` (5382d75): run 47055570136,
   all green: Core 206, Desktop 197, Integration 639, self-check exit 0
 - **Not verified:** the right-click menu's look (WPF screenshots don't capture popups); a real game
-- **Next required action:** the owner reviews #79
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #79 merged on 2026-12-03
 
 ## Earlier: Overview page, #78 updated to main (2026-12-03)
 
