@@ -40,6 +40,12 @@ internal sealed partial class ShellHarness
 
             Resize(1280, 1300);
             written.Add(Save(directory, "profiles-1-page.png", 1.0));
+            // U02: the Profile drop-down in the top bar lists the same profiles; nothing is switched here.
+            Shell.OpenProfileSwitcherCommand.Execute(null);
+            Flush();
+            written.Add(Save(directory, "shell-profile-switcher.png", 1.0));
+            Shell.CloseDropDownsCommand.Execute(null);
+            Flush();
 
             // Switch to the test profile (a preview on My Mods), then disable a mod there.
             Await(() => profiles.Profiles[2].SwitchCommand.ExecuteAsync(null));

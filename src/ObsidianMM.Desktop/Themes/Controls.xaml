@@ -110,6 +110,8 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource AccentFocusVisual}" />
     <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+    <!-- The page name, also when the sidebar shows icons only. -->
+    <Setter Property="ToolTip" Value="{Binding Title}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">

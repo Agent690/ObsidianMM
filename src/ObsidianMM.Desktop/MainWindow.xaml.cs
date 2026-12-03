@@ -70,5 +70,7 @@ public partial class MainWindow
 
     private void OnGameSwitcherBackdropClick(object sender, MouseButtonEventArgs e) => _viewModel.CloseGameSwitcherCommand.Execute(null);
 
+    private void OnProfileSwitcherBackdropClick(object sender, MouseButtonEventArgs e) => _viewModel.CloseProfileSwitcherCommand.Execute(null);
+
     private void OnPaletteResultDoubleClick(object sender, MouseButtonEventArgs e) => _viewModel.Palette.ExecuteSelected();
 }
