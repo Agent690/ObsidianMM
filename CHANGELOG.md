@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Quick game switch
+- Click the game name in the top bar to see your added games and switch to another one. Ctrl+K also offers "Switch to" each other game. Switching waits while a change is being applied.
+
 ### Compact spacing
 - Settings → Appearance → Size has a "Compact spacing" option. Panels, buttons, the sidebar and list rows sit closer together so more fits on screen; text stays the same size. It is off by default.
 

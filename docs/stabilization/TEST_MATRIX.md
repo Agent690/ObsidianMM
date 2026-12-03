@@ -11,6 +11,22 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Quick game switch (PR #89)
+
+Branch `feature/quick-game-switch` from `main` at af28fb9.
+
+| Test | Before (run 47074138273) | After (run 47076429139) |
+|---|---|---|
+| `QuickGameSwitchTests.The_game_chip_lists_the_added_games_and_switches_in_one_step` | **FAIL** | PASS |
+| `QuickGameSwitchTests.The_game_in_use_and_a_missing_game_cannot_be_chosen` | **FAIL** | PASS |
+| `QuickGameSwitchTests.With_one_game_the_switcher_points_to_the_games_page` | **FAIL** | PASS |
+| `QuickGameSwitchTests.Switching_waits_while_a_change_is_being_applied` | **FAIL** | PASS |
+| `QuickGameSwitchTests.The_palette_offers_to_switch_to_each_other_game` | **FAIL** | PASS |
+| `QuickGameSwitchXamlTests.The_game_chip_opens_the_game_switcher` (5 cases) | **FAIL** ×5 | PASS |
+
+Totals after: Core 207, Desktop 217, Integration 657, all three jobs green, startup self-check exit code 0.
+Screenshot `game-switcher-open.png` read.
+
 ## Compact or comfortable spacing (PR #88)
 
 Branch `feature/density` from `main` at 8153d13.

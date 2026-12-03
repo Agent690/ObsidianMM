@@ -16,6 +16,7 @@
 
   <Window.InputBindings>
     <KeyBinding Gesture="Ctrl+K" Command="{Binding Palette.OpenCommand}" />
+    <KeyBinding Key="Escape" Command="{Binding CloseGameSwitcherCommand}" />
   </Window.InputBindings>
 
   <Window.Resources>
@@ -105,9 +106,16 @@
 
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True"
                       AutomationProperties.Name="Game context">
-            <Border Style="{StaticResource Chip}">
-              <TextBlock Text="{Binding GameContextText}" Style="{StaticResource CaptionText}" />
-            </Border>
+            <!-- The game chip opens the game switcher (quick game switch). -->
+            <Button Style="{StaticResource SubtleButton}" Padding="10,4" Margin="0,0,8,0"
+                    Command="{Binding OpenGameSwitcherCommand}"
+                    ToolTip="Choose the game every page works on"
+                    AutomationProperties.Name="Switch game">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding GameContextText}" Style="{StaticResource CaptionText}" />
+                <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="13" Margin="8,0,0,0" />
+              </StackPanel>
+            </Button>
             <Border Style="{StaticResource Chip}">
               <TextBlock Text="{Binding ProfileText}" Style="{StaticResource CaptionText}" />
             </Border>
@@ -177,6 +185,48 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
+
+      <!-- Game switcher, opened from the game chip. A click outside or Escape closes it without changing anything. -->
+      <Grid Grid.ColumnSpan="3" Grid.RowSpan="2"
+            Visibility="{Binding IsGameSwitcherOpen, Converter={StaticResource BoolToVisibility}}">
+        <Border Background="Transparent" MouseLeftButtonDown="OnGameSwitcherBackdropClick" />
+        <Border Style="{StaticResource GlassPanel}" Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource AccentBrush}" Width="400"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="264,56,0,0"
+                AutomationProperties.Name="Game switcher">
+          <StackPanel>
+            <TextBlock Text="Switch game" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{Binding GameSwitcherHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                       Margin="0,4,0,10" />
+            <ItemsControl ItemsSource="{Binding Games.Installed}" Focusable="False"
+                          AutomationProperties.Name="Added games">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:InstalledGameItem}">
+                  <Button Style="{StaticResource SubtleButton}" Margin="0,0,0,6"
+                          Command="{Binding DataContext.SwitchGameCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                          CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name}">
+                    <DockPanel Width="330">
+                      <TextBlock DockPanel.Dock="Right" Text="In use" Style="{StaticResource CaptionText}"
+                                 Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"
+                                 Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding RootPath}">
+                          <Run Text="{Binding StatusText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding RootPath, Mode=OneWay}" />
+                        </TextBlock>
+                      </StackPanel>
+                    </DockPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    Command="{Binding ManageGamesCommand}" Content="Add or manage games" />
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <!-- Command palette overlay (Ctrl+K) -->
       <Grid Grid.ColumnSpan="3" Grid.RowSpan="2"

@@ -2,12 +2,33 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (compact or comfortable spacing, 2026-12-03)
+## Where things stand (quick game switch, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: quick game switch), MISS-016
+- **Branch:** `feature/quick-game-switch` from `main` at af28fb9
+- **Pull request:** #89 (draft)
+- **Completed:** the game chip in the top bar opens a panel listing every added game with its status and folder; the
+  game in use says "In use". Choosing another game does what **Use this game** on the Games page does and closes the
+  panel; a click outside or Escape closes it without a change; "Add or manage games" opens the Games page. Ctrl+K
+  offers "Switch to <game>" for each other game that can be chosen (the palette now takes commands that are built
+  each time it filters). A missing game or the one in use can't be chosen, and switching waits while My Mods is
+  applying a change. Display and choice of game only; no game files are touched
+- **Changed files:** `ShellViewModel.cs`, `CommandPaletteViewModel.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, the
+  screenshot harness; `QuickGameSwitchTests` (Desktop), `QuickGameSwitchXamlTests` (Integration), both new
+- **Tests:** before: run 47074138273 (all 10 new cases fail). After: run 47076429139, all green: Core 207, Desktop 217,
+  Integration 657, self-check exit 0; `game-switcher-open.png` and `stellar-blade-1-two-games.png` read (Stellar
+  Blade is now chosen through the switcher in the harness)
+- **Not verified:** mouse and keyboard use of the panel on a real Windows desktop (the harness runs the commands)
+- **Next required action:** the owner reviews #89
+- **Owner approval:** needed to merge
+
+## Earlier: compact or comfortable spacing (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: density), MISS-015
 - **Branch:** `feature/density` from `main` at 8153d13
-- **Pull request:** #88 (draft)
+- **Pull request:** #88, merged as af28fb9
 - **Completed:** Settings → Appearance → Size has a "Compact spacing" check box. It previews live, Apply keeps it and
   Cancel restores it, like the other appearance settings; it is saved in `appearance.json` as `"compact"`, and files
   without it stay comfortable. `ThemeService` sets `PanelPadding`, `ButtonPadding`, `NavItemPadding`, `RowPadding` and
@@ -22,8 +43,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   exit 0; `cyan-settings-compact.png` read next to `cyan-settings-size-default.png` (sidebar, panels and buttons closer
   together, text the same size)
 - **Not verified:** compact spacing on a real Windows display at every Size setting (only 115 % was captured)
-- **Next required action:** the owner reviews #88
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #88 merged on 2026-12-03
 
 ## Earlier: My Mods remembers filter and sort (2026-12-03)
 

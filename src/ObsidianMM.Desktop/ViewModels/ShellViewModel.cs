@@ -18,6 +18,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
     private double _windowWidth;
+    private bool _isGameSwitcherOpen;
 
     public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null, DownloadsViewModel? downloads = null,
         FrameworksViewModel? frameworks = null, ProfilesViewModel? profiles = null, BackupsViewModel? backups = null, DiagnosticsViewModel? diagnostics = null)
@@ -125,8 +126,24 @@ public sealed class ShellViewModel : ObservableObject
 
         NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
         ToggleRightRailCommand = new RelayCommand(ToggleRightRail);
+        OpenGameSwitcherCommand = new RelayCommand(() => IsGameSwitcherOpen = true);
+        CloseGameSwitcherCommand = new RelayCommand(() => IsGameSwitcherOpen = false);
+        SwitchGameCommand = new RelayCommand<InstalledGameItem>(SwitchGame, CanSwitchTo);
+        ManageGamesCommand = new RelayCommand(() =>
+        {
+            IsGameSwitcherOpen = false;
+            NavigateTo(PageKey.Games);
+        });
+        Games.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(GamesViewModel.ActiveGameName) or nameof(GamesViewModel.HasInstalled))
+            {
+                RefreshGameSwitch();
+            }
+        };
+        MyMods.Context.BusyChanged += (_, _) => RefreshGameSwitch();
 
-        Palette = new CommandPaletteViewModel(BuildPaletteCommands());
+        Palette = new CommandPaletteViewModel(BuildPaletteCommands(), GameSwitchPaletteCommands);
     }
 
     public string AppName => AppInfo.Name;
@@ -161,6 +178,33 @@ public sealed class ShellViewModel : ObservableObject
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
     public IRelayCommand ToggleRightRailCommand { get; }
+
+    /// <summary>Whether the game switcher under the top bar's game chip is open.</summary>
+    public bool IsGameSwitcherOpen
+    {
+        get => _isGameSwitcherOpen;
+        private set => SetProperty(ref _isGameSwitcherOpen, value);
+    }
+
+    /// <summary>True when another added game is on this PC and no change is being applied.</summary>
+    public bool CanSwitchGame => !MyMods.Context.IsBusy && Games.Installed.Any(i => i.CanUse);
+
+    /// <summary>One line under "Switch game" saying what choosing does, or why nothing can be chosen.</summary>
+    public string GameSwitcherHint =>
+        Games.Installed.Count == 0 ? "No games added yet. Add one on the Games page."
+        : MyMods.Context.IsBusy ? $"Switching is paused while a change is being applied to {GameContextText}."
+        : Games.Installed.Any(i => i.CanUse) ? "My Mods, Profiles, Backups, Diagnostics and Frameworks will show the game you choose."
+        : Games.Installed.Count == 1 ? "Add another game on the Games page to switch between them."
+        : "No other added game is on this PC right now. Its folder can be checked on the Games page.";
+
+    public IRelayCommand OpenGameSwitcherCommand { get; }
+
+    public IRelayCommand CloseGameSwitcherCommand { get; }
+
+    /// <summary>Makes the given game the one every page works on, as Use on the Games page does.</summary>
+    public IRelayCommand<InstalledGameItem> SwitchGameCommand { get; }
+
+    public IRelayCommand ManageGamesCommand { get; }
 
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
     public string GameContextText => Games.ActiveGameName ?? "No game selected";
@@ -248,6 +292,31 @@ public sealed class ShellViewModel : ObservableObject
     {
         var room = _windowWidth / (Appearance.UiScale / 100.0);
         IsRightRailAutoCollapsed = room > 0 && room < RightRailCollapseWidth;
+    }
+
+    /// <summary>"Switch to …" for each other added game that can be chosen now; built each time the palette filters.</summary>
+    private IEnumerable<PaletteCommand> GameSwitchPaletteCommands() =>
+        Games.Installed.Where(CanSwitchTo).Select(item =>
+            new PaletteCommand($"Switch to {item.Name}", "Games", "game change use choose switch", () => SwitchGame(item))).ToList();
+
+    private bool CanSwitchTo(InstalledGameItem? item) => item is { CanUse: true } && !MyMods.Context.IsBusy;
+
+    private void SwitchGame(InstalledGameItem? item)
+    {
+        if (!CanSwitchTo(item))
+        {
+            return;
+        }
+
+        item!.UseCommand.Execute(null);
+        IsGameSwitcherOpen = false;
+    }
+
+    private void RefreshGameSwitch()
+    {
+        OnPropertyChanged(nameof(CanSwitchGame));
+        OnPropertyChanged(nameof(GameSwitcherHint));
+        SwitchGameCommand.NotifyCanExecuteChanged();
     }
 
     private IEnumerable<PaletteCommand> BuildPaletteCommands()
