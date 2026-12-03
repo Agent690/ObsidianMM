@@ -59,6 +59,11 @@
             </DockPanel>
             <TextBlock Margin="0,8,0,0" Style="{StaticResource CaptionText}"
                        Text="Makes text, buttons and spacing larger together. 100% is the original size." />
+            <CheckBox Margin="0,12,0,0" IsChecked="{Binding Compact, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}"
+                      FocusVisualStyle="{StaticResource AccentFocusVisual}">
+              <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                         Text="Compact spacing: panels, buttons and list rows sit closer together, so more fits on screen" />
+            </CheckBox>
           </StackPanel>
         </Border>
 

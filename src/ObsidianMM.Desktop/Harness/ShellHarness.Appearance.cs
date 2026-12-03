@@ -56,6 +56,12 @@ internal sealed partial class ShellHarness
         Flush();
         written.Add(Save(directory, "cyan-settings-size-150.png", 1.0));
         Shell.Appearance.Cancel();
+
+        // Compact spacing on the same page, for comparison with cyan-settings-size-default.png.
+        Shell.Appearance.Compact = true;
+        Flush();
+        written.Add(Save(directory, "cyan-settings-compact.png", 1.0));
+        Shell.Appearance.Cancel();
         Resize(1280, 720);
 
         Shell.NavigateTo(PageKey.Overview);

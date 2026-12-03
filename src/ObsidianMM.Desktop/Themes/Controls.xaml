@@ -58,7 +58,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource PanelCornerRadius}" />
-    <Setter Property="Padding" Value="16" />
+    <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
   </Style>
 
   <Style x:Key="Chip" TargetType="Border">
@@ -74,7 +74,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="Padding" Value="{DynamicResource ButtonPadding}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource AccentFocusVisual}" />
     <Setter Property="Template">
@@ -104,7 +104,7 @@
   <!-- Navigation list: arrow keys move, selection shows an accent bar and is not colour-only (bold text). -->
   <Style x:Key="NavItem" TargetType="ListBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="Padding" Value="12,9" />
+    <Setter Property="Padding" Value="{DynamicResource NavItemPadding}" />
     <Setter Property="Margin" Value="0,2" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource AccentFocusVisual}" />
