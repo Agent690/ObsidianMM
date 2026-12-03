@@ -1,5 +1,13 @@
 # Test matrix
 
+## U03 Overview
+
+Validate the existing active game, profile, verification status, launch and backup settings, summary and next-step commands against synthetic fixtures. The Quick actions card spans the page before adding the first game.
+
+- `git diff --check` and XAML parsing with binding and resource checks passed locally.
+- Windows CI runs locked restore, Release build, format verification and the test suite. The existing screenshot harness (`--screenshots`) records `overview-no-game.png`, `overview-1-game.png`, `cyan-overview-1000x700-narrow.png` and `overview-1280x900-large-interface.png`.
+- Review wrapping, the Quick actions placement and the launch controls in the Windows images before marking PASS. No real games or saves are used.
+
 ## S08 branding and Obsidian Pro
 
 Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.

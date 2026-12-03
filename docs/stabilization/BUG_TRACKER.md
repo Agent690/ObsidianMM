@@ -1,5 +1,9 @@
 # Bug tracker (stabilization)
 
+## Obsidian Glass V2 — U03 Overview
+
+The first Overview shipped in #78 (MISS-010). U03 addresses the cramped summary and makes Quick actions visible on the page when the shell rail is closed. Recent activity and storage figures remain open pending validated sources. See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).
+
 ## Save recovery lifecycle
 
 | ID | Sev. | Finding | Correction |
