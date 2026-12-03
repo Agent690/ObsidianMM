@@ -4,6 +4,10 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Controls
+- Uninstall and Delete buttons are red, so they stand out from actions that change nothing.
+- Check boxes and text boxes match the theme, with clear hover, focus, disabled and error states.
+
 ### Diagnostics
 - Mod Doctor findings that block launching are shown in red again, and the finding cards and the log have their borders back.
 ### Easier to read

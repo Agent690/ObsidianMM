@@ -11,6 +11,32 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Obsidian Glass V2: U00 + U01 (PR #96)
+
+Branch `ui/u01-controls` from `main` at ef3af83.
+
+| Test | Before | After (run 47104342610) |
+|---|---|---|
+| `ControlLibraryXamlTests.Each_named_control_exists` (6) | **FAIL** ×6 (run 47100585531) | PASS |
+| `ControlLibraryXamlTests.Each_control_has_a_default_theme_style` (5) | **FAIL** ×5 (47100585531) | PASS |
+| `ControlLibraryXamlTests.Buttons_show_hover_pressed_focus_and_disabled` (4) | **FAIL** ×3; SubtleButton already PASS | PASS |
+| `ControlLibraryXamlTests.Check_boxes_show_checked_indeterminate_hover_focus_and_disabled` | **FAIL** (47100585531) | PASS |
+| `ControlLibraryXamlTests.Segments_show_selected_hover_and_focus` | **FAIL** (47100585531) | PASS |
+| `ControlLibraryXamlTests.Text_inputs_show_hover_focus_disabled_and_error` | **FAIL** (47100585531) | PASS |
+| `ControlLibraryXamlTests.Danger_is_red_and_primary_uses_the_primary_action_colour` | **FAIL** (47100585531) | PASS |
+| `ControlLibraryXamlTests.The_required_badge_always_says_required_and_cannot_be_switched_off` | **FAIL** (47100585531) | PASS |
+| `ControlLibraryXamlTests.Destructive_buttons_use_the_danger_style` (4) | **FAIL** ×4 (47100585531) | PASS |
+| `ControlLibraryXamlTests.Discarding_a_preview_is_not_shown_as_destructive` | PASS (already true) | PASS |
+| `ControlLibraryXamlTests.Icon_only_buttons_use_the_icon_style_with_a_name_and_a_tooltip` | **FAIL** (47100585531) | PASS |
+| `ControlLibraryXamlTests.Every_button_in_the_views_uses_a_named_style` | PASS (already true) | PASS |
+| `ControlLibraryXamlTests.The_screenshot_gallery_shows_every_control` (11) | **FAIL** ×11 (47100585531) | PASS |
+| `ControlLibraryXamlTests.Indeterminate_progress_is_striped_so_it_never_looks_finished` | **FAIL** (run 47103186460) | PASS |
+| `PrimaryActionBrushTests.The_primary_action_colour_is_the_accent_in_every_theme` (7 themes) | **FAIL** ×7 (47100585531) | PASS |
+| Harness: 80 baseline screenshots present | n/a (new) | PASS (listed in the log of 47104342610) |
+
+Totals after: Core 207, Desktop 242, Integration 712, all three jobs green, startup self-check exit code 0.
+Screenshots `gallery-cyan-100.png`, `gallery-imperial-100.png`, `gallery-titanium-100.png` and `mymods-13-details.png` read.
+
 ## Undefined resource names (PR #95)
 
 Branch `fix/danger-brush` from `main` at 16ce19c.
