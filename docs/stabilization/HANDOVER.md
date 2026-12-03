@@ -7,7 +7,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Branch:** `stabilization/s08-obsidian-pro` from `4fa9e62`.
 - **Changed:** original cyan shard source in `branding/`; shared app and installer icon in `Assets/ObsidianMM.ico`; Obsidian Pro's primary button colours, theme resources and tests.
 - **Result:** The eighth theme adds gold primary buttons and keeps the cyan focus colour. The icon is shared by the app, window, sidebar and both installers.
-- **Status:** HOLD for owner approval of the branding. See [TEST_MATRIX.md](TEST_MATRIX.md#s08-branding-and-obsidian-pro) for build and test evidence. Production signing remains a release gate.
+- **Status:** [PR #100](https://github.com/Agent690/ObsidianMM/pull/100) passed [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795) with 1,217 tests. HOLD for owner approval of the branding. Production signing remains a release gate. See [TEST_MATRIX.md](TEST_MATRIX.md#s08-branding-and-obsidian-pro).
 
 ## Where things stand (Obsidian Glass V2: U11 Task Center, 2026-12-03)
 
