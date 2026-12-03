@@ -4,6 +4,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Diagnostics
+- Mod Doctor findings that block launching are shown in red again, and the finding cards and the log have their borders back.
 ### Easier to read
 - Text is larger: captions and small labels are 14, normal text 15 and section titles 15, so headings stand out from the text under them.
 - The sidebar keeps its spacing after compact spacing is turned off.

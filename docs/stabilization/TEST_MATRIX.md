@@ -11,6 +11,19 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Undefined resource names (PR #95)
+
+Branch `fix/danger-brush` from `main` at 16ce19c.
+
+| Test | Before (run 47095095003) | After (run 47096233562) |
+|---|---|---|
+| `ResourceKeyTests.Every_dynamic_resource_a_view_uses_is_defined` (7 themes) | **FAIL** ×7: `DangerBrush`, `BorderBrush` | PASS |
+
+Totals after: Core 207, Desktop 235, Integration 671, all three jobs green, startup self-check exit code 0.
+Screenshot `diagnostics-1-doctor-and-storage.png` read: the finding cards have borders again. A blocking finding is
+not in the screenshot fixtures, so its red is shown by the test, not by a screenshot.
+
+
 ## UI audit (PR #91) and sidebar spacing (PR #94)
 
 #91: branch `fix/ui-audit` from `main` at 14813c9, merged as ae4cb28. Its first run was cancelled by the next push, so

@@ -2,11 +2,25 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (UI audit and sidebar spacing, 2026-12-03)
+## Where things stand (undefined resource names, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Branch:** `fix/danger-brush` from `main` at 16ce19c; PR #95 (draft)
+- **Completed:** BUG-024. Diagnostics used `DangerBrush` and `BorderBrush`, which no theme defines, so blocking Mod
+  Doctor findings were not red and the finding cards and log had no border. They now use `ErrorBrush` and
+  `BorderSubtleBrush`. `ResourceKeyTests` checks every `{DynamicResource}` in every theme from now on
+- **Tests:** before: run 47095095003 (fails in all 7 themes). After: run 47096233562, all green: Core 207, Desktop 235,
+  Integration 671, self-check exit 0
+- **Not verified:** a blocking finding on screen (no fixture produces one; the test covers the colour)
+- **Note:** the Obsidian Glass V2 blueprint names this colour `DangerBrush`; the code uses `ErrorBrush`. One name should be
+  chosen before U01
+- **Owner approval:** needed to merge #95
+
+## Earlier: UI audit and sidebar spacing (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; the owner asked for a UI audit with text-size fixes
-- **Branches:** `fix/ui-audit` (PR #91, merged as ae4cb28) and `fix/sidebar-spacing` (PR #94, draft, from `main` at 16ce19c)
+- **Branches:** `fix/ui-audit` (PR #91, merged as ae4cb28) and `fix/sidebar-spacing` (PR #94, merged as ef3af83)
 - **Completed:** text sizes raised (captions 14, body and window text 15, section titles 15, page titles 26; no text
   below 14); the sidebar list no longer virtualizes; the mod details card holds its file list; dark drop-down lists;
   the Diagnostics log wraps; a long game name in the top bar ends in "…". #94: sidebar items keep their height after
@@ -15,8 +29,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   Integration 671, self-check exit 0
 - **Not verified:** turning compact spacing on and off by hand on a real Windows desktop; BUG-023 (empty space in the
   Check and launch card) is open
-- **Owner action:** review #94; delete the temporary branch `ci/ui-audit-tests-first`
-- **Owner approval:** needed to merge #94
+- **Owner action:** delete the temporary branch `ci/ui-audit-tests-first`
+- **Owner approval:** given: #94 merged on 2026-12-03
 
 ## Earlier: appearance storage failures (2026-12-03)
 
