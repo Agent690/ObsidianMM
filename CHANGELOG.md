@@ -4,6 +4,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Task Center
+- A Tasks button in the top bar opens the Task Center: downloads and changes being applied, in Active, Queued, Completed and Failed tabs. Cancel and Retry appear where a task allows them.
+
 ### Window frame
 - The sidebar shows the logo, and in a narrow window it shows icons only.
 - The top bar has labelled Game and Profile drop-downs. Choosing a profile shows its changes on My Mods first, as on the Profiles page.

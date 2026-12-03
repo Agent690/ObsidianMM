@@ -2,7 +2,36 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (Obsidian Glass V2: U02 shell frame, 2026-12-03)
+## Where things stand (Obsidian Glass V2: U11 Task Center, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** Obsidian Glass V2, ticket U11; the owner said "start next step" on 2026-12-03
+- **Branch:** `ui/u11-task-center`, built on `ui/u02-shell` (#97) and `ui/u01-controls` (#96), neither merged yet; PR #98
+  (draft) against main, so it shows their commits until they are merged
+- **Completed:** a Tasks button in the top bar ("Tasks", or "Tasks 2" while two run) opens the Task Center, a drawer on
+  the right, closed by default; Escape, a click outside, its close button or the Game or Profile drop-down closes it.
+  Tabs Active, Queued, Completed and Failed with counts (the U01 segmented control); each task shows its name, a status
+  pill in the source's words and its progress or reason. Real tasks only: the download queue and a change being
+  applied on My Mods while it runs. Cancel and Retry are the queue's own commands and appear only where they apply;
+  there is no pause, because the queue has none (cancelling keeps the partial file). The right panel stays as it is:
+  turning it into the drawer is still an owner decision in the blueprint
+- **Also fixed:** the Tasks button had pushed "Verified on this PC" off the top bar at 1280 wide. The search button is
+  now "Search · Ctrl+K" (full wording in its tooltip and name), and the harness fails any 1280-wide screenshot at the
+  default size whose top-bar chips don't fit (`CheckTopBarFits`)
+- **Changed files:** `TaskCenterViewModel.cs`, `ShellViewModel.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, the
+  screenshot harness; `TaskCenterTests` (Desktop), `TaskCenterXamlTests` (Integration), both new; two
+  `DownloadsViewModelTests` fakes became internal and count retries
+- **Tests:** before: run 47113149516 (17 new cases fail; the no-Pause case passes). Top-bar check first: run 47115878974
+  (screenshot step fails). After: run 47116874258, all green: Core 207, Desktop 256, Integration 741, self-check exit 0;
+  `task-center.png` read before and after the top-bar fix
+- **Not verified:** the drawer with real downloads (the harness's queue is empty, so the screenshot shows empty tabs;
+  the tests cover grouping, cancel and retry); mouse and keyboard on a real desktop. No notifications tab yet: the
+  blueprint's done-when for U11 doesn't require it
+- **Next required action:** the owner reviews #96, #97, then #98. Next per the blueprint: U03–U10 page tickets (several
+  are marked for Codex) or U04 (My Mods) for Claude Code
+- **Owner approval:** needed to merge
+
+## Earlier: Obsidian Glass V2: U02 shell frame (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2, ticket U02; the owner said "start" on 2026-12-03

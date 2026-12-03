@@ -11,6 +11,26 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Obsidian Glass V2: U11 Task Center (PR #98)
+
+Branch `ui/u11-task-center`, built on `ui/u02-shell` (#97).
+
+| Test | Before | After (run 47116874258) |
+|---|---|---|
+| `TaskCenterTests.Downloads_are_grouped_into_active_queued_completed_and_failed` | **FAIL** (run 47113149516) | PASS |
+| `TaskCenterTests.Choosing_a_tab_shows_its_tasks_with_their_state_and_reason` | **FAIL** (47113149516) | PASS |
+| `TaskCenterTests.Cancel_and_retry_go_to_the_download_queue_and_only_where_they_apply` | **FAIL** (47113149516) | PASS |
+| `TaskCenterTests.A_change_being_applied_on_my_mods_is_an_active_task_while_it_runs` | **FAIL** (47113149516) | PASS |
+| `TaskCenterTests.Each_tab_says_when_it_is_empty` | **FAIL** (47113149516) | PASS |
+| `TaskCenterTests.The_drawer_is_closed_until_opened_and_the_tasks_button_shows_the_running_count` | **FAIL** (47113149516) | PASS |
+| `TaskCenterTests.Without_running_tasks_the_button_just_says_tasks` | **FAIL** (47113149516) | PASS |
+| `TaskCenterXamlTests.The_task_center_is_in_the_window` (10 cases) | **FAIL** ×10 (47113149516) | PASS |
+| `TaskCenterXamlTests.The_task_center_offers_no_pause_because_the_queue_has_none` | PASS (already true) | PASS |
+| Harness `CheckTopBarFits` (every 1280-wide screenshot at the default size) | **FAIL**: screenshot step exits 0xE0434352 (run 47115878974) | PASS |
+
+Totals after: Core 207, Desktop 256, Integration 741, all three jobs green, startup self-check exit code 0.
+Screenshot `task-center.png` read before and after the top-bar fix.
+
 ## Obsidian Glass V2: U02 shell frame (PR #97)
 
 Branch `ui/u02-shell`, built on `ui/u01-controls` (#96).
