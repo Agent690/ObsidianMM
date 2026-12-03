@@ -5,7 +5,7 @@
 - **Branch and baseline:** `ui/u03-overview` from `c73e2e4`. U02 shell and U11 Task Center are merged.
 - **Changed:** `Views/OverviewView.xaml` groups the active game and two-by-two summary beside a dedicated Quick actions column. Quick actions take the full page width before a game is added. The existing verification, launch, backup-before-launch and next-step bindings drive the page.
 - **Evidence:** `Harness/ShellHarness.cs` adds no-game and large-interface screenshots alongside the existing standard and narrow fixture screenshots. Commands and status still come from the existing view models.
-- **Status:** HOLD for Windows CI and visual review. See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).
+- **Status:** Windows checks and Overview visual review passed on `f95dea7`. HOLD for owner review in [PR #103](https://github.com/Agent690/ObsidianMM/pull/103). See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).
 - **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.

@@ -6,7 +6,8 @@ Validate the existing active game, profile, verification status, launch and back
 
 - `git diff --check` and XAML parsing with binding and resource checks passed locally.
 - Windows CI runs locked restore, Release build, format verification and the test suite. The existing screenshot harness (`--screenshots`) records `overview-no-game.png`, `overview-1-game.png`, `cyan-overview-1000x700-narrow.png` and `overview-1280x900-large-interface.png`.
-- Review wrapping, the Quick actions placement and the launch controls in the Windows images before marking PASS. No real games or saves are used.
+- [Windows CI on `f95dea7`](https://github.com/Agent690/ObsidianMM/actions/runs/47186754477) passed 1,217 tests (Core 209, Desktop 261, Integration 747), startup self-check, documentation and packaging.
+- Compared the standard, narrow, largest interface size and no-game [Windows screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47186754477/artifacts/15766497232). Quick actions, game details and launch controls fit horizontally. Summary tiles scroll vertically when needed. The shared top-bar verification chip is still clipped in the narrow layout, as in the baseline. No real games or saves were used.
 
 ## S08 branding and Obsidian Pro
 
