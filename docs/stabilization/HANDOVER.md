@@ -2,13 +2,22 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (theme per game, 2026-12-03)
+## Where things stand (appearance storage failures, 2026-12-03)
+
+- **Agent:** Codex
+- **Branch:** `fix/appearance-storage-failures` from `main` at `14813c9`.
+- **Changed:** `AppearanceViewModel.cs`, `PerGameThemeTests.cs`, the changelog and stabilization records.
+- **Result:** A failed game-theme read keeps the saved override and shows the shared theme. Apply skips unchanged settings. If the shared settings save and the game theme fails, the status reports both outcomes. Retry and Cancel use the saved state.
+- **Evidence:** See [TEST_MATRIX.md](TEST_MATRIX.md#appearance-storage-failures). The tests inject read and write failures into the game-theme store.
+- **Release:** HOLD pending signing, Windows 10/11 desktop checks and real-game evidence.
+
+## Earlier: theme per game (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: "optional per-game
   preference"), MISS-017
 - **Branch:** `feature/per-game-theme` from `main` at 0640e84
-- **Pull request:** #90 (draft)
+- **Pull request:** #90, merged as `14813c9`.
 - **Completed:** Settings → Appearance shows "Use this theme only for <game>" while a game is in use. Apply keeps the
   selected theme for that game alone; other games keep the shared theme; size, spacing, glow and reduced effects stay
   shared. Turning it off previews the shared theme, and Apply forgets the game's theme. Switching game shows that game's
@@ -22,8 +31,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   47082681262, all green: Core 207, Desktop 224, Integration 663, self-check exit 0;
   `settings-game-theme-stellar-blade.png` read, and the harness checks that Wukong shows the shared theme afterwards
 - **Not verified:** a real restart on Windows (covered by a new store on the same database in the Integration test)
-- **Next required action:** the owner reviews #90
-- **Owner approval:** needed to merge
+- **Owner approval:** #90 merged on 2026-12-03.
 
 ## Earlier: quick game switch (2026-12-03)
 
@@ -556,8 +564,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
    (MISS-004, D-005). The S07 installer icon follows from it.
 3. **S09:** the reference-PC `--measure` run (owner).
 4. **Decisions:** MISS-002 (Nexus registration), MISS-003 (signing).
-5. **UI, not release-blocking:** per-game theme, density, saved filters between runs, sorting, a task centre and
-   notification centre, quick game switch, Simple/Advanced views (DESIGN_SYSTEM.md).
+5. **Optional UI:** task history, notification centre and Simple/Advanced/Expert views (DESIGN_SYSTEM.md).
 6. **S10–S11** follow the roadmap. S10 needs the owner's PC and real games.
 
 ## How to work in this repository

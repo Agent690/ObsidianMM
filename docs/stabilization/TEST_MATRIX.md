@@ -11,6 +11,13 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Appearance storage failures
+
+Branch `fix/appearance-storage-failures` from `main` at `14813c9`.
+
+- Four regressions use fixture stores: failed load, failed write followed by Cancel or retry, and shared-only Apply when the game-theme store rejects writes. All four failed against the original view model.
+- Local view-model check: `dotnet test <scratch>/ThemeAudit.Tests.csproj --no-restore` links the production appearance classes and `PerGameThemeTests.cs` and uses a fake theme applier. This check runs without WPF.
+
 ## Theme per game (PR #90)
 
 Branch `feature/per-game-theme` from `main` at 0640e84.
