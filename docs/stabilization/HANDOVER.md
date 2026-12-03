@@ -35,6 +35,23 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Next required action:** owner items in "What is left"
 - **Owner approval:** given: #84 merged on 2026-12-03
 
+## Where things stand (save-restore approval and rollback finalization, 2026-12-03)
+
+- **Agent:** Codex
+- **Phase:** Owner-requested safety follow-up. S11 remains open.
+- **Branch:** `fix/save-restore-and-rollback-safety`
+- **Starting commit:** main at 1b8d5d6
+- **Latest implementation commit:** 2f97f0a
+- **Pull request:** [#87](https://github.com/Agent690/ObsidianMM/pull/87), ready for review
+- **Completed:** Save restore checks the approved paths and hashes before making changes. Recovery can finish an already-recorded rollback without writing game files.
+- **Changed files:** `SaveSnapshots.cs`, `SaveBackupService.cs`, `BackupsViewModel.cs`, `DeploymentJournal.cs`, `DeploymentCoordinator.cs`, and the save and recovery tests.
+- **Confirmed defects:** BUG-014 and BUG-015. Four test-first fixture cases failed. [Before 47066953665](https://github.com/Agent690/ObsidianMM/actions/runs/47066953665)
+- **Tests:** All Windows CI jobs passed (Core 206, Desktop 203, Integration 643). Locked restore, Release cross-build (zero warnings and errors), Core 206, Integration 643 and formatting passed on Linux. Desktop and Windows-specific assertions ran in CI. [After 47067281492](https://github.com/Agent690/ObsidianMM/actions/runs/47067281492)
+- **Remaining problems:** Real-game and consumer Windows verification remain open.
+- **Security risks:** None introduced by these changes.
+- **Next required action:** Owner review. PASS for PR verification. HOLD for merge and release.
+- **Owner approval:** Waiting
+
 ## Earlier: archive worker wording (2026-12-03)
 
 - **Agent:** Claude Code

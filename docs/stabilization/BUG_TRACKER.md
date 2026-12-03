@@ -2,6 +2,13 @@
 
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
+## Save-restore approval and rollback finalization (#87)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-014 | Medium | Save restore | The save folder could change after preview and confirmation could apply a different restore plan. | `SaveBackupService`, `BackupsViewModel`, `SaveBackupTests` | New or changed saves, [before 47066953665](https://github.com/Agent690/ObsidianMM/actions/runs/47066953665) | The service now compares the exact previewed paths and hashes before writing or creating a pre-restore backup. A stale preview requires fresh approval. [After 47067281492](https://github.com/Agent690/ObsidianMM/actions/runs/47067281492) |
+| BUG-015 | Medium | Deployment recovery | An already-finished rollback could leave SQLite marked running if finalization stopped partway. | `DeploymentJournal`, `DeploymentCoordinator`, `JournalDamageTests` | Startup and targeted recovery, [before 47066953665](https://github.com/Agent690/ObsidianMM/actions/runs/47066953665) | Recovery reconciles the stored state and archives a clean terminal rollback without replaying file changes. A damaged journal still blocks for review. [After 47067281492](https://github.com/Agent690/ObsidianMM/actions/runs/47067281492) |
+
 ## CQA-05 archive worker follow-up (#75)
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
