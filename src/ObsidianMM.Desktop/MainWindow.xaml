@@ -212,7 +212,8 @@
                                  Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
                       <StackPanel>
                         <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis">
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding RootPath}">
                           <Run Text="{Binding StatusText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding RootPath, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>
