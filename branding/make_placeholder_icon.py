@@ -17,7 +17,7 @@ def mark(size):
     return img.resize((size,size),Image.LANCZOS)
 src=mark(1024); src.save('branding/obsidianmm-placeholder-1024.png')
 sizes=[16,20,24,32,40,48,64,128,256]
-mark(256).save('src/ObsidianMM.Desktop/Assets/ObsidianMM.ico',sizes=[(x,x) for x in sizes])
+mark(256).save('/tmp/obsidianmm-placeholder.ico',sizes=[(x,x) for x in sizes])
 mark(256).save('/tmp/icon-preview-256.png')
 # preview sheet
 sheet=Image.new('RGBA',(sum(sizes)+20*len(sizes)+20,276),(40,40,40,255))
@@ -25,5 +25,5 @@ x=20
 for z in sizes:
     sheet.paste(mark(z),(x,10),mark(z)); x+=z+20
 sheet.save('/tmp/icon-sizes.png')
-print(open('src/ObsidianMM.Desktop/Assets/ObsidianMM.ico','rb').read()[:6])
-im=Image.open('src/ObsidianMM.Desktop/Assets/ObsidianMM.ico'); print(im.info.get('sizes'))
+print(open('/tmp/obsidianmm-placeholder.ico','rb').read()[:6])
+im=Image.open('/tmp/obsidianmm-placeholder.ico'); print(im.info.get('sizes'))

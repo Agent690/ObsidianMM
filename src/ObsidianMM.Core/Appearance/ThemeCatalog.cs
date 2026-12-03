@@ -1,7 +1,7 @@
 namespace ObsidianMM.Core.Appearance;
 
 /// <summary>
-/// The seven premium themes (docs/DESIGN_SYSTEM.md, V3.3 premium collection). IDs are stable and persisted.
+/// The appearance themes (docs/DESIGN_SYSTEM.md). IDs are stable and persisted.
 /// Theme names describe colours only; they do not imply that any game is supported.
 /// </summary>
 public static class ThemeCatalog
@@ -17,6 +17,8 @@ public static class ThemeCatalog
         Create("imperial", "Imperial Gold", "Obsidian black and metallic gold.", "#0B0906", "#211C13", "#D4AF37", "#FFE4A0"),
         Create("titanium", "Titanium Platinum", "Graphite black and platinum silver.", "#090C10", "#181D24", "#BFC7D2", "#F1F3F5"),
         Create("celestial", "Celestial Dynasty", "Black stone, antique gold and imperial red.", "#0C0907", "#211A14", "#C6A15B", "#B91C1C"),
+        Create("obsidian-pro", "Obsidian Pro", "Dark glass with cyan selection and gold primary actions.", "#0B1117", "#141C24", "#1CE8EA", "#F5B82E")
+            with { PrimaryActionOverride = ColorRgb.Parse("#F5B82E") },
     ];
 
     public static ThemePalette Default => Find(DefaultId)!;

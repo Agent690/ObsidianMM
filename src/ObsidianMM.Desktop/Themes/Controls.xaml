@@ -176,11 +176,11 @@
     </Setter>
   </Style>
 
-  <!-- Primary action: accent fill with contrast-checked text colour. -->
+  <!-- Primary action: theme fill with contrast-checked text colour. -->
   <!-- The one main action of a view (Launch, Apply, Confirm). PrimaryButton is the same style under its V2 name. -->
   <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource SubtleButton}">
     <Setter Property="Background" Value="{DynamicResource PrimaryActionBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimaryActionBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Template">
@@ -193,7 +193,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource PrimaryActionHoverBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />

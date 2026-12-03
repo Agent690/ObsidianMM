@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
-  <!-- Settings → Appearance: seven themes, interface size, live preview, glow and reduced effects. -->
+  <!-- Settings → Appearance: themes, interface size, live preview, glow and reduced effects. -->
   <DataTemplate DataType="{x:Type vm:AppearanceViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel MaxWidth="1100" HorizontalAlignment="Left">

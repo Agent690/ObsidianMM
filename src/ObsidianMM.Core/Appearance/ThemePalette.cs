@@ -23,6 +23,9 @@ public sealed record ThemePalette(
     private static readonly ColorRgb NeutralSecondary = ColorRgb.Parse("#B4BEC8");
     private static readonly ColorRgb NeutralMuted = ColorRgb.Parse("#9AA4AE");
 
+    /// <summary>Overrides the accent fill for primary buttons only.</summary>
+    public ColorRgb? PrimaryActionOverride { get; init; }
+
     public ThemeTokens Derive()
     {
         var secondary = Canvas.Mix(Panel, 0.5);
@@ -52,7 +55,10 @@ public sealed record ThemePalette(
             TextMuted: textMuted,
             Success: ColorRgb.Parse("#3DDC97"),
             Warning: ColorRgb.Parse("#F5C451"),
-            Error: ColorRgb.Parse("#FF6B6B"));
+            Error: ColorRgb.Parse("#FF6B6B"))
+        {
+            PrimaryActionOverride = PrimaryActionOverride,
+        };
     }
 
     /// <summary>Mixes towards white in small steps until the colour reaches <paramref name="minimum"/> on every surface.</summary>
@@ -90,6 +96,14 @@ public sealed record ThemeTokens(
     ColorRgb Warning,
     ColorRgb Error)
 {
+    internal ColorRgb? PrimaryActionOverride { get; init; }
+
+    public ColorRgb PrimaryAction => PrimaryActionOverride ?? Accent;
+
+    public ColorRgb PrimaryActionHover => PrimaryActionOverride?.Mix(ColorRgb.White, 0.2) ?? AccentHover;
+
+    public ColorRgb OnPrimaryAction => PrimaryActionOverride is null ? OnAccent : Canvas;
+
     public IReadOnlyList<ColorRgb> Surfaces => [Canvas, Secondary, Panel, Elevated];
 
     /// <summary>Lowest contrast of a foreground colour against any surface the UI draws it on.</summary>

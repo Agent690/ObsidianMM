@@ -51,10 +51,10 @@ public class ThemeCatalogTests(ITestOutputHelper output)
     public static TheoryData<string> ThemeIds => new(ThemeCatalog.All.Select(t => t.Id));
 
     [Fact]
-    public void Contains_the_seven_approved_themes_with_cyan_as_default()
+    public void Contains_eight_themes_with_cyan_as_default()
     {
         Assert.Equal(
-            new[] { "cyan", "neon", "crimson", "phantom", "imperial", "titanium", "celestial" },
+            new[] { "cyan", "neon", "crimson", "phantom", "imperial", "titanium", "celestial", "obsidian-pro" },
             ThemeCatalog.All.Select(t => t.Id));
         Assert.Equal("cyan", ThemeCatalog.Default.Id);
     }
@@ -67,6 +67,16 @@ public class ThemeCatalogTests(ITestOutputHelper output)
         Assert.Equal("#1A1014", phantom.Panel.ToHex());
         Assert.Equal("#FF2438", phantom.Accent.ToHex());
         Assert.Equal("#870D20", phantom.SecondaryAccent.ToHex());
+    }
+
+    [Fact]
+    public void Obsidian_Pro_primary_action_text_remains_readable_on_hover()
+    {
+        var tokens = Assert.IsType<ThemePalette>(ThemeCatalog.Find("obsidian-pro")).Derive();
+        Assert.Equal("#F5B82E", tokens.PrimaryAction.ToHex());
+        Assert.Equal("#0B1117", tokens.OnPrimaryAction.ToHex());
+        Assert.True(ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryAction) >= ThemePalette.MinimumTextContrast);
+        Assert.True(ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryActionHover) >= ThemePalette.MinimumTextContrast);
     }
 
     [Theory]

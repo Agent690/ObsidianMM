@@ -1,5 +1,16 @@
 # Test matrix
 
+## S08 branding and Obsidian Pro
+
+Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.
+
+- Before implementation, `dotnet test tests/ObsidianMM.Core.Tests -p:NuGetAudit=false --filter FullyQualifiedName~Contains_eight_themes_with_cyan_as_default` failed because the catalog listed seven themes.
+- The catalog contrast suite covers all eight themes. New tests check Obsidian Pro's primary action and hover contrast, retained cyan focus, and the original themes' primary button colours.
+- The shared ICO contains 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames. Both installer formats use that asset through the release scripts.
+- Linux commands: `dotnet restore ObsidianMM.slnx --locked-mode -p:EnableWindowsTargeting=true -p:NuGetAudit=false`, `dotnet build ObsidianMM.slnx -c Release --no-restore -p:EnableWindowsTargeting=true`, `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build` and `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`. The cross-build had zero warnings or errors. Core 209 and Integration 747 passed, and formatting passed.
+- [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795) for implementation `d0a854d` passed Core 209, Desktop 261, Integration 747, startup self-check, scans and EXE/MSI installer checks. Four package/SBOM checksums matched. All nine source icon frames were found byte-for-byte in the app EXE, setup EXE and MSI.
+- [Windows screenshot artifact](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795/artifacts/15745217021): checked the Obsidian Pro Overview and control gallery for the cyan focus, gold primary button with dark text and new sidebar icon. The screenshots use fixture data.
+
 ## Save recovery lifecycle
 
 Branch `fix/save-recovery-lifecycle` from `f1991f6`.

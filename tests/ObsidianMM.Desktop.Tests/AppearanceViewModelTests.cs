@@ -31,7 +31,7 @@ public class AppearanceViewModelTests
     }
 
     [Fact]
-    public void Offers_all_seven_themes()
+    public void Offers_all_catalog_themes()
     {
         var (vm, _, _) = Create();
         Assert.Equal(ThemeCatalog.All.Select(t => t.Id), vm.Themes.Select(t => t.Id));

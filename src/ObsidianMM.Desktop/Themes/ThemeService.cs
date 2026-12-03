@@ -136,9 +136,9 @@ public sealed class ThemeService : IThemeApplier
         Add("Warning", tokens.Warning);
         Add("Error", tokens.Error);
 
-        // The one main action per view (Obsidian Glass V2). The accent in every theme until a theme with its own primary
-        // colour is approved, so nothing changes on screen.
-        dict["PrimaryActionBrush"] = dict["AccentBrush"];
+        Add("PrimaryAction", tokens.PrimaryAction);
+        Add("PrimaryActionHover", tokens.PrimaryActionHover);
+        Add("OnPrimaryAction", tokens.OnPrimaryAction);
 
         // Panels and the palette backdrop are solid colours, never see-through, so text on them is drawn sharply
         // and nothing behind shows through it (D-023). With effects on, glass is the colour that 80 % panel over the

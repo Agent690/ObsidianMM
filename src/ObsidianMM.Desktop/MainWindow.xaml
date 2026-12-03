@@ -59,7 +59,7 @@
       <Border Grid.Column="0" Grid.RowSpan="2" Background="{DynamicResource SecondaryBrush}"
               BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,1,0">
         <DockPanel Margin="12,16">
-          <!-- Logo and wordmark. The icon is the placeholder until the owner approves the logo (MISS-004, D-009). -->
+          <!-- Logo and wordmark share the application icon. -->
           <DockPanel DockPanel.Dock="Top" Margin="6,0,0,20">
             <Image DockPanel.Dock="Left" Source="Assets/ObsidianMM.ico" Width="32" Height="32" VerticalAlignment="Top"
                    RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="ObsidianMM logo"
