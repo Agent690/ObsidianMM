@@ -36,6 +36,12 @@ public sealed class SaveBackupTests : DeploymentFixture
     private SaveBackupService Service(int keep = 10, long free = long.MaxValue, IFaultInjector? faults = null) =>
         new(_store, Paths, Probe, GameProfiles.Find, _localAppData, null, null, _ => free, keep, faults);
 
+    private async Task<SaveRestoreResult> RestoreFromCurrentPreviewAsync(SaveBackupService service, long snapshotId)
+    {
+        var preview = await service.PreviewRestoreAsync(_known, snapshotId, CancellationToken.None);
+        return await service.RestoreAsync(_known, preview, CancellationToken.None);
+    }
+
     private static void Write(string root, string relative, string content)
     {
         var path = Path.Combine(root, relative.Replace('\\', Path.DirectorySeparatorChar));
@@ -73,7 +79,7 @@ public sealed class SaveBackupTests : DeploymentFixture
         Probe.Running = true;
 
         await Assert.ThrowsAsync<SaveBackupException>(() => Service().CreateAsync(_known, "Second", SnapshotKind.Manual, CancellationToken.None));
-        var result = await Service().RestoreAsync(_known, snapshot.Id, CancellationToken.None);
+        var result = await RestoreFromCurrentPreviewAsync(Service(), snapshot.Id);
 
         Assert.False(result.Succeeded);
         Assert.Equal("changed", File.ReadAllText(Path.Combine(_gameSaves, SteamId, "ArchiveSaveFile.1.sav")));
@@ -106,7 +112,7 @@ public sealed class SaveBackupTests : DeploymentFixture
         Assert.Equal(new[] { $@"game: {SteamId}\ArchiveSaveFile.2.sav" }, preview.Added);
         Assert.Equal(new[] { $@"game: {SteamId}\ArchiveSaveFile.3.sav" }, preview.Removed);
 
-        var result = await service.RestoreAsync(_known, snapshot.Id, CancellationToken.None);
+        var result = await service.RestoreAsync(_known, preview, CancellationToken.None);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.Equal(good.Item1, Folder(_gameSaves));
@@ -114,7 +120,7 @@ public sealed class SaveBackupTests : DeploymentFixture
         Assert.Equal(SnapshotKind.BeforeRestore, result.Before!.Kind);
 
         // The pre-restore snapshot holds what was there, so the restore itself can be undone.
-        Assert.True((await service.RestoreAsync(_known, result.Before.Id, CancellationToken.None)).Succeeded);
+        Assert.True((await RestoreFromCurrentPreviewAsync(service, result.Before.Id)).Succeeded);
         Assert.Equal(broken.Item1, Folder(_gameSaves));
     }
 
@@ -175,7 +181,7 @@ public sealed class SaveBackupTests : DeploymentFixture
     {
         var (good, game, appData) = await Diverged();
         await Assert.ThrowsAsync<SimulatedCrashException>(() =>
-            Service(faults: new CrashOnHit(point, hit)).RestoreAsync(_known, good.Id, CancellationToken.None));
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(point, hit)), good.Id));
 
         var resumed = Service().ResumeInterrupted(_known); // the next start
 
@@ -193,7 +199,7 @@ public sealed class SaveBackupTests : DeploymentFixture
     {
         var (good, _, _) = await Diverged();
         await Assert.ThrowsAsync<SimulatedCrashException>(() =>
-            Service(faults: new CrashOnHit(FaultPoint.AfterMove, 2)).RestoreAsync(_known, good.Id, CancellationToken.None));
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterMove, 2)), good.Id));
         foreach (var file in Directory.EnumerateFiles(_gameSaves, "*.sav", SearchOption.AllDirectories))
         {
             File.WriteAllText(file, string.Empty); // what an unflushed write can look like after power loss
@@ -212,7 +218,7 @@ public sealed class SaveBackupTests : DeploymentFixture
     {
         var (good, _, _) = await Diverged();
         await Assert.ThrowsAsync<SimulatedCrashException>(() =>
-            Service(faults: new CrashOnHit(FaultPoint.AfterMove, 1)).RestoreAsync(_known, good.Id, CancellationToken.None));
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterMove, 1)), good.Id));
         Write(_gameSaves, $@"{SteamId}\NewAfterCrash.sav", "new progress");
         var before = Folder(_gameSaves);
 
@@ -229,7 +235,7 @@ public sealed class SaveBackupTests : DeploymentFixture
     {
         var (good, _, _) = await Diverged();
         await Assert.ThrowsAsync<SimulatedCrashException>(() =>
-            Service(faults: new CrashOnHit(FaultPoint.AfterMove, 1)).RestoreAsync(_known, good.Id, CancellationToken.None));
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterMove, 1)), good.Id));
         var broken = (Folder(_gameSaves), Folder(_appDataSaves)); // half restored
         File.Delete(Path.Combine(SnapshotFolder(good), "appdata", "settings.sav")); // and the snapshot is damaged meanwhile
         var snapshots = _store.List(Installation.Id).Count;
@@ -245,7 +251,7 @@ public sealed class SaveBackupTests : DeploymentFixture
 
         // The way out: restore the pre-restore snapshot.
         var before = _store.List(Installation.Id).Single(x => x.Kind == SnapshotKind.BeforeRestore);
-        Assert.True((await Service().RestoreAsync(_known, before.Id, CancellationToken.None)).Succeeded);
+        Assert.True((await RestoreFromCurrentPreviewAsync(Service(), before.Id)).Succeeded);
         Assert.Null(Service().ResumeInterrupted(_known));
     }
 
@@ -258,7 +264,7 @@ public sealed class SaveBackupTests : DeploymentFixture
         var expected = Folder(_gameSaves);
         expected[Path.Combine(SteamId, "ArchiveSaveFile.3.sav")] = "played on after the preview";
 
-        var result = await service.RestoreAsync(_known, good.Id, CancellationToken.None);
+        var result = await RestoreFromCurrentPreviewAsync(service, good.Id);
 
         Assert.False(result.Succeeded);
         Assert.Contains("ArchiveSaveFile.3.sav", result.Message, StringComparison.Ordinal);
@@ -314,7 +320,7 @@ public sealed class SaveBackupTests : DeploymentFixture
         var before = Folder(_gameSaves);
 
         var preview = await Service().PreviewRestoreAsync(_known, snapshot.Id, CancellationToken.None);
-        var result = await Service().RestoreAsync(_known, snapshot.Id, CancellationToken.None);
+        var result = await Service().RestoreAsync(_known, preview, CancellationToken.None);
 
         Assert.False(preview.CanRestore);
         Assert.False(result.Succeeded);
@@ -364,7 +370,7 @@ public sealed class SaveBackupTests : DeploymentFixture
         await service.CreateAsync(_known, "Newer", SnapshotKind.Manual, CancellationToken.None);
         Write(_gameSaves, $@"{SteamId}\ArchiveSaveFile.1.sav", "changed");
 
-        var result = await service.RestoreAsync(_known, oldest.Id, CancellationToken.None);
+        var result = await RestoreFromCurrentPreviewAsync(service, oldest.Id);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.Equal("chapter one", File.ReadAllText(Path.Combine(_gameSaves, SteamId, "ArchiveSaveFile.1.sav")));

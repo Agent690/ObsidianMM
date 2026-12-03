@@ -124,7 +124,7 @@ public sealed class DeploymentJournal
         stream.Flush(flushToDisk: true);
     }
 
-    /// <summary>Journals that never reached commit, rolled-back or blocked-and-acknowledged state.</summary>
+    /// <summary>Active journals, including those that still need their terminal state recorded in the database.</summary>
     public IReadOnlyList<JournalState> ReadPending()
     {
         if (!Directory.Exists(_directory))
@@ -135,7 +135,7 @@ public sealed class DeploymentJournal
         return Directory.EnumerateFiles(_directory, "*" + Extension, SearchOption.TopDirectoryOnly)
             .Order(StringComparer.Ordinal)
             .Select(Read)
-            .Where(s => s is not null && s.Terminal != RolledBack)
+            .Where(s => s is not null)
             .Select(s => s!)
             .ToList();
     }
