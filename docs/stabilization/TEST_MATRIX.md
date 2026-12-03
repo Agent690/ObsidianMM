@@ -1,12 +1,5 @@
 # Test matrix
 
-## U06 Games
-
-- Before the change the four cases in `GamesViewXamlTests` failed locally at `0425068`. The test-only commit is also in [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47188654478).
-- `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true` cross-built the WPF app and desktop tests on Linux with zero warnings and errors.
-- `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests'` passed 96 tests locally.
-- Windows CI exercises the existing fixture detection and move checks, plus the new tests for exact path copying and for refusing to open an invalidated path. The screenshot harness covers before scan, candidate detected, game added and narrow layouts. Explorer and clipboard are represented by a test double for path-action tests.
-
 ## S08 branding and Obsidian Pro
 
 Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.
@@ -35,6 +28,14 @@ Get-Content -LiteralPath $report
 ```
 
 The probe uses a separate temporary profile and 10,000 synthetic mod records. Record the build commit, Windows edition and build, CPU, RAM, and the JSON results in this matrix. Check `search.searchMaxMs` against the 200 ms target and record first render, memory, idle CPU and theme switch timings. CI measurements are recorded separately from the reference-PC result.
+
+## U06 Games
+
+- Before the change the four cases in `GamesViewXamlTests` failed locally at `0425068`. The test-only commit is also in [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47188654478).
+- `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true` cross-built the WPF app and desktop tests on Linux with zero warnings and errors.
+- `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests'` passed 96 tests locally.
+- [Windows CI on `fee0870`](https://github.com/Agent690/ObsidianMM/actions/runs/47189107027) passed all 1,223 tests (Core 209, Desktop 263, Integration 751), startup self-check and packaging. Path-action tests use fixture folders and an Explorer and clipboard test double. Manual clipboard and Explorer interaction was not tested.
+- Reviewed the [four Games screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47189107027/artifacts/15768750333). Long fixture paths truncate, and card actions remain visible at the 1000-pixel width. The shared top-bar verification label still clips at that width, matching the prior UI baseline.
 
 ## Save recovery lifecycle
 
