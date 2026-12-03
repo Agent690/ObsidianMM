@@ -10,8 +10,8 @@ public sealed class SettingsSectionsXamlTests
     public void Interface_detail_has_one_choice_and_keeps_the_existing_preferences()
     {
         var view = ReadView();
-        var detail = Assert.Single(view.Descendants(Wpf + "ComboBox")
-            .Where(element => (string?)element.Attribute("AutomationProperties.Name") == "Interface detail"));
+        var detail = Assert.Single(view.Descendants(Wpf + "ComboBox"),
+            element => (string?)element.Attribute("AutomationProperties.Name") == "Interface detail");
         Assert.Equal("{Binding DisplayDetail, Mode=TwoWay}", (string?)detail.Attribute("SelectedItem"));
         Assert.Contains(view.Descendants(Wpf + "Slider"), element => (string?)element.Attribute("Value") == "{Binding UiScale, Mode=TwoWay}");
         Assert.Contains(view.Descendants(Wpf + "CheckBox"), element => (string?)element.Attribute("IsChecked") == "{Binding Compact, Mode=TwoWay}");
@@ -20,12 +20,12 @@ public sealed class SettingsSectionsXamlTests
     [Fact]
     public void Required_protections_are_read_only()
     {
-        var safety = Assert.Single(ReadView().Descendants()
-            .Where(element => (string?)element.Attribute("AutomationProperties.Name") == "Required protections"));
+        var safety = Assert.Single(ReadView().Descendants(),
+            element => (string?)element.Attribute("AutomationProperties.Name") == "Required protections");
         Assert.Equal(4, safety.Descendants(Wpf + "ContentControl")
             .Count(element => (string?)element.Attribute("Style") == "{StaticResource RequiredBadge}"));
-        Assert.Empty(safety.Descendants().Where(element =>
-            element.Name.LocalName is "CheckBox" or "RadioButton" or "ToggleButton" or "Button" or "ComboBox"));
+        Assert.DoesNotContain(safety.Descendants(), element =>
+            element.Name.LocalName is "CheckBox" or "RadioButton" or "ToggleButton" or "Button" or "ComboBox");
     }
 
     private static XDocument ReadView()
