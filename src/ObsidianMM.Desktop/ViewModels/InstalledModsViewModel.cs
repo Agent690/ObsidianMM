@@ -46,6 +46,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     private readonly IUrlOpener? _browser;
     private readonly Dictionary<long, UpdateCheckResult> _updateResults = [];
     private InstalledModRow? _detailsRow;
+    private InstalledModRow? _focusedRow;
     private string _detailsFilesSummary = string.Empty;
     private string _updateStatus = string.Empty;
 
@@ -81,6 +82,11 @@ public sealed class InstalledModsViewModel : ObservableObject
         ApplyPendingCommand = new AsyncRelayCommand(ApplyPendingAsync, () => CanApplyPending);
         CancelPendingCommand = new RelayCommand(CancelPending, () => _pending is not null && !_context.IsBusy);
         CloseDetailsCommand = new RelayCommand(() => LoadDetails(null));
+        ClearSelectionCommand = new RelayCommand(() => AllShownSelected = false);
+        ToggleSelectionCommand = new RelayCommand<InstalledModRow>(row => row!.IsSelected = !row.IsSelected, row => row is not null);
+        OpenDetailsCommand = new RelayCommand<InstalledModRow>(row => ShowDetails(row!), row => row is not null);
+        UninstallRowCommand = new AsyncRelayCommand<InstalledModRow>(
+            row => row!.UninstallCommand.ExecuteAsync(null), row => row is not null && Ready());
 
         _shownInstallationId = _context.ActiveGame.ActiveInstallation?.Id;
         LoadView();
@@ -99,6 +105,54 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
     public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
+
+    // ---- U04 (Obsidian Glass V2): the focused row for the keyboard, and the selection for the bulk bar. ----
+
+    /// <summary>The row the keyboard acts on (the list's current item). Selection for bulk actions is separate.</summary>
+    public InstalledModRow? FocusedRow
+    {
+        get => _focusedRow;
+        set => SetProperty(ref _focusedRow, value);
+    }
+
+    /// <summary>Selected rows among those shown; hidden rows never count and are never acted on.</summary>
+    public int SelectedCount => ShownMods.Count(m => m.IsSelected);
+
+    public bool HasSelection => SelectedCount > 0;
+
+    public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
+
+    /// <summary>The headers' select-all box: true when every shown row is selected, false when none, null for some.</summary>
+    public bool? AllShownSelected
+    {
+        get
+        {
+            var selected = SelectedCount;
+            return selected == 0 ? false : selected == ShownMods.Count ? true : null;
+        }
+
+        set
+        {
+            var select = value == true;
+            foreach (var row in ShownMods)
+            {
+                row.IsSelected = select;
+            }
+
+            RaiseSelection();
+        }
+    }
+
+    public IRelayCommand ClearSelectionCommand { get; private set; } = null!;
+
+    /// <summary>Space: selects or unselects the focused row.</summary>
+    public IRelayCommand<InstalledModRow> ToggleSelectionCommand { get; private set; } = null!;
+
+    /// <summary>Enter: opens the focused row's details.</summary>
+    public IRelayCommand<InstalledModRow> OpenDetailsCommand { get; private set; } = null!;
+
+    /// <summary>Delete: prepares the focused row's uninstall plan, like its Uninstall button. Nothing changes until Apply.</summary>
+    public IAsyncRelayCommand<InstalledModRow> UninstallRowCommand { get; private set; } = null!;
 
     // ---- Details pane: one mod's facts and the files it put in the game folder. Read only. ----
 
@@ -432,6 +486,10 @@ public sealed class InstalledModsViewModel : ObservableObject
         var total = InstalledMods.Count;
         UpdateFilterOptions();
         UpdateSortOptions();
+        if (ClearSelectionCommand is not null)
+        {
+            RaiseSelection();
+        }
         ShownSummary = filter != InstalledModFilter.All
             ? matches.Count == 0
                 ? query.Length == 0 ? filter.NoneText() : $"No mod in {filter.Label()} matches \"{query}\"."
@@ -727,6 +785,14 @@ public sealed class InstalledModsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasIntegrityLines));
     }
 
+    private void RaiseSelection()
+    {
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(AllShownSelected));
+    }
+
     private void RaiseLifecycleCommands()
     {
         if (EnableSelectedCommand is null)
@@ -737,6 +803,8 @@ public sealed class InstalledModsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasPending));
         OnPropertyChanged(nameof(CanApplyPending));
         OnPropertyChanged(nameof(HasPendingBlockers));
+        RaiseSelection();
+        UninstallRowCommand.NotifyCanExecuteChanged();
         EnableSelectedCommand.NotifyCanExecuteChanged();
         DisableSelectedCommand.NotifyCanExecuteChanged();
         UninstallSelectedCommand.NotifyCanExecuteChanged();

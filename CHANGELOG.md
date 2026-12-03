@@ -4,6 +4,11 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### My Mods list
+- The arrow keys move through the list: Enter opens a mod's details, Space selects it, and Delete shows its uninstall plan. Nothing changes until you choose Apply.
+- Column headers with a select-all box, and a bar with the selected count and bulk actions while mods are selected.
+- The planned change stays at the bottom of the page with Apply and Cancel, however far you scroll.
+
 ### Task Center
 - A Tasks button in the top bar opens the Task Center: downloads and changes being applied, in Active, Queued, Completed and Failed tabs. Cancel and Retry appear where a task allows them.
 

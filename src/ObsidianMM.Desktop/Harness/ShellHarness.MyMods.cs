@@ -143,6 +143,29 @@ internal sealed partial class ShellHarness
         }
 
         written.Add(Save(directory, "mymods-15-sort-name.png", 1.0));
+
+        // U04: two mods selected (the bulk bar shows), the first one focused, then Delete's plan pinned at the bottom.
+        var installed = Shell.MyMods.Installed;
+        installed.ShownMods[0].IsSelected = true;
+        if (installed.ShownMods.Count > 1)
+        {
+            installed.ShownMods[1].IsSelected = true;
+        }
+
+        installed.FocusedRow = installed.ShownMods[0];
+        Flush();
+        written.Add(Save(directory, "mymods-16-selection.png", 1.0));
+        installed.ClearSelectionCommand.Execute(null);
+        Await(() => installed.UninstallRowCommand.ExecuteAsync(installed.ShownMods[0]));
+        Flush();
+        if (!installed.HasPending)
+        {
+            throw new InvalidOperationException("Delete on a row did not prepare its uninstall plan.");
+        }
+
+        written.Add(Save(directory, "mymods-17-plan-bar.png", 1.0));
+        installed.CancelPendingCommand.Execute(null);
+        Flush();
         Shell.MyMods.Installed.Sort = InstalledModSort.LoadOrder;
         var game = _services.GetRequiredService<IActiveGame>().ActiveInstallation!;
         _services.GetRequiredService<IModRepository>().RemoveInstalled(game.Id, second);

@@ -10,6 +10,30 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (Obsidian Glass V2: U04 My Mods list, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** Obsidian Glass V2, ticket U04; the owner said "start next step" on 2026-12-03
+- **Branch:** `ui/u04-mymods` from `main` at 8ae79c3 (after #98, #99 and #100); main merged in again at c73e2e4 (#102). PR #101
+- **Completed:** the installed-mod list is a virtualized ListBox (recycling, still at most 200 rows shown since S09);
+  the arrow keys move between rows and the row the keyboard is on has an accent border. Enter opens its details, Space
+  selects it, Delete prepares its uninstall plan; nothing changes until Apply. Column headers with a box that selects or
+  clears every row shown (hidden rows are never selected). A bulk bar while mods are selected: "2 selected", Enable,
+  Disable, Uninstall selected (red) and Clear selection; Check files, Repair all and Vanilla stay below the list.
+  Uninstall in the right-click menu is the red `DangerMenuItem`. The planned change is pinned at the bottom of the page,
+  outside the scrolling part, in a column as wide as the page's (at most 1100); its lines scroll past 240 units
+- **Changed files:** `InstalledModsViewModel.cs`, `Views/MyModsView.xaml`, `Themes/Controls.xaml` (`DangerMenuItem`,
+  `ModRowItem`), the screenshot harness; `MyModsListTests` (Desktop), `MyModsListXamlTests` (Integration), both new
+- **Tests:** before: run 47149589523 (all 20 new cases fail). After: run 47151028129, then two layout fixes to my own
+  change (bulk-bar buttons lost their outline on the same background; the plan bar's width), last run 47154389689, all
+  green: Core 209, Desktop 266, Integration 762, self-check exit 0. `mymods-16-selection.png` and
+  `mymods-17-plan-bar.png` read
+- **Not verified:** the keys (arrows, Enter, Space, Delete) and the right-click menu on a real desktop: the harness runs
+  the commands; WPF's own Space handling in a ListBox may compete with the key binding. 10,000 mods: the list still
+  builds at most 200 rows and recycles them, as S09 measured; not re-measured here
+- **Next required action:** the owner reviews #101
+- **Owner approval:** needed to merge
+
 ## S08 complete — cyan shard and Obsidian Pro (2026-12-03)
 
 - **Branch:** `stabilization/s08-obsidian-pro` from `4fa9e62`.
@@ -24,11 +48,11 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed paths:** Games view and view model, shell actions and composition, the Games screenshot harness, and focused desktop and XAML tests.
 - **Evidence and outstanding work:** [TEST_MATRIX.md](TEST_MATRIX.md#u06-games). Windows verification and screenshot review passed on `fee0870`. HOLD for owner review. Tests use synthetic game folders.
 
-## Where things stand (Obsidian Glass V2: U11 Task Center, 2026-12-03)
+## Earlier: Obsidian Glass V2: U11 Task Center (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2, ticket U11; the owner said "start next step" on 2026-12-03
-- **Branch:** `ui/u11-task-center`, built on `ui/u02-shell`; main (with #96 and #97) merged in. PR #98 (draft)
+- **Branch:** `ui/u11-task-center`, built on `ui/u02-shell`; main (with #96 and #97) merged in. PR #98, merged as 667dc5a
 - **Completed:** a Tasks button in the top bar ("Tasks", or "Tasks 2" while two run) opens the Task Center, a drawer on
   the right, closed by default; Escape, a click outside, its close button or the Game or Profile drop-down closes it.
   Tabs Active, Queued, Completed and Failed with counts (the U01 segmented control); each task shows its name, a status
@@ -48,9 +72,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Not verified:** the drawer with real downloads (the harness's queue is empty, so the screenshot shows empty tabs;
   the tests cover grouping, cancel and retry); mouse and keyboard on a real desktop. No notifications tab yet: the
   blueprint's done-when for U11 doesn't require it
-- **Next required action:** the owner reviews #98. Next per the blueprint: U03–U10 page tickets (several
-  are marked for Codex) or U04 (My Mods) for Claude Code
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #98 merged on 2026-12-03
 
 ## Earlier: Obsidian Glass V2: U02 shell frame (2026-12-03)
 

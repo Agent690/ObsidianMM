@@ -67,6 +67,28 @@ Branch `fix/save-recovery-lifecycle` from `f1991f6`.
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Obsidian Glass V2: U04 My Mods list (PR #101)
+
+Branch `ui/u04-mymods` from `main` at 8ae79c3.
+
+| Test | Before (run 47149589523) | After (run 47154389689) |
+|---|---|---|
+| `MyModsListTests.Selecting_rows_counts_them_for_the_bulk_bar_and_clear_unselects_them` | **FAIL** | PASS |
+| `MyModsListTests.Select_all_selects_only_the_rows_shown` | **FAIL** | PASS |
+| `MyModsListTests.Enter_opens_details_and_space_selects_the_focused_row` | **FAIL** | PASS |
+| `MyModsListTests.Delete_prepares_the_uninstall_plan_and_removes_nothing` | **FAIL** | PASS |
+| `MyModsListTests.Keyboard_commands_need_a_row` | **FAIL** | PASS |
+| `MyModsListXamlTests.The_list_is_a_virtualized_list_box_with_a_focused_row` (5) | **FAIL** ×5 | PASS |
+| `MyModsListXamlTests.Keys_act_on_the_focused_row` (3) | **FAIL** ×3 | PASS |
+| `MyModsListXamlTests.The_headers_and_the_bulk_bar_are_above_the_list` (4) | **FAIL** ×4 | PASS |
+| `MyModsListXamlTests.The_bulk_bar_shows_only_while_mods_are_selected` | **FAIL** | PASS |
+| `MyModsListXamlTests.Uninstall_in_the_right_click_menu_is_the_danger_item` | **FAIL** | PASS |
+| `MyModsListXamlTests.The_plan_bar_is_pinned_at_the_bottom_outside_the_scrolling_page` | **FAIL** | PASS |
+| Harness: Delete on a row prepares its uninstall plan (`mymods-17-plan-bar.png`) | n/a (new) | PASS |
+
+Totals after: Core 209, Desktop 266, Integration 762, all three jobs green, startup self-check exit code 0.
+Screenshots `mymods-16-selection.png` and `mymods-17-plan-bar.png` read.
+
 ## Obsidian Glass V2: U11 Task Center (PR #98)
 
 Branch `ui/u11-task-center`, built on `ui/u02-shell` (#97, merged as f1991f6); main merged in.
