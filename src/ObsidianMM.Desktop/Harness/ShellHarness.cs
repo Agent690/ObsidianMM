@@ -225,6 +225,10 @@ internal sealed partial class ShellHarness : IDisposable
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
 
+        // Obsidian Glass V2: the control gallery (U01), then the page baseline (U00) in its own folder.
+        GalleryScreens(directory, written);
+        BaselineScreens(directory, written);
+
         return written;
     }
 

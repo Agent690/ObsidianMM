@@ -108,7 +108,7 @@ jobs:
           $exe = Get-ChildItem -Path src/ObsidianMM.Desktop/bin/Release -Recurse -Filter ObsidianMM.exe | Select-Object -First 1
           $out = Join-Path $env:RUNNER_TEMP 'ui-screenshots'
           $p = Start-Process -FilePath $exe.FullName -ArgumentList '--screenshots', "`"$out`"" -PassThru
-          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Screenshot rendering timed out." }
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); throw "Screenshot rendering timed out." }
           if ($p.ExitCode -ne 0) { throw "Screenshot rendering failed with exit code $($p.ExitCode)." }
           Get-Content (Join-Path $out 'index.txt')
           # Also emit each PNG as base64 chunks so reviewers without artifact access can rebuild them from the log.

@@ -1,0 +1,114 @@
+<UserControl x:Class="ObsidianMM.Desktop.Harness.ControlGallery"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls"
+             x:ClassModifier="internal"
+             Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+             FontFamily="{DynamicResource BodyFont}" FontSize="15">
+  <!-- Screenshot harness only (Obsidian Glass V2, U01): every shared control in the states a still picture can show.
+       Hover, pressed and keyboard focus need a pointer or the keyboard; ControlLibraryXamlTests checks those triggers. -->
+  <StackPanel Margin="32,24">
+    <TextBlock Text="Control gallery" Style="{StaticResource PageTitleText}" />
+    <TextBlock Text="Screenshot harness only. Normal, disabled, selected and error states; hover, pressed and focus are checked by tests."
+               Style="{StaticResource CaptionText}" Margin="0,4,0,16" />
+
+    <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="Buttons" Style="{StaticResource SectionTitleText}" />
+        <WrapPanel>
+          <Button Content="Primary" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" />
+          <Button Content="Primary, disabled" Style="{StaticResource PrimaryButton}" IsEnabled="False" Margin="0,0,8,8" />
+          <Button Content="Secondary" Style="{StaticResource SubtleButton}" Margin="0,0,8,8" />
+          <Button Content="Secondary, disabled" Style="{StaticResource SubtleButton}" IsEnabled="False" Margin="0,0,8,8" />
+          <Button Content="Uninstall" Style="{StaticResource DangerButton}" Margin="0,0,8,8" />
+          <Button Content="Delete, disabled" Style="{StaticResource DangerButton}" IsEnabled="False" Margin="0,0,8,8" />
+          <Button Style="{StaticResource IconButton}" Margin="0,0,8,8" ToolTip="Show or hide the right panel"
+                  AutomationProperties.Name="Show or hide right panel">
+            <TextBlock Text="&#xE8A0;" Style="{StaticResource IconText}" />
+          </Button>
+          <ctl:SplitButton Content="Switch profile" Margin="0,0,8,8">
+            <ctl:SplitButton.DropDownMenu>
+              <ContextMenu Style="{StaticResource DarkContextMenu}">
+                <MenuItem Header="Light" Style="{StaticResource DarkMenuItem}" />
+              </ContextMenu>
+            </ctl:SplitButton.DropDownMenu>
+          </ctl:SplitButton>
+          <Button Content="Details" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="4,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="Choices" Style="{StaticResource SectionTitleText}" />
+        <WrapPanel>
+          <CheckBox Content="Off" Margin="0,0,24,8" />
+          <CheckBox Content="On" IsChecked="True" Margin="0,0,24,8" />
+          <CheckBox Content="Some selected" IsThreeState="True" IsChecked="{x:Null}" Margin="0,0,24,8" />
+          <CheckBox Content="Disabled" IsChecked="True" IsEnabled="False" Margin="0,0,24,8" />
+        </WrapPanel>
+        <ListBox Style="{StaticResource SegmentedControl}" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Spacing">
+          <ListBoxItem Content="Comfortable" />
+          <ListBoxItem Content="Compact" />
+        </ListBox>
+        <WrapPanel>
+          <RadioButton Content="All 12" Style="{StaticResource FilterChip}" IsChecked="True" GroupName="GalleryFilter" />
+          <RadioButton Content="Enabled 10" Style="{StaticResource FilterChip}" GroupName="GalleryFilter" />
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <TextBlock Text="Verification check" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <ContentControl Style="{StaticResource RequiredBadge}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="Status and progress" Style="{StaticResource SectionTitleText}" />
+        <WrapPanel>
+          <ctl:StatusPill Kind="Success" Text="Verified" Margin="0,0,8,8" />
+          <ctl:StatusPill Kind="Warning" Text="Update available" Margin="0,0,8,8" />
+          <ctl:StatusPill Kind="Error" Text="Conflict" Margin="0,0,8,8" />
+          <ctl:StatusPill Kind="Neutral" Text="Not checked yet" Margin="0,0,8,8" />
+        </WrapPanel>
+        <Grid Margin="0,4,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock Text="Downloading · 40 %" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+            <ProgressBar Value="40" Maximum="100" />
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <TextBlock Text="Checking files" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+            <ProgressBar IsIndeterminate="True" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="Text input" Style="{StaticResource SectionTitleText}" />
+        <WrapPanel>
+          <TextBox Style="{StaticResource InputTextBox}" Width="240" Margin="0,0,12,8" Text="Profile name" />
+          <TextBox Style="{StaticResource InputTextBox}" Width="240" Margin="0,0,12,8" Text="Disabled" IsEnabled="False" />
+          <TextBox x:Name="ErrorInput" Style="{StaticResource InputTextBox}" Width="240" Margin="0,0,12,8"
+                   Text="{Binding Tag, RelativeSource={RelativeSource Self}, Mode=OneWay}" Tag="Name already used" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <StackPanel>
+      <ctl:Banner Kind="Error" Title="The archive could not be checked" Margin="0,0,0,8"
+                  Cause="Microsoft Defender did not answer."
+                  Consequence="Nothing was installed and your game folder is unchanged."
+                  Fix="Check the archive again, or open Windows Security to see whether Defender is running." />
+      <ctl:Banner Kind="Warning" Title="2 mods have updates" Margin="0,0,0,8" Fix="Open My Mods and choose Update." />
+      <ctl:Banner Kind="Success" Title="Backup verified" Margin="0,0,0,8" />
+      <ctl:Banner Kind="Info" Title="Changes to the game folder always show a plan first." />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

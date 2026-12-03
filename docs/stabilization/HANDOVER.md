@@ -2,10 +2,36 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (undefined resource names, 2026-12-03)
+## Where things stand (Obsidian Glass V2: U00 baseline and U01 control library, 2026-12-03)
 
 - **Agent:** Claude Code
-- **Branch:** `fix/danger-brush` from `main` at 16ce19c; PR #95 (draft)
+- **Phase:** Obsidian Glass V2 (the UI/UX blueprint), tickets U00 and U01; the owner said "start" on 2026-12-03
+- **Branch:** `ui/u01-controls` from `main` at ef3af83 (main merged in after #95); PR #96 (draft). The blueprint names
+  `ui/` branches; CLAUDE.md still names `stabilization/sNN-...` for phases (owner decision in the blueprint)
+- **Completed (U01):** in `Themes/Controls.xaml` and `Controls/`: PrimaryButton (AccentButton under its V2 name) on the
+  new `PrimaryActionBrush` (the accent in every theme, so nothing changes on screen), DangerButton, IconButton,
+  SplitButton, a themed CheckBox, RequiredBadge, SegmentedControl, StatusPill, ProgressBar (indeterminate = still stripes,
+  no animation), Banner (what happened, what it means, what to do); InputTextBox and InputPasswordBox gain hover, focus,
+  disabled and error states. Uninstall, Uninstall selected and Delete (Profiles, Backups) use DangerButton; the top
+  bar's right-panel button uses IconButton. No service or ViewModel behaviour changed
+- **Completed (U00):** the harness renders every page in all 7 themes at 100 % and in Obsidian Cyan at 150 % into
+  `ui-screenshots/baseline` (80 PNGs, kept as the CI artifact of the run; not committed, not in the log) and fails if any
+  is missing. The control gallery (`Harness/ControlGallery.xaml`) is drawn in all 7 themes and at 150 % (`gallery-*.png`,
+  in the log). The CI screenshot step may take 7 minutes instead of 2; it took 38 s
+- **Baseline run:** 47104342610 on c187dc9 (artifact `ui-screenshots`, kept 90 days by GitHub's default)
+- **Tests:** see TEST_MATRIX.md, "Obsidian Glass V2: U00 + U01". After: run 47104342610, all green: Core 207, Desktop 242,
+  Integration 712, self-check exit 0
+- **Not verified:** hover, pressed and keyboard-focus states on screen (a still picture can't show them; the tests check
+  their triggers); the SplitButton menu opening by mouse or Alt+Down on a real desktop; 8 themes (only 7 exist until the
+  owner chooses the eighth); the baseline PNGs themselves (artifacts can't be downloaded from this workspace; the log lists
+  all 80 with their sizes)
+- **Next required action:** the owner reviews #96; then U02 (shell) per the blueprint
+- **Owner approval:** needed to merge
+
+## Earlier: undefined resource names (2026-12-03)
+
+- **Agent:** Claude Code
+- **Branch:** `fix/danger-brush` from `main` at 16ce19c; PR #95, merged as 5b8906b
 - **Completed:** BUG-024. Diagnostics used `DangerBrush` and `BorderBrush`, which no theme defines, so blocking Mod
   Doctor findings were not red and the finding cards and log had no border. They now use `ErrorBrush` and
   `BorderSubtleBrush`. `ResourceKeyTests` checks every `{DynamicResource}` in every theme from now on
@@ -14,7 +40,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Not verified:** a blocking finding on screen (no fixture produces one; the test covers the colour)
 - **Note:** the Obsidian Glass V2 blueprint names this colour `DangerBrush`; the code uses `ErrorBrush`. One name should be
   chosen before U01
-- **Owner approval:** needed to merge #95
+- **Owner approval:** given: #95 merged on 2026-12-03
 
 ## Earlier: UI audit and sidebar spacing (2026-12-03)
 
