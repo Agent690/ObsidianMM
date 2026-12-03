@@ -1,14 +1,16 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Games;
+using ObsidianMM.Desktop.Controls;
 using ObsidianMM.Games;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
-/// <summary>The game the user is working with: the first confirmed install whose folder is present.</summary>
 /// <summary>Asks the user for a folder. Abstracted so view models stay testable.</summary>
 public interface IFolderPicker
 {
@@ -28,7 +30,13 @@ public sealed class InstalledGameItem(GamesViewModel owner, KnownInstallation in
 
     public IRelayCommand UseCommand { get; } = new RelayCommand(() => owner.Use(installation.Id), () => canChoose && !isActive && status == InstallationStatus.Present);
 
-    public bool ShowActiveChip => IsActive && canChoose;
+    public bool ShowActiveChip => IsActive;
+
+    public bool CanOpenFolder => Status == InstallationStatus.Present && owner.CanUsePathActions;
+
+    public IRelayCommand OpenFolderCommand { get; } = new RelayCommand(
+        () => owner.OpenGameFolder(installation.AdapterId, installation.RootPath),
+        () => status == InstallationStatus.Present && owner.CanUsePathActions);
 
     public string Name => GameProfiles.Find(Installation.AdapterId)?.DisplayName ?? Installation.AdapterId;
 
@@ -40,16 +48,23 @@ public sealed class InstalledGameItem(GamesViewModel owner, KnownInstallation in
 
     public string StatusText => Status switch
     {
-        InstallationStatus.Present => "Found",
+        InstallationStatus.Present => "Folder found",
         InstallationStatus.Moved => "Moved",
         _ => "Missing",
     };
 
+    public StatusKind StatusKind => Status switch
+    {
+        InstallationStatus.Moved => StatusKind.Warning,
+        InstallationStatus.Missing => StatusKind.Error,
+        _ => StatusKind.Neutral,
+    };
+
     public string Details => Status switch
     {
-        InstallationStatus.Moved => $"The folder is gone, but the game was found at {NewRootPath}. Confirm to update the path.",
+        InstallationStatus.Moved => "The previous folder is missing. Confirm the new folder before updating the path.",
         InstallationStatus.Missing => string.Join(" ", problems),
-        _ => "Required game files are present. Compatibility has not been verified yet.",
+        _ => "Required game files were found.",
     };
 
     public string? NewRootPath { get; } = newRoot;
@@ -73,6 +88,12 @@ public sealed class CandidateItem(GamesViewModel owner, GameCandidate candidate)
     public string ProblemsText => string.Join(" ", Candidate.Validation.Problems);
 
     public IRelayCommand AddCommand { get; } = new RelayCommand(() => owner.Add(candidate));
+
+    public bool CanOpenFolder => Candidate.Validation.IsValid && owner.CanUsePathActions;
+
+    public IRelayCommand OpenFolderCommand { get; } = new RelayCommand(
+        () => owner.OpenGameFolder(candidate.AdapterId, candidate.RootPath),
+        () => candidate.Validation.IsValid && owner.CanUsePathActions);
 }
 
 /// <summary>
@@ -86,13 +107,15 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
     private readonly IFolderPicker _folderPicker;
     private readonly TimeProvider _time;
     private readonly IActiveGameStore? _activeStore;
+    private readonly IShellActions? _shell;
     private long? _chosenId;
     private bool _isScanning;
     private string _statusMessage = string.Empty;
     private string _lastScanText = "Not scanned yet. Scanning only reads Steam and Epic launcher files for supported games.";
     private string? _suggestedRoot;
 
-    public GamesViewModel(IGameRepository repository, GameScanner scanner, IFolderPicker folderPicker, TimeProvider? time = null, IActiveGameStore? activeStore = null)
+    public GamesViewModel(IGameRepository repository, GameScanner scanner, IFolderPicker folderPicker, TimeProvider? time = null,
+        IActiveGameStore? activeStore = null, IShellActions? shell = null)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(scanner);
@@ -102,10 +125,12 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         _folderPicker = folderPicker;
         _time = time ?? TimeProvider.System;
         _activeStore = activeStore;
+        _shell = shell;
         _chosenId = activeStore?.ActiveInstallationId;
 
         ScanCommand = new AsyncRelayCommand(ScanAsync, () => !IsScanning);
         AddFolderCommand = new RelayCommand(AddFolder, () => !IsScanning);
+        CopyPathCommand = new RelayCommand<string>(CopyPath, path => CanUsePathActions && !string.IsNullOrWhiteSpace(path));
         UseSuggestionCommand = new RelayCommand(UseSuggestion, () => _suggestedRoot is not null);
 
         RefreshInstalled();
@@ -124,6 +149,10 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
     public IRelayCommand AddFolderCommand { get; }
 
     public IRelayCommand UseSuggestionCommand { get; }
+
+    public IRelayCommand<string> CopyPathCommand { get; }
+
+    internal bool CanUsePathActions => _shell is not null;
 
     public IReadOnlyList<GameProfile> SupportedGames => GameProfiles.All;
 
@@ -278,6 +307,48 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         _repository.UpdateRoot(installationId, validation.RootPath);
         RefreshInstalled();
         StatusMessage = $"Updated the folder for {profile.DisplayName}.";
+    }
+
+    internal void OpenGameFolder(string adapterId, string path)
+    {
+        if (_shell is null || GameProfiles.Find(adapterId) is not { } profile)
+        {
+            return;
+        }
+
+        try
+        {
+            var validation = InstallValidator.Validate(profile, path);
+            if (!validation.IsValid)
+            {
+                StatusMessage = "The game folder is no longer available. Scan for games to refresh the library.";
+                return;
+            }
+
+            _shell.OpenFolder(validation.RootPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)
+        {
+            StatusMessage = "Couldn't open the game folder. Check that the drive is available and try again.";
+        }
+    }
+
+    private void CopyPath(string? path)
+    {
+        if (_shell is null || string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        try
+        {
+            _shell.CopyText(path);
+            StatusMessage = "Game folder path copied.";
+        }
+        catch (ExternalException)
+        {
+            StatusMessage = "Couldn't copy the path. Try again when the clipboard is available.";
+        }
     }
 
     private void AddFolder()

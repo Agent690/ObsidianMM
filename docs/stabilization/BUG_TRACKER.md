@@ -21,6 +21,10 @@ Found on 2026-12-03 while checking the Obsidian Glass V2 blueprint against the c
 | ID | Sev. | Area | Finding | Evidence | Status |
 |---|---|---|---|---|---|
 | BUG-024 | Medium | Diagnostics | `DiagnosticsView.xaml` used `DangerBrush` and `BorderBrush`, which no theme defines. WPF draws nothing for a missing key, so blocking Mod Doctor findings lost their red border and label, and the finding cards and the log box had no border. | `ResourceKeyTests.Every_dynamic_resource_a_view_uses_is_defined` (7 themes): run 47095095003 fails in all 7 | Fixed in #95 (run 47096233562): `ErrorBrush` and `BorderSubtleBrush` |
+## Obsidian Glass V2 — U06 Games
+
+Game cards lacked full-path copy controls, and long paths wrapped through the card. The scan gave text feedback without a progress indicator. The four new XAML checks failed on the baseline before this correction. See [TEST_MATRIX.md](TEST_MATRIX.md#u06-games) for the test and screenshot evidence.
+
 ## UI audit (#91, #94)
 
 Found on 2026-12-03 by reading all 53 CI screenshots of `main` at 14813c9 (run 47083903463) and the XAML.
