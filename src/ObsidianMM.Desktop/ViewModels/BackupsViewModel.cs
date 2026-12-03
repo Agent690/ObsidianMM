@@ -83,8 +83,10 @@ public sealed class BackupsViewModel : ObservableObject
 
     public bool HasPreview => _preview is not null;
 
-    // U05 placeholder until the implementation (tests first).
-    public SafetyConfirmation? RestoreConfirmation => null;
+    /// <summary>U05: which saves change, what was checked, and that the current saves are kept first.</summary>
+    public SafetyConfirmation? RestoreConfirmation => _preview is null
+        ? null
+        : SafetyConfirmation.ForRestore(PreviewTitle, _preview.Replaced.Count, _preview.Added.Count, _preview.Removed.Count, _preview.Problems);
 
     public bool HasPendingDelete => _pendingDelete is not null;
 
@@ -355,6 +357,7 @@ public sealed class BackupsViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(HasPreview));
         OnPropertyChanged(nameof(PreviewTitle));
+        OnPropertyChanged(nameof(RestoreConfirmation));
         ConfirmRestoreCommand.NotifyCanExecuteChanged();
         CancelRestoreCommand.NotifyCanExecuteChanged();
     }

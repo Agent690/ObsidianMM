@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:conv="clr-namespace:ObsidianMM.Desktop.Converters"
-                    xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls">
+                    xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls"
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
   <!-- Shared controls used by every page and every theme. Brushes are DynamicResource so palettes can swap at runtime. -->
 
   <conv:BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -1015,4 +1016,43 @@
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- U05 Safety Confirmation: what changes, what was checked, what is backed up first. A refusal says what happened,
+       what it means and what to do. Each flow keeps its own Confirm and Cancel buttons and commands. -->
+  <DataTemplate DataType="{x:Type vm:SafetyConfirmation}">
+    <StackPanel>
+      <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" AutomationProperties.HeadingLevel="Level2" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="What changes" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Changes}" Style="{StaticResource BodyText}"
+                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+        <TextBlock Grid.Row="1" Text="Checks" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Checks}" Style="{StaticResource BodyText}" Margin="0,0,0,4" />
+        <TextBlock Grid.Row="2" Text="Backup" Style="{StaticResource CaptionText}" Margin="0,0,16,0" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Backup}" Style="{StaticResource BodyText}" />
+      </Grid>
+      <ctl:Banner Kind="Error" Title="This change can't go ahead" Cause="{Binding Refusal.Cause}"
+                  Consequence="{Binding Refusal.Consequence}" Fix="{Binding Refusal.Fix}" Margin="0,10,0,0">
+        <ctl:Banner.Style>
+          <Style TargetType="ctl:Banner" BasedOn="{StaticResource {x:Type ctl:Banner}}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Refusal}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ctl:Banner.Style>
+      </ctl:Banner>
+    </StackPanel>
+  </DataTemplate>
 </ResourceDictionary>

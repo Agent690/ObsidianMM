@@ -163,6 +163,11 @@ internal sealed partial class ShellHarness
             throw new InvalidOperationException("Delete on a row did not prepare its uninstall plan.");
         }
 
+        if (installed.PendingConfirmation is not { CanConfirm: true, Refusal: null } confirmation || !confirmation.Backup.StartsWith("Backs up", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The uninstall plan did not show a ready Safety Confirmation with its backup.");
+        }
+
         written.Add(Save(directory, "mymods-17-plan-bar.png", 1.0));
         installed.CancelPendingCommand.Execute(null);
         Flush();

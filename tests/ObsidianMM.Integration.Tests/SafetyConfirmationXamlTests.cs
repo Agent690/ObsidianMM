@@ -6,14 +6,13 @@ namespace ObsidianMM.Integration.Tests;
 public class SafetyConfirmationXamlTests
 {
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-    private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static string Read(params string[] parts) =>
         File.ReadAllText(Path.Combine([FindRepositoryRoot(), "src", "ObsidianMM.Desktop", .. parts]));
 
     [Theory]
     [InlineData("MyModsView.xaml", "{Binding PendingConfirmation}")]
-    [InlineData("MyModsView.xaml", "{Binding Install.Confirmation}")]
+    [InlineData("MyModsView.xaml", "{Binding Confirmation}")]
     [InlineData("BackupsView.xaml", "{Binding RestoreConfirmation}")]
     public void Each_flow_shows_the_safety_confirmation(string view, string binding)
     {
