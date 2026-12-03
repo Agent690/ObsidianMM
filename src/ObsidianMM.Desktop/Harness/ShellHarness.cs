@@ -230,6 +230,24 @@ internal sealed partial class ShellHarness : IDisposable
 
     public void Dispose() => _window.Close();
 
+    /// <summary>
+    /// Every sidebar item has the same template and one line of text, so they must all be the same height. A shorter one
+    /// was laid out with old spacing (for example after compact spacing was turned off) and draws its text cut off.
+    /// </summary>
+    private void CheckSidebarItems(string screenshot)
+    {
+        var heights = Enumerable.Range(0, _window.NavList.Items.Count)
+            .Select(i => _window.NavList.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement)
+            .Where(item => item is not null)
+            .Select(item => item!.ActualHeight)
+            .ToList();
+        if (heights.Count > 0 && heights.Max() - heights.Min() > 1)
+        {
+            throw new InvalidOperationException(
+                $"Sidebar items have different heights in {screenshot}: " + string.Join(", ", heights.Select(h => h.ToString("0.#", CultureInfo.InvariantCulture))));
+        }
+    }
+
     private string Save(string directory, string name, double scale)
     {
         Flush();
@@ -242,6 +260,7 @@ internal sealed partial class ShellHarness : IDisposable
         var size = new Size(_layoutWidth, _layoutHeight);
         root.Measure(size);
         root.Arrange(new Rect(size));
+        CheckSidebarItems(name);
 
         var width = (int)Math.Round(_layoutWidth * scale);
         var height = (int)Math.Round(_layoutHeight * scale);
