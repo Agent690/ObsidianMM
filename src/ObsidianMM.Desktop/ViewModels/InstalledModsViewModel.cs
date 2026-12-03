@@ -8,6 +8,7 @@ using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Updates;
@@ -41,6 +42,8 @@ public sealed class InstalledModsViewModel : ObservableObject
     private readonly IModUpdates? _updates;
     private readonly IUrlOpener? _browser;
     private readonly Dictionary<long, UpdateCheckResult> _updateResults = [];
+    private InstalledModRow? _detailsRow;
+    private string _detailsFilesSummary = string.Empty;
     private string _updateStatus = string.Empty;
 
     internal InstalledModsViewModel(
@@ -72,6 +75,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         UndoCommand = new AsyncRelayCommand(() => PlanAsync(g => _lifecycle!.PlanUndoAsync(g, CancellationToken.None)), () => Ready() && CanUndo);
         ApplyPendingCommand = new AsyncRelayCommand(ApplyPendingAsync, () => CanApplyPending);
         CancelPendingCommand = new RelayCommand(CancelPending, () => _pending is not null && !_context.IsBusy);
+        CloseDetailsCommand = new RelayCommand(() => LoadDetails(null));
 
         _shownInstallationId = _context.ActiveGame.ActiveInstallation?.Id;
         RefreshInstalled();
@@ -89,6 +93,65 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
     public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
+
+    // ---- Details pane: one mod's facts and the files it put in the game folder. Read only. ----
+
+    /// <summary>At most this many file lines are shown; the rest are counted.</summary>
+    public const int MaxDetailFiles = 200;
+
+    /// <summary>The mod whose details are shown, or null.</summary>
+    public InstalledModRow? DetailsRow
+    {
+        get => _detailsRow;
+        private set
+        {
+            if (SetProperty(ref _detailsRow, value))
+            {
+                OnPropertyChanged(nameof(HasDetails));
+            }
+        }
+    }
+
+    public bool HasDetails => _detailsRow is not null;
+
+    public ObservableCollection<string> DetailsFiles { get; } = [];
+
+    public string DetailsFilesSummary
+    {
+        get => _detailsFilesSummary;
+        private set => SetProperty(ref _detailsFilesSummary, value);
+    }
+
+    public IRelayCommand CloseDetailsCommand { get; private set; } = null!;
+
+    internal void ShowDetails(InstalledModRow row) => LoadDetails(row);
+
+    private void LoadDetails(InstalledModRow? row)
+    {
+        DetailsFiles.Clear();
+        DetailsRow = row;
+        if (row is null)
+        {
+            DetailsFilesSummary = string.Empty;
+            return;
+        }
+
+        var files = _lifecycle?.ListFiles(row.Mod.ModVersionId) ?? [];
+        foreach (var file in files.OrderBy(f => f.TargetRelativePath, StringComparer.OrdinalIgnoreCase).Take(MaxDetailFiles))
+        {
+            DetailsFiles.Add(file.TargetRelativePath + " · " + ByteSize.Format(file.SizeBytes));
+        }
+
+        if (files.Count > MaxDetailFiles)
+        {
+            DetailsFiles.Add(string.Create(CultureInfo.CurrentCulture, $"…and {files.Count - MaxDetailFiles} more"));
+        }
+
+        DetailsFilesSummary = files.Count == 0
+            ? "No files are recorded for this mod in the game folder."
+            : string.Create(CultureInfo.CurrentCulture,
+                $"{files.Count} file(s) in the game folder, {ByteSize.Format(files.Sum(f => f.SizeBytes))} in all.");
+    }
 
     /// <summary>Words to find in a mod's name, version or archive file name. Kept when the list is reloaded.</summary>
     public string SearchText
@@ -318,6 +381,13 @@ public sealed class InstalledModsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(HasInstalledMods));
         OnPropertyChanged(nameof(LifecycleAvailable));
+
+        // Details stay on the same mod version after a reload, and close when it is gone (another game, uninstalled).
+        if (_detailsRow is { } shown)
+        {
+            LoadDetails(InstalledMods.FirstOrDefault(m => m.Mod.ModVersionId == shown.Mod.ModVersionId));
+        }
+
         ApplySearch();
         InstalledRefreshed?.Invoke(this, EventArgs.Empty);
     }

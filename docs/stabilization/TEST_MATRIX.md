@@ -12,6 +12,23 @@
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
 
+## My Mods details pane and right-click menu (PR #79)
+
+Branch `feature/mymods-details` from `main` at d9ddf9a; `main` at 2ef696c merged in on 2026-12-03. After the merge:
+pull-request run 47055570136 at 5382d75, all three jobs green: Core 206, Desktop 197, Integration 639,
+startup self-check exit code 0. `mymods-13-details.png` and `mymods-14-filter-disabled.png` read: the details pane
+and the filter chips work side by side, and the filtered row keeps its Details link.
+
+| Tests | Before (run 46962817985) | After (run 46964173673) |
+|---|---|---|
+| `MyModsDetailsTests`: details show the mod and its files; follow the same mod on reload; 200 files then "…and N more" | **FAIL** ×3 | PASS |
+| `MyModsDetailsTests`: Close hides the details; they close when another game is chosen | PASS (placeholder) | PASS |
+| `MyModsViewTests`: right-click menu with Details and six row actions (7 cases); details pane on the page | **FAIL** ×8 | PASS |
+
+Totals after: Core 199, Desktop 170, Integration 607, all three jobs green. The harness opened the details of the
+fixture mod from the real fixture database (`mymods-13-details.png`: 1 file, `b1\Content\Paks\~mods\Cloak_P.pak`).
+The right-click menu is a popup, which the screenshots don't capture: its look is **not verified**.
+
 ## Overview page (PR #78)
 
 Branch `feature/overview-page` from `main` at 4853f4b; `main` at c824316 merged in on 2026-12-03. Runs started by hand

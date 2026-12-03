@@ -288,6 +288,11 @@ public class LifecycleFlowTests
 
         public IReadOnlyList<InstalledMod> ListInstalled(LifecycleGame game) => _mods;
 
+        /// <summary>Files per mod version, for the details pane.</summary>
+        public Dictionary<long, IReadOnlyList<ModFileRecord>> Files { get; } = [];
+
+        public IReadOnlyList<ModFileRecord> ListFiles(long modVersionId) => Files.GetValueOrDefault(modVersionId) ?? [];
+
         public bool IsVanilla(LifecycleGame game) => Vanilla;
 
         public HistoryEntry? LastUndoable(LifecycleGame game) => Last;

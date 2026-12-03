@@ -4,6 +4,10 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### My Mods details
+- Each installed mod has a Details link that shows its version, status, archive and the files it put in your game folder.
+- Right-click an installed mod for the same actions as its buttons, plus Details. Every change still shows its plan first.
+
 ### Overview page
 - The Overview page now shows your game, whether it is verified on this PC, your installed mods, updates, the latest save backup and Mod Doctor, a "Check and launch" button, and what to do next.
 - The right panel's Quick actions list the same next steps, and the top bar shows whether the game is verified.

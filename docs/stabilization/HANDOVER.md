@@ -2,13 +2,36 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (Overview page, #78 updated to main, 2026-12-03)
+## Where things stand (My Mods details pane and right-click menu, #79 updated to main, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; second item of the owner-requested incomplete-UI work (MISS-011)
+- **Branch:** `feature/mymods-details`, first from `main` at d9ddf9a; `main` at 2ef696c (with #78) merged in (no rebase,
+  no force-push)
+- **Pull request:** #79 (draft)
+- **Completed:** each installed mod has a "Details" link and a right-click menu with Details and the row's own actions
+  (each still shows its plan first); the read-only details pane shows version, status, archive, SHA-256, update and
+  compatibility notes, and the files the mod put in the game folder (up to 200, then "…and N more")
+- **Merge with `main`:** conflicts in `Controls.xaml` (the menu styles and `main`'s `FilterChip` both sat before
+  `LinkButton`), the screenshot harness (details and filter screenshots both kept, details first) and the four
+  records. `Controls.xaml` is `main`'s file with the two menu styles added. `MyModsView.xaml` and
+  `InstalledModsViewModel.cs` merged on their own and keep both the filters (#80) and the details pane
+- **Changed files:** `IModLifecycle.ListFiles` (default: none) and `ModLifecycleService`, `InstalledModsViewModel`,
+  `InstalledModRow`, `MyModsView.xaml`, `Controls.xaml` (menu styles), the screenshot harness; `MyModsDetailsTests`,
+  `MyModsViewTests` (new), `LifecycleFlowTests.FakeLifecycle.ListFiles`; HANDOVER, BUG_TRACKER, TEST_MATRIX, CHANGELOG
+- **Tests:** before: run 46962817985 (11 new cases fail). After the merge with `main` (5382d75): run 47055570136,
+  all green: Core 206, Desktop 197, Integration 639, self-check exit 0
+- **Not verified:** the right-click menu's look (WPF screenshots don't capture popups); a real game
+- **Next required action:** the owner reviews #79
+- **Owner approval:** needed to merge
+
+## Earlier: Overview page, #78 updated to main (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; first item of the owner-requested incomplete-UI work (MISS-010)
 - **Branch:** `feature/overview-page`, first from `main` at 4853f4b; `main` at c824316 merged in (no rebase, no
   force-push)
-- **Pull request:** #78 (draft)
+- **Pull request:** #78, merged as 2ef696c
 - **Completed:** the Overview page shows the active game and whether it is verified (installs are a dry run until
   then), a summary of installed mods, updates, the newest save snapshot and Mod Doctor, "Check and launch" with "back
   up saves first" (the Diagnostics page's own commands), and the next steps, each opening the page that does it. The
@@ -26,8 +49,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Records reconciled here:** #74, #75, #80/#81 and the CQA-03/CQA-04 entries now say merged; the CQA-04 review
   outcome lost with #76 is summarised again in BUG_TRACKER.md
 - **Not verified:** a real game and a real launch from the page; a physical monitor
-- **Next required action:** the owner reviews #78; then #79 is updated the same way
-- **Owner approval:** needed to merge
+- **Next required action:** none (#79 updated next)
+- **Owner approval:** given: #78 merged on 2026-12-03
 
 ## Earlier: My Mods filter chips (2026-12-03)
 
