@@ -29,7 +29,7 @@
             </DockPanel>
 
             <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Margin="0,14,0,0">
-              <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold">
+              <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
