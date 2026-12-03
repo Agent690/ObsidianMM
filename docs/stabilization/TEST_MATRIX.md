@@ -11,6 +11,23 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Compact or comfortable spacing (PR #88)
+
+Branch `feature/density` from `main` at 8153d13.
+
+| Test | Before (run 47069668143) | After (run 47070907855) |
+|---|---|---|
+| `ThemeTests.Comfortable_spacing_is_the_default_and_compact_survives_normalize` | PASS (record default) | PASS |
+| `JsonAppearanceSettingsStoreTests.Compact_spacing_is_saved_and_loaded_and_old_files_stay_comfortable` | **FAIL** | PASS |
+| `AppearanceViewModelTests.Compact_spacing_previews_live_is_saved_on_apply_and_restored_by_cancel` | **FAIL** | PASS |
+| `ThemeServiceTests.Density_sets_the_spacing_of_panels_buttons_and_list_rows` (2 cases) | **FAIL** ×2 | PASS |
+| `DensityXamlTests.Shared_styles_take_their_padding_from_the_density` (3 cases) | **FAIL** ×3 | PASS |
+| `DensityXamlTests.List_rows_take_their_spacing_from_the_density` (2 cases) | **FAIL** ×2 | PASS |
+| `DensityXamlTests.Settings_offers_compact_spacing` | **FAIL** | PASS |
+
+Totals after: Core 207, Desktop 212, Integration 652, all three jobs green, startup self-check exit code 0.
+Screenshot `cyan-settings-compact.png` read.
+
 ## My Mods remembers filter and sort (PR #86)
 
 Branch `feature/mymods-view-memory` from `main` at 1b8d5d6.

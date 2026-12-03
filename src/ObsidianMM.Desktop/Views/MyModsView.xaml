@@ -172,7 +172,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:InstalledModRow}">
-                  <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                  <Border Margin="{DynamicResource RowMargin}" Padding="{DynamicResource RowPadding}" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
                     <!-- Right-click: the same actions as the buttons, plus Details. Each still shows its plan first. -->
                     <Border.ContextMenu>
                       <ContextMenu Style="{StaticResource DarkContextMenu}">

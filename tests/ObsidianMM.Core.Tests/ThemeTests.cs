@@ -141,6 +141,13 @@ public class AppearanceSettingsTests
         Assert.Equal(expected, new AppearanceSettings("cyan", glow, reduced).EffectsEnabled);
 
     [Fact]
+    public void Comfortable_spacing_is_the_default_and_compact_survives_normalize()
+    {
+        Assert.False(AppearanceSettings.Default.Compact);
+        Assert.True((AppearanceSettings.Default with { Compact = true }).Normalize().Compact);
+    }
+
+    [Fact]
     public void The_interface_is_larger_than_the_original_design_by_default()
     {
         Assert.Equal(115, AppearanceSettings.DefaultUiScale);

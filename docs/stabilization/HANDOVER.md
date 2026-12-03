@@ -2,12 +2,35 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (My Mods remembers filter and sort, 2026-12-03)
+## Where things stand (compact or comfortable spacing, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: density), MISS-015
+- **Branch:** `feature/density` from `main` at 8153d13
+- **Pull request:** #88 (draft)
+- **Completed:** Settings → Appearance → Size has a "Compact spacing" check box. It previews live, Apply keeps it and
+  Cancel restores it, like the other appearance settings; it is saved in `appearance.json` as `"compact"`, and files
+  without it stay comfortable. `ThemeService` sets `PanelPadding`, `ButtonPadding`, `NavItemPadding`, `RowPadding` and
+  `RowMargin`; comfortable keeps the earlier values, compact is tighter. Glass panels, buttons, sidebar items and the
+  My Mods and Downloads rows use them. Text size is unchanged; the Size slider still scales everything
+- **Changed files:** `AppearanceSettings` (Core), `JsonAppearanceSettingsStore.cs`, `ThemeService.cs`,
+  `AppearanceViewModel.cs`, `Controls.xaml`, `MyModsView.xaml`, `DownloadsView.xaml`, `SettingsView.xaml`, the
+  screenshot harness; `ThemeTests`, `JsonAppearanceSettingsStoreTests`, `AppearanceViewModelTests`, `ThemeServiceTests`,
+  `DensityXamlTests` (new)
+- **Tests:** before: run 47069668143 (Desktop 3 and Integration 7 new cases fail; the Core default test passes against
+  the new record parameter). After: run 47070907855, all green: Core 207, Desktop 212, Integration 652, self-check
+  exit 0; `cyan-settings-compact.png` read next to `cyan-settings-size-default.png` (sidebar, panels and buttons closer
+  together, text the same size)
+- **Not verified:** compact spacing on a real Windows display at every Size setting (only 115 % was captured)
+- **Next required action:** the owner reviews #88
+- **Owner approval:** needed to merge
+
+## Earlier: My Mods remembers filter and sort (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: saved filters), MISS-014
 - **Branch:** `feature/mymods-view-memory` from `main` at 1b8d5d6
-- **Pull request:** #86 (draft)
+- **Pull request:** #86, merged as 8153d13
 - **Completed:** each game's filter and sort are saved when chosen and restored the next time that game is shown,
   also after a restart (`SqliteModListViewStore`, Settings key `mymods.view.<installation id>`). A saved name that
   isn't today's filter or sort is ignored (All, Load order). Sort is now per game, like the filter. Display only
@@ -17,8 +40,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Tests:** before: run 47065364827 (5 new cases fail; the fallback theory passes against the placeholder). After: run 47066405614, all
   green: Core 206, Desktop 209, Integration 641, self-check exit 0
 - **Not verified:** a real restart on Windows (covered by a new store on the same database in the Integration test)
-- **Next required action:** the owner reviews #86
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #86 merged on 2026-12-03
 
 ## Earlier: My Mods sorting (2026-12-03)
 

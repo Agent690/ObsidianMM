@@ -77,7 +77,8 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
                 dto.ThemeId ?? ThemeCatalog.DefaultId,
                 dto.GlowIntensity ?? AppearanceSettings.DefaultGlow,
                 dto.ReducedEffects ?? false,
-                dto.UiScale ?? AppearanceSettings.DefaultUiScale).Normalize();
+                dto.UiScale ?? AppearanceSettings.DefaultUiScale,
+                dto.Compact ?? false).Normalize();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -104,6 +105,7 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
                 GlowIntensity = normalized.GlowIntensity,
                 ReducedEffects = normalized.ReducedEffects,
                 UiScale = normalized.UiScale,
+                Compact = normalized.Compact,
             };
 
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -135,5 +137,8 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
 
         /// <summary>Interface size in percent. Missing in files saved before it existed; those get the default.</summary>
         public int? UiScale { get; set; }
+
+        /// <summary>Compact spacing. Missing in files saved before it existed; those stay comfortable.</summary>
+        public bool? Compact { get; set; }
     }
 }

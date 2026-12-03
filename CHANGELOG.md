@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Compact spacing
+- Settings → Appearance → Size has a "Compact spacing" option. Panels, buttons, the sidebar and list rows sit closer together so more fits on screen; text stays the same size. It is off by default.
+
 ### My Mods remembers your view
 - Each game's filter and sort on My Mods are kept when you close ObsidianMM, and come back the next time you open that game.
 

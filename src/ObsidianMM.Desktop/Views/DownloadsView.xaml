@@ -19,7 +19,7 @@
             <ItemsControl ItemsSource="{Binding Queue}" AutomationProperties.Name="Downloads">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:DownloadQueueRow}">
-                  <Border Margin="0,3" Padding="10,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                  <Border Margin="{DynamicResource RowMargin}" Padding="{DynamicResource RowPadding}" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
                     <DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"

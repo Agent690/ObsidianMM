@@ -146,6 +146,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-012 | My Mods | **No way to narrow the installed list except the search** (DESIGN_SYSTEM.md: filters). **Done in #80:** filter chips with counts, combined with the search; kept per game while ObsidianMM runs (saving them between runs is not done). Before: run 46967340171 (5 new cases fail) | — | UI |
 | MISS-013 | My Mods | **The installed list could not be sorted** (DESIGN_SYSTEM.md: sorting). **Done in #85:** sort chips; display order only, the load order never changes. Before: run 47061098554 (5 new cases fail) | — | UI |
 | MISS-014 | My Mods | **Filters were forgotten when ObsidianMM closed** (DESIGN_SYSTEM.md: saved filters). **Done in #86:** each game's filter and sort are kept in the database. Before: run 47065364827 (5 new cases fail) | — | UI |
+| MISS-015 | Appearance | **No density setting** (DESIGN_SYSTEM.md: density). **Done in #88:** "Compact spacing" in Settings → Appearance → Size tightens panels, buttons, sidebar items and list rows; saved with the other appearance settings. Before: run 47069668143 (10 new cases fail). After: run 47070907855, all green | — | UI |
 
 ## Maintainability
 

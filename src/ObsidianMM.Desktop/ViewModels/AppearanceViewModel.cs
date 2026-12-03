@@ -51,6 +51,7 @@ public sealed class AppearanceViewModel : ObservableObject
     private int _glowIntensity;
     private bool _reducedEffects;
     private int _uiScale = AppearanceSettings.DefaultUiScale;
+    private bool _compact;
     private string _statusMessage = string.Empty;
     private bool _suppressPreview;
 
@@ -145,9 +146,22 @@ public sealed class AppearanceViewModel : ObservableObject
         }
     }
 
+    /// <summary>Compact spacing: panels, buttons and list rows sit closer together. Previews live.</summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            if (SetProperty(ref _compact, value))
+            {
+                Preview();
+            }
+        }
+    }
+
     public string UiScaleText => string.Create(CultureInfo.InvariantCulture, $"{UiScale}%");
 
-    public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale);
+    public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale, Compact);
 
     public AppearanceSettings SavedSettings => _saved;
 
@@ -215,6 +229,7 @@ public sealed class AppearanceViewModel : ObservableObject
             GlowIntensity = settings.GlowIntensity;
             ReducedEffects = settings.ReducedEffects;
             UiScale = settings.UiScale;
+            Compact = settings.Compact;
         }
         finally
         {
