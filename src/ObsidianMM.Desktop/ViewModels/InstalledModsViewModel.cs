@@ -37,6 +37,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     private string _undoText = string.Empty;
     private string _searchText = string.Empty;
     private InstalledModFilter _filter;
+    private InstalledModSort _sort;
     private readonly Dictionary<long, InstalledModFilter> _filterByGame = [];
     private string _shownSummary = string.Empty;
     private readonly IModUpdates? _updates;
@@ -195,12 +196,28 @@ public sealed class InstalledModsViewModel : ObservableObject
     /// <summary>Filters appear once a game has two or more installed mods.</summary>
     public bool CanFilter => InstalledMods.Count >= 2;
 
-    /// <summary>Placeholder until sorting is built.</summary>
-    public InstalledModSort Sort { get; set; }
+    /// <summary>
+    /// The order the list is shown in, for every game while ObsidianMM runs. Display only: the load order the game uses
+    /// (and that enable, disable and profiles keep) never changes.
+    /// </summary>
+    public InstalledModSort Sort
+    {
+        get => _sort;
+        set
+        {
+            if (SetProperty(ref _sort, value))
+            {
+                OnPropertyChanged(nameof(HasSortNote));
+                ApplySearch();
+            }
+        }
+    }
 
+    /// <summary>Load order, Name and Enabled first always; Updates first when a mod has one, or while chosen.</summary>
     public ObservableCollection<InstalledModSortOption> SortOptions { get; } = [];
 
-    public bool HasSortNote => false;
+    /// <summary>Shown under the chips while another order than the load order is chosen.</summary>
+    public bool HasSortNote => _sort != InstalledModSort.LoadOrder;
 
     /// <summary>What the shown list holds, when it is not simply every installed mod.</summary>
     public string ShownSummary
@@ -404,7 +421,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     {
         var query = CanSearch ? SearchText.Trim() : string.Empty; // without a search box, nothing is hidden
         var filter = CanFilter ? _filter : InstalledModFilter.All; // nor without the chips
-        var matches = InstalledMods.Where(r => filter.Keeps(r) && (query.Length == 0 || InstalledModSearch.Matches(r.Mod, query))).ToList();
+        var matches = _sort.Apply(InstalledMods.Where(r => filter.Keeps(r) && (query.Length == 0 || InstalledModSearch.Matches(r.Mod, query)))).ToList();
         ShownMods.Clear();
         foreach (var row in matches.Take(MaxShown))
         {
@@ -413,6 +430,7 @@ public sealed class InstalledModsViewModel : ObservableObject
 
         var total = InstalledMods.Count;
         UpdateFilterOptions();
+        UpdateSortOptions();
         ShownSummary = filter != InstalledModFilter.All
             ? matches.Count == 0
                 ? query.Length == 0 ? filter.NoneText() : $"No mod in {filter.Label()} matches \"{query}\"."
@@ -431,6 +449,27 @@ public sealed class InstalledModsViewModel : ObservableObject
         OnPropertyChanged(nameof(CanSearch));
         OnPropertyChanged(nameof(CanFilter));
         RaiseLifecycleCommands();
+    }
+
+    /// <summary>Keeps the sort chips in step: Updates first appears only when a mod has an update, or while chosen.</summary>
+    private void UpdateSortOptions()
+    {
+        var wanted = Enum.GetValues<InstalledModSort>()
+            .Where(s => s != InstalledModSort.UpdatesFirst || s == _sort || InstalledMods.Any(r => r.HasUpdate))
+            .ToList();
+        if (!SortOptions.Select(o => o.Sort).SequenceEqual(wanted))
+        {
+            SortOptions.Clear();
+            foreach (var s in wanted)
+            {
+                SortOptions.Add(new InstalledModSortOption(s, s.Label(), new RelayCommand(() => Sort = s)));
+            }
+        }
+
+        foreach (var option in SortOptions)
+        {
+            option.IsSelected = option.Sort == _sort;
+        }
     }
 
     /// <summary>Keeps the chips in step with the list: which appear, their counts and which is chosen.</summary>
