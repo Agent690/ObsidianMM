@@ -180,7 +180,7 @@ public sealed class ProfilesViewModelTests : IDisposable
 
     // ───────────────────────────── Fakes ─────────────────────────────
 
-    private sealed class FakeSavePicker(string? result) : ISaveFilePicker
+    internal sealed class FakeSavePicker(string? result) : ISaveFilePicker
     {
         public string? PickSaveFile(string title, string filter, string suggestedName) => result;
     }
@@ -269,7 +269,7 @@ public sealed class ProfilesViewModelTests : IDisposable
         }
     }
 
-    private sealed class FakeMods(InstalledMod[] installed) : IModRepository
+    internal sealed class FakeMods(InstalledMod[] installed) : IModRepository
     {
         public IReadOnlyList<InstalledMod> ListInstalled(long installationId) => installed;
 

@@ -2,7 +2,33 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (Obsidian Glass V2: U00 baseline and U01 control library, 2026-12-03)
+## Where things stand (Obsidian Glass V2: U02 shell frame, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** Obsidian Glass V2, ticket U02; the owner said "start" on 2026-12-03
+- **Branch:** `ui/u02-shell`, built on `ui/u01-controls` (#96, not merged when U02 started); PR #97 (draft) against main,
+  so it shows #96's commits until #96 is merged
+- **Completed:** sidebar logo (the placeholder icon until the logo is approved, MISS-004) beside the wordmark; below
+  1100 units of room (after the interface size) the sidebar shows icons only (72 wide; page names stay as tooltips);
+  labelled "Game" and "Profile" drop-downs in the top bar. The Profile one runs the same switch as the Profiles page
+  (a plan on My Mods first), can't choose the active profile, waits while a change is being applied, and opens the
+  Profiles page from "Add or manage profiles"; opening one drop-down closes the other, and Escape or a click outside
+  closes them. A status bar shows Ready or "Applying a change…", game, profile, installed and enabled mods, running
+  tasks, active downloads and the verification status, all bound to `ShellViewModel`; nothing is a sample
+- **Changed files:** `ShellViewModel.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, `Themes/Controls.xaml` (nav tooltip),
+  the screenshot harness; `ShellFrameTests` (Desktop), `ShellFrameXamlTests` (Integration), both new; two test fakes in
+  `ProfilesViewModelTests` became internal
+- **Tests:** before: run 47106203911 (the new test file did not compile: a missing `using`), then 47107343995 (all 25 new
+  cases fail). After: run 47108640492, all green: Core 207, Desktop 249, Integration 730, self-check exit 0;
+  `overview-1-game.png`, `cyan-overview-1000x700-narrow.png` and `shell-profile-switcher.png` read
+- **Not verified:** the drop-downs and the collapsing sidebar by mouse and keyboard on a real desktop. In the two
+  Overview screenshots the Game chip shows "Black Myth: \" cut off right after the harness switches back from Stellar
+  Blade, while `shell-profile-switcher.png` shows the full name; this looks like the harness's stale layout, not the app,
+  but it is not verified. The Tasks count stays "No tasks running" until the Task Center (U11) fills the task list
+- **Next required action:** the owner reviews #96, then #97; next ticket per the blueprint: U11 (Task Center)
+- **Owner approval:** needed to merge
+
+## Earlier: Obsidian Glass V2: U00 baseline and U01 control library (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2 (the UI/UX blueprint), tickets U00 and U01; the owner said "start" on 2026-12-03

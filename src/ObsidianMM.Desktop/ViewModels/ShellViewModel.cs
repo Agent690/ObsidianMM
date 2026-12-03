@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core;
+using ObsidianMM.Core.Tasks;
 using ObsidianMM.Desktop.Navigation;
 
 namespace ObsidianMM.Desktop.ViewModels;
@@ -14,9 +16,18 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>Below this window width the right rail collapses automatically instead of clipping content.</summary>
     public const double RightRailCollapseWidth = 1200;
 
+    /// <summary>Below this many units of room (after the interface size) the sidebar shows icons only.</summary>
+    public const double SidebarCollapseWidth = 1100;
+
+    public const double ExpandedSidebarWidth = 240;
+
+    public const double CollapsedSidebarWidth = 72;
+
     private PageViewModel _currentPage;
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
+    private bool _isSidebarCollapsed;
+    private bool _isProfileSwitcherOpen;
     private double _windowWidth;
     private bool _isGameSwitcherOpen;
 
@@ -126,7 +137,28 @@ public sealed class ShellViewModel : ObservableObject
 
         NavigateCommand = new RelayCommand<PageKey>(NavigateTo);
         ToggleRightRailCommand = new RelayCommand(ToggleRightRail);
-        OpenGameSwitcherCommand = new RelayCommand(() => IsGameSwitcherOpen = true);
+        OpenGameSwitcherCommand = new RelayCommand(() =>
+        {
+            IsProfileSwitcherOpen = false;
+            IsGameSwitcherOpen = true;
+        });
+        OpenProfileSwitcherCommand = new RelayCommand(() =>
+        {
+            IsGameSwitcherOpen = false;
+            IsProfileSwitcherOpen = true;
+        });
+        CloseProfileSwitcherCommand = new RelayCommand(() => IsProfileSwitcherOpen = false);
+        CloseDropDownsCommand = new RelayCommand(() =>
+        {
+            IsGameSwitcherOpen = false;
+            IsProfileSwitcherOpen = false;
+        });
+        SwitchProfileCommand = new AsyncRelayCommand<ProfileRow>(SwitchProfileAsync, CanSwitchProfileTo);
+        ManageProfilesCommand = new RelayCommand(() =>
+        {
+            IsProfileSwitcherOpen = false;
+            NavigateTo(PageKey.Profiles);
+        });
         CloseGameSwitcherCommand = new RelayCommand(() => IsGameSwitcherOpen = false);
         SwitchGameCommand = new RelayCommand<InstalledGameItem>(SwitchGame, CanSwitchTo);
         ManageGamesCommand = new RelayCommand(() =>
@@ -141,7 +173,36 @@ public sealed class ShellViewModel : ObservableObject
                 RefreshGameSwitch();
             }
         };
-        MyMods.Context.BusyChanged += (_, _) => RefreshGameSwitch();
+        MyMods.Context.BusyChanged += (_, _) =>
+        {
+            RefreshGameSwitch();
+            RefreshProfileSwitch();
+            RefreshStatusBar();
+        };
+        MyMods.Installed.InstalledMods.CollectionChanged += (_, _) => RefreshStatusBar();
+        Tasks.Tasks.CollectionChanged += (_, _) => RefreshStatusBar();
+        if (Downloads is not null)
+        {
+            Downloads.Queue.CollectionChanged += (_, _) => RefreshStatusBar();
+        }
+
+        if (Profiles is not null)
+        {
+            Profiles.Profiles.CollectionChanged += (_, _) => RefreshProfileSwitch();
+        }
+
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(GameContextText) or nameof(ProfileText) or nameof(GameStatusText))
+            {
+                RefreshStatusBar();
+                RefreshProfileSwitch();
+                if (e.PropertyName == nameof(ProfileText))
+                {
+                    OnPropertyChanged(nameof(ActiveProfileText));
+                }
+            }
+        };
 
         // A theme kept for one game follows that game (Settings → Appearance).
         Appearance.UseGame(Games.ActiveInstallation?.AdapterId, Games.ActiveGameName);
@@ -209,6 +270,94 @@ public sealed class ShellViewModel : ObservableObject
     public IRelayCommand<InstalledGameItem> SwitchGameCommand { get; }
 
     public IRelayCommand ManageGamesCommand { get; }
+
+    /// <summary>True when the window leaves less than <see cref="SidebarCollapseWidth"/> units of room: the sidebar shows icons only.</summary>
+    public bool IsSidebarCollapsed
+    {
+        get => _isSidebarCollapsed;
+        private set
+        {
+            if (SetProperty(ref _isSidebarCollapsed, value))
+            {
+                OnPropertyChanged(nameof(SidebarWidth));
+            }
+        }
+    }
+
+    public double SidebarWidth => IsSidebarCollapsed ? CollapsedSidebarWidth : ExpandedSidebarWidth;
+
+    // Status bar (Obsidian Glass V2, U02): every value comes from a view model; nothing is a sample.
+    public string StatusReadyText => MyMods.Context.IsBusy ? "Applying a change…" : "Ready";
+
+    public string StatusGameText => GameContextText;
+
+    public string StatusProfileText => ProfileText;
+
+    public string StatusModsText
+    {
+        get
+        {
+            var mods = MyMods.Installed.InstalledMods;
+            if (mods.Count == 0)
+            {
+                return "No mods installed";
+            }
+
+            var enabled = mods.Count(m => m.IsEnabled);
+            return string.Create(CultureInfo.CurrentCulture, $"{mods.Count} mod{(mods.Count == 1 ? string.Empty : "s")} · {enabled} enabled");
+        }
+    }
+
+    public string StatusTasksText
+    {
+        get
+        {
+            var running = Tasks.Tasks.Count(t => t.State == TaskState.Running);
+            return running == 0 ? "No tasks running" : string.Create(CultureInfo.CurrentCulture, $"{running} task{(running == 1 ? string.Empty : "s")} running");
+        }
+    }
+
+    public string StatusDownloadsText
+    {
+        get
+        {
+            var active = Downloads?.Queue.Count(r => r.Job.IsActive) ?? 0;
+            return active == 0 ? "No downloads" : string.Create(CultureInfo.CurrentCulture, $"{active} downloading");
+        }
+    }
+
+    public string StatusVerificationText => GameStatusText;
+
+    /// <summary>Whether the profile list under the top bar's Profile drop-down is open.</summary>
+    public bool IsProfileSwitcherOpen
+    {
+        get => _isProfileSwitcherOpen;
+        private set => SetProperty(ref _isProfileSwitcherOpen, value);
+    }
+
+    /// <summary>True when the game in use has another profile and no change is being applied.</summary>
+    public bool CanSwitchProfile => !MyMods.Context.IsBusy && Profiles?.Profiles.Any(p => !p.IsActive) == true;
+
+    public string ProfileSwitcherHint =>
+        Profiles is null || Games.ActiveInstallation is null ? "Profiles appear here once a game is added. They are managed on the Profiles page."
+        : MyMods.Context.IsBusy ? "Switching is paused while a change is being applied."
+        : CanSwitchProfile ? "Choosing a profile shows its changes on My Mods first. Nothing changes until you apply them."
+        : "There is only one profile. Create another on the Profiles page.";
+
+    public IRelayCommand OpenProfileSwitcherCommand { get; }
+
+    public IRelayCommand CloseProfileSwitcherCommand { get; }
+
+    /// <summary>Prepares the switch to that profile, exactly as "Switch to this profile" on the Profiles page: a preview on My Mods.</summary>
+    public IAsyncRelayCommand<ProfileRow> SwitchProfileCommand { get; }
+
+    public IRelayCommand ManageProfilesCommand { get; }
+
+    /// <summary>Escape: closes the Game or Profile drop-down, whichever is open, without changing anything.</summary>
+    public IRelayCommand CloseDropDownsCommand { get; }
+
+    /// <summary>The active profile's name for the top bar's Profile drop-down, or "None" without a game.</summary>
+    public string ActiveProfileText => Profiles?.ActiveProfileName ?? "None";
 
     // Game context stays visible on every page (DESIGN_SYSTEM.md). Values are honest until detection exists.
     public string GameContextText => Games.ActiveGameName ?? "No game selected";
@@ -296,6 +445,7 @@ public sealed class ShellViewModel : ObservableObject
     {
         var room = _windowWidth / (Appearance.UiScale / 100.0);
         IsRightRailAutoCollapsed = room > 0 && room < RightRailCollapseWidth;
+        IsSidebarCollapsed = room > 0 && room < SidebarCollapseWidth;
     }
 
     /// <summary>"Switch to …" for each other added game that can be chosen now; built each time the palette filters.</summary>
@@ -314,6 +464,38 @@ public sealed class ShellViewModel : ObservableObject
 
         item!.UseCommand.Execute(null);
         IsGameSwitcherOpen = false;
+    }
+
+    private bool CanSwitchProfileTo(ProfileRow? row) =>
+        row is { IsActive: false } && !MyMods.Context.IsBusy && row.SwitchCommand.CanExecute(null);
+
+    private async Task SwitchProfileAsync(ProfileRow? row)
+    {
+        if (!CanSwitchProfileTo(row))
+        {
+            return;
+        }
+
+        IsProfileSwitcherOpen = false;
+        await row!.SwitchCommand.ExecuteAsync(null).ConfigureAwait(true);
+    }
+
+    private void RefreshProfileSwitch()
+    {
+        OnPropertyChanged(nameof(CanSwitchProfile));
+        OnPropertyChanged(nameof(ProfileSwitcherHint));
+        SwitchProfileCommand.NotifyCanExecuteChanged();
+    }
+
+    private void RefreshStatusBar()
+    {
+        OnPropertyChanged(nameof(StatusReadyText));
+        OnPropertyChanged(nameof(StatusGameText));
+        OnPropertyChanged(nameof(StatusProfileText));
+        OnPropertyChanged(nameof(StatusModsText));
+        OnPropertyChanged(nameof(StatusTasksText));
+        OnPropertyChanged(nameof(StatusDownloadsText));
+        OnPropertyChanged(nameof(StatusVerificationText));
     }
 
     private void RefreshGameSwitch()

@@ -4,6 +4,11 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Window frame
+- The sidebar shows the logo, and in a narrow window it shows icons only.
+- The top bar has labelled Game and Profile drop-downs. Choosing a profile shows its changes on My Mods first, as on the Profiles page.
+- A status bar along the bottom shows the game, profile, installed mods, tasks, downloads and whether the game is verified.
+
 ### Controls
 - Uninstall and Delete buttons are red, so they stand out from actions that change nothing.
 - Check boxes and text boxes match the theme, with clear hover, focus, disabled and error states.
