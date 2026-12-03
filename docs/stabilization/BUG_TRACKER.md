@@ -2,21 +2,30 @@
 
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
+## CQA-05 archive worker follow-up (#75)
 
-## CQA-01 independent review follow-ups
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-013 | Low | Archive staging | An unavailable mutex caused extraction to throw without reporting retained staging. The existing retained-staging message gave no cleanup timing. | `ArchiveStager.cs`, `ArchiveWorker.cs`, `ArchiveCheckViewModel.cs` | Windows tests reproduced the refusal and message failures. [Before 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293) | Use a session-local mutex and preserve the refusal state through the worker. Startup retries cleanup once staging is free. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
+| RISK-013 | Low | Archive staging | A session-local mutex cannot coordinate staging cleanup between Windows sessions sharing the same library. | Windows file-lease fixture in `ArchiveStagerTests` | Fixture models an independently held file lease. Two interactive sessions and older app versions were not tested. | A Windows filesystem lease protects updated workers and cleanup processes across sessions. Older builds use the global mutex only. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
 
-| Severity | Finding | Repair and evidence still needed |
-|---|---|---|
-| High | Save recovery rebuilt its deletion and overwrite set at startup, after saves might have changed. | Persist the approved paths and before/after hashes. Reject unexpected changes. Legacy markers without the original plan require review. Fixture tests cover interrupted restores, new saves and unexpected byte changes. |
-| High | An I/O failure after ownership committed could unwind files while keeping committed owner rows. | Treat the database commit as final. Retry journal finalization at startup. A fixture injects an I/O failure after commit and checks both disk and ownership. |
-| High | Startup rollback could change files while the game was running. | Defer rollback, keep deployment blocked, and offer a retry in Diagnostics. A fixture verifies no file changes until the process exits. |
-| Medium | Cleanup treated a predictable or suffix-matching filename as proof of ownership. | Use per-operation temporary names, record verified deployment temps, and remove the save-folder suffix sweep. Leave unverified leftovers for review. |
-| Medium | Inno upgrade cleanup validated manifest text without checking reparse points in the destination path. | Check plain paths and hold parent directories through file cleanup. Verify the compiled setup and upgrade behavior on Windows. |
-| Medium | Nexus appended some partial responses without proving identity. | Require matching resource, validator, byte range and total before append. Mock HTTP covers ambiguous validators and ranges. |
-| Medium | The archive deadline could not stop a blocked parser read. | Run desktop extraction in a separate process. On deadline or cancellation, stop the worker before cleaning staged files. The staging cancellation test uses an injected worker. Windows self-check exercises the actual worker. |
-| Medium | Disabling or uninstalling NXM support discarded the prior association. | Save and restore prior values while the app owns the command. Use the same registry path from both uninstallers. Registry tests use isolated Windows keys and require Windows execution. |
-| Build | Linux locked WPF restore used a different DPAPI dependency graph. | Select a dedicated lock file for cross-targeting, keeping the native Windows lock files. |
+## CQA-04 (2026-12-02, Codex: #66, #67, #68)
 
+Codex's step-2 tickets from [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md), merged on 2026-12-02. RISK-011 was never
+assigned. Claude Code reviewed all three independently at 9feeb6c: no defect found (first recorded in #72, which #76
+reverted).
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Merged as 34822b7 (#67). Independent review by Claude Code on 2026-12-02: no defect found. |
+| BUG-012 | Low | Diagnostics | SQLite and database integrity exceptions escaped the Retry mod recovery command. | DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, commit 3b3ea17 | Yes, [test-first run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) | Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally. [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Merged as 2fb41ee (#66). Independent review by Claude Code on 2026-12-02: no defect found. |
+| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Merged as 72af521 (#68). Independent review by Claude Code on 2026-12-02: no defect found. |
+
+## CQA-03 (2026-12-02)
+
+| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
+|---|---|---|---|---|---|---|
+| BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
 
 ## CQA-02 audit findings (2026-12-02)
 
@@ -35,11 +44,19 @@ deployment temporary files (done in CQA-03, BUG-010), an unbounded wait after a 
 errors, stale SECURITY_AUDIT §10 wording about in-process parsing, and actions not pinned to SHAs. See
 NEXT_PHASE_ROADMAP.md, step 2.
 
-## CQA-03 (2026-12-02)
+## CQA-01 independent review follow-ups
 
-| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
-|---|---|---|---|---|---|---|
-| BUG-010 | Low | Deployment recovery | A crash after a temporary file was copied into the game folder but before its name was journaled left a hidden `.omm-<id>.tmp` that recovery did not know about, and so never removed. Recovery's own restore from a backup wrote an unjournaled temporary file too. No data was lost; the leftover was an orphaned copy. | `Deployment/DeploymentCoordinator.cs` `WriteTemporary`, `RestoreBackup` | Yes: six `CrashRecoveryTests` cases failed in run 46887664728 (crash between copy and record, three steps; a partly written file; a crash during recovery's restore; and the ownership control) | **Fixed** (D-022): the name is journaled before the copy; recovery removes a named plain file that never got a "written" record and leaves unnamed ones alone. Run 46888759706, PR #64 (merged as 70f02ed) |
+| Severity | Finding | Repair and evidence still needed |
+|---|---|---|
+| High | Save recovery rebuilt its deletion and overwrite set at startup, after saves might have changed. | Persist the approved paths and before/after hashes. Reject unexpected changes. Legacy markers without the original plan require review. Fixture tests cover interrupted restores, new saves and unexpected byte changes. |
+| High | An I/O failure after ownership committed could unwind files while keeping committed owner rows. | Treat the database commit as final. Retry journal finalization at startup. A fixture injects an I/O failure after commit and checks both disk and ownership. |
+| High | Startup rollback could change files while the game was running. | Defer rollback, keep deployment blocked, and offer a retry in Diagnostics. A fixture verifies no file changes until the process exits. |
+| Medium | Cleanup treated a predictable or suffix-matching filename as proof of ownership. | Use per-operation temporary names, record verified deployment temps, and remove the save-folder suffix sweep. Leave unverified leftovers for review. |
+| Medium | Inno upgrade cleanup validated manifest text without checking reparse points in the destination path. | Check plain paths and hold parent directories through file cleanup. Verify the compiled setup and upgrade behavior on Windows. |
+| Medium | Nexus appended some partial responses without proving identity. | Require matching resource, validator, byte range and total before append. Mock HTTP covers ambiguous validators and ranges. |
+| Medium | The archive deadline could not stop a blocked parser read. | Run desktop extraction in a separate process. On deadline or cancellation, stop the worker before cleaning staged files. The staging cancellation test uses an injected worker. Windows self-check exercises the actual worker. |
+| Medium | Disabling or uninstalling NXM support discarded the prior association. | Save and restore prior values while the app owns the command. Use the same registry path from both uninstallers. Registry tests use isolated Windows keys and require Windows execution. |
+| Build | Linux locked WPF restore used a different DPAPI dependency graph. | Select a dedicated lock file for cross-targeting, keeping the native Windows lock files. |
 
 ## How findings are classified
 
@@ -55,12 +72,6 @@ NEXT_PHASE_ROADMAP.md, step 2.
 - **Low:** an edge case with small impact, or hardening.
 
 **No Critical or High defects were found.** The design holds up: a single journaled writer, a re-check before every write, an undo that inspects the disk, and strict archive limits. The findings below are what the next phases should fix or prove.
-
-## CQA-04 (PR #67)
-
-| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
-|---|---|---|---|---|---|---|
-| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Merged as 34822b7 (#67). Independent review by Claude Code on 2026-12-02: no defect found. |
 
 ## Defects
 
@@ -97,12 +108,6 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | RISK-007 | Fixed (S07 repairs) | The setup copied new files over old ones and had no manifest-based removal (a wildcard delete is unsafe and was never added) | #53 (4438484) |
 | RISK-008 | Fixed (S07 repairs) | The build used whichever Inno Setup the runner had, or the latest from Chocolatey | #53 (4438484) |
 
-## CQA-04 (PR #66)
-
-| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
-|---|---|---|---|---|---|---|
-| BUG-012 | Low | Diagnostics | SQLite and database integrity exceptions escaped the Retry mod recovery command. | DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, commit 3b3ea17 | Yes, [test-first run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) | Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally. [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Merged as 2fb41ee (#66). Independent review by Claude Code on 2026-12-02: no defect found. |
-
 ## Risks
 
 | ID | Sev. | Area | Finding | Evidence | How to confirm | Phase |
@@ -116,12 +121,6 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | RISK-007 | Low | Installer | **Upgrades leave files that a newer version no longer ships.** There is deliberately no wildcard pre-install delete, because deleting a folder by wildcard is unsafe. .NET loads assemblies through `deps.json`, so stale files should be inert. | `installer/ObsidianMM.iss` | `installer/ObsidianMM.iss`; `tools/release/test-installer.ps1`, upgrade step: before the fix a file only the previous `FILES.sha256` listed was still there after the upgrade (run 46725982746) | **Fixed in S07 (repairs).** The setup reads the previous `FILES.sha256` before installing and afterwards removes only files it listed that this version doesn't ship: plain relative paths inside the program folder, and only if their hash still matches; then folders that became empty. Changed files, user files and paths outside the folder are kept and named in the setup log. Evidence: run 46727776356 |
 | RISK-008 | Low | Build / CI | **Inno Setup isn't pinned.** CI uses whatever version is preinstalled on the runner, or the latest from Chocolatey. | `tools/release/build-installer.ps1`; `.github/workflows/ci.yml` | `test-installer.ps1` requires the pinned version from a hash-checked download. Before the fix the setup was built with the runner's preinstalled `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`, version unknown (reported 0.0.0.0) (run 46725982746) | **Fixed in S07 (repairs).** CI installs Inno Setup 6.7.4 from the official GitHub release, only if its SHA-256 matches the pinned value and its signature is Valid from Pyrsys B.V.; any other version is refused; Chocolatey is no longer used (D-020). Evidence: run 46727776356 |
 
-## CQA-04 (PR #68)
-
-| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
-|---|---|---|---|---|---|---|
-| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Merged as 72af521 (#68). Independent review by Claude Code on 2026-12-02: no defect found. |
-
 ## Missing functionality
 
 | ID | Area | What is missing | Owner input needed | Phase |
@@ -133,11 +132,11 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-005 | Save backups | No warning that Steam Cloud may overwrite a restored save. | — **Done in S02:** the restore preview mentions Steam Cloud for Steam games (`SaveBackupTests.The_restore_preview_mentions_Steam_Cloud_for_a_Steam_game`) | S02 or S10 |
 | MISS-006 | Performance | No search across mod records, so the "10k records < 200 ms" target cannot be measured. **Done in S09:** search across installed mods (name, version, archive file name; every word must match). With 10,000 synthetic installed mods in `--measure`, the slowest of four searches took 57 ms on the CI runner (run 46746668270). Reference hardware not measured yet (owner) | — | S09 |
 | MISS-007 | Stellar Blade | Mods that need UE4SS, and `LogicMods`, are refused: no reviewed framework profile exists. | Decide whether it is wanted | Later |
+| MISS-008 | QA | No run on consumer Windows 10/11 or on reference hardware; CI is Windows Server. | Run the clean-install and installer scripts plus `--measure` | S10 |
 | MISS-009 | Readability | **Text too small and blurry** (owner, 2026-12-02): captions down to 11 units, a wide glow, see-through panels and faint disabled controls. **Fixed in #74 (D-023):** a Size setting (default 115 %), solid panels, a thin glow, a 13-unit floor and 60 % disabled controls. Before: run 46932506019 (30 new cases fail); after: run 46933395642 | — | Readability |
 | MISS-010 | Overview | **The Overview page was an empty placeholder** ("Planned for Phase 11", long after Phase 11), the right panel's Quick actions always said "None yet", and the top bar always said "Game status unknown". **Done in #78:** the page, quick actions and status. Before: run 46946307807 (7 new cases fail) | — | UI |
 | MISS-011 | My Mods | **No details for an installed mod and no right-click menus** (DESIGN_SYSTEM.md: details pane, context menus). **Done in #79:** a read-only details pane with the mod's files in the game folder, and a right-click menu on every row. Before: run 46962817985 (11 new cases fail) | — | UI |
 | MISS-012 | My Mods | **No way to narrow the installed list except the search** (DESIGN_SYSTEM.md: filters). **Done in #80:** filter chips with counts, combined with the search; kept per game while ObsidianMM runs (saving them between runs is not done). Before: run 46967340171 (5 new cases fail) | — | UI |
-| MISS-008 | QA | No run on consumer Windows 10/11 or on reference hardware; CI is Windows Server. | Run the clean-install and installer scripts plus `--measure` | S10 |
 
 ## Maintainability
 
@@ -145,10 +144,3 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 |---|---|---|---|
 | MAINT-001 | Desktop | `MyModsViewModel` is about 1,800 lines across four partial files (archive check, install, lifecycle, verification). It is the largest change-risk area for new features. **Done in S06.** Measured first: one class of 1,991 lines in five partial files (commit c80037b). Now four child view models with unchanged member names: `ArchiveCheckViewModel` (441 lines), `InstallPreviewViewModel` (542), `VerificationPanelViewModel` (281) and `InstalledModsViewModel` (634, lifecycle and updates), sharing a `MyModsContext`; the page view model is 125 lines and resets every part when another game is chosen, in the same order as before. Behaviour unchanged: 917 tests pass and every My Mods screenshot matches the S05 baseline (runs 46710310567, 46713456510, 46716117607, 46718337261; TEST_MATRIX.md, "S06") | S06 |
 | MAINT-002 | CI | `ShellHarness` (about 600 lines) drives every screenshot in one class. **Done in S09:** one file per page (`ShellHarness.<Page>.cs`); the core file is 262 lines; same screenshots (run 46746668270) | S09 |
-
-## CQA-05 archive worker follow-up (#75)
-
-| ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
-|---|---|---|---|---|---|---|
-| BUG-013 | Low | Archive staging | An unavailable mutex caused extraction to throw without reporting retained staging. The existing retained-staging message gave no cleanup timing. | `ArchiveStager.cs`, `ArchiveWorker.cs`, `ArchiveCheckViewModel.cs` | Windows tests reproduced the refusal and message failures. [Before 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293) | Use a session-local mutex and preserve the refusal state through the worker. Startup retries cleanup once staging is free. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
-| RISK-013 | Low | Archive staging | A session-local mutex cannot coordinate staging cleanup between Windows sessions sharing the same library. | Windows file-lease fixture in `ArchiveStagerTests` | Fixture models an independently held file lease. Two interactive sessions and older app versions were not tested. | A Windows filesystem lease protects updated workers and cleanup processes across sessions. Older builds use the global mutex only. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |

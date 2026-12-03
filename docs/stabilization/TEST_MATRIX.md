@@ -11,7 +11,6 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
-
 ## My Mods details pane and right-click menu (PR #79)
 
 Branch `feature/mymods-details` from `main` at d9ddf9a; `main` at 2ef696c merged in on 2026-12-03. After the merge:
@@ -89,6 +88,52 @@ glass is now solid with effects on too, which is the requested change. Screensho
 1000 px narrow window (chips clipped at the edge instead of under the search box), and Settings at 100 %, 115 % and
 150 % (new). Not verified on a physical monitor.
 
+## CQA-05 archive worker follow-up (#75)
+
+- Test-first commit `d98e28e`. Five Windows cases failed as expected: mutex namespace, two mutex-open failures, cleanup with a held file lease, and Desktop refusal wording. [Run 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293)
+- After `34c5f6c`, all three Windows CI jobs passed (Core 199, Desktop 165, Integration 599), including self-check, screenshot generation and installer verification. [Run 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005)
+- Local commands:
+  `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`,
+  `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`.
+  Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally.
+- B3 retains the existing timeout refusal if cancellation cannot stop the worker. This preserves the message about incomplete shutdown and retained staging.
+
+## CQA-04: Codex's step-2 tickets (#66, #67, #68, merged 2026-12-02)
+
+Each started from `main` at acd4888 and reported its totals against that base. After all three merges, `main` run
+46921318235 had all three jobs green.
+
+### #68: pin GitHub Actions and isolate release draft caches (RISK-012)
+
+- Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
+- After: [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) at `f6a4443`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
+- All three ordinary CI jobs passed. Baseline is the last unchanged main run. actionlint also passed locally.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- The owner-only Draft release run is not verified. It was not dispatched.
+
+### #67: bound archive worker shutdown (BUG-011)
+
+- Before: [Windows CI 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) at `239eab4`.
+- After: [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640) at `d8e28bc`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 162, Integration 595 passed.
+- The Desktop shutdown regression failed in the initial Windows test job. The later push canceled its still-running packaging job. The shutdown regression and two staging cleanup tests passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
+
+### #66: handle database errors during recovery retries (BUG-012)
+
+- Before: [Windows CI 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) at `8c098a1`.
+- After: [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) at `3b3ea17`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 163, Integration 593 passed.
+- Two Desktop recovery command cases failed before (SQLite and database integrity errors) and passed after.
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
+  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
+- No testing on a real game or consumer Windows.
+
 ## CQA-03: temporary files journaled before they are written (PR #64)
 
 Branch `stabilization/cqa-03-journal-temp` from `main` at bcd2487. Tests first (commit 4ebe70f), then
@@ -106,16 +151,6 @@ self-check, screenshots and installer checks. Every existing crash-recovery case
 `main` run 46883782715: the only real change is on Diagnostics, where the journal folder is 0.6 KB larger (one more
 small record per step); the rest are clock times and the known Games path wrap. Merged as 70f02ed: `main` run
 46890022195 green.
-
-## CQA-04 (Bound archive worker shutdown, PR #67)
-
-- Before: [Windows CI 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) at `239eab4`.
-- After: [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640) at `d8e28bc`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 162, Integration 595 passed.
-- The Desktop shutdown regression failed in the initial Windows test job. The later push canceled its still-running packaging job. The shutdown regression and two staging cleanup tests passed after.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 595 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- No testing on a real game or consumer Windows.
 
 ## CQA-02 audit repairs
 
@@ -144,16 +179,6 @@ After the merge (96ac381): `main` run 46883782715, all jobs green.
 Not verified by any test: BUG-009's failure path (Windows refusing to start the worker) and RISK-010 (a link carrying
 extra arguments).
 
-## CQA-04 (Handle database errors during recovery retries, PR #66)
-
-- Before: [Windows CI 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) at `8c098a1`.
-- After: [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) at `3b3ea17`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 163, Integration 593 passed.
-- Two Desktop recovery command cases failed before (SQLite and database integrity errors) and passed after.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- No testing on a real game or consumer Windows.
-
 ## CQA-01 repairs
 
 Ran from the repository root on Debian Linux x64 with .NET SDK 10.0.100. All game paths and provider responses were fixtures.
@@ -175,17 +200,6 @@ before any job started by the GitHub billing/spending gate.
 Windows build and test: build, formatting, **943 passed / 0 failed** (Core 198, Desktop 159, Integration 586), startup
 self-check, screenshots (job 143415129361). Release candidate: 51 installer and package checks passed, among them the
 S07 upgrade cleanup and the MSI/setup conflict.
-
-
-## CQA-04 (Pin GitHub Actions and isolate release draft caches, PR #68)
-
-- Before: [Windows CI 46894255904](https://github.com/Agent690/ObsidianMM/actions/runs/46894255904) at `acd4888`.
-- After: [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) at `f6a4443`. All three jobs passed, including startup self-check, UI screenshots and installer checks. Core 199, Desktop 161, Integration 593 passed.
-- All three ordinary CI jobs passed. Baseline is the last unchanged main run. actionlint also passed locally.
-- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`.
-  Linux runtime checks used the identical application sources on PR #69. Workflow lint passed on this branch. Linux SDK 10.0.100 Release build passed. Core 199 and Integration 593 reported as passed. Desktop and Windows-only integration assertions are not verified locally.
-- The owner-only Draft release run is not verified. It was not dispatched.
 
 ## S09 performance: runs 46738279783 (before), 46740471010, 46742667005, 46744743863, 46746668270 (after)
 
@@ -296,17 +310,6 @@ Tests first (commit e3a6ff1, with placeholder declarations only), then the fix.
 Totals after: **908 passed / 0 failed** (Integration 569, Core 188, Desktop 151). The 24 existing `DatabaseTests` and
 `SecurityTests` cases pass unchanged. Note: the three damaged-file tests take about 5 s each in CI (the others under
 1 s); startup on a damaged database is slower but refuses correctly. The cause of the delay was not investigated.
-
-## CQA-05 archive worker follow-up (#75)
-
-- Test-first commit `d98e28e`. Five Windows cases failed as expected: mutex namespace, two mutex-open failures, cleanup with a held file lease, and Desktop refusal wording. [Run 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293)
-- After `34c5f6c`, all three Windows CI jobs passed (Core 199, Desktop 165, Integration 599), including self-check, screenshot generation and installer verification. [Run 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005)
-- Local commands:
-  `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
-  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`,
-  `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`.
-  Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally.
-- B3 retains the existing timeout refusal if cancellation cannot stop the worker. This preserves the message about incomplete shutdown and retained staging.
 
 ## S04 Nexus reliability: runs 46688008436 (before) and 46689520759 (after)
 
