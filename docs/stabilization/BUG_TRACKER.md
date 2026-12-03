@@ -2,6 +2,13 @@
 
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
+## Appearance storage failures
+
+| ID | Sev. | Area | Finding | Evidence | Status |
+|---|---|---|---|---|---|
+| BUG-016 | Medium | Per-game appearance | An exception from the game-theme store escaped game selection. | `AppearanceViewModel.UseGame`, `PerGameThemeTests.A_failed_theme_read_uses_the_shared_theme_and_keeps_the_saved_override` | Game selection uses the shared theme and reports the read error. The stored override can be loaded when the game is selected again. |
+| BUG-017 | Medium | Appearance Apply | A failed game-theme write left the saved shared settings out of sync with the view model. Applying only a shared change also attempted an unchanged game-theme write. | `AppearanceViewModel.Apply`, `PerGameThemeTests` | Each successful write updates the saved state. Cancel restores the actual saved values, and Apply retries only pending changes. |
+
 ## Save-restore approval and rollback finalization (#87)
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |

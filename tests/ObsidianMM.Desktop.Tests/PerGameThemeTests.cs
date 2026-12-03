@@ -1,3 +1,4 @@
+using System.Data.Common;
 using ObsidianMM.Core.Appearance;
 using ObsidianMM.Desktop.ViewModels;
 
@@ -138,14 +139,106 @@ public class PerGameThemeTests
         Assert.False(vm.HasGame);
     }
 
+    [Fact]
+    public void A_failed_theme_read_uses_the_shared_theme_and_keeps_the_saved_override()
+    {
+        var (vm, store, applier, games) = Create();
+        games.Save("wukong", "neon");
+        vm.UseGame("stellarblade", "Stellar Blade");
+        vm.UiScale = 140;
+        games.FailRead = true;
+
+        vm.UseGame("wukong", "Black Myth: Wukong");
+
+        Assert.Contains("Could not read", vm.StatusMessage);
+        Assert.Contains("discarded", vm.StatusMessage);
+        Assert.False(vm.HasGame);
+        Assert.Equal(ThemeCatalog.DefaultId, applier.Current!.ThemeId);
+        Assert.Equal(AppearanceSettings.DefaultUiScale, vm.UiScale);
+        vm.Compact = true;
+        vm.ApplyCommand.Execute(null);
+        Assert.True(store.Stored.Compact);
+
+        games.FailRead = false;
+        vm.UseGame("stellarblade", "Stellar Blade");
+        vm.UseGame("wukong", "Black Myth: Wukong");
+        Assert.Equal("neon", applier.Current!.ThemeId);
+        Assert.True(vm.HasGame);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_failed_game_theme_save_keeps_the_saved_shared_settings(bool retry)
+    {
+        var (vm, store, applier, games) = Create();
+        games.Save("wukong", "neon");
+        vm.UseGame("wukong", "Black Myth: Wukong");
+        vm.SelectedTheme = vm.Themes.Single(t => t.Id == "crimson");
+        vm.UiScale = 140;
+        games.FailWrite = true;
+
+        vm.ApplyCommand.Execute(null);
+
+        Assert.Contains("Shared appearance saved", vm.StatusMessage);
+        Assert.Equal(store.Stored, vm.SavedSettings);
+        Assert.Equal(140, vm.SavedSettings.UiScale);
+        Assert.Equal(1, store.SaveCount);
+        Assert.Equal("neon", games.Load("wukong"));
+        Assert.True(vm.IsDirty);
+        if (retry)
+        {
+            games.FailWrite = false;
+            vm.ApplyCommand.Execute(null);
+            Assert.Equal("crimson", games.Load("wukong"));
+            Assert.Equal("crimson", applier.Current!.ThemeId);
+            Assert.Equal(1, store.SaveCount);
+        }
+        else
+        {
+            vm.CancelCommand.Execute(null);
+            Assert.Equal("neon", applier.Current!.ThemeId);
+            Assert.Equal(140, vm.UiScale);
+        }
+
+        Assert.False(vm.IsDirty);
+    }
+
+    [Fact]
+    public void Applying_only_a_shared_setting_does_not_write_the_game_theme()
+    {
+        var (vm, store, _, games) = Create();
+        games.Save("wukong", "neon");
+        vm.UseGame("wukong", "Black Myth: Wukong");
+        games.FailWrite = true;
+        vm.Compact = true;
+
+        vm.ApplyCommand.Execute(null);
+
+        Assert.True(store.Stored.Compact);
+        Assert.Equal("neon", games.Load("wukong"));
+        Assert.False(vm.IsDirty);
+    }
+
+    private sealed class ThemeStoreException : DbException;
+
     private sealed class MemoryGameThemeStore : IGameThemeStore
     {
         private readonly Dictionary<string, string> _themes = [];
 
-        public string? Load(string gameId) => _themes.GetValueOrDefault(gameId);
+        public bool FailRead { get; set; }
+
+        public bool FailWrite { get; set; }
+
+        public string? Load(string gameId) => FailRead ? throw new ThemeStoreException() : _themes.GetValueOrDefault(gameId);
 
         public void Save(string gameId, string? themeId)
         {
+            if (FailWrite)
+            {
+                throw new ThemeStoreException();
+            }
+
             if (themeId is null)
             {
                 _themes.Remove(gameId);

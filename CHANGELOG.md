@@ -1,8 +1,11 @@
 # Changelog
 
-All notable changes are listed here. Entries describe merged, tested work only. Evidence for phases 00–19 is in [docs/history/PROGRESS.md](docs/history/PROGRESS.md); for the stabilization phases (S00 onward) it is in [docs/stabilization/](docs/stabilization/HANDOVER.md). No version has been released.
+All notable changes are listed here. Evidence for phases 00–19 is in [docs/history/PROGRESS.md](docs/history/PROGRESS.md). The [stabilization handover](docs/stabilization/HANDOVER.md) records later changes. The public Windows pre-alpha is available on [GitHub Releases](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1).
 
 ## Unreleased
+
+### Appearance reliability
+- If a game's theme cannot be read, the app shows the shared theme and keeps the saved game preference. If a game theme fails to save, Apply reports whether the shared settings were saved, and Cancel restores the latest saved appearance.
 
 ### Theme per game
 - Settings → Appearance can keep a theme for the game in use only. Other games keep the shared theme, and the theme changes when you switch games. Size, spacing and effects stay the same for every game.

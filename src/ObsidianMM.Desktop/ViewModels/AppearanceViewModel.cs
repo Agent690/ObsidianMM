@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Data.Common;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -58,6 +59,7 @@ public sealed class AppearanceViewModel : ObservableObject
     private string? _gameId;
     private string? _gameName;
     private string? _savedGameTheme;
+    private bool _gameThemeReadFailed;
     private bool _useThemeForGameOnly;
 
     public AppearanceViewModel(IAppearanceSettingsStore store, IThemeApplier applier, IGameThemeStore? gameThemes = null)
@@ -166,7 +168,7 @@ public sealed class AppearanceViewModel : ObservableObject
     }
 
     /// <summary>True while a game is in use and a theme can be kept for it alone.</summary>
-    public bool HasGame => _gameThemes is not null && _gameId is not null;
+    public bool HasGame => _gameThemes is not null && _gameId is not null && !_gameThemeReadFailed;
 
     public string GameThemeText => $"Use this theme only for {_gameName}";
 
@@ -207,10 +209,27 @@ public sealed class AppearanceViewModel : ObservableObject
         var wasDirty = IsDirty;
         _gameId = gameId;
         _gameName = gameName;
-        _savedGameTheme = gameId is null ? null : ThemeCatalog.Find(_gameThemes.Load(gameId))?.Id;
+        _savedGameTheme = null;
+        _gameThemeReadFailed = false;
+        try
+        {
+            if (gameId is not null)
+            {
+                _savedGameTheme = ThemeCatalog.Find(_gameThemes.Load(gameId))?.Id;
+            }
+        }
+        catch (Exception ex) when (IsStoreFailure(ex))
+        {
+            // A failed read leaves the saved override unknown. Keep it untouched until the game can be read again.
+            _gameThemeReadFailed = true;
+        }
+
         LoadInto(SavedForGame);
         _applier.Apply(SavedForGame);
-        StatusMessage = wasDirty ? "Unsaved appearance changes were discarded because the game changed." : string.Empty;
+        var message = wasDirty ? "Unsaved appearance changes were discarded because the game changed." : string.Empty;
+        StatusMessage = _gameThemeReadFailed
+            ? $"Could not read the theme for {gameName}. The shared theme is in use. {message}".TrimEnd()
+            : message;
         OnPropertyChanged(nameof(HasGame));
         OnPropertyChanged(nameof(GameThemeText));
         RaiseDirtyChanged();
@@ -240,22 +259,32 @@ public sealed class AppearanceViewModel : ObservableObject
 
         // A theme kept for one game leaves the shared theme as it was; every other setting is shared.
         var shared = gameOnly ? next with { ThemeId = _saved.ThemeId } : next;
+        var gameTheme = gameOnly ? next.ThemeId : null;
+        var sharedSaved = false;
         try
         {
-            _store.Save(shared);
-            if (HasGame)
+            if (shared != _saved)
             {
-                _gameThemes!.Save(_gameId!, gameOnly ? next.ThemeId : null);
+                _store.Save(shared);
+                _saved = shared;
+                sharedSaved = true;
+            }
+
+            if (HasGame && gameTheme != _savedGameTheme)
+            {
+                _gameThemes!.Save(_gameId!, gameTheme);
+                _savedGameTheme = gameTheme;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException)
+        catch (Exception ex) when (IsStoreFailure(ex))
         {
-            StatusMessage = $"Could not save appearance settings: {ex.Message}";
+            StatusMessage = sharedSaved
+                ? $"Shared appearance saved. Could not save the theme for {_gameName}: {ex.Message}"
+                : $"Could not save appearance settings: {ex.Message}";
+            RaiseDirtyChanged();
             return;
         }
 
-        _saved = shared;
-        _savedGameTheme = gameOnly ? next.ThemeId : null;
         StatusMessage = gameOnly
             ? $"Appearance saved. {SelectedTheme.Name} is used for {_gameName}; other games keep {ThemeName(_saved.ThemeId)}."
             : "Appearance saved.";
@@ -310,6 +339,9 @@ public sealed class AppearanceViewModel : ObservableObject
     }
 
     private string ThemeName(string id) => Themes.FirstOrDefault(t => t.Id == id)?.Name ?? id;
+
+    private static bool IsStoreFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or DbException;
 
     private void RaiseDirtyChanged()
     {
