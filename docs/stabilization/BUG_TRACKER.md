@@ -137,6 +137,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-010 | Overview | **The Overview page was an empty placeholder** ("Planned for Phase 11", long after Phase 11), the right panel's Quick actions always said "None yet", and the top bar always said "Game status unknown". **Done in #78:** the page, quick actions and status. Before: run 46946307807 (7 new cases fail) | — | UI |
 | MISS-011 | My Mods | **No details for an installed mod and no right-click menus** (DESIGN_SYSTEM.md: details pane, context menus). **Done in #79:** a read-only details pane with the mod's files in the game folder, and a right-click menu on every row. Before: run 46962817985 (11 new cases fail) | — | UI |
 | MISS-012 | My Mods | **No way to narrow the installed list except the search** (DESIGN_SYSTEM.md: filters). **Done in #80:** filter chips with counts, combined with the search; kept per game while ObsidianMM runs (saving them between runs is not done). Before: run 46967340171 (5 new cases fail) | — | UI |
+| MISS-013 | My Mods | **The installed list could not be sorted** (DESIGN_SYSTEM.md: sorting). **Done in #85:** sort chips; display order only, the load order never changes. Before: run 47061098554 (5 new cases fail) | — | UI |
 
 ## Maintainability
 

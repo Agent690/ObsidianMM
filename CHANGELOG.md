@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### My Mods sorting
+- With two or more installed mods, you can sort the list by load order (the default), name, enabled first, or updates first. Sorting only changes how the list is shown; the load order the game uses stays the same.
+
 ### My Mods details
 - Each installed mod has a Details link that shows its version, status, archive and the files it put in your game folder.
 - Right-click an installed mod for the same actions as its buttons, plus Details. Every change still shows its plan first.

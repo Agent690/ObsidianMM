@@ -2,12 +2,29 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (records reordered, R06, 2026-12-03)
+## Where things stand (My Mods sorting, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: sorting), MISS-013
+- **Branch:** `feature/mymods-sorting` from `main` at 8438c6a
+- **Pull request:** #85 (draft)
+- **Completed:** sort chips under the filter chips (Load order by default, Name, Enabled first, and Updates first when a
+  mod has an update), with the search and the filter. Display only: the installed list the load order comes from is
+  never reordered, and a note says so while another order is chosen. Kept for every game while ObsidianMM runs
+- **Changed files:** `InstalledModSort.cs` (new), `InstalledModsViewModel.cs`, `MyModsView.xaml`, the screenshot
+  harness; `MyModsSortTests` (new)
+- **Tests:** before: run 47061098554 (5 new cases fail; the Updates-first case passes against the placeholder). After:
+  run 47062076762, all green: Core 206, Desktop 203, Integration 639, self-check exit 0; `mymods-15-sort-name.png` read
+- **Not verified:** a real game
+- **Next required action:** the owner reviews #85
+- **Owner approval:** needed to merge
+
+## Earlier: records reordered, R06 (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** repository organization R06 (the [R00 report](https://claude.ai/artifact/3XUyPo5VNHJzbp8k3oDsXL),
   section 6); documents only
-- **Branch:** `docs/r06-records` from `main` at c1009ec
+- **Branch:** `docs/r06-records` from `main` at c1009ec; #84, merged as 8438c6a
 - **State of `main`:** c1009ec. #78 (Overview), #79 (My Mods details), #80/#81 (filters), #82 (R01) and #83 (archive
   worker wording) are merged. No pull request is open
 - **Completed:** HANDOVER, BUG_TRACKER and TEST_MATRIX are in date order, newest first, with one current entry here.
@@ -15,8 +32,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   TEST_MATRIX: one CQA-04 section each), CQA-05 sits beside them, the Missing table is in ID order, and the phase log
   has CQA-03 to CQA-05 rows. No entry was deleted; only headings, order and statuses changed
 - **IDs in use:** BUG-013, RISK-013, MISS-012, MAINT-002; RISK-011 was never assigned
-- **Next required action:** the owner reviews this PR; owner items below
-- **Owner approval:** needed to merge
+- **Next required action:** owner items in "What is left"
+- **Owner approval:** given: #84 merged on 2026-12-03
 
 ## Earlier: archive worker wording (2026-12-03)
 
