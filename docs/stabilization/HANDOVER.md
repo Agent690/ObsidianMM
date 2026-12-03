@@ -2,12 +2,39 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (Obsidian Glass V2: U02 shell frame, 2026-12-03)
+## Where things stand (Obsidian Glass V2: U11 Task Center, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** Obsidian Glass V2, ticket U11; the owner said "start next step" on 2026-12-03
+- **Branch:** `ui/u11-task-center`, built on `ui/u02-shell`; main (with #96 and #97) merged in. PR #98 (draft)
+- **Completed:** a Tasks button in the top bar ("Tasks", or "Tasks 2" while two run) opens the Task Center, a drawer on
+  the right, closed by default; Escape, a click outside, its close button or the Game or Profile drop-down closes it.
+  Tabs Active, Queued, Completed and Failed with counts (the U01 segmented control); each task shows its name, a status
+  pill in the source's words and its progress or reason. Real tasks only: the download queue and a change being
+  applied on My Mods while it runs. Cancel and Retry are the queue's own commands and appear only where they apply;
+  there is no pause, because the queue has none (cancelling keeps the partial file). The right panel stays as it is:
+  turning it into the drawer is still an owner decision in the blueprint
+- **Also fixed:** the Tasks button had pushed "Verified on this PC" off the top bar at 1280 wide. The search button is
+  now "Search · Ctrl+K" (full wording in its tooltip and name), and the harness fails any 1280-wide screenshot at the
+  default size whose top-bar chips don't fit (`CheckTopBarFits`)
+- **Changed files:** `TaskCenterViewModel.cs`, `ShellViewModel.cs`, `MainWindow.xaml`, `MainWindow.xaml.cs`, the
+  screenshot harness; `TaskCenterTests` (Desktop), `TaskCenterXamlTests` (Integration), both new; two
+  `DownloadsViewModelTests` fakes became internal and count retries
+- **Tests:** before: run 47113149516 (17 new cases fail; the no-Pause case passes). Top-bar check first: run 47115878974
+  (screenshot step fails). After: run 47116874258, all green: Core 207, Desktop 256, Integration 741, self-check exit 0;
+  `task-center.png` read before and after the top-bar fix
+- **Not verified:** the drawer with real downloads (the harness's queue is empty, so the screenshot shows empty tabs;
+  the tests cover grouping, cancel and retry); mouse and keyboard on a real desktop. No notifications tab yet: the
+  blueprint's done-when for U11 doesn't require it
+- **Next required action:** the owner reviews #98. Next per the blueprint: U03–U10 page tickets (several
+  are marked for Codex) or U04 (My Mods) for Claude Code
+- **Owner approval:** needed to merge
+
+## Earlier: Obsidian Glass V2: U02 shell frame (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2, ticket U02; the owner said "start" on 2026-12-03
-- **Branch:** `ui/u02-shell`, built on `ui/u01-controls` (#96, not merged when U02 started); PR #97 (draft) against main,
-  so it shows #96's commits until #96 is merged
+- **Branch:** `ui/u02-shell`, built on `ui/u01-controls` (#96); PR #97, merged as f1991f6
 - **Completed:** sidebar logo (the placeholder icon until the logo is approved, MISS-004) beside the wordmark; below
   1100 units of room (after the interface size) the sidebar shows icons only (72 wide; page names stay as tooltips);
   labelled "Game" and "Profile" drop-downs in the top bar. The Profile one runs the same switch as the Profiles page
@@ -25,14 +52,14 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   Overview screenshots the Game chip shows "Black Myth: \" cut off right after the harness switches back from Stellar
   Blade, while `shell-profile-switcher.png` shows the full name; this looks like the harness's stale layout, not the app,
   but it is not verified. The Tasks count stays "No tasks running" until the Task Center (U11) fills the task list
-- **Next required action:** the owner reviews #96, then #97; next ticket per the blueprint: U11 (Task Center)
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #97 merged on 2026-12-03
 
 ## Earlier: Obsidian Glass V2: U00 baseline and U01 control library (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2 (the UI/UX blueprint), tickets U00 and U01; the owner said "start" on 2026-12-03
-- **Branch:** `ui/u01-controls` from `main` at ef3af83 (main merged in after #95); PR #96 (draft). The blueprint names
+- **Branch:** `ui/u01-controls` from `main` at ef3af83 (main merged in after #95); PR #96, merged as 9ff08fa. The blueprint names
   `ui/` branches; CLAUDE.md still names `stabilization/sNN-...` for phases (owner decision in the blueprint)
 - **Completed (U01):** in `Themes/Controls.xaml` and `Controls/`: PrimaryButton (AccentButton under its V2 name) on the
   new `PrimaryActionBrush` (the accent in every theme, so nothing changes on screen), DangerButton, IconButton,
@@ -51,8 +78,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   their triggers); the SplitButton menu opening by mouse or Alt+Down on a real desktop; 8 themes (only 7 exist until the
   owner chooses the eighth); the baseline PNGs themselves (artifacts can't be downloaded from this workspace; the log lists
   all 80 with their sizes)
-- **Next required action:** the owner reviews #96; then U02 (shell) per the blueprint
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #96 merged on 2026-12-03
 
 ## Earlier: undefined resource names (2026-12-03)
 

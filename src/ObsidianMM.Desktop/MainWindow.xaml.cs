@@ -72,5 +72,7 @@ public partial class MainWindow
 
     private void OnProfileSwitcherBackdropClick(object sender, MouseButtonEventArgs e) => _viewModel.CloseProfileSwitcherCommand.Execute(null);
 
+    private void OnTaskCenterBackdropClick(object sender, MouseButtonEventArgs e) => _viewModel.Tasks.CloseCommand.Execute(null);
+
     private void OnPaletteResultDoubleClick(object sender, MouseButtonEventArgs e) => _viewModel.Palette.ExecuteSelected();
 }
