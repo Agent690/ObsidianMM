@@ -55,7 +55,7 @@ public sealed class AppearanceViewModel : ObservableObject
     private string _statusMessage = string.Empty;
     private bool _suppressPreview;
 
-    public AppearanceViewModel(IAppearanceSettingsStore store, IThemeApplier applier)
+    public AppearanceViewModel(IAppearanceSettingsStore store, IThemeApplier applier, IGameThemeStore? gameThemes = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(applier);
@@ -157,6 +157,17 @@ public sealed class AppearanceViewModel : ObservableObject
                 Preview();
             }
         }
+    }
+
+    // Per-game theme: placeholders until the implementation (tests first).
+    public bool HasGame => false;
+
+    public string GameThemeText => string.Empty;
+
+    public bool UseThemeForGameOnly { get; set; }
+
+    public void UseGame(string? gameId, string? gameName)
+    {
     }
 
     public string UiScaleText => string.Create(CultureInfo.InvariantCulture, $"{UiScale}%");
