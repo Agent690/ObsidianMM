@@ -140,11 +140,13 @@ public sealed class ShellViewModel : ObservableObject
         OpenGameSwitcherCommand = new RelayCommand(() =>
         {
             IsProfileSwitcherOpen = false;
+            Tasks.IsOpen = false;
             IsGameSwitcherOpen = true;
         });
         OpenProfileSwitcherCommand = new RelayCommand(() =>
         {
             IsGameSwitcherOpen = false;
+            Tasks.IsOpen = false;
             IsProfileSwitcherOpen = true;
         });
         CloseProfileSwitcherCommand = new RelayCommand(() => IsProfileSwitcherOpen = false);
@@ -152,6 +154,7 @@ public sealed class ShellViewModel : ObservableObject
         {
             IsGameSwitcherOpen = false;
             IsProfileSwitcherOpen = false;
+            Tasks.IsOpen = false;
         });
         SwitchProfileCommand = new AsyncRelayCommand<ProfileRow>(SwitchProfileAsync, CanSwitchProfileTo);
         ManageProfilesCommand = new RelayCommand(() =>
@@ -180,7 +183,20 @@ public sealed class ShellViewModel : ObservableObject
             RefreshStatusBar();
         };
         MyMods.Installed.InstalledMods.CollectionChanged += (_, _) => RefreshStatusBar();
-        Tasks.Tasks.CollectionChanged += (_, _) => RefreshStatusBar();
+        Tasks.Attach(Downloads, MyMods);
+        Tasks.Tasks.CollectionChanged += (_, _) =>
+        {
+            RefreshStatusBar();
+            OnPropertyChanged(nameof(TasksButtonText));
+        };
+        Tasks.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TaskCenterViewModel.IsOpen) && Tasks.IsOpen)
+            {
+                IsGameSwitcherOpen = false;
+                IsProfileSwitcherOpen = false;
+            }
+        };
         if (Downloads is not null)
         {
             Downloads.Queue.CollectionChanged += (_, _) => RefreshStatusBar();
@@ -328,8 +344,8 @@ public sealed class ShellViewModel : ObservableObject
 
     public string StatusVerificationText => GameStatusText;
 
-    // U11 placeholder until the implementation (tests first).
-    public string TasksButtonText => string.Empty;
+    /// <summary>The top bar's Tasks button: "Tasks", or "Tasks 2" while two tasks run.</summary>
+    public string TasksButtonText => Tasks.ActiveCount == 0 ? "Tasks" : string.Create(CultureInfo.CurrentCulture, $"Tasks {Tasks.ActiveCount}");
 
     /// <summary>Whether the profile list under the top bar's Profile drop-down is open.</summary>
     public bool IsProfileSwitcherOpen

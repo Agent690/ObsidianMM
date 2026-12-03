@@ -225,6 +225,14 @@ internal sealed partial class ShellHarness : IDisposable
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
 
+        // U11: the Task Center drawer. The fixture queue holds no downloads, so the tabs show their empty text.
+        Resize(1280, 900);
+        Shell.Tasks.OpenCommand.Execute(null);
+        Flush();
+        written.Add(Save(directory, "task-center.png", 1.0));
+        Shell.Tasks.CloseCommand.Execute(null);
+        Flush();
+
         // Obsidian Glass V2: the control gallery (U01), then the page baseline (U00) in its own folder.
         GalleryScreens(directory, written);
         BaselineScreens(directory, written);
