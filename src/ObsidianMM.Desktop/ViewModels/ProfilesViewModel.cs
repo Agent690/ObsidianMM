@@ -32,7 +32,9 @@ public sealed class ProfileRow
 
     public string ModCountText => string.Create(CultureInfo.CurrentCulture, $"{Profile.EnabledCount} of {Profile.ModCount} mod(s) enabled");
 
-    public string Details => IsTest ? ModCountText + " · Test profile" : ModCountText;
+    public string Details => ModCountText
+        + (IsTest ? " · Test profile" : string.Empty)
+        + (IsActive ? " · Active profile" : string.Empty);
 
     public bool IsActive => Profile.IsActive;
 
