@@ -4,13 +4,13 @@ using System.Text.RegularExpressions;
 namespace ObsidianMM.Integration.Tests;
 
 /// <summary>
-/// Guards the readability floor of the desktop interface: no text below 13 units before the interface
+/// Guards the readability floor of the desktop interface: no text below 14 units before the interface
 /// size is applied, and disabled controls that stay legible. Reads the XAML sources, so a new view can't
 /// quietly bring back small or faded text.
 /// </summary>
 public partial class ReadabilityTests
 {
-    private const double MinimumFontSize = 13;
+    private const double MinimumFontSize = 14;
     private const double MinimumDisabledOpacity = 0.6;
 
     public static TheoryData<string> XamlFiles => new(
@@ -22,7 +22,7 @@ public partial class ReadabilityTests
 
     [Theory]
     [MemberData(nameof(XamlFiles))]
-    public void No_text_is_smaller_than_13(string file)
+    public void No_text_is_smaller_than_14(string file)
     {
         var xaml = File.ReadAllText(Path.Combine(RepositoryRoot, file));
 
