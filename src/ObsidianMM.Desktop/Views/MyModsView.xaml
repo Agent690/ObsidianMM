@@ -3,6 +3,43 @@
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
   <!-- My Mods (Phases 06–14): archive check, verification, installed mods, lifecycle plans and the install preview. -->
   <DataTemplate DataType="{x:Type vm:MyModsViewModel}">
+    <DockPanel>
+    <!-- Plan bar (U04): pinned at the bottom of the page while a plan waits, so Apply and Cancel stay in reach however far
+         the page is scrolled. Its lines scroll on their own past 240 units. Nothing changes until Apply. -->
+    <Border DockPanel.Dock="Bottom" DataContext="{Binding Installed}" Margin="0,12,0,0" Padding="14,12" CornerRadius="10"
+            Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+            Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
+      <StackPanel>
+        <TextBlock Text="{Binding PendingTitle}" Style="{StaticResource SectionTitleText}" />
+        <ItemsControl ItemsSource="{Binding PendingBlockers}" Focusable="False"
+                      Visibility="{Binding HasPendingBlockers, Converter={StaticResource BoolToVisibility}}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan" MaxHeight="240">
+          <ItemsControl.Template>
+            <ControlTemplate TargetType="ItemsControl">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ItemsPresenter />
+              </ScrollViewer>
+            </ControlTemplate>
+          </ItemsControl.Template>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <Button Content="Apply" Command="{Binding ApplyPendingCommand}" Style="{StaticResource AccentButton}" MinWidth="110"
+                  Visibility="{Binding CanApplyPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Apply this exact plan" />
+          <Button Content="Cancel" Command="{Binding CancelPendingCommand}" Style="{StaticResource SubtleButton}" MinWidth="90" Margin="8,0,0,0" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
         <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,0,0,12" />
@@ -154,23 +191,57 @@
             <TextBlock Text="{Binding ShownSummary}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding HasShownSummary, Converter={StaticResource BoolToVisibility}}" />
 
-            <!-- S09: virtualized, so only visible rows are built; it scrolls by itself once taller than 640 px -->
-            <ItemsControl ItemsSource="{Binding ShownMods}" Margin="0,8,0,0" AutomationProperties.Name="Installed mod list" MaxHeight="640"
-                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
-                          ScrollViewer.CanContentScroll="True">
-              <ItemsControl.Template>
-                <ControlTemplate TargetType="ItemsControl">
+            <!-- U04: the bulk bar, shown while mods are selected. Each action shows its plan first. -->
+            <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource ElevatedBrush}"
+                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Selected mods">
+              <WrapPanel>
+                <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"
+                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,2,6,2" />
+                <Button Content="Disable selected" Command="{Binding DisableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,2,6,2" />
+                <Button Content="Uninstall selected" Command="{Binding UninstallSelectedCommand}" Style="{StaticResource DangerButton}" Margin="0,2,6,2" />
+                <Button Content="Clear selection" Command="{Binding ClearSelectionCommand}" Style="{StaticResource LinkButton}"
+                        VerticalAlignment="Center" Margin="8,0,0,0" />
+              </WrapPanel>
+            </Border>
+
+            <!-- U04: column headers. The box selects or clears every row shown; hidden rows are never selected. -->
+            <DockPanel Margin="10,10,10,0" AutomationProperties.Name="Column headers"
+                       Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding AllShownSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
+                        AutomationProperties.Name="Select every mod shown" ToolTip="Select every mod shown" />
+              <TextBlock DockPanel.Dock="Right" Text="Actions" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+              <TextBlock Text="Mod" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+            </DockPanel>
+
+            <!-- S09: virtualized, so only visible rows are built; it scrolls by itself once taller than 640 px.
+                 U04: a list box, so the arrow keys move between rows; Enter opens details, Space selects, Delete
+                 prepares the uninstall plan (nothing changes until Apply). -->
+            <ListBox x:Name="ModList" ItemsSource="{Binding ShownMods}" SelectedItem="{Binding FocusedRow, Mode=TwoWay}"
+                     Margin="0,4,0,0" AutomationProperties.Name="Installed mod list" MaxHeight="640"
+                     Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ModRowItem}"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                     ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     KeyboardNavigation.DirectionalNavigation="Contained">
+              <ListBox.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding OpenDetailsCommand}" CommandParameter="{Binding SelectedItem, ElementName=ModList}" />
+                <KeyBinding Key="Space" Command="{Binding ToggleSelectionCommand}" CommandParameter="{Binding SelectedItem, ElementName=ModList}" />
+                <KeyBinding Key="Delete" Command="{Binding UninstallRowCommand}" CommandParameter="{Binding SelectedItem, ElementName=ModList}" />
+              </ListBox.InputBindings>
+              <ListBox.Template>
+                <ControlTemplate TargetType="ListBox">
                   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True" Focusable="False">
                     <ItemsPresenter />
                   </ScrollViewer>
                 </ControlTemplate>
-              </ItemsControl.Template>
-              <ItemsControl.ItemsPanel>
+              </ListBox.Template>
+              <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                   <VirtualizingStackPanel />
                 </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:InstalledModRow}">
                   <Border Margin="{DynamicResource RowMargin}" Padding="{DynamicResource RowPadding}" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
                     <!-- Right-click: the same actions as the buttons, plus Details. Each still shows its plan first. -->
@@ -193,7 +264,7 @@
                         <MenuItem Header="Mod page" Command="{Binding OpenPageCommand}"
                                   Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
                         <Separator />
-                        <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" />
+                        <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource DangerMenuItem}" />
                       </ContextMenu>
                     </Border.ContextMenu>
                     <DockPanel>
@@ -231,8 +302,8 @@
                     </DockPanel>
                   </Border>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+              </ListBox.ItemTemplate>
+            </ListBox>
 
             <!-- Details pane: read only; every change still goes through the row's actions and their plan. -->
             <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" BorderBrush="{DynamicResource AccentBrush}"
@@ -297,9 +368,6 @@
             </Border>
 
             <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
-              <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
-              <Button Content="Disable selected" Command="{Binding DisableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
-              <Button Content="Uninstall selected" Command="{Binding UninstallSelectedCommand}" Style="{StaticResource DangerButton}" Margin="0,4,6,0" />
               <Button Content="Check files" Command="{Binding CheckFilesCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="Repair all" Command="{Binding RepairAllCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="{Binding VanillaButtonText}" Command="{Binding VanillaCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"
@@ -321,33 +389,6 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- Pending plan -->
-            <Border Margin="0,10,0,0" Padding="12" CornerRadius="10" Background="{DynamicResource SecondaryBrush}"
-                    Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
-              <StackPanel>
-                <TextBlock Text="{Binding PendingTitle}" Style="{StaticResource SectionTitleText}" />
-                <ItemsControl ItemsSource="{Binding PendingBlockers}" Focusable="False"
-                              Visibility="{Binding HasPendingBlockers, Converter={StaticResource BoolToVisibility}}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                  <Button Content="Apply" Command="{Binding ApplyPendingCommand}" Style="{StaticResource AccentButton}" MinWidth="110"
-                          Visibility="{Binding CanApplyPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Apply this exact plan" />
-                  <Button Content="Cancel" Command="{Binding CancelPendingCommand}" Style="{StaticResource SubtleButton}" MinWidth="90" Margin="8,0,0,0" />
-                </StackPanel>
-              </StackPanel>
-            </Border>
 
             <ItemsControl ItemsSource="{Binding ResultLines}" Focusable="False" Margin="0,8,0,0"
                           Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Results">
@@ -603,6 +644,7 @@
         </Border>
       </StackPanel>
     </ScrollViewer>
+    </DockPanel>
     <DataTemplate.Triggers>
       <DataTrigger Binding="{Binding Check.ClassificationStatus}" Value="Ready">
         <Setter TargetName="ClassificationLine" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
