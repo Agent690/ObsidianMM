@@ -6,8 +6,13 @@
     <DockPanel>
     <!-- Plan bar (U04): pinned at the bottom of the page while a plan waits, so Apply and Cancel stay in reach however far
          the page is scrolled. Its lines scroll on their own past 240 units. Nothing changes until Apply. -->
-    <Border DockPanel.Dock="Bottom" DataContext="{Binding Installed}" Margin="0,12,0,0" Padding="14,12" CornerRadius="10"
-            HorizontalAlignment="Left" Width="{Binding ActualWidth, ElementName=PageColumn}"
+    <!-- A column capped at the page's 1100 units and aligned left like it; the right margin leaves room for the page's
+         scroll bar. -->
+    <Grid DockPanel.Dock="Bottom">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MaxWidth="1100" />
+    </Grid.ColumnDefinitions>
+    <Border DataContext="{Binding Installed}" Margin="0,12,16,0" Padding="14,12" CornerRadius="10"
             Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
             Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
       <StackPanel>
@@ -41,8 +46,9 @@
         </StackPanel>
       </StackPanel>
     </Border>
+    </Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <StackPanel x:Name="PageColumn" MaxWidth="1100" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
         <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,0,0,12" />
         <StackPanel Orientation="Horizontal">
           <Button Content="Check a mod archive…" Style="{StaticResource AccentButton}" MinWidth="170"

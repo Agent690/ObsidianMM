@@ -70,7 +70,7 @@ public class MyModsListXamlTests
     {
         var plan = View().Descendants().Single(e => (string?)e.Attribute("AutomationProperties.Name") == "Planned change");
 
-        Assert.Equal("Bottom", (string?)plan.Attribute("DockPanel.Dock"));
+        Assert.Equal("Bottom", (string?)(plan.Attribute("DockPanel.Dock") ?? plan.Parent!.Attribute("DockPanel.Dock")));
         Assert.DoesNotContain(plan.Ancestors(), a => a.Name == Presentation + "ScrollViewer");
         Assert.Contains("Command=\"{Binding ApplyPendingCommand}\"", plan.ToString(SaveOptions.DisableFormatting), StringComparison.Ordinal);
     }
