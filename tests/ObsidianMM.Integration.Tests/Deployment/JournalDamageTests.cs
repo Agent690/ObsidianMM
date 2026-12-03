@@ -33,6 +33,27 @@ public sealed class JournalDamageTests : DeploymentFixture
 
     private static string PathOf(string line) => JsonDocument.Parse(line).RootElement.GetProperty("path").GetString()!;
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Recovery_finalizes_a_durable_rollback_without_writing_game_files(bool targeted)
+    {
+        var tx = CrashedInstall(FaultPoint.AfterBegin, -1);
+        Journal.Append(tx, new JournalRecord { Type = DeploymentJournal.RolledBack });
+        Probe.Running = true;
+
+        var coordinator = Coordinator();
+        var report = coordinator.Recover(targeted ? Installation.Id : null);
+
+        Assert.Equal(1, report.RolledBack);
+        Assert.False(report.NeedsAttention);
+        Assert.Equal(TransactionState.RolledBack, Store.GetState(tx));
+        Assert.Empty(Store.GetRunningTransactionIds());
+        Assert.False(File.Exists(Journal.PathFor(tx)));
+        Assert.False(File.Exists(Full(ModA)));
+        Assert.Equal(0, coordinator.Recover().RolledBack);
+    }
+
     [Fact]
     public void Damage_in_the_middle_of_a_journal_blocks_for_review_instead_of_reporting_it_undone()
     {

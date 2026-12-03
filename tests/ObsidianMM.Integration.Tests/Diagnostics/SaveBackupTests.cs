@@ -118,6 +118,30 @@ public sealed class SaveBackupTests : DeploymentFixture
         Assert.Equal(broken.Item1, Folder(_gameSaves));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_changed_save_folder_requires_a_fresh_restore_preview(bool newFile)
+    {
+        var service = Service();
+        var snapshot = await service.CreateAsync(_known, "Good", SnapshotKind.Manual, CancellationToken.None);
+        Write(_gameSaves, $@"{SteamId}\ArchiveSaveFile.1.sav", "Current");
+        var approved = await service.PreviewRestoreAsync(_known, snapshot.Id, CancellationToken.None);
+        Assert.True(approved.CanRestore);
+        Assert.False(approved.ChangesNothing);
+
+        var changedFile = newFile ? "ArchiveSaveFile.3.sav" : "ArchiveSaveFile.1.sav";
+        Write(_gameSaves, $@"{SteamId}\{changedFile}", "New progress");
+        var current = Folder(_gameSaves);
+
+        var result = await service.RestoreAsync(_known, approved, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("Preview", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(current, Folder(_gameSaves));
+        Assert.Single(_store.List(Installation.Id));
+    }
+
     // ───────────────────────────── S02: interrupted restores (BUG-001, BUG-003, BUG-005) ─────────────────────────────
 
     /// <summary>"Good" snapshot, then the saves change: file 1 replaced, file 2 deleted, file 3 new. Returns the good state.</summary>

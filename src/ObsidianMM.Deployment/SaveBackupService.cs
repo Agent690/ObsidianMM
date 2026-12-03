@@ -382,6 +382,9 @@ public sealed class SaveBackupService : ISaveBackups
         return (new SaveRestorePreview(snapshot, replaced, added, removed, problems, notes), files, removeTargets);
     }
 
+    public Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, SaveRestorePreview approved, CancellationToken cancellationToken) =>
+        RestoreAsync(installation, approved.Snapshot.Id, cancellationToken);
+
     public async Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installation);
