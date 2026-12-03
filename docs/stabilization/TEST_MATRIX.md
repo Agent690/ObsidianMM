@@ -13,7 +13,7 @@
 
 ## Obsidian Glass V2: U11 Task Center (PR #98)
 
-Branch `ui/u11-task-center`, built on `ui/u02-shell` (#97).
+Branch `ui/u11-task-center`, built on `ui/u02-shell` (#97, merged as f1991f6); main merged in.
 
 | Test | Before | After (run 47116874258) |
 |---|---|---|
