@@ -15,7 +15,7 @@ public sealed class SnapshotRow
         Snapshot = snapshot;
         PinCommand = new RelayCommand(() => owner.TogglePin(this));
         RestoreCommand = new AsyncRelayCommand(() => owner.PreviewRestoreAsync(this));
-        DeleteCommand = new RelayCommand(() => owner.Delete(this), () => !snapshot.Pinned);
+        DeleteCommand = new RelayCommand(() => owner.RequestDelete(this), () => !snapshot.Pinned);
     }
 
     public SaveSnapshot Snapshot { get; }
@@ -53,6 +53,7 @@ public sealed class BackupsViewModel : ObservableObject
     private string _locationsText = string.Empty;
     private string _label = string.Empty;
     private SaveRestorePreview? _preview;
+    private SnapshotRow? _pendingDelete;
     private bool _busy;
 
     public BackupsViewModel(IActiveGame activeGame, ISaveBackups saves)
@@ -60,8 +61,11 @@ public sealed class BackupsViewModel : ObservableObject
         _activeGame = activeGame ?? throw new ArgumentNullException(nameof(activeGame));
         _saves = saves ?? throw new ArgumentNullException(nameof(saves));
         BackUpCommand = new AsyncRelayCommand(BackUpAsync, () => _activeGame.ActiveInstallation is not null && !_busy);
-        ConfirmRestoreCommand = new AsyncRelayCommand(RestoreAsync, () => _preview is { CanRestore: true, ChangesNothing: false } && !_busy);
+        ConfirmRestoreCommand = new AsyncRelayCommand(RestoreAsync, () => !_busy && _preview is { CanRestore: true } preview
+            && (!preview.ChangesNothing || preview.ResolvesPendingRestore));
         CancelRestoreCommand = new RelayCommand(ClearPreview, () => _preview is not null);
+        ConfirmDeleteCommand = new RelayCommand(Delete, () => _pendingDelete is not null && !_busy);
+        CancelDeleteCommand = new RelayCommand(ClearDelete);
         activeGame.ActiveGameChanged += (_, _) =>
         {
             ClearPreview();
@@ -78,6 +82,12 @@ public sealed class BackupsViewModel : ObservableObject
     public bool HasSnapshots => Snapshots.Count > 0;
 
     public bool HasPreview => _preview is not null;
+
+    public bool HasPendingDelete => _pendingDelete is not null;
+
+    public string DeletePrompt => _pendingDelete is { } row
+        ? $"Permanently delete \"{row.Label}\" ({row.Snapshot.FileCount} backed-up files)? Your current saves will be kept."
+        : string.Empty;
 
     public string PreviewTitle => _preview is null ? string.Empty : $"Restore \"{_preview.Snapshot.Label}\"?";
 
@@ -128,8 +138,13 @@ public sealed class BackupsViewModel : ObservableObject
 
     public IRelayCommand CancelRestoreCommand { get; }
 
+    public IRelayCommand ConfirmDeleteCommand { get; }
+
+    public IRelayCommand CancelDeleteCommand { get; }
+
     public void Refresh()
     {
+        ClearDelete();
         Snapshots.Clear();
         var installation = _activeGame.ActiveInstallation;
         if (installation is null)
@@ -185,11 +200,12 @@ public sealed class BackupsViewModel : ObservableObject
     internal async Task PreviewRestoreAsync(SnapshotRow row)
     {
         var installation = _activeGame.ActiveInstallation;
-        if (installation is null)
+        if (installation is null || _busy)
         {
             return;
         }
 
+        ClearDelete();
         SetBusy(true);
         try
         {
@@ -241,7 +257,8 @@ public sealed class BackupsViewModel : ObservableObject
     {
         var installation = _activeGame.ActiveInstallation;
         var approved = _preview;
-        if (installation is null || approved is null)
+        if (_busy || installation is null || approved is not { CanRestore: true }
+            || (approved.ChangesNothing && !approved.ResolvesPendingRestore))
         {
             return;
         }
@@ -266,13 +283,51 @@ public sealed class BackupsViewModel : ObservableObject
 
     internal void TogglePin(SnapshotRow row)
     {
-        _saves.SetPinned(row.Snapshot.Id, !row.Snapshot.Pinned);
-        StatusText = row.Snapshot.Pinned ? $"\"{row.Label}\" is no longer pinned." : $"\"{row.Label}\" is pinned and will never be removed automatically.";
+        try
+        {
+            _saves.SetPinned(row.Snapshot.Id, !row.Snapshot.Pinned);
+            StatusText = row.Snapshot.Pinned ? $"\"{row.Label}\" is no longer pinned." : $"\"{row.Label}\" is pinned and will never be removed automatically.";
+        }
+        catch (SaveBackupException ex)
+        {
+            StatusText = ex.Message;
+        }
+
         Refresh();
     }
 
-    internal void Delete(SnapshotRow row)
+    internal void RequestDelete(SnapshotRow row)
     {
+        if (_busy || row.Snapshot.Pinned || row.Snapshot.InstallationId != _activeGame.ActiveInstallation?.Id)
+        {
+            return;
+        }
+
+        ClearPreview();
+        _pendingDelete = row;
+        RaiseDeleteChanged();
+    }
+
+    private void ClearDelete()
+    {
+        _pendingDelete = null;
+        RaiseDeleteChanged();
+    }
+
+    private void RaiseDeleteChanged()
+    {
+        OnPropertyChanged(nameof(HasPendingDelete));
+        OnPropertyChanged(nameof(DeletePrompt));
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
+    }
+
+    private void Delete()
+    {
+        if (_busy || _pendingDelete is not { } row || row.Snapshot.InstallationId != _activeGame.ActiveInstallation?.Id)
+        {
+            return;
+        }
+
         try
         {
             _saves.Delete(row.Snapshot.Id);
@@ -306,5 +361,6 @@ public sealed class BackupsViewModel : ObservableObject
         _busy = busy;
         BackUpCommand.NotifyCanExecuteChanged();
         ConfirmRestoreCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 }

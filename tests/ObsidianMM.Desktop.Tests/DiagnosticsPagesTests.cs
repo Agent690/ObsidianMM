@@ -85,6 +85,27 @@ public sealed class DiagnosticsPagesTests : IDisposable
         Assert.False(vm.Snapshots[0].DeleteCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task Deleting_a_snapshot_requires_its_own_confirmation()
+    {
+        var vm = new BackupsViewModel(new TestActiveGame(Game), new FakeSaves()) { Label = "Before boss" };
+        await vm.BackUpCommand.ExecuteAsync(null);
+
+        vm.Snapshots[0].DeleteCommand.Execute(null);
+        Assert.Single(vm.Snapshots);
+        Assert.Contains("Before boss", vm.DeletePrompt, StringComparison.Ordinal);
+        Assert.Contains("current saves will be kept", vm.DeletePrompt, StringComparison.Ordinal);
+        vm.CancelDeleteCommand.Execute(null);
+        Assert.False(vm.ConfirmDeleteCommand.CanExecute(null));
+        Assert.Single(vm.Snapshots);
+
+        vm.Snapshots[0].DeleteCommand.Execute(null);
+        vm.ConfirmDeleteCommand.Execute(null);
+
+        Assert.Empty(vm.Snapshots);
+        Assert.False(vm.HasPendingDelete);
+    }
+
     // ───────────────────────────── Diagnostics ─────────────────────────────
 
     private sealed record Setup(DiagnosticsViewModel Vm, FakeDoctor Doctor, FakeShell Shell, FakeSaves Saves, FakeStorage Storage, MyModsViewModel MyMods);

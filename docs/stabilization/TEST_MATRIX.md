@@ -1,5 +1,15 @@
 # Test matrix
 
+## Save recovery lifecycle
+
+Branch `fix/save-recovery-lifecycle` from `f1991f6`.
+
+- Linux SDK: `dotnet restore ObsidianMM.slnx --locked-mode -p:EnableWindowsTargeting=true -p:NuGetAudit=false`, `dotnet build ObsidianMM.slnx -c Release --no-restore -p:EnableWindowsTargeting=true`, `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build` and `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`. The cross-build passed with zero warnings or errors. Core 207 and Integration 736 passed. A separate Linux process was refused while the file lease was held, then acquired the same lock after the holder exited.
+
+- Before the fix, both fixtures failed when run with `dotnet test tests/ObsidianMM.Integration.Tests -p:NuGetAudit=false --filter 'FullyQualifiedName~An_unfinished_restore_preserves_its_record_and_snapshots|FullyQualifiedName~A_second_service_cannot_delete_a_snapshot_during_restore'`.
+- `SaveBackupTests` exercises protected snapshots, lock contention between independent service instances, invalid recovery records, returning to the pre-restore snapshot, and refusal when it lacks an affected save location. `DiagnosticsPagesTests` covers explicit snapshot deletion confirmation.
+- [Windows CI 47119529265](https://github.com/Agent690/ObsidianMM/actions/runs/47119529265) passed on implementation commit `08043fa`: Core 207, Desktop 250, Integration 736, startup self-check exit 0, UI screenshots, scans and installer checks.
+
 **Baseline:** run **46617634522** on `main` at 521b14e, Windows (GitHub `windows-latest`, build 26100):
 
 | Check | Result |

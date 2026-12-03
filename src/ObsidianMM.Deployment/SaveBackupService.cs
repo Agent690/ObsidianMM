@@ -114,17 +114,35 @@ public sealed class SaveBackupService : ISaveBackups
         }
     }
 
-    public void SetPinned(long snapshotId, bool pinned) => _store.SetPinned(snapshotId, pinned);
+    public void SetPinned(long snapshotId, bool pinned)
+    {
+        using var operation = AcquireSaveLock();
+        _store.SetPinned(snapshotId, pinned);
+    }
 
     public void Delete(long snapshotId)
     {
+        using var operation = AcquireSaveLock();
         var snapshot = _store.Get(snapshotId) ?? throw new SaveBackupException("This snapshot no longer exists.");
         if (snapshot.Pinned)
         {
             throw new SaveBackupException("This snapshot is pinned. Unpin it first.");
         }
 
-        Remove(snapshot);
+        var pending = ReadPendingRestore(snapshot.InstallationId);
+        if (pending is not null && (snapshotId == pending.SnapshotId || snapshotId == pending.BeforeId))
+        {
+            throw new SaveBackupException("This snapshot is needed for an interrupted restore and cannot be deleted.");
+        }
+
+        try
+        {
+            Remove(snapshot);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new SaveBackupException("The save snapshot could not be deleted: " + ex.Message);
+        }
         _log.Info("saves", $"Deleted save snapshot \"{snapshot.Label}\" ({snapshot.FolderName}).");
     }
 
@@ -138,6 +156,7 @@ public sealed class SaveBackupService : ISaveBackups
         {
             return await Task.Run(() =>
             {
+                using var operation = AcquireSaveLock();
                 // Never back up half-restored saves: finish an interrupted restore first, or refuse (BUG-001).
                 if (Resume(installation) is { Succeeded: false } unfinished)
                 {
@@ -267,16 +286,27 @@ public sealed class SaveBackupService : ISaveBackups
     public async Task<SaveRestorePreview> PreviewRestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installation);
-        return await Task.Run(() => Preview(installation, snapshotId, cancellationToken).Preview, cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() =>
+        {
+            using var operation = AcquireSaveLock();
+            return Preview(installation, snapshotId, cancellationToken, ReadPendingRestore(installation.Id)).Preview;
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     private (SaveRestorePreview Preview, List<(SaveFileEntry Entry, string Source, string Target)> Files, List<RemoveTarget> RemoveTargets, List<RestoreChange> Changes) Preview(
-        KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
+        KnownInstallation installation, long snapshotId, CancellationToken cancellationToken, RestoreMarker? pending = null)
     {
         var snapshot = _store.Get(snapshotId) ?? throw new SaveBackupException("This snapshot no longer exists.");
         if (snapshot.InstallationId != installation.Id)
         {
             throw new SaveBackupException("This snapshot belongs to another game.");
+        }
+
+        if (pending is not null && snapshotId != pending.BeforeId)
+        {
+            return (new SaveRestorePreview(snapshot, [], [], [],
+                ["An interrupted restore still needs attention. Review Diagnostics or restore its pre-restore snapshot from Backups."], []),
+                [], [], []);
         }
 
         var problems = new List<string>();
@@ -298,7 +328,8 @@ public sealed class SaveBackupService : ISaveBackups
         {
             entries = ReadManifest(Path.Combine(folder, ManifestName));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or SaveBackupException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or SaveBackupException
+            or InvalidOperationException or KeyNotFoundException or FormatException)
         {
             problems.Add("The snapshot is damaged or incomplete, so it cannot be restored: " + ex.Message);
             return (new SaveRestorePreview(snapshot, [], [], [], problems, notes), [], [], []);
@@ -375,9 +406,23 @@ public sealed class SaveBackupService : ISaveBackups
             notes.Add($"{root.Description} is not in this snapshot and is left unchanged.");
         }
 
+        if (pending is not null)
+        {
+            var targets = changes.Select(change => change.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var coveredRoots = entries.Select(entry => entry.RootKey).Distinct().Where(roots.ContainsKey)
+                .Select(key => Path.TrimEndingDirectorySeparator(roots[key].Path) + Path.DirectorySeparatorChar).ToArray();
+            if (pending.Changes!.Any(change => change.BeforeHash != change.AfterHash && !targets.Contains(change.Path)
+                && (change.BeforeHash is not null || !coveredRoots.Any(root => change.Path.StartsWith(root, StringComparison.OrdinalIgnoreCase)))))
+            {
+                problems.Add("The pre-restore snapshot does not cover every save location affected by the interrupted restore. The recovery record will be kept.");
+            }
+        }
+
         if (problems.Count == 0)
         {
-            notes.Add("Your current saves are backed up first, so this restore can be undone from the list.");
+            notes.Add(pending is null
+                ? "Your current saves are backed up first, so this restore can be undone from the list."
+                : "This restores the saves from before the interrupted operation. The partly restored saves will not be backed up.");
         }
 
         if (installation.Source == DetectionSource.Steam)
@@ -387,8 +432,9 @@ public sealed class SaveBackupService : ISaveBackups
 
         var preview = new SaveRestorePreview(snapshot, replaced, added, removed, problems, notes)
         {
+            ResolvesPendingRestore = pending is not null,
             ApprovalFingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-                changes.OrderBy(change => change.Path, StringComparer.Ordinal)))),
+                new { Changes = changes.OrderBy(change => change.Path, StringComparer.Ordinal), Pending = pending }))),
         };
         return (preview, files, removeTargets, changes);
     }
@@ -410,8 +456,10 @@ public sealed class SaveBackupService : ISaveBackups
 
     private SaveRestoreResult Restore(KnownInstallation installation, SaveRestorePreview approved, CancellationToken cancellationToken)
     {
+        using var operation = AcquireSaveLock();
+        var pending = ReadPendingRestore(installation.Id);
         var snapshotId = approved.Snapshot.Id;
-        var (preview, files, removeTargets, plannedChanges) = Preview(installation, snapshotId, cancellationToken);
+        var (preview, files, removeTargets, plannedChanges) = Preview(installation, snapshotId, cancellationToken, pending);
         if (!preview.CanRestore)
         {
             return new SaveRestoreResult(false, "Not restored: " + string.Join(" ", preview.Problems), null);
@@ -423,18 +471,25 @@ public sealed class SaveBackupService : ISaveBackups
             return new SaveRestoreResult(false, "The save files or snapshot changed. Preview the restore again before confirming.", null);
         }
 
-        if (preview.ChangesNothing)
-        {
-            return new SaveRestoreResult(true, "Your saves already match this snapshot. Nothing was changed.", null);
-        }
-
         var changes = plannedChanges.Select(change => change.AfterHash is null
             ? change
             : change with { TemporaryId = Guid.NewGuid() }).ToArray();
 
+        if (preview.ChangesNothing)
+        {
+            if (pending is not null)
+            {
+                CheckPlan(installation, files, removeTargets, changes, recovering: false);
+                ClearMarker(installation.Id);
+                return new SaveRestoreResult(true, "Your saves already match the pre-restore snapshot. The interrupted restore was closed.", null);
+            }
+
+            return new SaveRestoreResult(true, "Your saves already match this snapshot. Nothing was changed.", null);
+        }
+
         // A verified copy of the current saves first. If that fails, nothing is touched.
         SaveSnapshot? before = null;
-        if (Roots(installation).Any(r => r.Exists && Directory.EnumerateFileSystemEntries(r.Path).Any()))
+        if (pending is null && Roots(installation).Any(r => r.Exists && Directory.EnumerateFileSystemEntries(r.Path).Any()))
         {
             try
             {
@@ -448,7 +503,8 @@ public sealed class SaveBackupService : ISaveBackups
 
         // From here until the saves are verified, a marker records the restore. If the app stops part-way, the next start
         // finishes it from the verified snapshot (BUG-001). The marker is only removed once this method has an outcome.
-        WriteMarker(installation.Id, new RestoreMarker(snapshotId, preview.Snapshot.Label, before?.Id, before?.Label, changes));
+        WriteMarker(installation.Id, new RestoreMarker(snapshotId, preview.Snapshot.Label, before?.Id, before?.Label, changes),
+            replace: pending is not null);
         _faults.Hit(FaultPoint.AfterBegin, -1);
 
         try
@@ -457,7 +513,15 @@ public sealed class SaveBackupService : ISaveBackups
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SaveBackupException or DeploymentRefusedException)
         {
-            ClearMarker(installation.Id);
+            if (pending is null)
+            {
+                ClearMarker(installation.Id);
+            }
+            else
+            {
+                WriteMarker(installation.Id, pending, replace: true);
+            }
+
             return new SaveRestoreResult(false, "No saves were changed. " + ex.Message, before);
         }
 
@@ -484,6 +548,7 @@ public sealed class SaveBackupService : ISaveBackups
         _gate.Wait();
         try
         {
+            using var operation = AcquireSaveLock();
             return Resume(installation);
         }
         finally
@@ -495,29 +560,23 @@ public sealed class SaveBackupService : ISaveBackups
     /// <summary>Finishes an interrupted restore from its verified snapshot. Call with the gate held. Null if none.</summary>
     private SaveRestoreResult? Resume(KnownInstallation installation)
     {
-        var markerPath = MarkerPath(installation.Id);
-        if (!File.Exists(markerPath))
+        RestoreMarker? marker;
+        try
+        {
+            marker = ReadPendingRestore(installation.Id);
+        }
+        catch (SaveBackupException ex)
+        {
+            return new SaveRestoreResult(false, ex.Message, null);
+        }
+
+        if (marker is null)
         {
             return null;
         }
 
-        RestoreMarker? marker;
-        try
-        {
-            marker = JsonSerializer.Deserialize<RestoreMarker>(File.ReadAllText(markerPath));
-        }
-        catch (JsonException)
-        {
-            marker = null;
-        }
-
-        if (marker?.Changes is null)
-        {
-            return new SaveRestoreResult(false, "A save restore was interrupted, and its record is damaged, so it cannot be finished automatically. Check your saves; your previous saves are in the newest \"Before restoring\" snapshot.", null);
-        }
-
         var before = marker.BeforeId is long id ? _store.Get(id) : null;
-        var where = marker.BeforeLabel is null ? "There were no saves before it." : $"Your previous saves are in \"{marker.BeforeLabel}\".";
+        var where = marker.BeforeLabel is null ? "No separate pre-restore snapshot was made." : $"Your previous saves are in \"{marker.BeforeLabel}\".";
         try
         {
             var (preview, files, removeTargets, _) = Preview(installation, marker.SnapshotId, CancellationToken.None);
@@ -526,8 +585,8 @@ public sealed class SaveBackupService : ISaveBackups
                 return new SaveRestoreResult(false, $"A restore of \"{marker.SnapshotLabel}\" was interrupted and could not be finished yet: {string.Join(" ", preview.Problems)} {where}", before);
             }
 
-            CheckPlan(installation, files, removeTargets, marker.Changes, recovering: true);
-            Write(installation, files, removeTargets, marker.Changes);
+            CheckPlan(installation, files, removeTargets, marker.Changes!, recovering: true);
+            Write(installation, files, removeTargets, marker.Changes!);
             ClearMarker(installation.Id);
             _log.Info("saves", $"Finished the interrupted restore of save snapshot \"{marker.SnapshotLabel}\".");
             return new SaveRestoreResult(true, $"A restore of \"{marker.SnapshotLabel}\" was interrupted; it was finished and verified when ObsidianMM started. {where}", before);
@@ -663,9 +722,63 @@ public sealed class SaveBackupService : ISaveBackups
 
     // ───────────────────────────── Helpers ─────────────────────────────
 
+    private FileStream AcquireSaveLock()
+    {
+        try
+        {
+            Directory.CreateDirectory(_paths.StateRoot);
+            // Keep the lock file in place. Closing the handle releases the lock even after a crash.
+            return new FileStream(Path.Combine(_paths.StateRoot, "save-operations.lock"),
+                FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new SaveBackupException("Save operations could not be locked. Close any other ObsidianMM windows and try again. " + ex.Message);
+        }
+    }
+
     private string MarkerPath(long installationId) => Path.Combine(InstallationFolder(installationId), "restore-in-progress.json");
 
-    private void WriteMarker(long installationId, RestoreMarker marker)
+    private RestoreMarker? ReadPendingRestore(long installationId)
+    {
+        RestoreMarker? marker;
+        try
+        {
+            var path = MarkerPath(installationId);
+            SafeFiles.EnsurePlainFile(path);
+            using var stream = File.OpenRead(path);
+            marker = JsonSerializer.Deserialize<RestoreMarker>(stream);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or DeploymentRefusedException)
+        {
+            throw new SaveBackupException("The interrupted restore record could not be read. Check Diagnostics before changing save snapshots.");
+        }
+
+        var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var temporaryIds = new HashSet<Guid>();
+        if (marker is null || marker.SnapshotId <= 0 || string.IsNullOrWhiteSpace(marker.SnapshotLabel)
+            || marker.BeforeId is <= 0 || marker.BeforeId == marker.SnapshotId || marker.Changes is not { Length: > 0 }
+            || marker.Changes.Any(change => change is null || string.IsNullOrWhiteSpace(change.Path)
+                || !Path.IsPathFullyQualified(change.Path) || !targets.Add(change.Path)
+                || (change.BeforeHash is null && change.AfterHash is null)
+                || (change.BeforeHash is { } before && !IsSaveHash(before))
+                || (change.AfterHash is { } after && (!IsSaveHash(after) || change.TemporaryId is not { } id
+                    || id == Guid.Empty || !temporaryIds.Add(id)))
+                || (change.AfterHash is null && change.TemporaryId is not null)))
+        {
+            throw new SaveBackupException("The interrupted restore record is damaged. Check Diagnostics before changing save snapshots.");
+        }
+
+        return marker;
+    }
+
+    private static bool IsSaveHash(string value) => value.Length == 64 && value.All(char.IsAsciiHexDigit);
+
+    private void WriteMarker(long installationId, RestoreMarker marker, bool replace)
     {
         var path = MarkerPath(installationId);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -679,7 +792,7 @@ public sealed class SaveBackupService : ISaveBackups
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporary, path, overwrite: true);
+            File.Move(temporary, path, overwrite: replace);
         }
         finally
         {
