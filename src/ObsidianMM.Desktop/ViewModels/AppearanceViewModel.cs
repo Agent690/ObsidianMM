@@ -39,7 +39,7 @@ public sealed class ThemeOptionViewModel
 }
 
 /// <summary>
-/// Settings → Appearance. Changes preview live; Apply saves, Cancel reverts to the saved choice,
+/// Settings → Appearance: theme, interface size, glow and reduced effects. Changes preview live; Apply saves, Cancel reverts to the saved choice,
 /// Reset previews the defaults without saving.
 /// </summary>
 public sealed class AppearanceViewModel : ObservableObject
@@ -50,6 +50,7 @@ public sealed class AppearanceViewModel : ObservableObject
     private ThemeOptionViewModel _selectedTheme;
     private int _glowIntensity;
     private bool _reducedEffects;
+    private int _uiScale = AppearanceSettings.DefaultUiScale;
     private string _statusMessage = string.Empty;
     private bool _suppressPreview;
 
@@ -126,7 +127,27 @@ public sealed class AppearanceViewModel : ObservableObject
 
     public bool IsGlowAdjustable => !ReducedEffects;
 
-    public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects);
+    public int MinUiScale => AppearanceSettings.MinUiScale;
+
+    public int MaxUiScale => AppearanceSettings.MaxUiScale;
+
+    /// <summary>Size of the whole interface in percent. Previews live, like the other settings.</summary>
+    public int UiScale
+    {
+        get => _uiScale;
+        set
+        {
+            if (SetProperty(ref _uiScale, AppearanceSettings.NormalizeUiScale(value)))
+            {
+                OnPropertyChanged(nameof(UiScaleText));
+                Preview();
+            }
+        }
+    }
+
+    public string UiScaleText => string.Create(CultureInfo.InvariantCulture, $"{UiScale}%");
+
+    public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale);
 
     public AppearanceSettings SavedSettings => _saved;
 
@@ -193,6 +214,7 @@ public sealed class AppearanceViewModel : ObservableObject
             SelectedTheme = Themes.FirstOrDefault(t => t.Id == settings.ThemeId) ?? Themes[0];
             GlowIntensity = settings.GlowIntensity;
             ReducedEffects = settings.ReducedEffects;
+            UiScale = settings.UiScale;
         }
         finally
         {

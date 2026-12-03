@@ -17,6 +17,7 @@ public sealed class ShellViewModel : ObservableObject
     private PageViewModel _currentPage;
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
+    private double _windowWidth;
 
     public ShellViewModel(TaskCenterViewModel tasks, AppearanceViewModel appearance, GamesViewModel games, MyModsViewModel myMods, NexusViewModel? nexus = null, DownloadsViewModel? downloads = null,
         FrameworksViewModel? frameworks = null, ProfilesViewModel? profiles = null, BackupsViewModel? backups = null, DiagnosticsViewModel? diagnostics = null)
@@ -28,6 +29,13 @@ public sealed class ShellViewModel : ObservableObject
         Tasks = tasks;
         MyMods = myMods;
         Appearance = appearance;
+        Appearance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(AppearanceViewModel.UiScale))
+            {
+                UpdateRightRailCollapse();
+            }
+        };
         Games = games;
         Games.PropertyChanged += (_, e) =>
         {
@@ -37,9 +45,20 @@ public sealed class ShellViewModel : ObservableObject
             }
         };
 
+        Overview = new OverviewViewModel(myMods.Context.ActiveGame, myMods, NavigateTo, backups, diagnostics,
+            () => profiles?.ActiveProfileName);
+        Overview.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(OverviewViewModel.StatusText) or "" or null)
+            {
+                OnPropertyChanged(nameof(GameStatusText));
+            }
+        };
+
         Pages = new ObservableCollection<PageViewModel>(PageCatalog.All.Select(p =>
             new PageViewModel(p, p.Key switch
             {
+                PageKey.Overview => Overview,
                 PageKey.Settings => appearance,
                 PageKey.Games => games,
                 PageKey.MyMods => myMods,
@@ -88,6 +107,7 @@ public sealed class ShellViewModel : ObservableObject
                 if (e.PropertyName == nameof(ProfilesViewModel.ActiveProfileName))
                 {
                     OnPropertyChanged(nameof(ProfileText));
+                    Overview.Refresh();
                 }
             };
         }
@@ -135,6 +155,9 @@ public sealed class ShellViewModel : ObservableObject
 
     public DiagnosticsViewModel? Diagnostics { get; }
 
+    /// <summary>The Overview page; its next steps are also the right panel's quick actions.</summary>
+    public OverviewViewModel Overview { get; }
+
     public IRelayCommand<PageKey> NavigateCommand { get; }
 
     public IRelayCommand ToggleRightRailCommand { get; }
@@ -145,12 +168,17 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>The active profile of the active game ("Profile: Default"), or "No profile" without a game.</summary>
     public string ProfileText => Profiles?.ActiveProfileName is { } name ? "Profile: " + name : "No profile";
 
-    public string GameStatusText => "Game status unknown";
+    /// <summary>Whether the active game is verified on this PC, from the Overview page.</summary>
+    public string GameStatusText => Overview.StatusText;
 
     /// <summary>Right-panel diagnostics line; startup recovery results appear here.</summary>
     public string DiagnosticsText { get; set; } = "No interrupted changes found at startup. Use Check files on My Mods to compare installed mods with the game folder.";
 
-    public bool DiagnosticsNeedAttention { get; set; }
+    public bool DiagnosticsNeedAttention
+    {
+        get => Overview.RecoveryNeedsAttention;
+        set => Overview.RecoveryNeedsAttention = value;
+    }
 
     public PageViewModel CurrentPage
     {
@@ -206,8 +234,21 @@ public sealed class ShellViewModel : ObservableObject
         IsRightRailOpen = !IsRightRailOpen;
     }
 
-    public void UpdateWindowWidth(double width) =>
-        IsRightRailAutoCollapsed = width > 0 && width < RightRailCollapseWidth;
+    /// <summary>
+    /// Records the window's width. The right rail collapses when the room left after the interface size is applied
+    /// is narrower than <see cref="RightRailCollapseWidth"/>.
+    /// </summary>
+    public void UpdateWindowWidth(double width)
+    {
+        _windowWidth = width;
+        UpdateRightRailCollapse();
+    }
+
+    private void UpdateRightRailCollapse()
+    {
+        var room = _windowWidth / (Appearance.UiScale / 100.0);
+        IsRightRailAutoCollapsed = room > 0 && room < RightRailCollapseWidth;
+    }
 
     private IEnumerable<PaletteCommand> BuildPaletteCommands()
     {

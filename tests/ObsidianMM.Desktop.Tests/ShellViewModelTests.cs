@@ -70,6 +70,22 @@ public class ShellViewModelTests
     }
 
     [Fact]
+    public void Right_rail_collapses_by_the_room_left_after_the_interface_size_is_applied()
+    {
+        var shell = CreateShell();
+        shell.Appearance.UiScale = 100;
+        shell.UpdateWindowWidth(1400);
+        Assert.True(shell.IsRightRailVisible);
+
+        // 1400 / 1.25 = 1120 units of room, less than the 1200 the rail needs.
+        shell.Appearance.UiScale = 125;
+        Assert.False(shell.IsRightRailVisible);
+
+        shell.UpdateWindowWidth(1600);
+        Assert.True(shell.IsRightRailVisible);
+    }
+
+    [Fact]
     public void Toggling_while_auto_collapsed_does_not_change_the_preference()
     {
         var shell = CreateShell();

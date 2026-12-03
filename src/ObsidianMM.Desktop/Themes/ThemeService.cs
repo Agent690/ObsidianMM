@@ -19,6 +19,12 @@ public interface IThemeApplier
 /// </summary>
 public sealed class ThemeService : IThemeApplier
 {
+    /// <summary>The smallest window the layout was designed for, before the interface size is applied.</summary>
+    public const double MinWindowWidth = 960;
+
+    /// <inheritdoc cref="MinWindowWidth" />
+    public const double MinWindowHeight = 600;
+
     private readonly ResourceDictionary _appResources;
     private ResourceDictionary? _active;
 
@@ -93,18 +99,31 @@ public sealed class ThemeService : IThemeApplier
         Add("Warning", tokens.Warning);
         Add("Error", tokens.Error);
 
-        // Reduced effects: opaque surfaces and no glow (also helps low-end GPUs and remote sessions).
-        var glass = settings.ReducedEffects ? 1.0 : 0.8;
-        dict["GlassBrush"] = Frozen(new SolidColorBrush(Color.FromRgb(tokens.Panel.R, tokens.Panel.G, tokens.Panel.B)) { Opacity = glass });
+        // Panels and the palette backdrop are solid colours, never see-through, so text on them is drawn sharply
+        // and nothing behind shows through it (D-023). With effects on, glass is the colour that 80 % panel over the
+        // canvas used to give; reduced effects uses the plain panel colour.
+        var glass = settings.ReducedEffects ? tokens.Panel : Mix(tokens.Panel, tokens.Canvas, 0.8);
+        dict["GlassBrush"] = Frozen(new SolidColorBrush(Color.FromRgb(glass.R, glass.G, glass.B)));
         dict["BorderSubtleBrush"] = Frozen(new SolidColorBrush(Color.FromRgb(tokens.Elevated.R, tokens.Elevated.G, tokens.Elevated.B)));
-        dict["OverlayBrush"] = Frozen(new SolidColorBrush(Color.FromRgb(tokens.Canvas.R, tokens.Canvas.G, tokens.Canvas.B))
-        {
-            Opacity = settings.ReducedEffects ? 0.92 : 0.72,
-        });
+        dict["OverlayBrush"] = Frozen(new SolidColorBrush(Color.FromRgb(tokens.Canvas.R, tokens.Canvas.G, tokens.Canvas.B)));
 
         dict["AccentGlowEffect"] = settings.EffectsEnabled ? CreateGlow(tokens.Accent, settings.GlowIntensity) : null;
 
+        // Interface size: the whole window is laid out larger, so text, controls and spacing grow together.
+        // Display formatting snaps glyphs to pixels at the unscaled size only, so scaled text uses Ideal.
+        var scale = AppearanceSettings.NormalizeUiScale(settings.UiScale) / 100.0;
+        dict["UiScaleTransform"] = Frozen(new ScaleTransform(scale, scale));
+        dict["UiTextFormattingMode"] = scale == 1.0 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
+        dict["UiWindowMinWidth"] = Math.Min(MinWindowWidth * scale, SystemParameters.WorkArea.Width);
+        dict["UiWindowMinHeight"] = Math.Min(MinWindowHeight * scale, SystemParameters.WorkArea.Height);
+
         return dict;
+    }
+
+    private static ColorRgb Mix(ColorRgb top, ColorRgb bottom, double topWeight)
+    {
+        static byte Channel(byte a, byte b, double w) => (byte)Math.Round((a * w) + (b * (1 - w)), MidpointRounding.AwayFromZero);
+        return new ColorRgb(Channel(top.R, bottom.R, topWeight), Channel(top.G, bottom.G, topWeight), Channel(top.B, bottom.B, topWeight));
     }
 
     private static DropShadowEffect CreateGlow(ColorRgb accent, int intensity)
@@ -114,8 +133,9 @@ public sealed class ThemeService : IThemeApplier
         {
             Color = Color.FromRgb(accent.R, accent.G, accent.B),
             ShadowDepth = 0,
-            BlurRadius = 4 + (16 * t),
-            Opacity = 0.15 + (0.45 * t),
+            // A thin halo: a wide blur made edges and nearby text look out of focus.
+            BlurRadius = 2 + (8 * t),
+            Opacity = 0.12 + (0.30 * t),
             RenderingBias = RenderingBias.Performance,
         };
         glow.Freeze();

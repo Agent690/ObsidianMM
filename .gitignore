@@ -33,6 +33,19 @@ SaveGames/
 *.msi
 *.sha256
 
+# Python helpers (for example the archive test corpus generator): caches only, the scripts stay tracked
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Local environment files and signing material
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+
 # OS files
 .DS_Store
 Thumbs.db

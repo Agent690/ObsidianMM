@@ -18,7 +18,7 @@ namespace ObsidianMM.Desktop.Harness;
 
 internal sealed partial class ShellHarness
 {
-    /// <summary>Every theme on Settings, My Mods at three DPI scales and 1920x1080, reduced effects and the command palette.</summary>
+    /// <summary>Every theme on Settings, My Mods at three DPI scales and 1920x1080, reduced effects, the Size setting and the command palette.</summary>
     private void AppearanceScreens(string directory, List<string> written)
     {
         Shell.NavigateTo(PageKey.Settings);
@@ -44,6 +44,19 @@ internal sealed partial class ShellHarness
         Resize(1280, 720);
         written.Add(Save(directory, "cyan-settings-reduced-effects.png", 1.0));
         Shell.Appearance.Cancel();
+
+        // The Size setting, at the original size and at the largest.
+        Shell.NavigateTo(PageKey.Settings);
+        Resize(1280, 1400);
+        written.Add(Save(directory, "cyan-settings-size-default.png", 1.0));
+        Shell.Appearance.UiScale = Shell.Appearance.MinUiScale;
+        Flush();
+        written.Add(Save(directory, "cyan-settings-size-100.png", 1.0));
+        Shell.Appearance.UiScale = Shell.Appearance.MaxUiScale;
+        Flush();
+        written.Add(Save(directory, "cyan-settings-size-150.png", 1.0));
+        Shell.Appearance.Cancel();
+        Resize(1280, 720);
 
         Shell.NavigateTo(PageKey.Overview);
         Shell.Palette.Open();

@@ -36,6 +36,8 @@ public sealed class InstalledModsViewModel : ObservableObject
     private bool _isVanilla;
     private string _undoText = string.Empty;
     private string _searchText = string.Empty;
+    private InstalledModFilter _filter;
+    private readonly Dictionary<long, InstalledModFilter> _filterByGame = [];
     private string _shownSummary = string.Empty;
     private readonly IModUpdates? _updates;
     private readonly IUrlOpener? _browser;
@@ -166,6 +168,33 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool CanSearch => InstalledMods.Count >= SearchFrom;
 
+    /// <summary>
+    /// Which mods the list shows, together with the search. Each game keeps its own while ObsidianMM runs; it is not
+    /// saved between runs.
+    /// </summary>
+    public InstalledModFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (SetProperty(ref _filter, value))
+            {
+                if (_shownInstallationId is { } id)
+                {
+                    _filterByGame[id] = value;
+                }
+
+                ApplySearch();
+            }
+        }
+    }
+
+    /// <summary>The chips: All, Enabled and Disabled always; Updates and Pinned when a mod has one, or when chosen.</summary>
+    public ObservableCollection<InstalledModFilterOption> FilterOptions { get; } = [];
+
+    /// <summary>Filters appear once a game has two or more installed mods.</summary>
+    public bool CanFilter => InstalledMods.Count >= 2;
+
     /// <summary>What the shown list holds, when it is not simply every installed mod.</summary>
     public string ShownSummary
     {
@@ -290,6 +319,8 @@ public sealed class InstalledModsViewModel : ObservableObject
     {
         CancelPending();
         SearchText = string.Empty;
+        _filter = _shownInstallationId is { } id ? _filterByGame.GetValueOrDefault(id) : InstalledModFilter.All;
+        OnPropertyChanged(nameof(Filter));
         ResultLines.Clear();
         IntegrityLines.Clear();
         LifecycleStatus = string.Empty;
@@ -365,7 +396,8 @@ public sealed class InstalledModsViewModel : ObservableObject
     private void ApplySearch()
     {
         var query = CanSearch ? SearchText.Trim() : string.Empty; // without a search box, nothing is hidden
-        var matches = query.Length == 0 ? InstalledMods.ToList() : InstalledMods.Where(r => InstalledModSearch.Matches(r.Mod, query)).ToList();
+        var filter = CanFilter ? _filter : InstalledModFilter.All; // nor without the chips
+        var matches = InstalledMods.Where(r => filter.Keeps(r) && (query.Length == 0 || InstalledModSearch.Matches(r.Mod, query))).ToList();
         ShownMods.Clear();
         foreach (var row in matches.Take(MaxShown))
         {
@@ -373,7 +405,14 @@ public sealed class InstalledModsViewModel : ObservableObject
         }
 
         var total = InstalledMods.Count;
-        ShownSummary = query.Length == 0
+        UpdateFilterOptions();
+        ShownSummary = filter != InstalledModFilter.All
+            ? matches.Count == 0
+                ? query.Length == 0 ? filter.NoneText() : $"No mod in {filter.Label()} matches \"{query}\"."
+                : matches.Count > MaxShown
+                    ? string.Create(CultureInfo.CurrentCulture, $"Showing the first {MaxShown:N0} of {matches.Count:N0} mods {filter.Describe()}. Search to find the others.")
+                    : string.Create(CultureInfo.CurrentCulture, $"Showing {matches.Count:N0} of {total:N0} installed mods: {filter.Describe()}.")
+            : query.Length == 0
             ? total > MaxShown
                 ? string.Create(CultureInfo.CurrentCulture, $"Showing the first {MaxShown:N0} of {total:N0} installed mods. Search to find the others.")
                 : string.Empty
@@ -383,7 +422,31 @@ public sealed class InstalledModsViewModel : ObservableObject
                     ? string.Create(CultureInfo.CurrentCulture, $"Showing the first {MaxShown:N0} of {matches.Count:N0} matching mods. Refine the search to see the others.")
                     : string.Create(CultureInfo.CurrentCulture, $"Showing {matches.Count:N0} of {total:N0} installed mods.");
         OnPropertyChanged(nameof(CanSearch));
+        OnPropertyChanged(nameof(CanFilter));
         RaiseLifecycleCommands();
+    }
+
+    /// <summary>Keeps the chips in step with the list: which appear, their counts and which is chosen.</summary>
+    private void UpdateFilterOptions()
+    {
+        var wanted = Enum.GetValues<InstalledModFilter>()
+            .Where(f => f is InstalledModFilter.All or InstalledModFilter.Enabled or InstalledModFilter.Disabled
+                || f == _filter || InstalledMods.Any(r => f.Keeps(r)))
+            .ToList();
+        if (!FilterOptions.Select(o => o.Filter).SequenceEqual(wanted))
+        {
+            FilterOptions.Clear();
+            foreach (var f in wanted)
+            {
+                FilterOptions.Add(new InstalledModFilterOption(f, f.Label(), new RelayCommand(() => Filter = f)));
+            }
+        }
+
+        foreach (var option in FilterOptions)
+        {
+            option.Count = InstalledMods.Count(r => option.Filter.Keeps(r));
+            option.IsSelected = option.Filter == _filter;
+        }
     }
 
     private static string Describe(HistoryKind kind) => kind switch
