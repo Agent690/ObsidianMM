@@ -35,6 +35,13 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Next required action:** the owner reviews #107
 - **Owner approval:** needed to merge
 
+## Obsidian Glass V2 — U08 Frameworks and Profiles
+
+- **Agent and branch:** Codex, `ui/u08-frameworks-profiles` from `a45bd22`, [PR #108](https://github.com/Agent690/ObsidianMM/pull/108). U02 and U05 are merged.
+- **Changed:** Frameworks compatibility messages, read-only Required badges and separate per-preview code consent on My Mods. Profiles marks the active and test profiles, labels the existing preview commands, and keeps Delete visibly destructive.
+- **Fixed:** The browser launcher permits the exact framework homepages in the shipped game profiles. The Frameworks archive shortcut is unavailable when the selected game has no known layouts.
+- **Status:** HOLD for Windows verification and owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u08-frameworks-and-profiles).
+
 ## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 
 - **Agent:** Claude Code

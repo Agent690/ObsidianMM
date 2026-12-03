@@ -524,11 +524,22 @@
 
                 <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource WarningBrush}"
                         Visibility="{Binding CodeConsentRequired, Converter={StaticResource BoolToVisibility}}">
-                  <CheckBox IsChecked="{Binding CodeConsent, Mode=TwoWay}" FocusVisualStyle="{StaticResource AccentFocusVisual}"
-                            AutomationProperties.Name="I understand this adds code the game runs">
-                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
-                               Text="I understand: this adds code (DLL or Lua) that the game runs with the game's own permissions every time it starts. ObsidianMM never runs it, but it cannot check what it does. I trust where this archive came from." />
-                  </CheckBox>
+                  <StackPanel>
+                    <WrapPanel Margin="0,0,0,4">
+                      <TextBlock Text="Consent to game-loaded code" FontWeight="SemiBold" Style="{StaticResource BodyText}"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
+                      <ContentControl Style="{StaticResource RequiredBadge}" Margin="0,0,0,4"
+                                      ToolTip="You must give separate consent for this install preview."
+                                      AutomationProperties.Name="Required consent for this install preview" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource BodyText}"
+                               Text="The game can load this archive’s code with the game’s permissions. Review the publisher and source before continuing." />
+                    <CheckBox IsChecked="{Binding CodeConsent, Mode=TwoWay}" FocusVisualStyle="{StaticResource AccentFocusVisual}"
+                              AutomationProperties.Name="I understand this adds code the game runs" Margin="0,8,0,0">
+                      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                 Text="I understand the game can run this code, and I trust the source of this archive." />
+                    </CheckBox>
+                  </StackPanel>
                 </Border>
 
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">

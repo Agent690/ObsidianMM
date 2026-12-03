@@ -40,6 +40,9 @@ internal sealed partial class ShellHarness
 
             Resize(1280, 1300);
             written.Add(Save(directory, "profiles-1-page.png", 1.0));
+            Resize(1000, 1000);
+            written.Add(Save(directory, "profiles-4-page-narrow.png", 1.0));
+            Resize(1280, 1300);
             // U02: the Profile drop-down in the top bar lists the same profiles; nothing is switched here.
             Shell.OpenProfileSwitcherCommand.Execute(null);
             Flush();
@@ -48,7 +51,15 @@ internal sealed partial class ShellHarness
             Flush();
 
             // Switch to the test profile (a preview on My Mods), then disable a mod there.
+            var previous = profiles.ActiveProfileName;
+            var target = profiles.Profiles[2].Name;
             Await(() => profiles.Profiles[2].SwitchCommand.ExecuteAsync(null));
+            if (Shell.CurrentPage.Key != PageKey.MyMods || profiles.ActiveProfileName != previous
+                || Shell.MyMods.Installed.PendingConfirmation is not { CanConfirm: true } switchConfirmation
+                || !switchConfirmation.Changes.Contains(target, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The switch should preview the target profile while the previous profile is still active.");
+            }
             if (!Shell.MyMods.Installed.CanApplyPending)
             {
                 throw new InvalidOperationException("Switching to the test profile was blocked: " + string.Join(" | ", Shell.MyMods.Installed.PendingBlockers));

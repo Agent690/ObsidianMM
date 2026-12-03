@@ -92,6 +92,13 @@ is `{Binding Confirmation}`, not `{Binding Install.Confirmation}` (which could n
 `ControlLibraryXamlTests.Each_control_has_a_default_theme_style(ctl:Banner)` because of my change; fixed, not weakened.
 Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, startup self-check exit code 0.
 
+## U08 Frameworks and Profiles
+
+- Reviewed U05 at merge `a45bd22`. The confirmation template describes existing plans. The install and lifecycle commands still enforce the preview, code consent and rechecks. [U05 head CI](https://github.com/Agent690/ObsidianMM/actions/runs/47201730445) passed.
+- Both new XAML checks failed locally on the baseline `a0d4a22`. Local command: `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests'`.
+- Windows CI exercises the code-consent guard and verifies that the active profile only changes after the fixture plan is applied. Browser tests check the built-in URL allowlist without opening external sites.
+- The screenshot harness covers framework consent with Install disabled, the installed framework, and profile preview and narrow layouts. It uses synthetic game fixtures.
+
 ## Obsidian Glass V2: U04 My Mods list (PR #101)
 
 Branch `ui/u04-mymods` from `main` at 8ae79c3.

@@ -1,22 +1,31 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls"
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
   <!-- Frameworks (Phase 15): known framework layouts, folder check, installed state and dependents. -->
   <DataTemplate DataType="{x:Type vm:FrameworksViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="1100" Margin="0,0,12,0">
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Framework folder check">
           <StackPanel>
-            <TextBlock Text="Code that runs inside the game" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
-                       Text="Frameworks add DLLs next to the game executable that the game loads at every start; their mods add Lua or C# code. ObsidianMM never runs any of it. It installs only exact, known layouts, never replaces a file it did not install, asks for your separate consent each time, and can disable, uninstall or undo it like any other mod. Mods that need a framework are enabled after it and disabled before it." />
-            <TextBlock Text="{Binding FolderCheckText}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"
-                       Visibility="{Binding FrameworksAllowed, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Text="{Binding FolderCheckText}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"
-                       Visibility="{Binding FrameworksAllowed, Converter={StaticResource InverseBoolToVisibility}}" />
-            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-              <Button Content="Install from an archive…" Command="{Binding InstallFromArchiveCommand}" Style="{StaticResource AccentButton}" />
-              <Button Content="Open My Mods" Command="{Binding OpenMyModsCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
+            <TextBlock Text="Framework compatibility" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <ctl:StatusPill Text="{Binding FolderCheckLabel}" Kind="{Binding FolderCheckKind}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+            <TextBlock Text="{Binding FolderCheckText}" Style="{StaticResource BodyText}" Margin="0,6,0,0" />
+            <StackPanel Visibility="{Binding HasFrameworks, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
+              <WrapPanel>
+                <TextBlock Text="Consent to code" FontWeight="SemiBold" Style="{StaticResource BodyText}"
+                           Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
+                <ContentControl Style="{StaticResource RequiredBadge}" Margin="0,0,0,4"
+                                ToolTip="Consent is requested separately in each applicable install preview." />
+              </WrapPanel>
+              <TextBlock Style="{StaticResource BodyText}"
+                         Text="Frameworks can run code inside the game. Each framework installation requires separate consent in its My Mods preview." />
+              <WrapPanel Margin="0,10,0,0">
+                <Button Content="Check a framework archive…" Command="{Binding InstallFromArchiveCommand}"
+                        Style="{StaticResource PrimaryButton}" Margin="0,0,8,4" />
+                <Button Content="Open My Mods" Command="{Binding OpenMyModsCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,0,4" />
+              </WrapPanel>
             </StackPanel>
           </StackPanel>
         </Border>
@@ -27,8 +36,8 @@
               <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
                 <StackPanel>
                   <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Official page" Command="{Binding OpenHomepageCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top" />
-                    <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level3" />
+                    <Button DockPanel.Dock="Right" Content="Official page" Command="{Binding OpenHomepageCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top" Margin="8,0,0,0" />
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level3" />
                   </DockPanel>
                   <TextBlock Text="{Binding StatusText}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"

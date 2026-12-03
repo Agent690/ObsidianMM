@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Desktop.Controls;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
@@ -17,9 +18,17 @@ public sealed class FrameworkRow
         CompatibilityText = compatibility;
         DependentsText = dependents;
         IsInstalled = installed;
+        var hasHomepage = Uri.TryCreate(framework.Homepage, UriKind.Absolute, out var homepage)
+            && homepage.Scheme == Uri.UriSchemeHttps;
         OpenHomepageCommand = new RelayCommand(
-            () => browser?.Open(new Uri(framework.Homepage!)),
-            () => browser is not null && framework.Homepage is not null);
+            () =>
+            {
+                if (hasHomepage)
+                {
+                    browser?.Open(homepage!);
+                }
+            },
+            () => browser is not null && hasHomepage);
     }
 
     public FrameworkProfile Framework { get; }
@@ -32,7 +41,7 @@ public sealed class FrameworkRow
 
     public string VerifiedText => Framework.IsVerified
         ? "Verified by ObsidianMM for this game."
-        : "Not verified by ObsidianMM on a recorded game build. After installing, start the game once and confirm on My Mods that it works.";
+        : "Not verified on a recorded game build. Review the framework’s supported builds before installing.";
 
     public string StatusText { get; }
 
@@ -74,7 +83,7 @@ public sealed class FrameworksViewModel : ObservableObject
         _findProfile = findProfile;
         _browser = browser;
 
-        InstallFromArchiveCommand = new RelayCommand(() => InstallRequested?.Invoke(this, EventArgs.Empty), () => _activeGame.ActiveInstallation is not null);
+        InstallFromArchiveCommand = new RelayCommand(() => InstallRequested?.Invoke(this, EventArgs.Empty), () => HasFrameworks);
         OpenMyModsCommand = new RelayCommand(() => ShowMyMods?.Invoke(this, EventArgs.Empty));
 
         myMods.Installed.InstalledRefreshed += (_, _) => Refresh();
@@ -105,6 +114,10 @@ public sealed class FrameworksViewModel : ObservableObject
         private set => SetProperty(ref _frameworksAllowed, value);
     }
 
+    public StatusKind FolderCheckKind => FrameworksAllowed ? StatusKind.Success : HasFrameworks ? StatusKind.Warning : StatusKind.Neutral;
+
+    public string FolderCheckLabel => FrameworksAllowed ? "Folder check passed" : HasFrameworks ? "Verification required" : "Frameworks unavailable";
+
     public IRelayCommand InstallFromArchiveCommand { get; }
 
     public IRelayCommand OpenMyModsCommand { get; }
@@ -120,15 +133,14 @@ public sealed class FrameworksViewModel : ObservableObject
             FolderCheckText = installation is null
                 ? "Choose a game on the Games page first."
                 : "ObsidianMM does not know any framework layouts for this game, so frameworks are not offered.";
-            OnPropertyChanged(nameof(HasFrameworks));
-            InstallFromArchiveCommand.NotifyCanExecuteChanged();
+            NotifyFrameworkAvailability();
             return;
         }
 
         var status = _myMods.Installed.CurrentVerification;
         FrameworksAllowed = status?.AllowsFrameworks == true;
         FolderCheckText = FrameworksAllowed
-            ? "The framework folder check passed on this game build. Frameworks and their mods can be installed on My Mods, each with your separate consent."
+            ? "The framework folder check passed on this game build. My Mods checks each archive and requires separate consent before installing code."
             : status?.AllowsChanges == true
                 ? "The game is verified, but the check did not cover the folder next to the game executable yet. Run the verification check on My Mods again to allow frameworks."
                 : "Run the verification check on My Mods first. Until then, frameworks can only be previewed (dry run).";
@@ -157,7 +169,14 @@ public sealed class FrameworksViewModel : ObservableObject
             Frameworks.Add(new FrameworkRow(framework, state, compatibility, dependentsText, versions.Count > 0, _browser));
         }
 
+        NotifyFrameworkAvailability();
+    }
+
+    private void NotifyFrameworkAvailability()
+    {
         OnPropertyChanged(nameof(HasFrameworks));
+        OnPropertyChanged(nameof(FolderCheckKind));
+        OnPropertyChanged(nameof(FolderCheckLabel));
         InstallFromArchiveCommand.NotifyCanExecuteChanged();
     }
 
