@@ -174,7 +174,8 @@ public class AppearanceViewModelTests
 
         Assert.True(settings.HasBody);
         Assert.Same(shell.Appearance, settings.Body);
-        Assert.All(shell.Pages.Where(p => p.Key is not (PageKey.Settings or PageKey.Games or PageKey.MyMods)), p => Assert.False(p.HasBody));
+        // Overview, Settings, Games and My Mods are always built; the other pages need their services.
+        Assert.All(shell.Pages.Where(p => p.Key is not (PageKey.Overview or PageKey.Settings or PageKey.Games or PageKey.MyMods)), p => Assert.False(p.HasBody));
     }
 
     [Fact]

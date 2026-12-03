@@ -60,7 +60,7 @@ NEXT_PHASE_ROADMAP.md, step 2.
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
 |---|---|---|---|---|---|---|
-| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Owner review pending. |
+| BUG-011 | Low | Archive staging | A blocked worker could leave an archive check waiting indefinitely after Windows refused to stop it. | ArchiveWorker.cs, ArchiveStager.cs, ArchiveModels.cs, ArchiveCheckViewModel.cs, StorageServices.cs and archive worker and staging tests, commit d8e28bc | Yes, [test-first run 46911284759](https://github.com/Agent690/ObsidianMM/actions/runs/46911284759) | Waits up to 10 seconds after attempting to stop the worker, enough to give ordinary process shutdown time while bounding the extra wait. Logs and reports preserved staging. Cleanup skips it while extraction holds the staging lock. [Windows CI 46912676640](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640). Merged as 34822b7 (#67). Independent review by Claude Code on 2026-12-02: no defect found. |
 
 ## Defects
 
@@ -101,7 +101,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
 |---|---|---|---|---|---|---|
-| BUG-012 | Low | Diagnostics | SQLite and database integrity exceptions escaped the Retry mod recovery command. | DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, commit 3b3ea17 | Yes, [test-first run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) | Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally. [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Owner review pending. |
+| BUG-012 | Low | Diagnostics | SQLite and database integrity exceptions escaped the Retry mod recovery command. | DiagnosticsViewModel.cs and DiagnosticsPagesTests.cs, commit 3b3ea17 | Yes, [test-first run 46911280750](https://github.com/Agent690/ObsidianMM/actions/runs/46911280750) | Reports the database error in Diagnostics, keeps the backups, clears the busy state and logs the exception locally. [Windows CI 46912680331](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331). Merged as 2fb41ee (#66). Independent review by Claude Code on 2026-12-02: no defect found. |
 
 ## Risks
 
@@ -120,7 +120,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 
 | ID | Sev. | Area | Finding | Evidence | Reproduced | Status |
 |---|---|---|---|---|---|---|
-| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Owner review pending. |
+| RISK-012 | Low | Release workflow | Workflow actions relied on movable major tags and the manual draft reused the NuGet cache written by CI. | .github/workflows/ci.yml, release-build.yml and release-draft.yml, commit f6a4443 | Source review | Pins all 11 action references to the commits behind their official tags. The manual draft disables setup-dotnet caching. CI retains it. [Windows CI 46911455678](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678). Merged as 72af521 (#68). Independent review by Claude Code on 2026-12-02: no defect found. |
 
 ## Missing functionality
 
@@ -134,6 +134,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-006 | Performance | No search across mod records, so the "10k records < 200 ms" target cannot be measured. **Done in S09:** search across installed mods (name, version, archive file name; every word must match). With 10,000 synthetic installed mods in `--measure`, the slowest of four searches took 57 ms on the CI runner (run 46746668270). Reference hardware not measured yet (owner) | — | S09 |
 | MISS-007 | Stellar Blade | Mods that need UE4SS, and `LogicMods`, are refused: no reviewed framework profile exists. | Decide whether it is wanted | Later |
 | MISS-009 | Readability | **Text too small and blurry** (owner, 2026-12-02): captions down to 11 units, a wide glow, see-through panels and faint disabled controls. **Fixed in #74 (D-023):** a Size setting (default 115 %), solid panels, a thin glow, a 13-unit floor and 60 % disabled controls. Before: run 46932506019 (30 new cases fail); after: run 46933395642 | — | Readability |
+| MISS-010 | Overview | **The Overview page was an empty placeholder** ("Planned for Phase 11", long after Phase 11), the right panel's Quick actions always said "None yet", and the top bar always said "Game status unknown". **Done in #78:** the page, quick actions and status. Before: run 46946307807 (7 new cases fail) | — | UI |
 | MISS-012 | My Mods | **No way to narrow the installed list except the search** (DESIGN_SYSTEM.md: filters). **Done in #80:** filter chips with counts, combined with the search; kept per game while ObsidianMM runs (saving them between runs is not done). Before: run 46967340171 (5 new cases fail) | — | UI |
 | MISS-008 | QA | No run on consumer Windows 10/11 or on reference hardware; CI is Windows Server. | Run the clean-install and installer scripts plus `--measure` | S10 |
 

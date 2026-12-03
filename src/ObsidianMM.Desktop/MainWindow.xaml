@@ -23,6 +23,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Views/PageView.xaml" />
+        <ResourceDictionary Source="Views/OverviewView.xaml" />
         <ResourceDictionary Source="Views/SettingsView.xaml" />
         <ResourceDictionary Source="Views/GamesView.xaml" />
         <ResourceDictionary Source="Views/ProfilesView.xaml" />
@@ -128,11 +129,23 @@
               AutomationProperties.Name="Right panel">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
           <StackPanel Margin="16,24">
-            <Border Style="{StaticResource GlassPanel}">
+            <!-- The Overview page's next steps; each opens the page that does it. -->
+            <Border Style="{StaticResource GlassPanel}" DataContext="{Binding Overview}" AutomationProperties.Name="Quick actions">
               <StackPanel>
                 <TextBlock Text="Quick actions" Style="{StaticResource SectionTitleText}" />
-                <TextBlock Style="{StaticResource CaptionText}"
-                           Text="None yet. Actions appear here only when they actually work." />
+                <TextBlock Style="{StaticResource CaptionText}" Text="Nothing needs your attention right now."
+                           Visibility="{Binding HasSteps, Converter={StaticResource InverseBoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Command="{Binding Command}" Style="{StaticResource SubtleButton}" Margin="0,0,0,8"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                              AutomationProperties.Name="{Binding Title}">
+                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </StackPanel>
             </Border>
 

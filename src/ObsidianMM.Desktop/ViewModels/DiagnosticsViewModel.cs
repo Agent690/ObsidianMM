@@ -160,8 +160,16 @@ public sealed class DiagnosticsViewModel : ObservableObject
     public string Summary
     {
         get => _summary;
-        private set => SetProperty(ref _summary, value);
+        private set
+        {
+            // Every change of the report also sets the summary, so HasReport is announced here.
+            SetProperty(ref _summary, value);
+            OnPropertyChanged(nameof(HasReport));
+        }
     }
+
+    /// <summary>True once Mod Doctor has run for the active game and its findings are current.</summary>
+    public bool HasReport => _report is not null;
 
     public string LaunchStatus
     {
