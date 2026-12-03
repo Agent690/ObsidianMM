@@ -44,7 +44,8 @@ public sealed class MyModsViewModel : ObservableObject
         IGameVerification? verification = null,
         IModUpdates? updates = null,
         IUrlOpener? browser = null,
-        IAppLog? log = null)
+        IAppLog? log = null,
+        IModListViewStore? listViews = null)
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
@@ -55,7 +56,7 @@ public sealed class MyModsViewModel : ObservableObject
         Verification = new VerificationPanelViewModel(Context, verification, RefreshInstalled);
         Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, DiscardInstallPreview);
         Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, CheckedArchive, RefreshInstalled);
-        Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification);
+        Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification, listViews);
         CancelCommand = new RelayCommand(CancelRunning, () => IsBusy);
         activeGame.ActiveGameChanged += (_, _) => OnActiveGameChanged();
     }

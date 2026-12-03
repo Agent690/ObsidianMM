@@ -28,4 +28,7 @@ internal static class SettingKeys
 
     /// <summary>JSON list of mod versions to bring back when Vanilla Mode is turned off, per installation.</summary>
     public static string VanillaSet(long installationId) => string.Create(CultureInfo.InvariantCulture, $"vanilla.{installationId}");
+
+    /// <summary>Prefix of the My Mods filter and sort per installation ("mymods.view.3" = "Enabled;Name").</summary>
+    public const string ModListViewPrefix = "mymods.view.";
 }

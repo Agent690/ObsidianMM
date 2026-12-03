@@ -8,6 +8,7 @@ using ObsidianMM.Games;
 using ObsidianMM.Games.Steam;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Games;
+using ObsidianMM.Infrastructure.Installation;
 
 namespace ObsidianMM.Desktop.Composition;
 
@@ -18,6 +19,7 @@ internal static class GameServices
     {
         services.AddSingleton<IGameRepository>(sp => new SqliteGameRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IActiveGameStore>(sp => new SqliteActiveGameStore(sp.GetRequiredService<ObsidianDatabase>()));
+        services.AddSingleton<IModListViewStore>(sp => new SqliteModListViewStore(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton(_ => new GameScanner(environment.Detectors));
         services.AddSingleton<IGameRunningProbe>(_ => new ProcessGameRunningProbe(GameProfiles.All.SelectMany(p => p.ProcessNames)));
         services.AddSingleton<IGameBuildReader, SteamBuildReader>();

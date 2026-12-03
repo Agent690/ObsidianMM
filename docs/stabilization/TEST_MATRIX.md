@@ -11,6 +11,20 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## My Mods remembers filter and sort (PR #86)
+
+Branch `feature/mymods-view-memory` from `main` at 1b8d5d6.
+
+| Test | Before (run 47065364827) | After (run 47066405614) |
+|---|---|---|
+| `MyModsViewMemoryTests.Choosing_a_filter_and_sort_saves_them_for_that_game` | **FAIL** | PASS |
+| `MyModsViewMemoryTests.The_next_run_opens_with_the_saved_filter_and_sort` | **FAIL** | PASS |
+| `MyModsViewMemoryTests.Each_game_opens_with_its_own_saved_view` | **FAIL** | PASS |
+| `MyModsViewMemoryTests.A_saved_view_that_isnt_understood_falls_back_to_all_and_load_order` (3 cases) | PASS (placeholder) | PASS |
+| `SqliteModListViewStoreTests` (2: saved per game and read by a new store; saving again replaces) | **FAIL** ×2 | PASS |
+
+Totals after: Core 206, Desktop 209, Integration 641, all three jobs green, startup self-check exit code 0.
+
 ## My Mods sorting (PR #85)
 
 Branch `feature/mymods-sorting` from `main` at 8438c6a.
