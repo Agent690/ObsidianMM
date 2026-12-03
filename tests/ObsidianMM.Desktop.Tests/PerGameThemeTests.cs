@@ -53,14 +53,17 @@ public class PerGameThemeTests
         vm.SelectedTheme = vm.Themes.Single(t => t.Id == "imperial");
         vm.UseThemeForGameOnly = true;
         vm.Compact = true;
+        vm.DisplayDetail = AppearanceDetail.Simple;
         vm.ApplyCommand.Execute(null);
 
         Assert.True(store.Stored.Compact);
+        Assert.Equal(AppearanceDetail.Simple, store.Stored.DisplayDetail);
         Assert.Equal(ThemeCatalog.DefaultId, store.Stored.ThemeId);
         Assert.Equal("imperial", games.Load("wukong"));
 
         vm.UseGame("stellarblade", "Stellar Blade");
         Assert.True(vm.Compact);
+        Assert.Equal(AppearanceDetail.Simple, vm.DisplayDetail);
     }
 
     [Fact]

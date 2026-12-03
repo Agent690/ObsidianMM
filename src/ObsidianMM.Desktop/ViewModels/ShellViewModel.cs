@@ -555,6 +555,7 @@ public sealed class ShellViewModel : ObservableObject
             var option = theme;
             yield return new PaletteCommand($"Preview theme: {theme.Name}", "Theme", "appearance colour color palette", () =>
             {
+                Appearance.SelectedSettingsSection = SettingsSection.Appearance;
                 Appearance.SelectedTheme = option;
                 NavigateTo(PageKey.Settings);
             });

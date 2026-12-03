@@ -78,7 +78,8 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
                 dto.GlowIntensity ?? AppearanceSettings.DefaultGlow,
                 dto.ReducedEffects ?? false,
                 dto.UiScale ?? AppearanceSettings.DefaultUiScale,
-                dto.Compact ?? false).Normalize();
+                dto.Compact ?? false,
+                Enum.TryParse<AppearanceDetail>(dto.DisplayDetail, ignoreCase: true, out var detail) ? detail : AppearanceSettings.Default.DisplayDetail).Normalize();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -106,6 +107,7 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
                 ReducedEffects = normalized.ReducedEffects,
                 UiScale = normalized.UiScale,
                 Compact = normalized.Compact,
+                DisplayDetail = normalized.DisplayDetail.ToString(),
             };
 
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -140,5 +142,8 @@ public sealed class JsonAppearanceSettingsStore : IAppearanceSettingsStore
 
         /// <summary>Compact spacing. Missing in files saved before it existed; those stay comfortable.</summary>
         public bool? Compact { get; set; }
+
+        /// <summary>Old settings keep all the appearance options visible.</summary>
+        public string? DisplayDetail { get; set; }
     }
 }

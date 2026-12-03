@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Core.Appearance;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Installation;
@@ -62,6 +63,16 @@ internal sealed partial class ShellHarness
         Flush();
         written.Add(Save(directory, "cyan-settings-compact.png", 1.0));
         Shell.Appearance.Cancel();
+
+        Shell.Appearance.DisplayDetail = AppearanceDetail.Simple;
+        Resize(1280, 1500);
+        written.Add(Save(directory, "settings-simple-appearance.png", 1.0));
+        Shell.Appearance.Cancel();
+
+        Shell.Appearance.SelectedSettingsSection = SettingsSection.Safety;
+        Resize(1000, 900);
+        written.Add(Save(directory, "settings-required-protections.png", 1.0));
+        Shell.Appearance.SelectedSettingsSection = SettingsSection.Appearance;
         Resize(1280, 720);
 
         Shell.NavigateTo(PageKey.Overview);
