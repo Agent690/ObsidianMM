@@ -123,7 +123,8 @@ internet connection unless you use Nexus Mods.
 - Builds are unsigned, so SmartScreen warns; there are no automatic updates.
 - Nexus Mods needs your personal API key; the app isn't registered with Nexus Mods yet.
 - No independent security review yet (stabilization phase S11).
-- Archive unpacking isn't sandboxed beyond its limits; Defender is the only malware scanner supported. The residual
+- Archive unpacking runs in a separate worker process with your user rights; it isn't sandboxed beyond its limits.
+  Defender is the only malware scanner supported. The residual
   risks are listed in the [security audit](docs/stabilization/SECURITY_AUDIT.md), section 10.
 
 ## Safety principles
