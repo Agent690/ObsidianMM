@@ -62,8 +62,45 @@ public sealed class ThemeService : IThemeApplier
             merged.Insert(0, next);
         }
 
+        var densityChanged = Current is { } previous && previous.Compact != normalized.Compact;
         _active = next;
         Current = normalized;
+
+        if (densityChanged)
+        {
+            RemeasureOpenWindows();
+        }
+    }
+
+    /// <summary>
+    /// A new padding from the swapped dictionary does not always make list items measure again, so items laid out with
+    /// the old spacing kept their old height and cut off their text (UI audit, 2026-12-03). After the spacing changes,
+    /// every element in the open windows is measured again. Runs only when compact spacing is turned on or off.
+    /// </summary>
+    private static void RemeasureOpenWindows()
+    {
+        if (System.Windows.Application.Current is not { } app)
+        {
+            return;
+        }
+
+        foreach (Window window in app.Windows)
+        {
+            InvalidateMeasure(window);
+        }
+    }
+
+    private static void InvalidateMeasure(DependencyObject node)
+    {
+        if (node is UIElement element)
+        {
+            element.InvalidateMeasure();
+        }
+
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            InvalidateMeasure(VisualTreeHelper.GetChild(node, i));
+        }
     }
 
     public static ResourceDictionary BuildDictionary(ThemeTokens tokens, AppearanceSettings settings)
