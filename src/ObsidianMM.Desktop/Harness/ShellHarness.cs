@@ -189,6 +189,9 @@ internal sealed partial class ShellHarness : IDisposable
 
         AppearanceScreens(directory, written);
 
+        Shell.NavigateTo(PageKey.Overview);
+        written.Add(Save(directory, "overview-no-game.png", 1.0));
+
         GamesScreens(directory, written);
 
         // My Mods archive check with synthetic fixtures: accepted report, then a refused traversal archive.
@@ -225,6 +228,11 @@ internal sealed partial class ShellHarness : IDisposable
         written.Add(Save(directory, "overview-1-game.png", 1.0));
         Resize(1000, 700);
         written.Add(Save(directory, "cyan-overview-1000x700-narrow.png", 1.0));
+
+        Shell.Appearance.UiScale = Shell.Appearance.MaxUiScale;
+        Resize(1280, 900);
+        written.Add(Save(directory, "overview-1280x900-large-interface.png", 1.0));
+        Shell.Appearance.Cancel();
 
         // U11: the Task Center drawer. The fixture queue holds no downloads, so the tabs show their empty text.
         Resize(1280, 900);

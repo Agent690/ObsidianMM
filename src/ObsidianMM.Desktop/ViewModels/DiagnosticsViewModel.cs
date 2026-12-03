@@ -23,6 +23,8 @@ public interface IShellActions
     string? LaunchGame(KnownInstallation installation, GameProfile profile);
 
     void OpenFolder(string path);
+
+    void CopyText(string text);
 }
 
 public sealed class FindingRow

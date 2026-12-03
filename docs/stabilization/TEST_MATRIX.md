@@ -1,5 +1,14 @@
 # Test matrix
 
+## U03 Overview
+
+Validate the existing active game, profile, verification status, launch and backup settings, summary and next-step commands against synthetic fixtures. The Quick actions card spans the page before adding the first game.
+
+- `git diff --check` and XAML parsing with binding and resource checks passed locally.
+- Windows CI runs locked restore, Release build, format verification and the test suite. The existing screenshot harness (`--screenshots`) records `overview-no-game.png`, `overview-1-game.png`, `cyan-overview-1000x700-narrow.png` and `overview-1280x900-large-interface.png`.
+- [Windows CI on `f95dea7`](https://github.com/Agent690/ObsidianMM/actions/runs/47186754477) passed 1,217 tests (Core 209, Desktop 261, Integration 747), startup self-check, documentation and packaging.
+- Compared the standard, narrow, largest interface size and no-game [Windows screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47186754477/artifacts/15766497232). Quick actions, game details and launch controls fit horizontally. Summary tiles scroll vertically when needed. The shared top-bar verification chip is still clipped in the narrow layout, as in the baseline. No real games or saves were used.
+
 ## S08 branding and Obsidian Pro
 
 Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.
@@ -10,6 +19,32 @@ Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.
 - Linux commands: `dotnet restore ObsidianMM.slnx --locked-mode -p:EnableWindowsTargeting=true -p:NuGetAudit=false`, `dotnet build ObsidianMM.slnx -c Release --no-restore -p:EnableWindowsTargeting=true`, `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build` and `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`. The cross-build had zero warnings or errors. Core 209 and Integration 747 passed, and formatting passed.
 - [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795) for implementation `d0a854d` passed Core 209, Desktop 261, Integration 747, startup self-check, scans and EXE/MSI installer checks. Four package/SBOM checksums matched. All nine source icon frames were found byte-for-byte in the app EXE, setup EXE and MSI.
 - [Windows screenshot artifact](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795/artifacts/15745217021): checked the Obsidian Pro Overview and control gallery for the cyan focus, gold primary button with dark text and new sidebar icon. The screenshots use fixture data.
+
+## S09 reference-PC measurement
+
+[Post-merge Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47148076772) on `8ae79c3` passed 1,217 tests, startup self-check and packaging checks. The two CI measurements recorded search maxima of 68.3 and 71.5 ms for 10,000 records, first render in 1,053–1,082 ms, a 119.4–119.8 MB working set, and theme switch maxima of 19.2–20.7 ms. Idle CPU was reported as 0% in both runs.
+
+The [Windows x64 CI artifact](https://github.com/Agent690/ObsidianMM/actions/runs/47148076772/artifacts/15748142310) contains `ObsidianMM-x64.zip` from that commit. This build is unsigned. In the extracted application folder on the reference Windows PC, run this from PowerShell once a build is cleared for use on that PC:
+
+```powershell
+$report = Join-Path $env:TEMP ("ObsidianMM-measure-{0}.json" -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+$arguments = '--measure "{0}"' -f $report
+$process = Start-Process -FilePath (Join-Path $PWD.Path 'ObsidianMM.exe') -ArgumentList $arguments -Wait -PassThru
+if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report)) {
+    throw "ObsidianMM measurement failed (exit $($process.ExitCode))."
+}
+Get-Content -LiteralPath $report
+```
+
+The probe uses a separate temporary profile and 10,000 synthetic mod records. Record the build commit, Windows edition and build, CPU, RAM, and the JSON results in this matrix. Check `search.searchMaxMs` against the 200 ms target and record first render, memory, idle CPU and theme switch timings. CI measurements are recorded separately from the reference-PC result.
+
+## U06 Games
+
+- Before the change the four cases in `GamesViewXamlTests` failed locally at `0425068`. The test-only commit is also in [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47188654478).
+- `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true` cross-built the WPF app and desktop tests on Linux with zero warnings and errors.
+- `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests'` passed 96 tests locally.
+- [Windows CI on `fee0870`](https://github.com/Agent690/ObsidianMM/actions/runs/47189107027) passed all 1,223 tests (Core 209, Desktop 263, Integration 751), startup self-check and packaging. Path-action tests use fixture folders and an Explorer and clipboard test double. Manual clipboard and Explorer interaction was not tested.
+- Reviewed the [four Games screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47189107027/artifacts/15768750333). Long fixture paths truncate, and card actions remain visible at the 1000-pixel width. The shared top-bar verification label still clips at that width, matching the prior UI baseline.
 
 ## Save recovery lifecycle
 

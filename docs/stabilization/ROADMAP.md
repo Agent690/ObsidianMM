@@ -24,8 +24,8 @@ Code except S11 (DECISIONS D-002). The "Plan" sections below are kept as written
 | S04 Nexus reliability | Downloads are checked against Nexus's record; stalls stop | S03 | `NexusService`, `SafeDownloader` | Wrong file served; hung download | MD5 match, mismatch, unreachable; read timeout | RISK-005 and RISK-006 closed; sign-in design note | **PASS**: #49 (3855332); before 46688008436, after 46689520759. The Nexus app registration (MISS-002) is an owner step, tracked under release |
 | S05 Database reliability | A damaged database is detected and never written to | S04 | `StorageBootstrapper`, `ObsidianDatabase` | Corruption after a crash | Integrity check, restore, retention, synchronous mode | RISK-004 closed | **PASS**: #50 (c80037b); before 46698152089, after 46699516285 |
 | S06 Mod lifecycle | Partial bulk runs say what changed; My Mods split | S05 | `ModLifecycleService`, My Mods view models | Hidden partial changes; refactor regressions | Every stop point of a four-mod run; screenshots unchanged | BUG-006 and MAINT-001 closed | **PASS**: #51 and #52 (dedfbe4); before 46706696659, after 46708136949 |
-| S07 Installer | Three packages from one build; pinned tools; clean upgrades | S06 | `installer/`, `tools/release/`, workflows | Unpinned compiler; stale files after upgrade | Install, repair, upgrade, conflicts, uninstall, data kept | RISK-007 and RISK-008 closed | **HOLD**: the final installer icon waits for S08. Merged: #41 (f7bfba2), #53 (4438484); before 46725982746, after 46727776356 |
-| S08 Logo and eighth theme | The app's own identity and an eighth theme | **Owner:** logo artwork and rights; definition of the eighth theme (D-005) | `Themes/`, `branding/`, `installer/` | Unlicensed artwork; contrast failures | Contrast tests for the new theme; screenshots | MISS-004 closed | **HOLD**: waiting for the owner's input |
+| S07 Installer | Three packages from one build; pinned tools; clean upgrades | S06 | `installer/`, `tools/release/`, workflows | Unpinned compiler; stale files after upgrade | Install, repair, upgrade, conflicts, uninstall, data kept | RISK-007 and RISK-008 closed | **Installer work complete. Release HOLD** pending production signing. The icon is included via #100. |
+| S08 Logo and eighth theme | The app's own identity and an eighth theme | Owner review of original artwork and the palette | `Themes/`, `branding/`, `installer/` | Unlicensed artwork; contrast failures | Contrast tests for the new theme; screenshots | MISS-004 closed | **PASS**: owner merged #100 at `8ae79c3`. Windows checks passed in run 47140244795. |
 | S09 Performance | Search across installed mods within 200 ms on 10,000 records | S07 | `InstalledModsViewModel`, `FrameworksViewModel`, `IModRepository`, harness | Freezes with large libraries | 10,000-record `--measure`; search tests | MISS-006, BUG-007, MAINT-002 closed | **HOLD**: `--measure` on the owner's reference PC. Merged: #55 (87b027e); before 46738279783, after 46746668270 |
 | S10 Real-world testing | Behaviour on a real game and consumer Windows | S01–S09; **owner's PC and games** | All | Real layouts differ from fixtures | Smoke tests; install scripts on Windows 10 and 11 | MISS-001 and MISS-008 closed | **HOLD**: not started |
 | S11 Independent final audit | A reviewer other than Claude re-checks S01–S10 | S10 | All | Self-review blind spots | Re-run the evidence; SECURITY_AUDIT as the checklist | Sign-off, or findings filed | **HOLD**: not started (Codex or a human, D-002, D-004) |
@@ -97,11 +97,7 @@ Kept unchanged; the table above has the outcome of each.
 
 ### S08 — OG logo and eight themes
 
-**Blocked:** the repository has no definition of "OG branding" or "OG logo", and there are seven themes (Obsidian Cyan, Neon Protocol, Crimson Shadow, Phantom Blood, Imperial Gold, Titanium Platinum, Celestial Dynasty). Before work starts, the owner needs to provide:
-1. the logo artwork or a written brief, plus confirmation of the rights to it;
-2. the name and colours, or a description, of the eighth theme.
-
-Then: an app and installer icon, the logo in the title bar and sidebar, the eighth theme with the same contrast tests as the others (`ThemeTests`), and screenshots.
+The owner merged the original cyan shard and the Obsidian Pro palette in [PR #100](https://github.com/Agent690/ObsidianMM/pull/100). The app, title bar, sidebar, EXE setup and MSI share one icon source. Theme contrast and screenshots are recorded in [TEST_MATRIX.md](TEST_MATRIX.md#s08-branding-and-obsidian-pro).
 
 ### S09 — Performance
 

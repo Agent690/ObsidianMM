@@ -1,12 +1,20 @@
 # Handover
 
+## Obsidian Glass V2 — U03 Overview
+
+- **Branch and baseline:** `ui/u03-overview` from `c73e2e4`. U02 shell and U11 Task Center are merged.
+- **Changed:** `Views/OverviewView.xaml` groups the active game and two-by-two summary beside a dedicated Quick actions column. Quick actions take the full page width before a game is added. The existing verification, launch, backup-before-launch and next-step bindings drive the page.
+- **Evidence:** `Harness/ShellHarness.cs` adds no-game and large-interface screenshots alongside the existing standard and narrow fixture screenshots. Commands and status still come from the existing view models.
+- **Status:** Windows checks and Overview visual review passed on `f95dea7`. HOLD for owner review in [PR #103](https://github.com/Agent690/ObsidianMM/pull/103). See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).
+- **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
+
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
 ## Where things stand (Obsidian Glass V2: U04 My Mods list, 2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2, ticket U04; the owner said "start next step" on 2026-12-03
-- **Branch:** `ui/u04-mymods` from `main` at 8ae79c3 (after #98, #99 and #100); PR #101 (draft)
+- **Branch:** `ui/u04-mymods` from `main` at 8ae79c3 (after #98, #99 and #100); main merged in again at c73e2e4 (#102). PR #101
 - **Completed:** the installed-mod list is a virtualized ListBox (recycling, still at most 200 rows shown since S09);
   the arrow keys move between rows and the row the keyboard is on has an accent border. Enter opens its details, Space
   selects it, Delete prepares its uninstall plan; nothing changes until Apply. Column headers with a box that selects or
@@ -26,12 +34,19 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Next required action:** the owner reviews #101
 - **Owner approval:** needed to merge
 
-## S08 review candidate — cyan shard and Obsidian Pro (2026-12-03)
+## S08 complete — cyan shard and Obsidian Pro (2026-12-03)
 
 - **Branch:** `stabilization/s08-obsidian-pro` from `4fa9e62`.
 - **Changed:** original cyan shard source in `branding/`; shared app and installer icon in `Assets/ObsidianMM.ico`; Obsidian Pro's primary button colours, theme resources and tests.
 - **Result:** The eighth theme adds gold primary buttons and keeps the cyan focus colour. The icon is shared by the app, window, sidebar and both installers.
-- **Status:** [PR #100](https://github.com/Agent690/ObsidianMM/pull/100) passed [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795) with 1,217 tests. HOLD for owner approval of the branding. Production signing remains a release gate. See [TEST_MATRIX.md](TEST_MATRIX.md#s08-branding-and-obsidian-pro).
+- **Status:** The owner merged [PR #100](https://github.com/Agent690/ObsidianMM/pull/100) as `8ae79c3`. [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795) passed 1,217 tests. Production signing remains a release gate. The next validation is the [S09 reference-PC measurement](TEST_MATRIX.md#s09-reference-pc-measurement).
+
+## Obsidian Glass V2 — U06 Games
+
+- **Agent and branch:** Codex, `ui/u06-games` from `c73e2e4`, [PR #104](https://github.com/Agent690/ObsidianMM/pull/104). U02 is merged. U03 is still in review and the owner started U06 separately.
+- **Completed:** Game cards show folder status, current game, source and build where available. Paths use one line with a full tooltip and Copy path action. Open folder uses the existing Explorer service after revalidating the install. Missing and rejected locations remain copyable. Moved games continue to require confirmation.
+- **Changed paths:** Games view and view model, shell actions and composition, the Games screenshot harness, and focused desktop and XAML tests.
+- **Evidence and outstanding work:** [TEST_MATRIX.md](TEST_MATRIX.md#u06-games). Windows verification and screenshot review passed on `fee0870`. HOLD for owner review. Tests use synthetic game folders.
 
 ## Earlier: Obsidian Glass V2: U11 Task Center (2026-12-03)
 

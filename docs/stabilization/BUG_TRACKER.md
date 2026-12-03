@@ -1,5 +1,9 @@
 # Bug tracker (stabilization)
 
+## Obsidian Glass V2 — U03 Overview
+
+The first Overview shipped in #78 (MISS-010). U03 addresses the cramped summary and makes Quick actions visible on the page when the shell rail is closed. Recent activity and storage figures remain open pending validated sources. See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).
+
 ## Save recovery lifecycle
 
 | ID | Sev. | Finding | Correction |
@@ -17,6 +21,10 @@ Found on 2026-12-03 while checking the Obsidian Glass V2 blueprint against the c
 | ID | Sev. | Area | Finding | Evidence | Status |
 |---|---|---|---|---|---|
 | BUG-024 | Medium | Diagnostics | `DiagnosticsView.xaml` used `DangerBrush` and `BorderBrush`, which no theme defines. WPF draws nothing for a missing key, so blocking Mod Doctor findings lost their red border and label, and the finding cards and the log box had no border. | `ResourceKeyTests.Every_dynamic_resource_a_view_uses_is_defined` (7 themes): run 47095095003 fails in all 7 | Fixed in #95 (run 47096233562): `ErrorBrush` and `BorderSubtleBrush` |
+## Obsidian Glass V2 — U06 Games
+
+Game cards lacked full-path copy controls, and long paths wrapped through the card. The scan gave text feedback without a progress indicator. The four new XAML checks failed on the baseline before this correction. See [TEST_MATRIX.md](TEST_MATRIX.md#u06-games) for the test and screenshot evidence.
+
 ## UI audit (#91, #94)
 
 Found on 2026-12-03 by reading all 53 CI screenshots of `main` at 14813c9 (run 47083903463) and the XAML.
@@ -170,7 +178,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-001 | Real-world | No real game has been tested (Wukong and Stellar Blade are fixture-only; both profiles are `IsVerified = false`). | Run [SMOKE_TEST_WUKONG.md](../guides/SMOKE_TEST_WUKONG.md) | S10 |
 | MISS-002 | Nexus | Public app registration and SSO. The app uses a personal API key, which is fine for testing only. | Register with Nexus Mods, or decide "testing only" **S04:** design note written: `NEXUS_SIGN_IN_DESIGN.md` (OAuth with PKCE after registration) | S04 (prep) / release |
 | MISS-003 | Release | Code signing: releases are unsigned, with visible notice. **S07:** signing path built; it runs only with owner-provided secrets and only accepts signatures Windows reports Valid; self-tested with a throwaway certificate (run 46641886712). No real certificate tested | Decide: stay unsigned, or provide a certificate | Release |
-| MISS-004 | Branding | **"OG branding / OG logo" is not defined anywhere in the repository.** **S07:** a placeholder icon is in place on the exe, window, shortcuts, setup and MSI (D-009); the real logo is still missing. There are **seven** themes, while the stabilization plan asks for **eight**. | Provide or approve the logo, and name or describe the eighth theme | S08 |
+| MISS-004 | Branding | **Closed in S08.** The owner merged the original cyan shard and Obsidian Pro in PR #100. All nine icon sizes were verified in the app EXE, setup EXE and MSI. Eight themes passed Windows contrast tests in run 47140244795. | — | S08 |
 | MISS-005 | Save backups | No warning that Steam Cloud may overwrite a restored save. | — **Done in S02:** the restore preview mentions Steam Cloud for Steam games (`SaveBackupTests.The_restore_preview_mentions_Steam_Cloud_for_a_Steam_game`) | S02 or S10 |
 | MISS-006 | Performance | No search across mod records, so the "10k records < 200 ms" target cannot be measured. **Done in S09:** search across installed mods (name, version, archive file name; every word must match). With 10,000 synthetic installed mods in `--measure`, the slowest of four searches took 57 ms on the CI runner (run 46746668270). Reference hardware not measured yet (owner) | — | S09 |
 | MISS-007 | Stellar Blade | Mods that need UE4SS, and `LogicMods`, are refused: no reviewed framework profile exists. | Decide whether it is wanted | Later |

@@ -92,6 +92,61 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Found_and_added_games_open_the_validated_folder_and_copy_the_full_path()
+    {
+        var (scanner, game) = CreateSteamFixture();
+        var shell = new RecordingShellActions();
+        var vm = new GamesViewModel(new InMemoryGameRepository(), scanner, new FakeFolderPicker(), shell: shell);
+
+        await vm.ScanAsync();
+        var found = Assert.Single(vm.Found);
+        Assert.True(found.CanOpenFolder);
+        found.OpenFolderCommand.Execute(null);
+        found.AddCommand.Execute(null);
+        var installed = Assert.Single(vm.Installed);
+        Assert.True(installed.CanOpenFolder);
+        installed.OpenFolderCommand.Execute(null);
+        vm.CopyPathCommand.Execute(installed.RootPath);
+
+        Assert.Equal([game, game], shell.Opened);
+        Assert.Equal(game, shell.Copied);
+    }
+
+    [Fact]
+    public async Task Removed_or_rejected_game_folders_cannot_be_opened()
+    {
+        var (scanner, game) = CreateSteamFixture();
+        var shell = new RecordingShellActions();
+        var vm = new GamesViewModel(new InMemoryGameRepository(), scanner, new FakeFolderPicker(), shell: shell);
+
+        await vm.ScanAsync();
+        var found = Assert.Single(vm.Found);
+        File.Delete(Path.Combine(game, "b1", "Binaries", "Win64", "b1-Win64-Shipping.exe"));
+        found.OpenFolderCommand.Execute(null);
+        Assert.Contains("no longer available", vm.StatusMessage, StringComparison.Ordinal);
+
+        await vm.ScanAsync();
+        var rejected = Assert.Single(vm.Rejected);
+        Assert.False(rejected.CanOpenFolder);
+        Assert.False(rejected.OpenFolderCommand.CanExecute(null));
+        Assert.Empty(shell.Opened);
+    }
+
+    private sealed class RecordingShellActions : IShellActions
+    {
+        public List<string> Opened { get; } = [];
+
+        public string? Copied { get; private set; }
+
+        public string? LaunchGame(KnownInstallation installation, GameProfile profile) =>
+            throw new InvalidOperationException("The Games folder commands must never launch a game.");
+
+        public void OpenFolder(string path) => Opened.Add(path);
+
+        public void CopyText(string text) => Copied = text;
+    }
+
+    [Fact]
     public void Manual_folder_is_validated_and_added()
     {
         var game = CreateGame("ManualGame");

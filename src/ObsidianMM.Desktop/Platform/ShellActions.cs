@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Windows;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Desktop.ViewModels;
 
@@ -9,7 +10,7 @@ namespace ObsidianMM.Desktop.Platform;
 
 /// <summary>
 /// Starts the game the way its launcher would (Steam installs through <c>steam://rungameid</c>, others through the game's
-/// executable) and opens ObsidianMM's own folders in Explorer. Only called after a user click.
+/// executable) and opens folders in Explorer. These actions and clipboard copies follow an explicit user click.
 /// </summary>
 public sealed class ShellActions : IShellActions
 {
@@ -40,6 +41,8 @@ public sealed class ShellActions : IShellActions
             return "The game could not be started: " + ex.Message;
         }
     }
+
+    public void CopyText(string text) => Clipboard.SetText(text);
 
     public void OpenFolder(string path)
     {
