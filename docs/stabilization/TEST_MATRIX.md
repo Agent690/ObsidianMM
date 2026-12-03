@@ -85,6 +85,7 @@ Screenshot `task-center.png` read before and after the top-bar fix.
 - `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests|FullyQualifiedName~DownloadQueueTests'` passed 109 tests locally.
 - `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true` cross-built successfully on Linux.
 - Desktop tests use mocked Nexus and browser services. The screenshot harness uses a simulated running download and expired link. It does not start a download or contact Nexus Mods.
+- [Final Windows CI on `77488a6`](https://github.com/Agent690/ObsidianMM/actions/runs/47193703508) passed 1,229 tests (Core 209, Desktop 267, Integration 753), startup self-check and packaging. [Final screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47193703508/artifacts/15769671171) show the browser fallback, 25% progress, and an expired row with no inactive actions. At narrow widths the existing shared top-bar verification chip still clips.
 
 ## Obsidian Glass V2: U02 shell frame (PR #97)
 

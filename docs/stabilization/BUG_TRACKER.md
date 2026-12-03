@@ -16,7 +16,7 @@ Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading 
 
 ## Obsidian Glass V2 — U07 Nexus and Downloads
 
-The queue row kept its original name and unknown size when the provider supplied them after the download began. The page also offered Retry after the queue lost the original link. U07 updates the row when metadata arrives, checks retry eligibility, and shows how to get another link. Account text previously described a stored key as a connection. See [TEST_MATRIX.md](TEST_MATRIX.md#u07-nexus-and-downloads).
+The queue row kept its original name and unknown size when the provider supplied them after the download began. The page also offered Retry after the queue lost the original link. U07 updates the row when metadata arrives, checks retry eligibility, and shows how to get another link. Account text previously described a stored key as a connection. The first U07 screenshots also showed a Cancel button on an expired job with no scheduled work, and the footer counted it as downloading. The follow-up hides Cancel on such rows and counts running transfers separately. See [TEST_MATRIX.md](TEST_MATRIX.md#u07-nexus-and-downloads).
 
 ## Undefined resource names (#95)
 
