@@ -57,6 +57,9 @@ public sealed record SaveRestorePreview(
     IReadOnlyList<string> Problems,
     IReadOnlyList<string> Notes)
 {
+    /// <summary>Identifies the exact paths and contents reviewed for this restore.</summary>
+    public string? ApprovalFingerprint { get; init; }
+
     public bool CanRestore => Problems.Count == 0;
 
     public bool ChangesNothing => Replaced.Count + Added.Count + Removed.Count == 0;

@@ -41,6 +41,14 @@ Branch `feature/mymods-sorting` from `main` at 8438c6a.
 Totals after: Core 206, Desktop 203, Integration 639, all three jobs green, startup self-check exit code 0. The harness
 sorts the two fixture mods by name and checks the order and the note (`mymods-15-sort-name.png`).
 
+## Save-restore approval and rollback finalization (#87)
+
+- Before `ee53a5e`: four fixture cases failed as expected. They cover a new save, changed save contents with the same previewed paths, startup recovery and a targeted recovery retry. [Run 47066953665](https://github.com/Agent690/ObsidianMM/actions/runs/47066953665)
+- After `2f97f0a`: all three Windows CI jobs passed (Core 206, Desktop 203, Integration 643), including self-check, screenshots and packaging. [Run 47067281492](https://github.com/Agent690/ObsidianMM/actions/runs/47067281492)
+- Local commands: `dotnet restore ObsidianMM.slnx --locked-mode`, `dotnet build ObsidianMM.slnx -c Release --no-restore -m:2`,
+  `dotnet test tests/ObsidianMM.Core.Tests -c Release --no-build`, `dotnet test tests/ObsidianMM.Integration.Tests -c Release --no-build`,
+  and `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`. Locked restore, Release cross-build (zero warnings and errors), Core 206, Integration 643 and formatting passed on Linux. Desktop and Windows-specific assertions ran in CI.
+
 ## My Mods details pane and right-click menu (PR #79)
 
 Branch `feature/mymods-details` from `main` at d9ddf9a; `main` at 2ef696c merged in on 2026-12-03. After the merge:

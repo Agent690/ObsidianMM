@@ -23,7 +23,7 @@ public interface ISaveBackups
 
     Task<SaveRestorePreview> PreviewRestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken);
 
-    Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken);
+    Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, SaveRestorePreview approved, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finishes a restore that was interrupted (the app closed or crashed part-way). Returns null when nothing was
@@ -270,7 +270,7 @@ public sealed class SaveBackupService : ISaveBackups
         return await Task.Run(() => Preview(installation, snapshotId, cancellationToken).Preview, cancellationToken).ConfigureAwait(false);
     }
 
-    private (SaveRestorePreview Preview, List<(SaveFileEntry Entry, string Source, string Target)> Files, List<RemoveTarget> RemoveTargets) Preview(
+    private (SaveRestorePreview Preview, List<(SaveFileEntry Entry, string Source, string Target)> Files, List<RemoveTarget> RemoveTargets, List<RestoreChange> Changes) Preview(
         KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
     {
         var snapshot = _store.Get(snapshotId) ?? throw new SaveBackupException("This snapshot no longer exists.");
@@ -286,6 +286,7 @@ public sealed class SaveBackupService : ISaveBackups
         var added = new List<string>();
         var removed = new List<string>();
         var removeTargets = new List<RemoveTarget>();
+        var changes = new List<RestoreChange>();
         if (_probe.IsRunning(installation.RootPath))
         {
             problems.Add("Close the game first: saves are never restored while the game is running.");
@@ -300,7 +301,7 @@ public sealed class SaveBackupService : ISaveBackups
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or SaveBackupException)
         {
             problems.Add("The snapshot is damaged or incomplete, so it cannot be restored: " + ex.Message);
-            return (new SaveRestorePreview(snapshot, [], [], [], problems, notes), [], []);
+            return (new SaveRestorePreview(snapshot, [], [], [], problems, notes), [], [], []);
         }
 
         var roots = Roots(installation).ToDictionary(r => r.Key, StringComparer.Ordinal);
@@ -328,11 +329,13 @@ public sealed class SaveBackupService : ISaveBackups
             }
 
             files.Add((entry, source, target));
-            if (!File.Exists(target))
+            var beforeHash = SafeFiles.Sha256OrNull(target);
+            changes.Add(new RestoreChange(target, beforeHash, entry.Sha256, TemporaryId: null));
+            if (beforeHash is null)
             {
                 added.Add(Display(root, entry.RelativePath));
             }
-            else if (Hash(target) != entry.Sha256)
+            else if (beforeHash != entry.Sha256)
             {
                 replaced.Add(Display(root, entry.RelativePath));
             }
@@ -353,8 +356,11 @@ public sealed class SaveBackupService : ISaveBackups
                 {
                     if (!wanted.Contains(relative.Replace(Path.DirectorySeparatorChar, '\\')))
                     {
-                        removed.Add(Display(root, relative));
-                        removeTargets.Add(new RemoveTarget(info.FullName, Hash(info.FullName), Display(root, relative)));
+                        var display = Display(root, relative);
+                        var beforeHash = Hash(info.FullName);
+                        removed.Add(display);
+                        removeTargets.Add(new RemoveTarget(info.FullName, display));
+                        changes.Add(new RestoreChange(info.FullName, beforeHash, AfterHash: null, TemporaryId: null));
                     }
                 }
             }
@@ -379,16 +385,22 @@ public sealed class SaveBackupService : ISaveBackups
             notes.Add("If Steam Cloud is on for this game, Steam may sync over the restored saves when the game next starts. Check the game's Steam Cloud setting first.");
         }
 
-        return (new SaveRestorePreview(snapshot, replaced, added, removed, problems, notes), files, removeTargets);
+        var preview = new SaveRestorePreview(snapshot, replaced, added, removed, problems, notes)
+        {
+            ApprovalFingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+                changes.OrderBy(change => change.Path, StringComparer.Ordinal)))),
+        };
+        return (preview, files, removeTargets, changes);
     }
 
-    public async Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
+    public async Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, SaveRestorePreview approved, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installation);
+        ArgumentNullException.ThrowIfNull(approved);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await Task.Run(() => Restore(installation, snapshotId, cancellationToken), cancellationToken).ConfigureAwait(false);
+            return await Task.Run(() => Restore(installation, approved, cancellationToken), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -396,12 +408,19 @@ public sealed class SaveBackupService : ISaveBackups
         }
     }
 
-    private SaveRestoreResult Restore(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
+    private SaveRestoreResult Restore(KnownInstallation installation, SaveRestorePreview approved, CancellationToken cancellationToken)
     {
-        var (preview, files, removeTargets) = Preview(installation, snapshotId, cancellationToken);
+        var snapshotId = approved.Snapshot.Id;
+        var (preview, files, removeTargets, plannedChanges) = Preview(installation, snapshotId, cancellationToken);
         if (!preview.CanRestore)
         {
             return new SaveRestoreResult(false, "Not restored: " + string.Join(" ", preview.Problems), null);
+        }
+
+        if (approved.Snapshot.InstallationId != installation.Id || !approved.CanRestore || approved.ApprovalFingerprint is null
+            || !string.Equals(approved.ApprovalFingerprint, preview.ApprovalFingerprint, StringComparison.Ordinal))
+        {
+            return new SaveRestoreResult(false, "The save files or snapshot changed. Preview the restore again before confirming.", null);
         }
 
         if (preview.ChangesNothing)
@@ -409,9 +428,9 @@ public sealed class SaveBackupService : ISaveBackups
             return new SaveRestoreResult(true, "Your saves already match this snapshot. Nothing was changed.", null);
         }
 
-        var changes = files.Select(file => new RestoreChange(file.Target, SafeFiles.Sha256OrNull(file.Target), file.Entry.Sha256, Guid.NewGuid()))
-            .Concat(removeTargets.Select(file => new RestoreChange(file.Path, file.Sha256, null, null)))
-            .ToArray();
+        var changes = plannedChanges.Select(change => change.AfterHash is null
+            ? change
+            : change with { TemporaryId = Guid.NewGuid() }).ToArray();
 
         // A verified copy of the current saves first. If that fails, nothing is touched.
         SaveSnapshot? before = null;
@@ -501,7 +520,7 @@ public sealed class SaveBackupService : ISaveBackups
         var where = marker.BeforeLabel is null ? "There were no saves before it." : $"Your previous saves are in \"{marker.BeforeLabel}\".";
         try
         {
-            var (preview, files, removeTargets) = Preview(installation, marker.SnapshotId, CancellationToken.None);
+            var (preview, files, removeTargets, _) = Preview(installation, marker.SnapshotId, CancellationToken.None);
             if (!preview.CanRestore)
             {
                 return new SaveRestoreResult(false, $"A restore of \"{marker.SnapshotLabel}\" was interrupted and could not be finished yet: {string.Join(" ", preview.Problems)} {where}", before);
@@ -681,7 +700,7 @@ public sealed class SaveBackupService : ISaveBackups
 
     private sealed record RestoreChange(string Path, string? BeforeHash, string? AfterHash, Guid? TemporaryId);
 
-    private sealed record RemoveTarget(string Path, string Sha256, string Display);
+    private sealed record RemoveTarget(string Path, string Display);
 
     private string InstallationFolder(long installationId) =>
         Path.Combine(_paths.SaveSnapshotsDirectory, installationId.ToString(CultureInfo.InvariantCulture));

@@ -240,7 +240,8 @@ public sealed class BackupsViewModel : ObservableObject
     private async Task RestoreAsync()
     {
         var installation = _activeGame.ActiveInstallation;
-        if (installation is null || _preview is null)
+        var approved = _preview;
+        if (installation is null || approved is null)
         {
             return;
         }
@@ -248,7 +249,7 @@ public sealed class BackupsViewModel : ObservableObject
         SetBusy(true);
         try
         {
-            var result = await _saves.RestoreAsync(installation, _preview.Snapshot.Id, CancellationToken.None).ConfigureAwait(true);
+            var result = await _saves.RestoreAsync(installation, approved, CancellationToken.None).ConfigureAwait(true);
             StatusText = result.Message;
         }
         catch (SaveBackupException ex)

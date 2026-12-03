@@ -478,6 +478,26 @@ public sealed class DeploymentCoordinator
                 continue;
             }
 
+            if (state.Terminal == DeploymentJournal.RolledBack)
+            {
+                // The undo already finished. A crash may have interrupted the database update or journal move.
+                // Never replay an already finished undo, including when the game is running.
+                if (state.DamagedRecords == 0)
+                {
+                    _store.SetState(tx, TransactionState.RolledBack);
+                    _journal.Complete(tx);
+                    rolledBack++;
+                }
+                else
+                {
+                    _store.SetState(tx, TransactionState.RecoveryBlocked);
+                    blocked++;
+                    problems.Add($"The rollback journal for change #{tx} is damaged. Review it in Diagnostics.");
+                }
+
+                continue;
+            }
+
             var issues = UndoSafely(state);
             if (state.DamagedRecords > 0)
             {

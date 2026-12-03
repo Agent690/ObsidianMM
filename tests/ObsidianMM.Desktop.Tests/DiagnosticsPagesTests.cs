@@ -337,7 +337,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
             Task.FromResult(new SaveRestorePreview(_snapshots.Single(s => s.Id == snapshotId), ["game: 1\\a.sav"], [], [],
                 Problem is null ? [] : [Problem], []));
 
-        public Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken)
+        public Task<SaveRestoreResult> RestoreAsync(KnownInstallation installation, SaveRestorePreview approved, CancellationToken cancellationToken)
         {
             Restores++;
             return Task.FromResult(new SaveRestoreResult(true, "Restored.", null));
