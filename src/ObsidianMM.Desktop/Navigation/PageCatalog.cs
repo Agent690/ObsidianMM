@@ -82,9 +82,9 @@ public static class PageCatalog
             "Choose a game first. Diagnostics only read; they change nothing until you act on a finding.",
             17),
         new(PageKey.Settings, "Settings", "\uE713",
-            "Appearance now. Security, storage and credentials are added with the features they control.",
+            "Customize the interface and review the protections that apply to game changes.",
             "Settings",
-            "Appearance settings are available. Other settings are added with the features they control.",
+            "Appearance preferences and required protections.",
             3),
     ];
 

@@ -39,6 +39,12 @@ public sealed class ThemeOptionViewModel
     public string ContrastText { get; }
 }
 
+public enum SettingsSection
+{
+    Appearance,
+    Safety,
+}
+
 /// <summary>
 /// Settings → Appearance: theme, interface size, glow and reduced effects. Changes preview live; Apply saves, Cancel reverts to the saved choice,
 /// Reset previews the defaults without saving.
@@ -54,6 +60,8 @@ public sealed class AppearanceViewModel : ObservableObject
     private bool _reducedEffects;
     private int _uiScale = AppearanceSettings.DefaultUiScale;
     private bool _compact;
+    private AppearanceDetail _displayDetail;
+    private SettingsSection _selectedSettingsSection;
     private string _statusMessage = string.Empty;
     private bool _suppressPreview;
     private string? _gameId;
@@ -83,6 +91,40 @@ public sealed class AppearanceViewModel : ObservableObject
     }
 
     public ObservableCollection<ThemeOptionViewModel> Themes { get; }
+
+    public IReadOnlyList<AppearanceDetail> DisplayDetailOptions { get; } = Enum.GetValues<AppearanceDetail>();
+
+    public AppearanceDetail DisplayDetail
+    {
+        get => _displayDetail;
+        set
+        {
+            if (Enum.IsDefined(value) && SetProperty(ref _displayDetail, value))
+            {
+                OnPropertyChanged(nameof(ShowGlowAdjustment));
+                OnPropertyChanged(nameof(ShowThemeContrast));
+                Preview(applyTheme: false);
+            }
+        }
+    }
+
+    public bool ShowGlowAdjustment => DisplayDetail is AppearanceDetail.Advanced or AppearanceDetail.Expert;
+
+    public bool ShowThemeContrast => DisplayDetail == AppearanceDetail.Expert;
+
+    public SettingsSection SelectedSettingsSection
+    {
+        get => _selectedSettingsSection;
+        set
+        {
+            if (SetProperty(ref _selectedSettingsSection, value))
+            {
+                OnPropertyChanged(nameof(ShowSafetySection));
+            }
+        }
+    }
+
+    public bool ShowSafetySection => SelectedSettingsSection == SettingsSection.Safety;
 
     public IRelayCommand ApplyCommand { get; }
 
@@ -237,7 +279,7 @@ public sealed class AppearanceViewModel : ObservableObject
 
     public string UiScaleText => string.Create(CultureInfo.InvariantCulture, $"{UiScale}%");
 
-    public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale, Compact);
+    public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale, Compact, DisplayDetail);
 
     public AppearanceSettings SavedSettings => _saved;
 
@@ -308,14 +350,18 @@ public sealed class AppearanceViewModel : ObservableObject
         RaiseDirtyChanged();
     }
 
-    private void Preview()
+    private void Preview(bool applyTheme = true)
     {
         if (_suppressPreview)
         {
             return;
         }
 
-        _applier.Apply(PreviewSettings);
+        if (applyTheme)
+        {
+            _applier.Apply(PreviewSettings);
+        }
+
         StatusMessage = IsDirty ? "Previewing. Apply to keep, Cancel to go back." : string.Empty;
         RaiseDirtyChanged();
     }
@@ -330,6 +376,7 @@ public sealed class AppearanceViewModel : ObservableObject
             ReducedEffects = settings.ReducedEffects;
             UiScale = settings.UiScale;
             Compact = settings.Compact;
+            DisplayDetail = settings.DisplayDetail;
             SetProperty(ref _useThemeForGameOnly, HasGame && _savedGameTheme is not null && settings == SavedForGame, nameof(UseThemeForGameOnly));
         }
         finally

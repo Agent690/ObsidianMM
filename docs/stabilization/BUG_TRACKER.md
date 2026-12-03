@@ -38,6 +38,10 @@ Found on 2026-12-03 by reading all 53 CI screenshots of `main` at 14813c9 (run 4
 | BUG-022 | Low | Readability | Section titles were the same size as captions (13), so headings did not stand out, and 16 places set text to 13. | `ReadabilityTests.No_text_is_smaller_than_14`, `UiAuditXamlTests.Text_sizes_keep_titles_above_body_and_body_above_captions` | Fixed in #91 |
 | BUG-023 | Low | Diagnostics | The "Check and launch" card has empty space under its buttons. Cosmetic. | `diagnostics-1-doctor-and-storage.png` (run 47092961131) | Open |
 
+## Obsidian Glass V2 — U10 Settings
+
+The Settings page had no read-only summary of required protections and no preference for interface detail. U10 adds both through the Settings view and the existing appearance storage. [Test evidence](TEST_MATRIX.md#u10-settings) covers legacy preferences and confirms the safety panel has no switches.
+
 ## Appearance storage failures
 
 | ID | Sev. | Area | Finding | Evidence | Status |

@@ -144,6 +144,32 @@ public sealed class JsonAppearanceSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Interface_detail_round_trips_as_a_named_preference()
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+        store.Save(AppearanceSettings.Default with { DisplayDetail = AppearanceDetail.Advanced });
+
+        Assert.Equal(AppearanceDetail.Advanced, store.Load().DisplayDetail);
+        Assert.Contains("\"displayDetail\": \"Advanced\"", File.ReadAllText(store.FilePath), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "themeId": "imperial", "uiScale": 130 }""")]
+    [InlineData("""{ "themeId": "imperial", "uiScale": 130, "displayDetail": "future" }""")]
+    [InlineData("""{ "themeId": "imperial", "uiScale": 130, "displayDetail": "900" }""")]
+    public void Legacy_or_unknown_detail_keeps_existing_options_and_saved_appearance(string json)
+    {
+        var store = new JsonAppearanceSettingsStore(_dir);
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(store.FilePath, json);
+
+        var settings = store.Load();
+        Assert.Equal(AppearanceDetail.Expert, settings.DisplayDetail);
+        Assert.Equal("imperial", settings.ThemeId);
+        Assert.Equal(130, settings.UiScale);
+    }
+
+    [Fact]
     public void Relative_directory_is_rejected() =>
         Assert.Throws<ArgumentException>(() => new JsonAppearanceSettingsStore("relative\\path"));
 }

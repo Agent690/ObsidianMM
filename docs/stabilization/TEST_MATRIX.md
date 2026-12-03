@@ -134,6 +134,12 @@ Branch `ui/u01-controls` from `main` at ef3af83.
 Totals after: Core 207, Desktop 242, Integration 712, all three jobs green, startup self-check exit code 0.
 Screenshots `gallery-cyan-100.png`, `gallery-imperial-100.png`, `gallery-titanium-100.png` and `mymods-13-details.png` read.
 
+## U10 Settings
+
+- Both `SettingsSectionsXamlTests` checks failed locally before the implementation on `84db885`. The corresponding [baseline Windows run](https://github.com/Agent690/ObsidianMM/actions/runs/47195895571) is separate from the implementation run.
+- Focused local command: `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests|FullyQualifiedName~JsonAppearanceSettingsStoreTests'`.
+- Windows CI covers Apply, Cancel and Reset, a global detail preference with a per-game theme, and the existing theme, text size and spacing behavior. The harness adds Simple Appearance and Security & Safety screenshots.
+
 ## Undefined resource names (PR #95)
 
 Branch `fix/danger-brush` from `main` at 16ce19c.

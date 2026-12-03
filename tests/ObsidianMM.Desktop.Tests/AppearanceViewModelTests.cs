@@ -132,6 +132,41 @@ public class AppearanceViewModelTests
     }
 
     [Fact]
+    public void Display_detail_changes_visible_options_and_requires_apply_to_save()
+    {
+        var (vm, store, applier) = Create(AppearanceSettings.Default with { GlowIntensity = 70 });
+        Assert.Equal(AppearanceDetail.Expert, vm.DisplayDetail);
+        Assert.True(vm.ShowGlowAdjustment);
+        Assert.True(vm.ShowThemeContrast);
+
+        vm.DisplayDetail = AppearanceDetail.Simple;
+        Assert.False(vm.ShowGlowAdjustment);
+        Assert.False(vm.ShowThemeContrast);
+        Assert.Equal(70, vm.GlowIntensity);
+        Assert.Equal(70, applier.Current!.GlowIntensity);
+        Assert.True(vm.IsDirty);
+        Assert.Equal(0, store.SaveCount);
+
+        vm.SelectedSettingsSection = SettingsSection.Safety;
+        Assert.True(vm.ShowSafetySection);
+        vm.SelectedSettingsSection = SettingsSection.Appearance;
+        Assert.True(vm.IsDirty);
+        vm.CancelCommand.Execute(null);
+        Assert.Equal(AppearanceDetail.Expert, vm.DisplayDetail);
+
+        vm.DisplayDetail = AppearanceDetail.Advanced;
+        Assert.True(vm.ShowGlowAdjustment);
+        Assert.False(vm.ShowThemeContrast);
+        vm.ApplyCommand.Execute(null);
+        Assert.Equal(AppearanceDetail.Advanced, store.Stored.DisplayDetail);
+        Assert.Equal(70, store.Stored.GlowIntensity);
+        Assert.False(vm.IsDirty);
+        vm.ResetCommand.Execute(null);
+        Assert.Equal(AppearanceDetail.Expert, vm.DisplayDetail);
+        Assert.Equal(AppearanceDetail.Advanced, store.Stored.DisplayDetail);
+    }
+
+    [Fact]
     public void Interface_size_is_kept_in_range_and_restored_by_cancel()
     {
         var (vm, _, applier) = Create(AppearanceSettings.Default with { UiScale = 125 });

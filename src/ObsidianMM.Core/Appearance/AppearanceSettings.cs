@@ -1,9 +1,18 @@
 namespace ObsidianMM.Core.Appearance;
 
+/// <summary>Controls which appearance options and explanations are visible.</summary>
+public enum AppearanceDetail
+{
+    Simple,
+    Advanced,
+    Expert,
+}
+
 /// <summary>
 /// User appearance preferences. Purely cosmetic: no security setting may live here (DESIGN_SYSTEM.md).
 /// </summary>
-public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool ReducedEffects, int UiScale = AppearanceSettings.DefaultUiScale, bool Compact = false)
+public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool ReducedEffects,
+    int UiScale = AppearanceSettings.DefaultUiScale, bool Compact = false, AppearanceDetail DisplayDetail = AppearanceDetail.Expert)
 {
     /// <summary>Smallest size of the whole interface, in percent of the original design.</summary>
     public const int MinUiScale = 100;
@@ -32,6 +41,7 @@ public sealed record AppearanceSettings(string ThemeId, int GlowIntensity, bool 
         ThemeId = ThemeCatalog.Find(ThemeId)?.Id ?? ThemeCatalog.DefaultId,
         GlowIntensity = Math.Clamp(GlowIntensity, MinGlow, MaxGlow),
         UiScale = NormalizeUiScale(UiScale),
+        DisplayDetail = Enum.IsDefined(DisplayDetail) ? DisplayDetail : Default.DisplayDetail,
     };
 
     /// <summary>Rounds to the nearest step and keeps the size between <see cref="MinUiScale"/> and <see cref="MaxUiScale"/>.</summary>
