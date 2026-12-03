@@ -100,6 +100,25 @@ public sealed class InstalledModsViewModel : ObservableObject
     /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
     public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
 
+    // U04 placeholders until the implementation (tests first).
+    public InstalledModRow? FocusedRow { get; set; }
+
+    public int SelectedCount => 0;
+
+    public bool HasSelection => false;
+
+    public string SelectionText => string.Empty;
+
+    public bool? AllShownSelected { get; set; }
+
+    public IRelayCommand ClearSelectionCommand { get; } = new RelayCommand(() => { });
+
+    public IRelayCommand<InstalledModRow> ToggleSelectionCommand { get; } = new RelayCommand<InstalledModRow>(_ => { });
+
+    public IRelayCommand<InstalledModRow> OpenDetailsCommand { get; } = new RelayCommand<InstalledModRow>(_ => { });
+
+    public IAsyncRelayCommand<InstalledModRow> UninstallRowCommand { get; } = new AsyncRelayCommand<InstalledModRow>(_ => Task.CompletedTask);
+
     // ---- Details pane: one mod's facts and the files it put in the game folder. Read only. ----
 
     /// <summary>At most this many file lines are shown; the rest are counted.</summary>
