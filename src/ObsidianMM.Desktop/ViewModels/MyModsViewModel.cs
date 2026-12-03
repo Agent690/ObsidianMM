@@ -44,8 +44,10 @@ public sealed class MyModsViewModel : ObservableObject
         IGameVerification? verification = null,
         IModUpdates? updates = null,
         IUrlOpener? browser = null,
-        IAppLog? log = null)
+        IAppLog? log = null,
+        IModListViewStore? listViews = null)
     {
+        _ = listViews; // placeholder until the list view is remembered
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(classifier);
