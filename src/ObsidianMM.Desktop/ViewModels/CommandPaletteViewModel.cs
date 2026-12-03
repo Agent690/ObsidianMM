@@ -13,14 +13,18 @@ public sealed record PaletteCommand(string Title, string Category, string Keywor
 public sealed class CommandPaletteViewModel : ObservableObject
 {
     private readonly IReadOnlyList<PaletteCommand> _commands;
+    private readonly Func<IEnumerable<PaletteCommand>>? _current;
     private bool _isOpen;
     private string _query = string.Empty;
     private PaletteCommand? _selected;
 
-    public CommandPaletteViewModel(IEnumerable<PaletteCommand> commands)
+    /// <param name="commands">Commands that are always offered.</param>
+    /// <param name="current">Commands that depend on the moment (such as switching to another game); asked for each time the list is filtered.</param>
+    public CommandPaletteViewModel(IEnumerable<PaletteCommand> commands, Func<IEnumerable<PaletteCommand>>? current = null)
     {
         ArgumentNullException.ThrowIfNull(commands);
         _commands = commands.ToList();
+        _current = current;
 
         OpenCommand = new RelayCommand(Open);
         CloseCommand = new RelayCommand(Close);
@@ -109,7 +113,7 @@ public sealed class CommandPaletteViewModel : ObservableObject
         var words = _query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         Results.Clear();
-        foreach (var command in _commands)
+        foreach (var command in _commands.Concat(_current?.Invoke() ?? []))
         {
             var haystack = $"{command.Title} {command.Category} {command.Keywords}";
             if (words.All(w => haystack.Contains(w, StringComparison.OrdinalIgnoreCase)))

@@ -54,8 +54,17 @@ internal sealed partial class ShellHarness
             throw new InvalidOperationException("Adding a second game must not switch to it, and it must be choosable.");
         }
 
-        sb.UseCommand.Execute(null);
+        // Quick game switch: the game chip in the top bar lists both games; Stellar Blade is chosen there.
+        Shell.OpenGameSwitcherCommand.Execute(null);
         Flush();
+        written.Add(Save(directory, "game-switcher-open.png", 1.0));
+        Shell.SwitchGameCommand.Execute(sb);
+        Flush();
+        if (Shell.IsGameSwitcherOpen)
+        {
+            throw new InvalidOperationException("Choosing a game in the switcher did not close it.");
+        }
+
         if (Shell.GameContextText != GameProfiles.StellarBlade.DisplayName)
         {
             throw new InvalidOperationException("Choosing Stellar Blade did not change the game in use: " + Shell.GameContextText);
