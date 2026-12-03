@@ -110,5 +110,21 @@
       <ctl:Banner Kind="Success" Title="Backup verified" Margin="0,0,0,8" />
       <ctl:Banner Kind="Info" Title="Changes to the game folder always show a plan first." />
     </StackPanel>
+
+    <!-- U05: the Safety Confirmation, ready and refused. -->
+    <Grid Margin="0,16,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Border Padding="14,12" CornerRadius="10" Margin="0,0,8,0" Background="{DynamicResource PanelBrush}"
+              BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
+        <ContentControl x:Name="ReadyConfirmation" Focusable="False" />
+      </Border>
+      <Border Grid.Column="1" Padding="14,12" CornerRadius="10" Margin="8,0,0,0" Background="{DynamicResource PanelBrush}"
+              BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1">
+        <ContentControl x:Name="RefusedConfirmation" Focusable="False" />
+      </Border>
+    </Grid>
   </StackPanel>
 </UserControl>

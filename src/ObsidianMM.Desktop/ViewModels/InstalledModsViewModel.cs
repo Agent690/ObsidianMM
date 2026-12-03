@@ -322,6 +322,9 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool HasPending => _pending is not null;
 
+    /// <summary>U05: what the pending plan changes, what was checked and what is backed up first.</summary>
+    public SafetyConfirmation? PendingConfirmation => _pending is null ? null : SafetyConfirmation.ForLifecycle(_pending);
+
     public bool CanApplyPending => _pending?.CanApply == true && !_context.IsBusy;
 
     public bool HasPendingBlockers => PendingBlockers.Count > 0;
@@ -801,6 +804,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasPending));
+        OnPropertyChanged(nameof(PendingConfirmation));
         OnPropertyChanged(nameof(CanApplyPending));
         OnPropertyChanged(nameof(HasPendingBlockers));
         RaiseSelection();

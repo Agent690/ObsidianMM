@@ -29,8 +29,8 @@
         <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" BorderBrush="{DynamicResource WarningBrush}"
                 Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Restore preview">
           <StackPanel>
-            <TextBlock Text="{Binding PreviewTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
-            <ItemsControl ItemsSource="{Binding PreviewLines}" Margin="0,6,0,8">
+            <ContentControl Content="{Binding RestoreConfirmation}" Focusable="False" AutomationProperties.Name="Safety confirmation" />
+            <ItemsControl ItemsSource="{Binding PreviewLines}" Margin="0,10,0,8">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />

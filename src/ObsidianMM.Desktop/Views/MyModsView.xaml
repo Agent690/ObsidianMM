@@ -16,7 +16,7 @@
             Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
             Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
       <StackPanel>
-        <TextBlock Text="{Binding PendingTitle}" Style="{StaticResource SectionTitleText}" />
+        <ContentControl Content="{Binding PendingConfirmation}" Focusable="False" AutomationProperties.Name="Safety confirmation" Margin="0,0,0,8" />
         <ItemsControl ItemsSource="{Binding PendingBlockers}" Focusable="False"
                       Visibility="{Binding HasPendingBlockers, Converter={StaticResource BoolToVisibility}}">
           <ItemsControl.ItemTemplate>
@@ -547,6 +547,7 @@
 
                 <TextBlock Text="{Binding DecisionText}" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                <ContentControl Content="{Binding Confirmation}" Focusable="False" AutomationProperties.Name="Safety confirmation" Margin="0,10,0,0" />
                 <TextBlock Text="{Binding InstallResultText}" Margin="0,4,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"
                            Visibility="{Binding HasInstallResult, Converter={StaticResource BoolToVisibility}}" />

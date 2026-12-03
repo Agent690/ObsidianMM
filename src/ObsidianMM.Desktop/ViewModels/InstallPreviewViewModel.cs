@@ -118,6 +118,16 @@ public sealed class InstallPreviewViewModel : ObservableObject
 
     public bool HasBlockers => Blockers.Count > 0;
 
+    /// <summary>U05: what the install changes, what was checked and what is backed up first.</summary>
+    public SafetyConfirmation? Confirmation => _preview is null
+        ? null
+        : SafetyConfirmation.ForInstall(
+            _preview.RegistersOnly ? $"Add the new version: {_preview.Session.OriginalFileName}" : $"Install {_preview.Session.OriginalFileName}",
+            _preview.Plan,
+            _preview.RegistersOnly,
+            _preview.Decision.Blockers,
+            _preview.IsDryRunOnly);
+
     public bool HasReviewItems => ReviewItems.Count > 0;
 
     public bool IsDryRunOnly => _preview?.IsDryRunOnly ?? true;
@@ -461,6 +471,7 @@ public sealed class InstallPreviewViewModel : ObservableObject
         OnPropertyChanged(nameof(HasReviewItems));
         OnPropertyChanged(nameof(IsDryRunOnly));
         OnPropertyChanged(nameof(CanInstall));
+        OnPropertyChanged(nameof(Confirmation));
         OnPropertyChanged(nameof(HasPlanLines));
         OnPropertyChanged(nameof(ShowFileChoices));
         OnPropertyChanged(nameof(InstallButtonText));
@@ -533,6 +544,7 @@ public sealed class InstallPreviewViewModel : ObservableObject
         DecisionText = string.Empty;
         InstallResultText = string.Empty;
         HasPreview = false;
+        OnPropertyChanged(nameof(Confirmation));
         OnPropertyChanged(nameof(HasVariantChoices));
         OnPropertyChanged(nameof(HasBlockers));
         OnPropertyChanged(nameof(HasReviewItems));

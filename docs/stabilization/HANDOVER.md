@@ -10,7 +10,32 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (Obsidian Glass V2: U04 My Mods list, 2026-12-03)
+## Where things stand (Obsidian Glass V2: U05 Safety UX, 2026-12-04)
+
+- **Agent:** Claude Code
+- **Phase:** Obsidian Glass V2, ticket U05; the owner said "Yes start U05, Safety UX" on 2026-12-04
+- **Branch:** `ui/u05-safety` from `main` after #101 (merged as 5d997f7) and #105. PR #107
+- **Completed:** one Safety Confirmation (`ViewModels/SafetyConfirmation.cs`) shown from one DataTemplate in
+  `Themes/Controls.xaml`: title, what changes (game files added, removed, repaired; shared files; mods left alone; the
+  profile or Vanilla Mode that follows), checks, and what is backed up first. A refused change shows an error `Banner`
+  with what happened, what it means and what to do. Shown in the pinned My Mods plan bar (uninstall, enable, disable,
+  version switch, Vanilla Mode, undo, profile switch), the install and update preview, and the Backups restore preview.
+  It only describes the plan the services made; Apply, Install, Restore and Cancel are the same commands as before
+- **Evidence for the wording:** removed files are backed up first and each file's hash is checked before it changes
+  (`DeploymentCoordinator.cs` lines 341–392); a restore first snapshots the current saves (`SaveBackupService`,
+  `SnapshotKind.BeforeRestore`, line 496)
+- **Deviation from the blueprint:** "backup size" is shown as a file count. Plans carry no byte sizes
+  (`PlannedStep` in `DeploymentModels.cs`), and U05 adds no service changes
+- **Tests:** before: run 47197924199 (all 14 new cases fail). After: run 47199078249 failed one existing test
+  (`ControlLibraryXamlTests`: my nested keyless Banner style made a second implicit Banner style); fixed with a template
+  trigger. Last run 47200447095, all green: Core 209, Desktop 283, Integration 778, self-check exit 0. Screenshots
+  `mymods-17-plan-bar.png`, `backups-2-restore-preview.png` and `gallery-cyan-100.png` read
+- **Not verified:** the install preview's confirmation in a screenshot (the harness has no install-preview step that I
+  read); a real refused plan from the services (the refused state is shown in the gallery only)
+- **Next required action:** the owner reviews #107
+- **Owner approval:** needed to merge
+
+## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2, ticket U04; the owner said "start next step" on 2026-12-03
@@ -31,8 +56,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Not verified:** the keys (arrows, Enter, Space, Delete) and the right-click menu on a real desktop: the harness runs
   the commands; WPF's own Space handling in a ListBox may compete with the key binding. 10,000 mods: the list still
   builds at most 200 rows and recycles them, as S09 measured; not re-measured here
-- **Next required action:** the owner reviews #101
-- **Owner approval:** needed to merge
+- **Merged:** #101 as 5d997f7
 
 ## S08 complete — cyan shard and Obsidian Pro (2026-12-03)
 

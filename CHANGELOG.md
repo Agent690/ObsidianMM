@@ -4,6 +4,10 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Safety confirmation
+- Before an install, update, uninstall, profile switch or save restore, one summary says what changes, what was checked and what is backed up first.
+- When a change can't go ahead, the message says what happened, what it means and what to do. Nothing changes until you confirm.
+
 ### My Mods list
 - The arrow keys move through the list: Enter opens a mod's details, Space selects it, and Delete shows its uninstall plan. Nothing changes until you choose Apply.
 - Column headers with a select-all box, and a bar with the selected count and bulk actions while mods are selected.
