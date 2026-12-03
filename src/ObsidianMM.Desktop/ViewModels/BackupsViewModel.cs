@@ -83,6 +83,9 @@ public sealed class BackupsViewModel : ObservableObject
 
     public bool HasPreview => _preview is not null;
 
+    // U05 placeholder until the implementation (tests first).
+    public SafetyConfirmation? RestoreConfirmation => null;
+
     public bool HasPendingDelete => _pendingDelete is not null;
 
     public string DeletePrompt => _pendingDelete is { } row

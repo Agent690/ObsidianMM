@@ -322,6 +322,9 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool HasPending => _pending is not null;
 
+    // U05 placeholder until the implementation (tests first).
+    public SafetyConfirmation? PendingConfirmation => null;
+
     public bool CanApplyPending => _pending?.CanApply == true && !_context.IsBusy;
 
     public bool HasPendingBlockers => PendingBlockers.Count > 0;

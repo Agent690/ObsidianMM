@@ -118,6 +118,9 @@ public sealed class InstallPreviewViewModel : ObservableObject
 
     public bool HasBlockers => Blockers.Count > 0;
 
+    // U05 placeholder until the implementation (tests first).
+    public SafetyConfirmation? Confirmation => null;
+
     public bool HasReviewItems => ReviewItems.Count > 0;
 
     public bool IsDryRunOnly => _preview?.IsDryRunOnly ?? true;
