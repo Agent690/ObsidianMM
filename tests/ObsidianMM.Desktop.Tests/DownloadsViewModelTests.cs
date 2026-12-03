@@ -96,9 +96,11 @@ public class DownloadsViewModelTests
         Assert.Empty(vm.Folders);
     }
 
-    private sealed class FakeQueue(params DownloadJob[] jobs) : IDownloadQueue
+    internal sealed class FakeQueue(params DownloadJob[] jobs) : IDownloadQueue
     {
         public int Cancelled { get; private set; }
+
+        public int Retried { get; private set; }
 
         public event EventHandler<QueueUpdate>? Changed;
 
@@ -118,14 +120,18 @@ public class DownloadsViewModelTests
             return true;
         }
 
-        public EnqueueResult Retry(long jobId) => new(EnqueueOutcome.Queued, jobId, "ok");
+        public EnqueueResult Retry(long jobId)
+        {
+            Retried++;
+            return new(EnqueueOutcome.Queued, jobId, "ok");
+        }
 
         public IReadOnlyList<DownloadJob> Recent(int max) => jobs;
 
         public string? LibraryPathFor(DownloadJob job) => job.ArchiveSha256 is null ? null : @"C:\Library\" + job.FileName;
     }
 
-    private sealed class FakeFolders : IWatchedFolderStore
+    internal sealed class FakeFolders : IWatchedFolderStore
     {
         private readonly List<WatchedFolder> _folders = [];
 

@@ -328,6 +328,9 @@ public sealed class ShellViewModel : ObservableObject
 
     public string StatusVerificationText => GameStatusText;
 
+    // U11 placeholder until the implementation (tests first).
+    public string TasksButtonText => string.Empty;
+
     /// <summary>Whether the profile list under the top bar's Profile drop-down is open.</summary>
     public bool IsProfileSwitcherOpen
     {
