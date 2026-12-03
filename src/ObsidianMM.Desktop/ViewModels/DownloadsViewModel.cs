@@ -21,7 +21,9 @@ public sealed class DownloadQueueRow : ObservableObject
         Job = job;
         LibraryPath = libraryPath;
         _bytesDone = Math.Max(0, job.BytesDone);
-        CancelCommand = new RelayCommand(() => owner.Cancel(job.Id), () => job.IsActive);
+        CancelCommand = new RelayCommand(() => owner.Cancel(job.Id), () =>
+            job.State is DownloadState.Pending or DownloadState.Running
+            || (job.State == DownloadState.Waiting && owner.CanCancel(job.Id)));
         RetryCommand = new RelayCommand(() => owner.Retry(job), () => owner.CanRetry(job));
         CheckCommand = new RelayCommand(() => owner.Check(libraryPath!), () => libraryPath is not null);
     }
@@ -79,7 +81,7 @@ public sealed class DownloadQueueRow : ObservableObject
     public bool NeedsFreshLink => TaskState is TaskState.Failed or TaskState.Waiting or TaskState.Cancelled or TaskState.RecoveryBlocked
         && !CanRetry;
 
-    public bool CanCancel => Job.IsActive;
+    public bool CanCancel => CancelCommand.CanExecute(null);
 
     public bool CanRetry => RetryCommand.CanExecute(null);
 
@@ -199,6 +201,8 @@ public sealed class DownloadsViewModel : ObservableObject
         RefreshFolders();
         RefreshFound();
     }
+
+    internal bool CanCancel(long jobId) => _queue.CanCancel(jobId);
 
     internal void Cancel(long jobId)
     {

@@ -27,6 +27,7 @@ public class DownloadsViewModelTests
         Assert.False(running.CanRetry);
         Assert.Contains("50%", running.Detail, StringComparison.Ordinal);
         Assert.True(waiting.CanRetry);
+        Assert.False(waiting.CanCancel);
         Assert.Contains("Link expired.", waiting.Detail, StringComparison.Ordinal);
         Assert.True(done.CanCheck);
         Assert.Equal("Downloaded", done.State);
@@ -90,6 +91,20 @@ public class DownloadsViewModelTests
         Assert.Equal(0, queue.Retried);
     }
 
+    [Fact]
+    public void Shell_status_counts_only_running_downloads_as_downloading()
+    {
+        var waiting = Job(1, DownloadState.Waiting);
+        var running = Job(2, DownloadState.Running);
+        var vm = new DownloadsViewModel(new FakeQueue(waiting, running), new FakeFolders(), null, new FakeFolderPicker());
+        var shell = new ShellViewModel(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()),
+            TestShell.CreateGames(), TestShell.CreateMyMods(), downloads: vm);
+
+        Assert.Equal("1 downloading", shell.StatusDownloadsText);
+        vm.Queue.Remove(vm.Queue.Single(row => row.Job.Id == running.Id));
+        Assert.Equal("Downloads waiting", shell.StatusDownloadsText);
+    }
+
     [Theory]
     [InlineData(500L, "500 B")]
     [InlineData(20_480L, "20 KB")]
@@ -145,6 +160,9 @@ public class DownloadsViewModelTests
         public void Raise(QueueUpdate update) => Changed?.Invoke(this, update);
 
         public EnqueueResult Enqueue(NxmLink link) => new(EnqueueOutcome.Queued, 1, "ok");
+
+        public bool CanCancel(long jobId) => jobs.Any(job =>
+            job.Id == jobId && job.State is DownloadState.Running or DownloadState.Pending);
 
         public bool Cancel(long jobId)
         {

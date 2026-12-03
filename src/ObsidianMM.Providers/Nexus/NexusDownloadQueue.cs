@@ -24,6 +24,8 @@ public interface IDownloadQueue
 {
     EnqueueResult Enqueue(NxmLink link);
 
+    bool CanCancel(long jobId);
+
     bool Cancel(long jobId);
 
     /// <summary>Whether the queue still has a usable link for an inactive download that can be retried.</summary>
@@ -162,6 +164,14 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
             Notify(job.Id);
             StartWorker();
             return new EnqueueResult(EnqueueOutcome.Queued, job.Id, "Added to the download queue.");
+        }
+    }
+
+    public bool CanCancel(long jobId)
+    {
+        lock (_gate)
+        {
+            return _running?.JobId == jobId || _pending.Any(item => item.JobId == jobId);
         }
     }
 

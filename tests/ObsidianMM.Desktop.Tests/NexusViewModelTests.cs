@@ -216,6 +216,8 @@ public class NexusViewModelTests
                 : new EnqueueResult(EnqueueOutcome.Queued, 1, "Added to the download queue.");
         }
 
+        public bool CanCancel(long jobId) => false;
+
         public bool Cancel(long jobId) => false;
 
         public bool CanRetry(DownloadJob job) => false;

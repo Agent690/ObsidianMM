@@ -243,7 +243,9 @@ public sealed class DownloadQueueTests : StorageFixture
         queue.Enqueue(Link(file: 1));
         var second = queue.Enqueue(Link(file: 2));
 
-        Assert.True(queue.Cancel(second.JobId!.Value));
+        Assert.True(queue.CanCancel(second.JobId!.Value));
+        Assert.True(queue.Cancel(second.JobId.Value));
+        Assert.False(queue.CanCancel(second.JobId.Value));
 
         Assert.Equal(DownloadState.Cancelled, _jobs.Get(second.JobId.Value)!.State);
         _nexus.Gate.Release(10);
