@@ -1,6 +1,6 @@
 # Branding
 
-The S08 review candidate uses the original cyan shard draft generated for ObsidianMM on 3 December 2026. The artwork and palette await the owner's approval before distribution.
+The original cyan shard artwork was generated for ObsidianMM and merged by the repository owner with the Obsidian Pro palette in [PR #100](https://github.com/Agent690/ObsidianMM/pull/100).
 
 | File | Use |
 |---|---|
