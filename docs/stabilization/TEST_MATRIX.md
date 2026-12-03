@@ -67,6 +67,31 @@ Branch `fix/save-recovery-lifecycle` from `f1991f6`.
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Obsidian Glass V2: U05 Safety UX (PR #107)
+
+Branch `ui/u05-safety` from `main` after #101 and #105.
+
+| Test | Before (run 47197924199) | After (run 47200447095) |
+|---|---|---|
+| `SafetyConfirmationTests.An_uninstall_says_what_is_removed_and_backed_up_first` | **FAIL** | PASS |
+| `SafetyConfirmationTests.An_install_that_overwrites_nothing_has_nothing_to_back_up` | **FAIL** | PASS |
+| `SafetyConfirmationTests.An_update_only_registers_the_new_version` | **FAIL** | PASS |
+| `SafetyConfirmationTests.A_profile_switch_names_the_profile_that_becomes_active` | **FAIL** | PASS |
+| `SafetyConfirmationTests.A_blocked_change_says_what_happened_what_it_means_and_what_to_do` | **FAIL** | PASS |
+| `SafetyConfirmationTests.A_change_where_every_mod_is_left_alone_is_refused_with_its_reason` | **FAIL** | PASS |
+| `SafetyConfirmationTests.A_dry_run_install_is_refused_and_says_nothing_was_installed` | **FAIL** | PASS |
+| `SafetyConfirmationTests.A_restore_says_which_saves_change_and_that_the_current_saves_are_kept_first` | **FAIL** | PASS |
+| `SafetyConfirmationTests.A_restore_with_problems_is_refused_and_leaves_the_saves_alone` | **FAIL** | PASS |
+| `SafetyConfirmationTests.My_mods_shows_the_confirmation_for_its_pending_plan_and_clears_it_on_cancel` | **FAIL** | PASS |
+| `SafetyConfirmationXamlTests.Each_flow_shows_the_safety_confirmation` (3) | **FAIL** ×3 | PASS |
+| `SafetyConfirmationXamlTests.The_confirmation_template_shows_changes_checks_backup_and_a_refusal_banner` | **FAIL** | PASS |
+| Harness: the uninstall plan shows a ready confirmation with its backup (`mymods-17-plan-bar.png`) | n/a (new) | PASS |
+
+One test changed after the before-run: the install section's DataContext is already `Install`, so the expected binding
+is `{Binding Confirmation}`, not `{Binding Install.Confirmation}` (which could never bind). Run 47199078249 failed
+`ControlLibraryXamlTests.Each_control_has_a_default_theme_style(ctl:Banner)` because of my change; fixed, not weakened.
+Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, startup self-check exit code 0.
+
 ## Obsidian Glass V2: U04 My Mods list (PR #101)
 
 Branch `ui/u04-mymods` from `main` at 8ae79c3.
