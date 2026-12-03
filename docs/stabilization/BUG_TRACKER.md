@@ -148,6 +148,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 | MISS-014 | My Mods | **Filters were forgotten when ObsidianMM closed** (DESIGN_SYSTEM.md: saved filters). **Done in #86:** each game's filter and sort are kept in the database. Before: run 47065364827 (5 new cases fail) | — | UI |
 | MISS-015 | Appearance | **No density setting** (DESIGN_SYSTEM.md: density). **Done in #88:** "Compact spacing" in Settings → Appearance → Size tightens panels, buttons, sidebar items and list rows; saved with the other appearance settings. Before: run 47069668143 (10 new cases fail). After: run 47070907855, all green | — | UI |
 | MISS-016 | Shell | **The game could only be changed on the Games page** (DESIGN_SYSTEM.md: quick game switch). **Done in #89:** the top bar's game chip opens a game switcher, and Ctrl+K offers "Switch to <game>". Before: run 47074138273 (10 new cases fail). After: run 47076429139, all green | — | UI |
+| MISS-017 | Appearance | **One theme for every game** (DESIGN_SYSTEM.md: "optional per-game preference"). **Done in #90:** "Use this theme only for <game>" in Settings → Appearance; the theme follows the game in use. Before: run 47081539264 (10 new cases fail). After: run 47082681262, all green | — | UI |
 
 ## Maintainability
 

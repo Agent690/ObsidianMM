@@ -4,6 +4,9 @@ All notable changes are listed here. Entries describe merged, tested work only. 
 
 ## Unreleased
 
+### Theme per game
+- Settings → Appearance can keep a theme for the game in use only. Other games keep the shared theme, and the theme changes when you switch games. Size, spacing and effects stay the same for every game.
+
 ### Quick game switch
 - Click the game name in the top bar to see your added games and switch to another one. Ctrl+K also offers "Switch to" each other game. Switching waits while a change is being applied.
 
