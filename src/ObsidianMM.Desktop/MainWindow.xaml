@@ -114,13 +114,15 @@
             </StackPanel>
           </Button>
 
-          <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" MinWidth="260"
+          <!-- Short, so the Game, Profile and status chips fit at 1280 wide; the full wording is in the tooltip and name. -->
+          <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}"
                   VerticalAlignment="Center" Command="{Binding Palette.OpenCommand}"
+                  ToolTip="Search or run a command (Ctrl+K)"
                   AutomationProperties.Name="Search or run a command (Ctrl+K)">
-            <DockPanel LastChildFill="True" MinWidth="236">
+            <DockPanel LastChildFill="True">
               <TextBlock DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14" />
               <TextBlock DockPanel.Dock="Right" Text="Ctrl+K" Style="{StaticResource CaptionText}" Margin="12,0,0,0" />
-              <TextBlock Text="Search or run a command" Margin="8,0,0,0" Style="{StaticResource CaptionText}"
+              <TextBlock Text="Search" Margin="8,0,0,0" Style="{StaticResource CaptionText}"
                          TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </Button>
