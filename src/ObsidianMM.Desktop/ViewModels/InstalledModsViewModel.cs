@@ -195,6 +195,13 @@ public sealed class InstalledModsViewModel : ObservableObject
     /// <summary>Filters appear once a game has two or more installed mods.</summary>
     public bool CanFilter => InstalledMods.Count >= 2;
 
+    /// <summary>Placeholder until sorting is built.</summary>
+    public InstalledModSort Sort { get; set; }
+
+    public ObservableCollection<InstalledModSortOption> SortOptions { get; } = [];
+
+    public bool HasSortNote => false;
+
     /// <summary>What the shown list holds, when it is not simply every installed mod.</summary>
     public string ShownSummary
     {
