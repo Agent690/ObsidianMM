@@ -79,6 +79,13 @@ Branch `ui/u11-task-center`, built on `ui/u02-shell` (#97, merged as f1991f6); m
 Totals after: Core 207, Desktop 256, Integration 741, all three jobs green, startup self-check exit code 0.
 Screenshot `task-center.png` read before and after the top-bar fix.
 
+## U07 Nexus and Downloads
+
+- Both `NexusDownloadsXamlTests` checks failed locally on the test-only commit `4de048e`. [Baseline Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47191612859) was superseded by the implementation push.
+- `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests|FullyQualifiedName~DownloadQueueTests'` passed 109 tests locally.
+- `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true` cross-built successfully on Linux.
+- Desktop tests use mocked Nexus and browser services. The screenshot harness uses a simulated running download and expired link. It does not start a download or contact Nexus Mods.
+
 ## Obsidian Glass V2: U02 shell frame (PR #97)
 
 Branch `ui/u02-shell`, built on `ui/u01-controls` (#96).

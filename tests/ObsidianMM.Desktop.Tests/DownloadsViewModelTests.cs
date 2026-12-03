@@ -60,6 +60,36 @@ public class DownloadsViewModelTests
         Assert.Contains("100%", row.Detail, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Download_progress_becomes_determinate_when_the_provider_reports_size()
+    {
+        var job = Job(1, DownloadState.Running) with { BytesTotal = null, FileName = string.Empty };
+        var queue = new FakeQueue(job);
+        var vm = new DownloadsViewModel(queue, new FakeFolders(), null, new FakeFolderPicker());
+
+        Assert.True(Assert.Single(vm.Queue).IsProgressIndeterminate);
+
+        queue.Raise(new QueueUpdate(job with { BytesTotal = 2000, FileName = "Mod.zip" }, 500));
+        var row = Assert.Single(vm.Queue);
+        Assert.Equal("Mod.zip", row.Name);
+        Assert.False(row.IsProgressIndeterminate);
+        Assert.Equal(25, row.ProgressPercent);
+    }
+
+    [Fact]
+    public void A_failed_download_without_a_link_explains_how_to_continue()
+    {
+        var queue = new FakeQueue(Job(1, DownloadState.Failed, error: "Connection lost.")) { HasRetryLink = false };
+        var vm = new DownloadsViewModel(queue, new FakeFolders(), null, new FakeFolderPicker());
+
+        var row = Assert.Single(vm.Queue);
+        Assert.False(row.CanRetry);
+        Assert.True(row.NeedsFreshLink);
+        Assert.Equal("Connection lost.", row.IssueText);
+        row.RetryCommand.Execute(null);
+        Assert.Equal(0, queue.Retried);
+    }
+
     [Theory]
     [InlineData(500L, "500 B")]
     [InlineData(20_480L, "20 KB")]
@@ -102,6 +132,8 @@ public class DownloadsViewModelTests
 
         public int Retried { get; private set; }
 
+        public bool HasRetryLink { get; init; } = true;
+
         public event EventHandler<QueueUpdate>? Changed;
 
         public event EventHandler<NexusDownloadResult>? Completed
@@ -119,6 +151,9 @@ public class DownloadsViewModelTests
             Cancelled++;
             return true;
         }
+
+        public bool CanRetry(DownloadJob job) => HasRetryLink &&
+            job.State is DownloadState.Failed or DownloadState.Waiting or DownloadState.Cancelled or DownloadState.RecoveryBlocked;
 
         public EnqueueResult Retry(long jobId)
         {

@@ -4,7 +4,9 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Downloads;
+using ObsidianMM.Core.Tasks;
 using ObsidianMM.Core.Text;
+using ObsidianMM.Desktop.Controls;
 using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.ViewModels;
@@ -12,16 +14,15 @@ namespace ObsidianMM.Desktop.ViewModels;
 /// <summary>One download in the queue, with the actions that make sense for its state.</summary>
 public sealed class DownloadQueueRow : ObservableObject
 {
-    private string _detail;
+    private long _bytesDone;
 
     public DownloadQueueRow(DownloadJob job, string? libraryPath, DownloadsViewModel owner)
     {
         Job = job;
         LibraryPath = libraryPath;
-        _detail = Describe(job, job.BytesDone);
+        _bytesDone = Math.Max(0, job.BytesDone);
         CancelCommand = new RelayCommand(() => owner.Cancel(job.Id), () => job.IsActive);
-        RetryCommand = new RelayCommand(() => owner.Retry(job.Id),
-            () => job.State is DownloadState.Failed or DownloadState.Waiting or DownloadState.Cancelled or DownloadState.RecoveryBlocked);
+        RetryCommand = new RelayCommand(() => owner.Retry(job), () => owner.CanRetry(job));
         CheckCommand = new RelayCommand(() => owner.Check(libraryPath!), () => libraryPath is not null);
     }
 
@@ -42,11 +43,41 @@ public sealed class DownloadQueueRow : ObservableObject
         _ => LibraryPath is null ? "Missing from library" : "Downloaded",
     };
 
-    public string Detail
+    public TaskState TaskState => Job.State switch
     {
-        get => _detail;
-        private set => SetProperty(ref _detail, value);
-    }
+        DownloadState.Pending => TaskState.Pending,
+        DownloadState.Running => TaskState.Running,
+        DownloadState.Waiting => TaskState.Waiting,
+        DownloadState.Cancelled => TaskState.Cancelled,
+        DownloadState.RecoveryBlocked => TaskState.RecoveryBlocked,
+        DownloadState.Completed when LibraryPath is not null => TaskState.Completed,
+        _ => TaskState.Failed,
+    };
+
+    public StatusKind Kind => TaskItemViewModel.KindOf(TaskState);
+
+    public bool IsRunning => Job.State == DownloadState.Running;
+
+    public bool IsProgressIndeterminate => Job.BytesTotal is not > 0;
+
+    public double ProgressPercent => Job.BytesTotal is > 0 and { } total
+        ? Math.Clamp(100.0 * _bytesDone / total, 0, 100)
+        : 0;
+
+    public string ProgressText => Job.BytesTotal is > 0 and { } total
+        ? string.Create(CultureInfo.CurrentCulture, $"{ByteSize.FormatProgress(_bytesDone)} of {ByteSize.FormatProgress(total)} ({ProgressPercent:0}%)")
+        : ByteSize.FormatProgress(_bytesDone);
+
+    public string IssueText => Job.Error ?? (Job.State == DownloadState.Completed && LibraryPath is null
+        ? "The saved archive could not be verified in the library."
+        : string.Empty);
+
+    public bool HasIssue => IssueText.Length > 0;
+
+    public string Detail => HasIssue ? ProgressText + " · " + IssueText : ProgressText;
+
+    public bool NeedsFreshLink => TaskState is TaskState.Failed or TaskState.Waiting or TaskState.Cancelled or TaskState.RecoveryBlocked
+        && !CanRetry;
 
     public bool CanCancel => Job.IsActive;
 
@@ -60,14 +91,13 @@ public sealed class DownloadQueueRow : ObservableObject
 
     public IRelayCommand CheckCommand { get; }
 
-    public void ShowProgress(long bytes) => Detail = Describe(Job, bytes);
-
-    private static string Describe(DownloadJob job, long bytes)
+    public void ShowProgress(long bytes)
     {
-        var size = job.BytesTotal is { } total and > 0
-            ? string.Create(CultureInfo.CurrentCulture, $"{ByteSize.FormatProgress(bytes)} of {ByteSize.FormatProgress(total)} ({100.0 * bytes / total:0}%)")
-            : ByteSize.FormatProgress(bytes);
-        return job.Error is { Length: > 0 } error ? size + " · " + error : size;
+        if (SetProperty(ref _bytesDone, Math.Max(0, bytes), nameof(ProgressPercent)))
+        {
+            OnPropertyChanged(nameof(ProgressText));
+            OnPropertyChanged(nameof(Detail));
+        }
     }
 }
 
@@ -145,8 +175,6 @@ public sealed class DownloadsViewModel : ObservableObject
 
     public IAsyncRelayCommand ScanNowCommand { get; }
 
-    public bool HasQueue => Queue.Count > 0;
-
     public bool HasFolders => Folders.Count > 0;
 
     public bool HasFound => Found.Count > 0;
@@ -178,9 +206,11 @@ public sealed class DownloadsViewModel : ObservableObject
         RefreshQueue();
     }
 
-    internal void Retry(long jobId)
+    internal bool CanRetry(DownloadJob job) => _queue.CanRetry(job);
+
+    internal void Retry(DownloadJob job)
     {
-        StatusText = _queue.Retry(jobId).Message;
+        StatusText = CanRetry(job) ? _queue.Retry(job.Id).Message : "Get a new link from the mod’s Files tab on Nexus Mods.";
         RefreshQueue();
     }
 
@@ -197,7 +227,15 @@ public sealed class DownloadsViewModel : ObservableObject
         var row = Queue.FirstOrDefault(r => r.Job.Id == update.Job.Id);
         if (row is not null && row.Job.State == update.Job.State && update.Job.State == DownloadState.Running)
         {
-            row.ShowProgress(update.BytesDone); // Progress only: no list rebuild.
+            if (row.Job.BytesTotal != update.Job.BytesTotal || row.Job.FileName != update.Job.FileName || row.Job.Error != update.Job.Error)
+            {
+                // The provider can learn the file name and size after a job starts.
+                Queue[Queue.IndexOf(row)] = new DownloadQueueRow(update.Job with { BytesDone = update.BytesDone }, null, this);
+            }
+            else
+            {
+                row.ShowProgress(update.BytesDone);
+            }
             return;
         }
 
@@ -211,8 +249,6 @@ public sealed class DownloadsViewModel : ObservableObject
         {
             Queue.Add(new DownloadQueueRow(job, _queue.LibraryPathFor(job), this));
         }
-
-        OnPropertyChanged(nameof(HasQueue));
     }
 
     private void RefreshFolders()

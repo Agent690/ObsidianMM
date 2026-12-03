@@ -26,6 +26,9 @@ public interface IDownloadQueue
 
     bool Cancel(long jobId);
 
+    /// <summary>Whether the queue still has a usable link for an inactive download that can be retried.</summary>
+    bool CanRetry(DownloadJob job);
+
     /// <summary>Retries a failed, waiting or cancelled job with the link it was started from, if that link is still valid.</summary>
     EnqueueResult Retry(long jobId);
 
@@ -192,6 +195,21 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
         }
 
         return false;
+    }
+
+    public bool CanRetry(DownloadJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        if (job.State is not (DownloadState.Failed or DownloadState.Waiting or DownloadState.Cancelled or DownloadState.RecoveryBlocked)
+            || !_nexus.IsConnected)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            return _links.TryGetValue(job.Id, out var link) && !link.IsExpired(_time.GetUtcNow());
+        }
     }
 
     public EnqueueResult Retry(long jobId)

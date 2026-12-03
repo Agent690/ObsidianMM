@@ -44,6 +44,24 @@ internal sealed partial class ShellHarness
             Shell.NavigateTo(PageKey.Downloads);
             Resize(1280, 720);
             written.Add(Save(directory, "downloads-1-watched-folder.png", 1.0));
+
+            // Presentation fixtures only: do not enqueue a job or contact Nexus Mods.
+            var progressJob = new DownloadJob(-1, "nexus", "nxm://blackmythwukong/mods/1/files/1", "Fixture mod.zip",
+                DownloadState.Running, 4 * 1024 * 1024, 1024 * 1024, null, null, DateTimeOffset.UnixEpoch);
+            var stoppedJob = progressJob with
+            {
+                Id = -2,
+                Source = "nxm://blackmythwukong/mods/1/files/2",
+                FileName = "Interrupted fixture.zip",
+                State = DownloadState.Waiting,
+                Error = "The download link expired.",
+            };
+            downloads.Queue.Add(new DownloadQueueRow(progressJob, null, downloads));
+            downloads.Queue.Add(new DownloadQueueRow(stoppedJob, null, downloads));
+            Resize(1000, 850);
+            written.Add(Save(directory, "downloads-2-fixture-progress-and-expired-link.png", 1.0));
+            downloads.Refresh();
+            Resize(1280, 720);
         }
     }
 }
