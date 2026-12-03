@@ -19,7 +19,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed files:** `IModLifecycle.ListFiles` (default: none) and `ModLifecycleService`, `InstalledModsViewModel`,
   `InstalledModRow`, `MyModsView.xaml`, `Controls.xaml` (menu styles), the screenshot harness; `MyModsDetailsTests`,
   `MyModsViewTests` (new), `LifecycleFlowTests.FakeLifecycle.ListFiles`; HANDOVER, BUG_TRACKER, TEST_MATRIX, CHANGELOG
-- **Tests:** before: run 46962817985 (11 new cases fail). After the merge with `main`: TEST_MATRIX.md, "My Mods details"
+- **Tests:** before: run 46962817985 (11 new cases fail). After the merge with `main` (5382d75): run 47055570136,
+  all green: Core 206, Desktop 197, Integration 639, self-check exit 0
 - **Not verified:** the right-click menu's look (WPF screenshots don't capture popups); a real game
 - **Next required action:** the owner reviews #79
 - **Owner approval:** needed to merge

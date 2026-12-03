@@ -15,7 +15,9 @@
 ## My Mods details pane and right-click menu (PR #79)
 
 Branch `feature/mymods-details` from `main` at d9ddf9a; `main` at 2ef696c merged in on 2026-12-03. After the merge:
-run AFTER_MERGE_RUN (pending).
+pull-request run 47055570136 at 5382d75, all three jobs green: Core 206, Desktop 197, Integration 639,
+startup self-check exit code 0. `mymods-13-details.png` and `mymods-14-filter-disabled.png` read: the details pane
+and the filter chips work side by side, and the filtered row keeps its Details link.
 
 | Tests | Before (run 46962817985) | After (run 46964173673) |
 |---|---|---|
