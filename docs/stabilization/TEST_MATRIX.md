@@ -1,5 +1,13 @@
 # Test matrix
 
+## S08 branding and Obsidian Pro
+
+Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.
+
+- Before implementation, `dotnet test tests/ObsidianMM.Core.Tests -p:NuGetAudit=false --filter FullyQualifiedName~Contains_eight_themes_with_cyan_as_default` failed because the catalog listed seven themes.
+- The catalog contrast suite covers all eight themes. New tests check Obsidian Pro's primary action and hover contrast, retained cyan focus, and the original themes' primary button colours.
+- The shared ICO contains 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames. Both installer formats use that asset through the release scripts.
+
 ## Save recovery lifecycle
 
 Branch `fix/save-recovery-lifecycle` from `f1991f6`.

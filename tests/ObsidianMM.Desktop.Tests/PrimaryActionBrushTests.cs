@@ -5,16 +5,15 @@ using ObsidianMM.Desktop.Themes;
 namespace ObsidianMM.Desktop.Tests;
 
 /// <summary>
-/// Obsidian Glass V2: the one main action per view uses PrimaryActionBrush. Until an eighth theme with its own primary
-/// colour is approved, it is the accent in every theme, so nothing changes on screen.
+/// The original themes use their accent and Obsidian Pro uses a separate primary action colour.
 /// </summary>
 public class PrimaryActionBrushTests
 {
-    public static TheoryData<string> ThemeIds => new(ThemeCatalog.All.Select(t => t.Id));
+    public static TheoryData<string> OriginalThemeIds => new(ThemeCatalog.All.Where(t => t.Id != "obsidian-pro").Select(t => t.Id));
 
     [Theory]
-    [MemberData(nameof(ThemeIds))]
-    public void The_primary_action_colour_is_the_accent_in_every_theme(string themeId)
+    [MemberData(nameof(OriginalThemeIds))]
+    public void Original_themes_keep_their_primary_action_brushes(string themeId)
     {
         var dict = ThemeService.BuildDictionary(ThemeCatalog.Find(themeId)!.Derive(), AppearanceSettings.Default with { ThemeId = themeId });
 
@@ -22,5 +21,25 @@ public class PrimaryActionBrushTests
         var accent = Assert.IsType<SolidColorBrush>(dict["AccentBrush"]);
         Assert.Equal(accent.Color, primary.Color);
         Assert.True(primary.IsFrozen);
+        Assert.Equal(Assert.IsType<SolidColorBrush>(dict["AccentHoverBrush"]).Color,
+            Assert.IsType<SolidColorBrush>(dict["PrimaryActionHoverBrush"]).Color);
+        Assert.Equal(Assert.IsType<SolidColorBrush>(dict["OnAccentBrush"]).Color,
+            Assert.IsType<SolidColorBrush>(dict["OnPrimaryActionBrush"]).Color);
+    }
+
+    [Fact]
+    public void Obsidian_Pro_keeps_cyan_focus_and_uses_a_contrasting_gold_primary_button()
+    {
+        var theme = Assert.IsType<ThemePalette>(ThemeCatalog.Find("obsidian-pro"));
+        var tokens = theme.Derive();
+        var dict = ThemeService.BuildDictionary(tokens, AppearanceSettings.Default with { ThemeId = theme.Id });
+        var primary = Assert.IsType<SolidColorBrush>(dict["PrimaryActionBrush"]);
+        var hover = Assert.IsType<SolidColorBrush>(dict["PrimaryActionHoverBrush"]);
+        var foreground = Assert.IsType<SolidColorBrush>(dict["OnPrimaryActionBrush"]);
+
+        Assert.Equal(Color.FromRgb(0xF5, 0xB8, 0x2E), primary.Color);
+        Assert.Equal(Color.FromRgb(0x0B, 0x11, 0x17), foreground.Color);
+        Assert.NotEqual(primary.Color, hover.Color);
+        Assert.Equal(Color.FromRgb(0x1C, 0xE8, 0xEA), Assert.IsType<SolidColorBrush>(dict["FocusBrush"]).Color);
     }
 }

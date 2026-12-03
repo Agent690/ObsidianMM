@@ -2,6 +2,13 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## S08 review candidate — cyan shard and Obsidian Pro (2026-12-03)
+
+- **Branch:** `stabilization/s08-obsidian-pro` from `4fa9e62`.
+- **Changed:** original cyan shard source in `branding/`; shared app and installer icon in `Assets/ObsidianMM.ico`; Obsidian Pro's primary button colours, theme resources and tests.
+- **Result:** The eighth theme adds gold primary buttons and keeps the cyan focus colour. The icon is shared by the app, window, sidebar and both installers.
+- **Status:** HOLD for owner approval of the branding. See [TEST_MATRIX.md](TEST_MATRIX.md#s08-branding-and-obsidian-pro) for build and test evidence. Production signing remains a release gate.
+
 ## Where things stand (Obsidian Glass V2: U11 Task Center, 2026-12-03)
 
 - **Agent:** Claude Code

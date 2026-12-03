@@ -9,7 +9,7 @@
     <RootNamespace>ObsidianMM.Desktop</RootNamespace>
     <AssemblyName>ObsidianMM</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- PLACEHOLDER icon until the approved OG logo arrives (branding/README.md, DECISIONS D-009). -->
+    <!-- Shared by the window, sidebar and Windows installers. See branding/README.md. -->
     <ApplicationIcon>Assets\ObsidianMM.ico</ApplicationIcon>
     <AssemblyTitle>ObsidianMM</AssemblyTitle>
     <Description>ObsidianMM: safe mod manager for Unreal Engine games</Description>

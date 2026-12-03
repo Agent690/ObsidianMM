@@ -1,19 +1,17 @@
 # Branding
 
-**The current icon is a PLACEHOLDER** (DECISIONS D-009). It's an original mark — a cyan ring around a faceted
-obsidian diamond on the Obsidian Cyan background — made so the app, installers and Start-menu entries have a
-recognisable icon while the approved "ObsidianMM OG" logo is pending (BUG_TRACKER MISS-004, roadmap S08).
+The S08 review candidate uses the original cyan shard draft generated for ObsidianMM on 3 December 2026. The artwork and palette await the owner's approval before distribution.
 
 | File | Use |
 |---|---|
-| `obsidianmm-placeholder-1024.png` | Source artwork (1024 px) |
-| `make_placeholder_icon.py` | Regenerates the source and the icon (Python 3 + Pillow) |
-| `../src/ObsidianMM.Desktop/Assets/ObsidianMM.ico` | The one icon file everything uses: exe, window, Zip shortcut, Inno setup, MSI (16–256 px) |
+| `obsidianmm-cyan-shard.png` | Original transparent source artwork |
+| `../src/ObsidianMM.Desktop/Assets/ObsidianMM.ico` | Shared icon for the app, window, sidebar, Inno Setup and MSI |
+| `obsidianmm-placeholder-1024.png` and `make_placeholder_icon.py` | Historical placeholder artwork and its generator |
 
-## Replacing it with the approved logo
+To regenerate the shared icon from the source PNG, run this from the repository root with ImageMagick:
 
-1. Get the artwork from the owner with confirmed rights (release gate "Artwork rights").
-2. Produce a multi-size `.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256 px) and overwrite
-   `src/ObsidianMM.Desktop/Assets/ObsidianMM.ico`. Nothing else needs to change: the exe, the window, both installers
-   and their uninstall entries all read that file.
-3. Replace this README's first paragraph, remove "PLACEHOLDER" from the csproj comment, and record it in DECISIONS.md.
+```sh
+magick branding/obsidianmm-cyan-shard.png -define icon:auto-resize=256,128,64,48,40,32,24,20,16 src/ObsidianMM.Desktop/Assets/ObsidianMM.ico
+```
+
+Obsidian Pro pairs cyan selection and focus with gold primary buttons. Its colors live in `ThemeCatalog.cs`.

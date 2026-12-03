@@ -110,7 +110,10 @@ public class ControlLibraryXamlTests
     public void Danger_is_red_and_primary_uses_the_primary_action_colour()
     {
         Assert.Contains("{DynamicResource ErrorBrush}", KeyedStyle("DangerButton").ToString(), StringComparison.Ordinal);
-        Assert.Contains("{DynamicResource PrimaryActionBrush}", KeyedStyle("AccentButton").ToString(), StringComparison.Ordinal);
+        var primary = KeyedStyle("AccentButton").ToString();
+        Assert.Contains("{DynamicResource PrimaryActionBrush}", primary, StringComparison.Ordinal);
+        Assert.Contains("{DynamicResource PrimaryActionHoverBrush}", primary, StringComparison.Ordinal);
+        Assert.Contains("{DynamicResource OnPrimaryActionBrush}", primary, StringComparison.Ordinal);
         Assert.Equal("{StaticResource AccentButton}", (string?)KeyedStyle("PrimaryButton").Attribute("BasedOn"));
     }
 
