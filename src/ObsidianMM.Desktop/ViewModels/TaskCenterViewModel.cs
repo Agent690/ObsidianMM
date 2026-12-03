@@ -4,7 +4,6 @@ using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Tasks;
 using ObsidianMM.Desktop.Controls;
 
@@ -66,7 +65,9 @@ public sealed class TaskItemViewModel : ObservableObject
     public TaskGroup Group => GroupOf(State);
 
     /// <summary>The status pill's kind: icon and colour with the state's words.</summary>
-    public StatusKind Kind => State switch
+    public StatusKind Kind => KindOf(State);
+
+    internal static StatusKind KindOf(TaskState state) => state switch
     {
         TaskState.Completed => StatusKind.Success,
         TaskState.Failed or TaskState.RecoveryBlocked => StatusKind.Error,
@@ -189,17 +190,6 @@ public sealed class TaskCenterViewModel : ObservableObject
     private static string TabTitle(TaskGroup group, int count) =>
         string.Create(CultureInfo.CurrentCulture, $"{group} {count}");
 
-    private static TaskState StateOf(DownloadState state) => state switch
-    {
-        DownloadState.Pending => TaskState.Pending,
-        DownloadState.Running => TaskState.Running,
-        DownloadState.Waiting => TaskState.Waiting,
-        DownloadState.Failed => TaskState.Failed,
-        DownloadState.Cancelled => TaskState.Cancelled,
-        DownloadState.RecoveryBlocked => TaskState.RecoveryBlocked,
-        _ => TaskState.Completed,
-    };
-
     private void Rebuild()
     {
         foreach (var (row, _) in _downloadItems)
@@ -218,7 +208,7 @@ public sealed class TaskCenterViewModel : ObservableObject
 
         foreach (var row in _downloads?.Queue ?? [])
         {
-            var item = new TaskItemViewModel(row.Name, StateOf(row.Job.State), row.State, row.Detail, row.CancelCommand, row.RetryCommand);
+            var item = new TaskItemViewModel(row.Name, row.TaskState, row.State, row.Detail, row.CancelCommand, row.RetryCommand);
             row.PropertyChanged += OnDownloadRowChanged;
             _downloadItems.Add((row, item));
             Tasks.Add(item);

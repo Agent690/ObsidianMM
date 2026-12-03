@@ -84,6 +84,24 @@ public class NexusViewModelTests
     }
 
     [Fact]
+    public async Task Browser_actions_are_opt_in_and_never_include_link_credentials()
+    {
+        var nexus = new FakeNexus { Connected = true };
+        var browser = new FakeBrowser();
+        var vm = new NexusViewModel(nexus, new FakeQueue(), browser: browser);
+
+        Assert.Equal("Personal key saved", vm.AccountStateText);
+        await vm.HandleLinkAsync(Link);
+        Assert.Null(browser.Opened);
+        vm.OpenInBrowserCommand.Execute(null);
+        Assert.Equal("https://www.nexusmods.com/blackmythwukong/mods/123?tab=files", browser.Opened!.AbsoluteUri);
+
+        vm.BrowseNexusCommand.Execute(null);
+        Assert.Equal("https://www.nexusmods.com/", browser.Opened!.AbsoluteUri);
+        Assert.Equal(0, nexus.Calls);
+    }
+
+    [Fact]
     public async Task File_already_downloaded_goes_straight_to_my_mods()
     {
         var vm = new NexusViewModel(new FakeNexus { Connected = true }, new FakeQueue { AlreadyDownloaded = true });
@@ -198,7 +216,11 @@ public class NexusViewModelTests
                 : new EnqueueResult(EnqueueOutcome.Queued, 1, "Added to the download queue.");
         }
 
+        public bool CanCancel(long jobId) => false;
+
         public bool Cancel(long jobId) => false;
+
+        public bool CanRetry(DownloadJob job) => false;
 
         public EnqueueResult Retry(long jobId) => new(EnqueueOutcome.Refused, jobId, "no");
 

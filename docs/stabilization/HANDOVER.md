@@ -75,6 +75,13 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Next required action:** none
 - **Owner approval:** given: #98 merged on 2026-12-03
 
+## Obsidian Glass V2 — U07 Nexus and Downloads
+
+- **Agent and branch:** Codex, `ui/u07-nexus-downloads` from `dc7cd44`, [PR #105](https://github.com/Agent690/ObsidianMM/pull/105). U02 and U11 are merged.
+- **Changed:** Nexus account and download cards, their view models, shared Task Center presentation, the queue’s retry-eligibility query, and fixtures and tests.
+- **Result:** Nexus labels a saved personal testing key separately from the last checked account and offers manual browser downloads. The Downloads page shows progress and recorded issues, and offers Retry only when the queue has a usable link. Downloads and Task Center share status mapping and existing commands.
+- **Status:** Windows CI and the fixture screenshot review passed on `77488a6`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u07-nexus-and-downloads). Public Nexus registration and OAuth remain pending.
+
 ## Earlier: Obsidian Glass V2: U02 shell frame (2026-12-03)
 
 - **Agent:** Claude Code

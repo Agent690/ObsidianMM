@@ -33,7 +33,9 @@ internal sealed partial class ShellHarness
                 throw new InvalidOperationException("A link without a connected account must not start a download.");
             }
 
+            Resize(1280, 900);
             written.Add(Save(directory, "nexus-2-link-without-account.png", 1.0));
+            Resize(1280, 720);
         }
     }
 }

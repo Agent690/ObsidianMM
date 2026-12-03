@@ -226,7 +226,9 @@ public sealed class DownloadQueueTests : StorageFixture
         Assert.True(queue.Cancel(result.JobId!.Value));
         await Idle(queue);
 
-        Assert.Equal(DownloadState.Cancelled, _jobs.Get(result.JobId.Value)!.State);
+        var cancelled = _jobs.Get(result.JobId.Value)!;
+        Assert.Equal(DownloadState.Cancelled, cancelled.State);
+        Assert.True(queue.CanRetry(cancelled));
         Assert.Equal(EnqueueOutcome.Queued, queue.Retry(result.JobId.Value).Outcome);
         _nexus.Gate.Release(10);
         await Idle(queue);
@@ -241,7 +243,9 @@ public sealed class DownloadQueueTests : StorageFixture
         queue.Enqueue(Link(file: 1));
         var second = queue.Enqueue(Link(file: 2));
 
-        Assert.True(queue.Cancel(second.JobId!.Value));
+        Assert.True(queue.CanCancel(second.JobId!.Value));
+        Assert.True(queue.Cancel(second.JobId.Value));
+        Assert.False(queue.CanCancel(second.JobId.Value));
 
         Assert.Equal(DownloadState.Cancelled, _jobs.Get(second.JobId.Value)!.State);
         _nexus.Gate.Release(10);
@@ -271,7 +275,9 @@ public sealed class DownloadQueueTests : StorageFixture
         var job = _jobs.Create(NexusService.Provider, "nxm://blackmythwukong/mods/1/files/2", "a.zip", 1, "nexus:blackmythwukong:1:2");
         _jobs.Update(job.Id, DownloadState.Failed, 0);
 
-        var result = Queue().Retry(job.Id);
+        var queue = Queue();
+        Assert.False(queue.CanRetry(_jobs.Get(job.Id)!));
+        var result = queue.Retry(job.Id);
 
         Assert.Equal(EnqueueOutcome.Refused, result.Outcome);
         Assert.Contains("Mod Manager Download", result.Message, StringComparison.Ordinal);

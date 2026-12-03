@@ -337,8 +337,13 @@ public sealed class ShellViewModel : ObservableObject
     {
         get
         {
-            var active = Downloads?.Queue.Count(r => r.Job.IsActive) ?? 0;
-            return active == 0 ? "No downloads" : string.Create(CultureInfo.CurrentCulture, $"{active} downloading");
+            var running = Downloads?.Queue.Count(row => row.IsRunning) ?? 0;
+            if (running > 0)
+            {
+                return string.Create(CultureInfo.CurrentCulture, $"{running} downloading");
+            }
+
+            return Downloads?.Queue.Any(row => row.Job.IsActive) == true ? "Downloads waiting" : "No downloads";
         }
     }
 

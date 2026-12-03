@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -20,6 +21,8 @@ public interface IUrlOpener
 /// </summary>
 public sealed class NexusViewModel : ObservableObject
 {
+    private static readonly Uri NexusHome = new("https://www.nexusmods.com/");
+
     private readonly INexus _nexus;
     private readonly IDownloadQueue _queue;
     private readonly INxmProtocolRegistration? _protocol;
@@ -61,7 +64,8 @@ public sealed class NexusViewModel : ObservableObject
         };
         OpenDownloadsCommand = new RelayCommand(() => ShowDownloads?.Invoke(this, EventArgs.Empty));
         CheckInMyModsCommand = new RelayCommand(() => ArchiveReady?.Invoke(this, _readyPath!), () => _readyPath is not null && !IsBusy);
-        OpenInBrowserCommand = new RelayCommand(() => _browser?.Open(_fallback!), () => _fallback is not null && _browser is not null);
+        OpenInBrowserCommand = new RelayCommand(() => OpenInBrowser(_fallback), () => HasFallback);
+        BrowseNexusCommand = new RelayCommand(() => OpenInBrowser(NexusHome), () => CanBrowseNexus);
         Refresh();
     }
 
@@ -85,17 +89,25 @@ public sealed class NexusViewModel : ObservableObject
 
     public IRelayCommand OpenInBrowserCommand { get; }
 
+    public IRelayCommand BrowseNexusCommand { get; }
+
+    public bool CanBrowseNexus => _browser is not null;
+
     public bool IsConnected => _nexus.IsConnected;
 
+    public string AccountStateText => IsConnected ? "Personal key saved" : "No personal key saved";
+
     public string AccountText => IsConnected
-        ? "Connected as " + (_nexus.AccountSummary ?? "your Nexus Mods account") + ". The key is stored encrypted for your Windows user only."
-        : "Not connected. Nothing is sent to Nexus Mods until you connect.";
+        ? _nexus.AccountSummary is { Length: > 0 } account
+            ? "Last checked account: " + account + ". Use Check saved key to confirm it still works."
+            : "Account details are unavailable. Use Check saved key to check the account."
+        : "Account details are unavailable. Nothing is sent to the Nexus Mods API until you check a key.";
 
     public string QuotaText => _nexus.RateLimit is { } rl
         ? string.Create(CultureInfo.CurrentCulture, $"Requests left: {rl.HourlyRemaining?.ToString(CultureInfo.CurrentCulture) ?? "?"} this hour, {rl.DailyRemaining?.ToString(CultureInfo.CurrentCulture) ?? "?"} today.")
         : string.Empty;
 
-    public bool HasQuota => QuotaText.Length > 0;
+    public bool HasQuota => IsConnected && QuotaText.Length > 0;
 
     /// <summary>Set by the password box. Never displayed, logged or kept after connecting.</summary>
     public string ApiKey
@@ -164,7 +176,7 @@ public sealed class NexusViewModel : ObservableObject
 
     public bool HasResult => _readyPath is not null;
 
-    public bool HasFallback => _fallback is not null;
+    public bool HasFallback => _fallback is not null && CanBrowseNexus;
 
     // ── nxm:// handling ──
 
@@ -277,19 +289,22 @@ public sealed class NexusViewModel : ObservableObject
         {
             DownloadText = error;
         }
-        else if (!IsConnected)
-        {
-            DownloadText = "Connect your Nexus Mods account first, then click \"Mod Manager Download\" again.";
-            _fallback = NexusService.BrowserFallback(link!.GameDomain, link.ModId);
-        }
         else
         {
-            var result = _queue.Enqueue(link!);
-            DownloadText = result.Message;
-            _readyPath = result.LibraryPath;
-            if (result.Outcome == EnqueueOutcome.Queued)
+            _fallback = NexusService.BrowserFallback(link!.GameDomain, link.ModId);
+            if (!IsConnected)
             {
-                LinkInput = string.Empty;
+                DownloadText = "To use the queue, configure a personal key and get a fresh Mod Manager Download link. You can also download manually in your browser.";
+            }
+            else
+            {
+                var result = _queue.Enqueue(link);
+                DownloadText = result.Message;
+                _readyPath = result.LibraryPath;
+                if (result.Outcome == EnqueueOutcome.Queued)
+                {
+                    LinkInput = string.Empty;
+                }
             }
         }
 
@@ -299,10 +314,28 @@ public sealed class NexusViewModel : ObservableObject
         return Task.CompletedTask;
     }
 
+    private void OpenInBrowser(Uri? address)
+    {
+        if (address is null || _browser is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _browser.Open(address);
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            DownloadText = "Couldn't open your browser. You can visit www.nexusmods.com directly.";
+        }
+    }
+
     public void Refresh()
     {
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(AccountText));
+        OnPropertyChanged(nameof(AccountStateText));
         OnPropertyChanged(nameof(QuotaText));
         OnPropertyChanged(nameof(HasQuota));
         OnPropertyChanged(nameof(HandlesProtocol));
