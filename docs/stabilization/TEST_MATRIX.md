@@ -11,6 +11,26 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## UI audit (PR #91) and sidebar spacing (PR #94)
+
+#91: branch `fix/ui-audit` from `main` at 14813c9, merged as ae4cb28. Its first run was cancelled by the next push, so
+the tests-first commit 8624a1f was run again on the temporary branch `ci/ui-audit-tests-first` (the owner can delete it).
+#94: branch `fix/sidebar-spacing` from `main` at 16ce19c.
+
+| Test | Before | After |
+|---|---|---|
+| `ReadabilityTests.No_text_is_smaller_than_14` | **FAIL** ×7 files (run 47086175409) | PASS (run 47087330603) |
+| `UiAuditXamlTests.Text_sizes_keep_titles_above_body_and_body_above_captions` | **FAIL** (47086175409) | PASS (47087330603) |
+| `UiAuditXamlTests.The_window_text_matches_the_body_text` | PASS (both 14 before) | PASS (both 15) |
+| `UiAuditXamlTests.The_sidebar_scrolls_smoothly_and_never_squeezes_its_items` (2 cases) | **FAIL** ×2 (47086175409) | PASS (47087330603) |
+| `UiAuditXamlTests.The_mod_details_card_holds_its_file_list` | **FAIL** (47086175409) | PASS (47087330603) |
+| `UiAuditXamlTests.Drop_down_lists_have_a_dark_style` (2 cases) | **FAIL** ×2 (47086175409) | PASS (47087330603) |
+| `UiAuditXamlTests.The_log_wraps_long_lines` | **FAIL** (47086175409) | PASS (47087330603) |
+| Harness `CheckSidebarItems` (every screenshot) | **FAIL**: screenshot step exits 0xE0434352 (run 47091744062) | PASS (run 47092961131) |
+
+Totals after #94: Core 207, Desktop 228, Integration 671, all three jobs green, startup self-check exit code 0.
+Screenshots `mymods-13-details.png`, `profiles-1-page.png` and `diagnostics-1-doctor-and-storage.png` read.
+
 ## Appearance storage failures
 
 Branch `fix/appearance-storage-failures` from `main` at `14813c9`.
