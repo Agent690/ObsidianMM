@@ -38,6 +38,8 @@ public sealed class InstalledModsViewModel : ObservableObject
     private string _searchText = string.Empty;
     private InstalledModFilter _filter;
     private InstalledModSort _sort;
+    private readonly Dictionary<long, InstalledModSort> _sortByGame = [];
+    private readonly IModListViewStore? _listViews;
     private readonly Dictionary<long, InstalledModFilter> _filterByGame = [];
     private string _shownSummary = string.Empty;
     private readonly IModUpdates? _updates;
@@ -52,8 +54,10 @@ public sealed class InstalledModsViewModel : ObservableObject
         IModLifecycle? lifecycle,
         IModUpdates? updates,
         IUrlOpener? browser,
-        VerificationPanelViewModel verification)
+        VerificationPanelViewModel verification,
+        IModListViewStore? listViews = null)
     {
+        _listViews = listViews;
         _context = context;
         _lifecycle = lifecycle;
         _updates = updates;
@@ -79,6 +83,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         CloseDetailsCommand = new RelayCommand(() => LoadDetails(null));
 
         _shownInstallationId = _context.ActiveGame.ActiveInstallation?.Id;
+        LoadView();
         RefreshInstalled();
     }
 
@@ -180,11 +185,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         {
             if (SetProperty(ref _filter, value))
             {
-                if (_shownInstallationId is { } id)
-                {
-                    _filterByGame[id] = value;
-                }
-
+                RememberView();
                 ApplySearch();
             }
         }
@@ -208,6 +209,7 @@ public sealed class InstalledModsViewModel : ObservableObject
             if (SetProperty(ref _sort, value))
             {
                 OnPropertyChanged(nameof(HasSortNote));
+                RememberView();
                 ApplySearch();
             }
         }
@@ -343,8 +345,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     {
         CancelPending();
         SearchText = string.Empty;
-        _filter = _shownInstallationId is { } id ? _filterByGame.GetValueOrDefault(id) : InstalledModFilter.All;
-        OnPropertyChanged(nameof(Filter));
+        LoadView();
         ResultLines.Clear();
         IntegrityLines.Clear();
         LifecycleStatus = string.Empty;
@@ -449,6 +450,52 @@ public sealed class InstalledModsViewModel : ObservableObject
         OnPropertyChanged(nameof(CanSearch));
         OnPropertyChanged(nameof(CanFilter));
         RaiseLifecycleCommands();
+    }
+
+    /// <summary>
+    /// Restores the shown game's filter and sort: from this run if it was shown before, else from the saved view, else
+    /// All and Load order. A saved value that isn't one of today's names is ignored.
+    /// </summary>
+    private void LoadView()
+    {
+        _filter = InstalledModFilter.All;
+        _sort = InstalledModSort.LoadOrder;
+        if (_shownInstallationId is { } id)
+        {
+            if (_filterByGame.TryGetValue(id, out var filter))
+            {
+                _filter = filter;
+                _sort = _sortByGame.GetValueOrDefault(id);
+            }
+            else if (_listViews?.Load(id) is { } saved)
+            {
+                _filter = Parse(saved.Filter, InstalledModFilter.All);
+                _sort = Parse(saved.Sort, InstalledModSort.LoadOrder);
+            }
+        }
+
+        OnPropertyChanged(nameof(Filter));
+        OnPropertyChanged(nameof(Sort));
+        OnPropertyChanged(nameof(HasSortNote));
+
+        static T Parse<T>(string name, T fallback)
+            where T : struct, Enum =>
+            name.Length > 0 && char.IsLetter(name[0]) && Enum.TryParse<T>(name, ignoreCase: false, out var value) && Enum.IsDefined(value)
+                ? value
+                : fallback;
+    }
+
+    /// <summary>Keeps the shown game's filter and sort for this run and saves them for the next.</summary>
+    private void RememberView()
+    {
+        if (_shownInstallationId is not { } id)
+        {
+            return;
+        }
+
+        _filterByGame[id] = _filter;
+        _sortByGame[id] = _sort;
+        _listViews?.Save(id, new ModListView(_filter.ToString(), _sort.ToString()));
     }
 
     /// <summary>Keeps the sort chips in step: Updates first appears only when a mod has an update, or while chosen.</summary>
