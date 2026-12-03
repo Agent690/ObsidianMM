@@ -11,6 +11,27 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Obsidian Glass V2: U02 shell frame (PR #97)
+
+Branch `ui/u02-shell`, built on `ui/u01-controls` (#96).
+
+| Test | Before (run 47107343995) | After (run 47108640492) |
+|---|---|---|
+| `ShellFrameTests.The_sidebar_collapses_to_icons_below_1100_units_of_room` | **FAIL** | PASS |
+| `ShellFrameTests.Without_a_game_the_status_bar_says_so_and_invents_nothing` | **FAIL** | PASS |
+| `ShellFrameTests.The_status_bar_counts_installed_mods_and_shows_the_profile` | **FAIL** | PASS |
+| `ShellFrameTests.The_status_bar_says_when_a_change_is_being_applied` | **FAIL** | PASS |
+| `ShellFrameTests.The_profile_drop_down_switches_through_the_preview_on_my_mods` | **FAIL** | PASS |
+| `ShellFrameTests.The_profile_drop_down_points_to_the_profiles_page_when_there_is_nothing_to_switch_to` | **FAIL** | PASS |
+| `ShellFrameTests.Opening_one_drop_down_closes_the_other` | **FAIL** | PASS |
+| `ShellFrameXamlTests.The_shell_frame_is_in_the_window` (17 cases) | **FAIL** ×17 | PASS |
+| `ShellFrameXamlTests.Collapsed_sidebar_items_keep_their_name_as_a_tooltip` | **FAIL** | PASS |
+
+The first run of the tests-first commit (47106203911) did not compile (a missing `using` in the new test file); the fix
+of that line alone gave 47107343995. Totals after: Core 207, Desktop 249, Integration 730, all three jobs green, startup
+self-check exit code 0. Screenshots `overview-1-game.png`, `cyan-overview-1000x700-narrow.png` and
+`shell-profile-switcher.png` read.
+
 ## Obsidian Glass V2: U00 + U01 (PR #96)
 
 Branch `ui/u01-controls` from `main` at ef3af83.
