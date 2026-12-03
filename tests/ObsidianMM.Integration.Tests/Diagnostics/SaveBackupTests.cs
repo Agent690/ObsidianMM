@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Deployment;
@@ -55,6 +56,8 @@ public sealed class SaveBackupTests : DeploymentFixture
             : [];
 
     private string SnapshotFolder(SaveSnapshot snapshot) => Path.Combine(Paths.SaveSnapshotsDirectory, Installation.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), snapshot.FolderName);
+
+    private string RestoreRecord(SaveSnapshot snapshot) => Path.Combine(Path.GetDirectoryName(SnapshotFolder(snapshot))!, "restore-in-progress.json");
 
     [Fact]
     public async Task A_snapshot_copies_every_save_location_with_a_verified_manifest()
@@ -253,6 +256,101 @@ public sealed class SaveBackupTests : DeploymentFixture
         var before = _store.List(Installation.Id).Single(x => x.Kind == SnapshotKind.BeforeRestore);
         Assert.True((await RestoreFromCurrentPreviewAsync(Service(), before.Id)).Succeeded);
         Assert.Null(Service().ResumeInterrupted(_known));
+    }
+
+    [Fact]
+    public async Task An_unfinished_restore_preserves_its_record_and_snapshots()
+    {
+        var (source, _, _) = await Diverged();
+        var other = await Service().CreateAsync(_known, "Other", SnapshotKind.Manual, CancellationToken.None);
+        Write(_appDataSaves, "settings.sav", "more recent settings");
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterBegin, 1)), source.Id));
+        var marker = RestoreRecord(source);
+        var record = File.ReadAllText(marker);
+        var previous = _store.List(Installation.Id).Single(x => x.Kind == SnapshotKind.BeforeRestore);
+
+        var service = Service();
+        var preview = await service.PreviewRestoreAsync(_known, other.Id, CancellationToken.None);
+        Assert.False(preview.CanRestore);
+        Assert.False((await service.RestoreAsync(_known, preview, CancellationToken.None)).Succeeded);
+        Assert.Throws<SaveBackupException>(() => service.Delete(source.Id));
+        Assert.Throws<SaveBackupException>(() => service.Delete(previous.Id));
+        Assert.Equal(record, File.ReadAllText(marker));
+        Assert.True(Directory.Exists(SnapshotFolder(source)));
+        Assert.True(Directory.Exists(SnapshotFolder(previous)));
+    }
+
+    [Fact]
+    public async Task An_incomplete_recovery_record_is_reported_and_keeps_the_snapshots()
+    {
+        var (source, _, _) = await Diverged();
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterBegin, 1)), source.Id));
+        var path = RestoreRecord(source);
+        var record = JsonNode.Parse(File.ReadAllText(path))!;
+        record["Changes"] = new JsonArray();
+        File.WriteAllText(path, record.ToJsonString());
+        var saves = Folder(_gameSaves);
+
+        var service = Service();
+        var result = service.ResumeInterrupted(_known);
+
+        Assert.NotNull(result);
+        Assert.False(result.Succeeded);
+        Assert.Contains("damaged", result.Message, StringComparison.Ordinal);
+        Assert.Throws<SaveBackupException>(() => service.Delete(source.Id));
+        Assert.True(File.Exists(path));
+        Assert.Equal(saves, Folder(_gameSaves));
+    }
+
+    [Fact]
+    public async Task A_confirmed_return_to_previous_saves_can_close_recovery_without_a_new_snapshot()
+    {
+        var (source, _, _) = await Diverged();
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterBegin, 1)), source.Id));
+        var snapshots = _store.List(Installation.Id);
+        var previous = snapshots.Single(x => x.Kind == SnapshotKind.BeforeRestore);
+        var service = Service();
+        var preview = await service.PreviewRestoreAsync(_known, previous.Id, CancellationToken.None);
+
+        Assert.True(preview.ChangesNothing);
+        Assert.True(preview.ResolvesPendingRestore);
+        Assert.True((await service.RestoreAsync(_known, preview, CancellationToken.None)).Succeeded);
+        Assert.False(File.Exists(RestoreRecord(source)));
+        Assert.Equal(snapshots.Count, _store.List(Installation.Id).Count);
+    }
+
+    [Fact]
+    public async Task A_pre_restore_snapshot_missing_an_affected_location_cannot_close_recovery()
+    {
+        var (source, _, _) = await Diverged();
+        File.Delete(Path.Combine(_appDataSaves, "settings.sav"));
+        await Assert.ThrowsAsync<SimulatedCrashException>(() =>
+            RestoreFromCurrentPreviewAsync(Service(faults: new CrashOnHit(FaultPoint.AfterMove, 3)), source.Id));
+        var previous = _store.List(Installation.Id).Single(x => x.Kind == SnapshotKind.BeforeRestore);
+
+        var preview = await Service().PreviewRestoreAsync(_known, previous.Id, CancellationToken.None);
+
+        Assert.False(preview.CanRestore);
+        Assert.Contains(preview.Problems, problem => problem.Contains("every save location", StringComparison.Ordinal));
+        Assert.True(File.Exists(RestoreRecord(source)));
+    }
+
+    [Fact]
+    public async Task A_second_service_cannot_delete_a_snapshot_during_restore()
+    {
+        var (source, _, _) = await Diverged();
+        var other = await Service().CreateAsync(_known, "Other", SnapshotKind.Manual, CancellationToken.None);
+        var second = Service();
+        var first = Service(faults: new DoOnHit(FaultPoint.AfterBegin, () =>
+            Assert.Throws<SaveBackupException>(() => second.Delete(other.Id))));
+
+        Assert.True((await RestoreFromCurrentPreviewAsync(first, source.Id)).Succeeded);
+        Assert.True(Directory.Exists(SnapshotFolder(other)));
+        second.Delete(other.Id);
+        Assert.False(Directory.Exists(SnapshotFolder(other)));
     }
 
     [Fact]

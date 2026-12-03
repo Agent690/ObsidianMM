@@ -140,7 +140,8 @@ public class ControlLibraryXamlTests
     [InlineData("Views/MyModsView.xaml", "Uninstall")]
     [InlineData("Views/MyModsView.xaml", "Uninstall selected")]
     [InlineData("Views/ProfilesView.xaml", "Delete")]
-    [InlineData("Views/BackupsView.xaml", "Delete")]
+    [InlineData("Views/BackupsView.xaml", "Delete…")]
+    [InlineData("Views/BackupsView.xaml", "Delete snapshot")]
     public void Destructive_buttons_use_the_danger_style(string view, string content)
     {
         var buttons = XDocument.Parse(Read(view.Split('/'))).Descendants(Presentation + "Button")

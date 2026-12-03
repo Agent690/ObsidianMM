@@ -1,5 +1,12 @@
 # Test matrix
 
+## Save recovery lifecycle
+
+Branch `fix/save-recovery-lifecycle` from `f1991f6`.
+
+- Before the fix, both fixtures failed when run with `dotnet test tests/ObsidianMM.Integration.Tests -p:NuGetAudit=false --filter 'FullyQualifiedName~An_unfinished_restore_preserves_its_record_and_snapshots|FullyQualifiedName~A_second_service_cannot_delete_a_snapshot_during_restore'`.
+- `SaveBackupTests` exercises protected snapshots, lock contention between independent service instances, invalid recovery records, returning to the pre-restore snapshot, and refusal when it lacks an affected save location. `DiagnosticsPagesTests` covers explicit snapshot deletion confirmation.
+
 **Baseline:** run **46617634522** on `main` at 521b14e, Windows (GitHub `windows-latest`, build 26100):
 
 | Check | Result |

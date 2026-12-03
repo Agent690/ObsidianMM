@@ -2,6 +2,14 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
+## Where things stand (save recovery lifecycle, 2026-12-03)
+
+- **Branch:** `fix/save-recovery-lifecycle`, based on `f1991f6`.
+- **Changed:** `SaveBackupService.cs`, `SaveSnapshots.cs`, the Backups view and view model, and their regression tests.
+- **Result:** A file lease in the state folder serializes save operations across updated instances. Unresolved recovery blocks unrelated restores and protects its source and pre-restore snapshots. An explicitly approved return to the verified pre-restore snapshot remains available when it covers the affected saves. Backups requires confirmation before deleting a snapshot.
+- **Limits:** Earlier app builds do not take this lease. A damaged record or an incomplete pre-restore snapshot requires review. Real Windows and game smoke tests remain open.
+- **Status:** See [TEST_MATRIX.md](TEST_MATRIX.md#save-recovery-lifecycle). Stable release remains HOLD.
+
 ## Where things stand (Obsidian Glass V2: U02 shell frame, 2026-12-03)
 
 - **Agent:** Claude Code

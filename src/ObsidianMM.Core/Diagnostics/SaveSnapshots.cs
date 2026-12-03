@@ -60,6 +60,9 @@ public sealed record SaveRestorePreview(
     /// <summary>Identifies the exact paths and contents reviewed for this restore.</summary>
     public string? ApprovalFingerprint { get; init; }
 
+    /// <summary>Confirms returning to the saved state from before an interrupted restore.</summary>
+    public bool ResolvesPendingRestore { get; init; }
+
     public bool CanRestore => Problems.Count == 0;
 
     public bool ChangesNothing => Replaced.Count + Added.Count + Removed.Count == 0;

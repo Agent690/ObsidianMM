@@ -1,5 +1,13 @@
 # Bug tracker (stabilization)
 
+## Save recovery lifecycle
+
+| ID | Sev. | Finding | Correction |
+|---|---|---|---|
+| BUG-025 | High | A fresh restore could replace an unresolved record. | Block unrelated restores. Confirm and revalidate an explicit return to the verified pre-restore snapshot. |
+| BUG-026 | High | A pending restore's snapshots could be deleted. The in-process gate did not coordinate separate app instances. | Use a save-operation file lease. Refuse deletion of referenced snapshots and require confirmation for ordinary deletion. Retention stays inside the same lease. |
+| BUG-027 | Medium | An invalid recovery record could escape startup recovery handling. | Validate the record before recovery and preserve it for review if unreadable or invalid. |
+
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
 ## Undefined resource names (#95)

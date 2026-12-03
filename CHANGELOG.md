@@ -4,6 +4,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+- Save recovery keeps interrupted restore records and the snapshots they need. Backups asks before permanently deleting a snapshot.
+
 ### Window frame
 - The sidebar shows the logo, and in a narrow window it shows icons only.
 - The top bar has labelled Game and Profile drop-downs. Choosing a profile shows its changes on My Mods first, as on the Profiles page.
