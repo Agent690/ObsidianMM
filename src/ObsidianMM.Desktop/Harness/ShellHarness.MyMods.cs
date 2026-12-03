@@ -133,6 +133,17 @@ internal sealed partial class ShellHarness
 
         written.Add(Save(directory, "mymods-14-filter-disabled.png", 1.0));
         Shell.MyMods.Installed.Filter = InstalledModFilter.All;
+
+        // Sort chips with the same two mods: by name, with the note that the load order doesn't change.
+        Shell.MyMods.Installed.Sort = InstalledModSort.Name;
+        Flush();
+        if (Shell.MyMods.Installed.ShownMods[0].Mod.Name != "Cloak (fixture)" || !Shell.MyMods.Installed.HasSortNote)
+        {
+            throw new InvalidOperationException("Sorting by name did not put Cloak (fixture) first with the load-order note.");
+        }
+
+        written.Add(Save(directory, "mymods-15-sort-name.png", 1.0));
+        Shell.MyMods.Installed.Sort = InstalledModSort.LoadOrder;
         var game = _services.GetRequiredService<IActiveGame>().ActiveInstallation!;
         _services.GetRequiredService<IModRepository>().RemoveInstalled(game.Id, second);
         Shell.MyMods.Installed.RefreshInstalled();

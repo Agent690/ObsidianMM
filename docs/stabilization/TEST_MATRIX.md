@@ -11,6 +11,22 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## My Mods sorting (PR #85)
+
+Branch `feature/mymods-sorting` from `main` at 8438c6a.
+
+| Test (`MyModsSortTests`) | Before (run 47061098554) | After (run 47062076762) |
+|---|---|---|
+| `Load_order_is_the_default_and_the_choices_are_offered` | **FAIL** | PASS |
+| `Name_sorts_a_to_z_ignoring_case_and_says_the_load_order_is_unchanged` | **FAIL** | PASS |
+| `Enabled_first_keeps_the_load_order_within_each_group` | **FAIL** | PASS |
+| `Sorting_works_with_a_filter` | **FAIL** | PASS |
+| `Going_back_to_load_order_restores_it` | **FAIL** | PASS |
+| `Updates_first_is_offered_only_when_a_mod_has_an_update` | PASS (placeholder) | PASS |
+
+Totals after: Core 206, Desktop 203, Integration 639, all three jobs green, startup self-check exit code 0. The harness
+sorts the two fixture mods by name and checks the order and the note (`mymods-15-sort-name.png`).
+
 ## My Mods details pane and right-click menu (PR #79)
 
 Branch `feature/mymods-details` from `main` at d9ddf9a; `main` at 2ef696c merged in on 2026-12-03. After the merge:

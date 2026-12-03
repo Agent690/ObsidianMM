@@ -131,6 +131,26 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- Sort chips: display order only; the load order the game uses never changes -->
+            <DockPanel Margin="0,2,0,0" Visibility="{Binding CanFilter, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock DockPanel.Dock="Left" Text="Sort" Style="{StaticResource CaptionText}" VerticalAlignment="Top" Margin="0,7,12,0" />
+              <ItemsControl ItemsSource="{Binding SortOptions}" Focusable="False" AutomationProperties.Name="Sort installed mods">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:InstalledModSortOption}">
+                    <RadioButton Style="{StaticResource FilterChip}" GroupName="InstalledModSort"
+                                 IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}"
+                                 Content="{Binding Label}" AutomationProperties.Name="{Binding AccessibleName}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DockPanel>
+            <TextBlock Text="Display order only. The load order the game uses doesn't change." Style="{StaticResource CaptionText}"
+                       TextWrapping="Wrap" Visibility="{Binding HasSortNote, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Text="{Binding ShownSummary}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding HasShownSummary, Converter={StaticResource BoolToVisibility}}" />
 
