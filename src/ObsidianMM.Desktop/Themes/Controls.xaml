@@ -1042,17 +1042,12 @@
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Backup}" Style="{StaticResource BodyText}" />
       </Grid>
       <ctl:Banner Kind="Error" Title="This change can't go ahead" Cause="{Binding Refusal.Cause}"
-                  Consequence="{Binding Refusal.Consequence}" Fix="{Binding Refusal.Fix}" Margin="0,10,0,0">
-        <ctl:Banner.Style>
-          <Style TargetType="ctl:Banner" BasedOn="{StaticResource {x:Type ctl:Banner}}">
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding Refusal}" Value="{x:Null}">
-                <Setter Property="Visibility" Value="Collapsed" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </ctl:Banner.Style>
-      </ctl:Banner>
+                  Consequence="{Binding Refusal.Consequence}" Fix="{Binding Refusal.Fix}" Margin="0,10,0,0" x:Name="RefusalBanner" />
     </StackPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Refusal}" Value="{x:Null}">
+        <Setter TargetName="RefusalBanner" Property="Visibility" Value="Collapsed" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
   </DataTemplate>
 </ResourceDictionary>
