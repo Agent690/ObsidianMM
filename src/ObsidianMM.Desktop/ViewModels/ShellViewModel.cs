@@ -143,6 +143,10 @@ public sealed class ShellViewModel : ObservableObject
         };
         MyMods.Context.BusyChanged += (_, _) => RefreshGameSwitch();
 
+        // A theme kept for one game follows that game (Settings → Appearance).
+        Appearance.UseGame(Games.ActiveInstallation?.AdapterId, Games.ActiveGameName);
+        Games.ActiveGameChanged += (_, _) => Appearance.UseGame(Games.ActiveInstallation?.AdapterId, Games.ActiveGameName);
+
         Palette = new CommandPaletteViewModel(BuildPaletteCommands(), GameSwitchPaletteCommands);
     }
 

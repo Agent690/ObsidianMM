@@ -45,6 +45,14 @@
           </ListBox.ItemTemplate>
         </ListBox>
 
+        <!-- Theme for the game in use only (shown while a game is in use). -->
+        <StackPanel Margin="0,4,12,4" Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+          <CheckBox IsChecked="{Binding UseThemeForGameOnly, Mode=TwoWay}" Content="{Binding GameThemeText}"
+                    Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+          <TextBlock Margin="0,4,0,0" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                     Text="Other games keep the shared theme. Size, spacing and effects are the same for every game." />
+        </StackPanel>
+
         <Border Style="{StaticResource GlassPanel}" Margin="0,8,12,0">
           <StackPanel>
             <TextBlock Text="Size" Style="{StaticResource SectionTitleText}" />

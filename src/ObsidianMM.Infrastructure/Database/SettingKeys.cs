@@ -31,4 +31,7 @@ internal static class SettingKeys
 
     /// <summary>Prefix of the My Mods filter and sort per installation ("mymods.view.3" = "Enabled;Name").</summary>
     public const string ModListViewPrefix = "mymods.view.";
+
+    /// <summary>Prefix of the theme kept for one game ("appearance.game_theme.wukong" = "crimson").</summary>
+    public const string GameThemePrefix = "appearance.game_theme.";
 }
