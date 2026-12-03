@@ -95,9 +95,24 @@ internal sealed partial class ShellHarness
             CheckFixtures.TryDelete(scratch);
         }
 
+        // A theme for Stellar Blade only: Imperial Gold while it is in use, the shared theme again for Wukong.
+        Shell.NavigateTo(PageKey.Settings);
+        Resize(1280, 1000);
+        Shell.Appearance.SelectedTheme = Shell.Appearance.Themes.Single(t => t.Id == "imperial");
+        Shell.Appearance.UseThemeForGameOnly = true;
+        Shell.Appearance.ApplyCommand.Execute(null);
+        Flush();
+        written.Add(Save(directory, "settings-game-theme-stellar-blade.png", 1.0));
+
         Shell.NavigateTo(PageKey.Games);
         Shell.Games.Installed.Single(i => i.Installation.AdapterId == GameProfiles.BlackMythWukong.AdapterId).UseCommand.Execute(null);
         Resize(1280, 720);
+        Flush();
+        if (Shell.Appearance.SelectedTheme.Id == "imperial" || Shell.Appearance.UseThemeForGameOnly)
+        {
+            throw new InvalidOperationException("Wukong showed the theme kept for Stellar Blade.");
+        }
+
         return written;
     }
 }

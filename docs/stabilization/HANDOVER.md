@@ -2,12 +2,35 @@
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (quick game switch, 2026-12-03)
+## Where things stand (theme per game, 2026-12-03)
+
+- **Agent:** Claude Code
+- **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: "optional per-game
+  preference"), MISS-017
+- **Branch:** `feature/per-game-theme` from `main` at 0640e84
+- **Pull request:** #90 (draft)
+- **Completed:** Settings → Appearance shows "Use this theme only for <game>" while a game is in use. Apply keeps the
+  selected theme for that game alone; other games keep the shared theme; size, spacing, glow and reduced effects stay
+  shared. Turning it off previews the shared theme, and Apply forgets the game's theme. Switching game shows that game's
+  theme or the shared one; an unapplied preview is discarded and the page says so; an unknown saved theme falls back to
+  the shared one. Kept in the Settings table (`SqliteGameThemeStore`, key `appearance.game_theme.<game id>`). Apply now
+  also reports database errors. Appearance only
+- **Changed files:** `Core/Appearance/GameThemes.cs` (new), `SqliteGameThemeStore.cs` (new), `SettingKeys.cs`,
+  `GameServices.cs`, `AppearanceViewModel.cs`, `ShellViewModel.cs`, `SettingsView.xaml`, the screenshot harness;
+  `PerGameThemeTests` (Desktop), `SqliteGameThemeStoreTests`, `PerGameThemeXamlTests` (Integration), all new
+- **Tests:** before: run 47081539264 (10 of 13 new cases fail; 3 pass against the placeholders). After: run
+  47082681262, all green: Core 207, Desktop 224, Integration 663, self-check exit 0;
+  `settings-game-theme-stellar-blade.png` read, and the harness checks that Wukong shows the shared theme afterwards
+- **Not verified:** a real restart on Windows (covered by a new store on the same database in the Integration test)
+- **Next required action:** the owner reviews #90
+- **Owner approval:** needed to merge
+
+## Earlier: quick game switch (2026-12-03)
 
 - **Agent:** Claude Code
 - **Phase:** not a stabilization phase; optional UI work from "What is left" (DESIGN_SYSTEM.md: quick game switch), MISS-016
 - **Branch:** `feature/quick-game-switch` from `main` at af28fb9
-- **Pull request:** #89 (draft)
+- **Pull request:** #89, merged as 0640e84
 - **Completed:** the game chip in the top bar opens a panel listing every added game with its status and folder; the
   game in use says "In use". Choosing another game does what **Use this game** on the Games page does and closes the
   panel; a click outside or Escape closes it without a change; "Add or manage games" opens the Games page. Ctrl+K
@@ -20,8 +43,8 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   Integration 657, self-check exit 0; `game-switcher-open.png` and `stellar-blade-1-two-games.png` read (Stellar
   Blade is now chosen through the switcher in the harness)
 - **Not verified:** mouse and keyboard use of the panel on a real Windows desktop (the harness runs the commands)
-- **Next required action:** the owner reviews #89
-- **Owner approval:** needed to merge
+- **Next required action:** none
+- **Owner approval:** given: #89 merged on 2026-12-03
 
 ## Earlier: compact or comfortable spacing (2026-12-03)
 

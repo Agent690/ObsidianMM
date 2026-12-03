@@ -11,6 +11,27 @@
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Theme per game (PR #90)
+
+Branch `feature/per-game-theme` from `main` at 0640e84.
+
+| Test | Before (run 47081539264) | After (run 47082681262) |
+|---|---|---|
+| `PerGameThemeTests.A_theme_chosen_for_one_game_is_used_only_while_that_game_is_in_use` | **FAIL** | PASS |
+| `PerGameThemeTests.Other_settings_stay_shared_by_every_game` | **FAIL** | PASS |
+| `PerGameThemeTests.Turning_the_game_theme_off_previews_the_shared_theme_and_apply_forgets_it` | **FAIL** | PASS |
+| `PerGameThemeTests.Cancel_brings_back_the_game_theme` | **FAIL** | PASS |
+| `PerGameThemeTests.Switching_game_discards_a_preview_that_was_not_applied` | **FAIL** | PASS |
+| `PerGameThemeTests.Without_a_game_or_with_an_unknown_saved_theme_the_shared_theme_is_used` | PASS (placeholder) | PASS |
+| `PerGameThemeTests.Without_a_game_theme_store_the_option_is_not_offered` | PASS (placeholder) | PASS |
+| `SqliteGameThemeStoreTests.A_theme_is_saved_per_game_and_read_back_by_a_new_store` | **FAIL** | PASS |
+| `SqliteGameThemeStoreTests.Saving_no_theme_forgets_the_game_theme` | PASS (placeholder) | PASS |
+| `PerGameThemeXamlTests.Settings_offers_a_theme_for_the_game_in_use` (3 cases) | **FAIL** ×3 | PASS |
+| `PerGameThemeXamlTests.The_game_theme_store_is_registered` | **FAIL** | PASS |
+
+Totals after: Core 207, Desktop 224, Integration 663, all three jobs green, startup self-check exit code 0.
+Screenshot `settings-game-theme-stellar-blade.png` read.
+
 ## Quick game switch (PR #89)
 
 Branch `feature/quick-game-switch` from `main` at af28fb9.

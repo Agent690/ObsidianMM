@@ -46,6 +46,7 @@ public sealed class AppearanceViewModel : ObservableObject
 {
     private readonly IAppearanceSettingsStore _store;
     private readonly IThemeApplier _applier;
+    private readonly IGameThemeStore? _gameThemes;
     private AppearanceSettings _saved;
     private ThemeOptionViewModel _selectedTheme;
     private int _glowIntensity;
@@ -54,13 +55,18 @@ public sealed class AppearanceViewModel : ObservableObject
     private bool _compact;
     private string _statusMessage = string.Empty;
     private bool _suppressPreview;
+    private string? _gameId;
+    private string? _gameName;
+    private string? _savedGameTheme;
+    private bool _useThemeForGameOnly;
 
-    public AppearanceViewModel(IAppearanceSettingsStore store, IThemeApplier applier)
+    public AppearanceViewModel(IAppearanceSettingsStore store, IThemeApplier applier, IGameThemeStore? gameThemes = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(applier);
         _store = store;
         _applier = applier;
+        _gameThemes = gameThemes;
 
         Themes = new ObservableCollection<ThemeOptionViewModel>(ThemeCatalog.All.Select(p => new ThemeOptionViewModel(p)));
 
@@ -159,13 +165,67 @@ public sealed class AppearanceViewModel : ObservableObject
         }
     }
 
+    /// <summary>True while a game is in use and a theme can be kept for it alone.</summary>
+    public bool HasGame => _gameThemes is not null && _gameId is not null;
+
+    public string GameThemeText => $"Use this theme only for {_gameName}";
+
+    /// <summary>
+    /// Keep the selected theme for the game in use only; other games keep the shared theme. Turning it off previews the
+    /// shared theme. Saved by Apply, like everything else here.
+    /// </summary>
+    public bool UseThemeForGameOnly
+    {
+        get => _useThemeForGameOnly;
+        set
+        {
+            if (!SetProperty(ref _useThemeForGameOnly, value))
+            {
+                return;
+            }
+
+            if (!value)
+            {
+                SelectedTheme = Themes.FirstOrDefault(t => t.Id == _saved.ThemeId) ?? Themes[0];
+            }
+
+            Preview();
+        }
+    }
+
+    /// <summary>
+    /// Shows the appearance for the game now in use: its own theme if one was kept for it, otherwise the shared theme. A
+    /// preview that was not applied is discarded. Does nothing without a game theme store.
+    /// </summary>
+    public void UseGame(string? gameId, string? gameName)
+    {
+        if (_gameThemes is null || (gameId == _gameId && gameName == _gameName))
+        {
+            return;
+        }
+
+        var wasDirty = IsDirty;
+        _gameId = gameId;
+        _gameName = gameName;
+        _savedGameTheme = gameId is null ? null : ThemeCatalog.Find(_gameThemes.Load(gameId))?.Id;
+        LoadInto(SavedForGame);
+        _applier.Apply(SavedForGame);
+        StatusMessage = wasDirty ? "Unsaved appearance changes were discarded because the game changed." : string.Empty;
+        OnPropertyChanged(nameof(HasGame));
+        OnPropertyChanged(nameof(GameThemeText));
+        RaiseDirtyChanged();
+    }
+
     public string UiScaleText => string.Create(CultureInfo.InvariantCulture, $"{UiScale}%");
 
     public AppearanceSettings PreviewSettings => new(SelectedTheme.Id, GlowIntensity, ReducedEffects, UiScale, Compact);
 
     public AppearanceSettings SavedSettings => _saved;
 
-    public bool IsDirty => PreviewSettings != _saved;
+    /// <summary>What is saved for the game in use: the shared settings with the game's own theme, if it has one.</summary>
+    private AppearanceSettings SavedForGame => _savedGameTheme is { } id ? _saved with { ThemeId = id } : _saved;
+
+    public bool IsDirty => PreviewSettings != SavedForGame || (HasGame && UseThemeForGameOnly != (_savedGameTheme is not null));
 
     public string StatusMessage
     {
@@ -176,25 +236,36 @@ public sealed class AppearanceViewModel : ObservableObject
     public void Apply()
     {
         var next = PreviewSettings;
+        var gameOnly = HasGame && UseThemeForGameOnly;
+
+        // A theme kept for one game leaves the shared theme as it was; every other setting is shared.
+        var shared = gameOnly ? next with { ThemeId = _saved.ThemeId } : next;
         try
         {
-            _store.Save(next);
+            _store.Save(shared);
+            if (HasGame)
+            {
+                _gameThemes!.Save(_gameId!, gameOnly ? next.ThemeId : null);
+            }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException)
         {
             StatusMessage = $"Could not save appearance settings: {ex.Message}";
             return;
         }
 
-        _saved = next;
-        StatusMessage = "Appearance saved.";
+        _saved = shared;
+        _savedGameTheme = gameOnly ? next.ThemeId : null;
+        StatusMessage = gameOnly
+            ? $"Appearance saved. {SelectedTheme.Name} is used for {_gameName}; other games keep {ThemeName(_saved.ThemeId)}."
+            : "Appearance saved.";
         RaiseDirtyChanged();
     }
 
     public void Cancel()
     {
-        LoadInto(_saved);
-        _applier.Apply(_saved);
+        LoadInto(SavedForGame);
+        _applier.Apply(SavedForGame);
         StatusMessage = "Changes discarded.";
         RaiseDirtyChanged();
     }
@@ -230,12 +301,15 @@ public sealed class AppearanceViewModel : ObservableObject
             ReducedEffects = settings.ReducedEffects;
             UiScale = settings.UiScale;
             Compact = settings.Compact;
+            SetProperty(ref _useThemeForGameOnly, HasGame && _savedGameTheme is not null && settings == SavedForGame, nameof(UseThemeForGameOnly));
         }
         finally
         {
             _suppressPreview = false;
         }
     }
+
+    private string ThemeName(string id) => Themes.FirstOrDefault(t => t.Id == id)?.Name ?? id;
 
     private void RaiseDirtyChanged()
     {
