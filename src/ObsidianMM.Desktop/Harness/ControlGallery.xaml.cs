@@ -1,0 +1,19 @@
+using System.Windows.Controls;
+using System.Windows.Data;
+
+namespace ObsidianMM.Desktop.Harness;
+
+/// <summary>Screenshot harness only: every shared control (Obsidian Glass V2, U01). Shows one input in its error state.</summary>
+internal sealed partial class ControlGallery : UserControl
+{
+    public ControlGallery()
+    {
+        InitializeComponent();
+
+        // A real binding marked invalid, so the error border shows as it would for a failed validation.
+        if (ErrorInput.GetBindingExpression(TextBox.TextProperty) is { } binding)
+        {
+            System.Windows.Controls.Validation.MarkInvalid(binding, new ValidationError(new ExceptionValidationRule(), binding, "Name already used", null));
+        }
+    }
+}

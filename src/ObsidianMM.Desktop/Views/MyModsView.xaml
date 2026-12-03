@@ -209,7 +209,7 @@
                                 Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Reinstall" Command="{Binding ReinstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
                                 Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                        <Button Content="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource DangerButton}" Margin="4,0,0,0" />
                       </StackPanel>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
@@ -299,7 +299,7 @@
             <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
               <Button Content="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="Disable selected" Command="{Binding DisableSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
-              <Button Content="Uninstall selected" Command="{Binding UninstallSelectedCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
+              <Button Content="Uninstall selected" Command="{Binding UninstallSelectedCommand}" Style="{StaticResource DangerButton}" Margin="0,4,6,0" />
               <Button Content="Check files" Command="{Binding CheckFilesCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="Repair all" Command="{Binding RepairAllCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="{Binding VanillaButtonText}" Command="{Binding VanillaCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"

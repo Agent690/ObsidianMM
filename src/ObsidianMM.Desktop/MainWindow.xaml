@@ -86,7 +86,7 @@
         <!-- The buttons are placed first so they keep their room; in a narrow window the context chips are cut off
              at the edge instead of running under the search box. -->
         <DockPanel Margin="24,0" LastChildFill="True">
-          <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Margin="8,0,0,0"
+          <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="8,0,0,0"
                   VerticalAlignment="Center" Command="{Binding ToggleRightRailCommand}"
                   ToolTip="Show or hide the right panel"
                   AutomationProperties.Name="Show or hide right panel">

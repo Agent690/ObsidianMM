@@ -30,7 +30,7 @@
                         <Button Content="Switch to this profile" Command="{Binding SwitchCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
                                 Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
                         <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
-                        <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                        <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="4,0,0,0"
                                 Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
                       </StackPanel>
                       <StackPanel VerticalAlignment="Center">
