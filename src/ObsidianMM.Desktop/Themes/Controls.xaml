@@ -886,7 +886,7 @@
     </Setter>
   </Style>
 
-  <!-- Progress: determinate fills from the left; indeterminate shows the whole track faded (no animation, nothing redraws). -->
+  <!-- Progress: determinate fills from the left; indeterminate shows still stripes (no animation, nothing redraws). -->
   <Style TargetType="ProgressBar">
     <Setter Property="Height" Value="8" />
     <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
@@ -897,7 +897,16 @@
           <Grid x:Name="RootGrid">
             <Border x:Name="PART_Track" CornerRadius="4" Background="{TemplateBinding Background}" />
             <Border x:Name="PART_Indicator" CornerRadius="4" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left" />
-            <Border x:Name="Indeterminate" CornerRadius="4" Background="{TemplateBinding Foreground}" Opacity="0.6" Visibility="Collapsed" />
+            <!-- Still diagonal stripes: "working, length unknown". Never a full bar, which would read as finished. -->
+            <Border x:Name="Indeterminate" CornerRadius="4" Visibility="Collapsed">
+              <Border.Background>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,12,8" ViewportUnits="Absolute" Viewbox="0,0,12,8" ViewboxUnits="Absolute">
+                  <DrawingBrush.Drawing>
+                    <GeometryDrawing Brush="{DynamicResource AccentBrush}" Geometry="M0,8 L4,0 L8,0 L4,8 Z" />
+                  </DrawingBrush.Drawing>
+                </DrawingBrush>
+              </Border.Background>
+            </Border>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsIndeterminate" Value="True">
