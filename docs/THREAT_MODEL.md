@@ -54,7 +54,7 @@ From the code and tests on 2026-12-02. Details and test names are in
 | Path checks at mutation; links, reparse points, hardlinks, ADS, device names, case and Unicode aliases refused | implemented | `ArchivePathRules`, `SafeFiles`, `SafeFiles.HoldFolders` (S01) |
 | Bounded streamed extraction: 2 GiB total by default, 20,000 entries, 15 minutes, a free-space margin | implemented | `ArchiveLimits` in `Core/Archives/ArchiveModels.cs` (S03) |
 | Nested archives | not extracted: an archive inside an archive is an unknown file, so the classifier stops | `UnrealPackageClassifier` |
-| Restricted parser worker | **partly implemented**: parsing runs in a separate worker process that the app can stop (CQA-01, CQA-04), but with the user's full rights, so it is not a sandbox. Residual risk: a decoder flaw can act as the user, inside the limits above | `Platform/ArchiveWorker.cs` |
+| Restricted parser worker | **implemented, without AppContainer** (PR #116): parsing runs in a separate worker process that the app can stop (CQA-01, CQA-04), at low integrity (writes only into its staging folder) and in a job object (no child processes, 1 GB cap, no clipboard; ends with the app). Residual risk: a decoder flaw can read the user's files and use the network | `Platform/ArchiveWorker.cs`, `Platform/WorkerSandbox.cs` |
 | Per-install lock, game-running check, journal with preimages, verified rollback, startup reconciliation, lockdown on unresolved recovery | implemented | `DeploymentCoordinator` (`Execute`, `Recover`, `EnsureNotBlocked`) |
 | Never disable antivirus or add exclusions | implemented (no such code) | — |
 | Defender scan; the five scan states | implemented | `ScanVerdict` (no threats detected, threat detected, unavailable, failed, not checked) |

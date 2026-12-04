@@ -1,5 +1,22 @@
 # Test matrix
 
+## Archive worker sandbox (PR #116)
+
+Branch `feature/archive-worker-sandbox` from `main` at 9288292.
+
+| Test | Before (run 47343865105) | After (run 47345184006) |
+|---|---|---|
+| `WorkerSandboxTests.A_low_integrity_token_writes_only_where_low_writes_are_allowed_and_can_still_read` | **FAIL** | PASS |
+| `WorkerSandboxTests.ObsidianMM_itself_is_not_low_integrity` | **FAIL** | PASS |
+| `WorkerSandboxTests.The_worker_job_has_its_limits` | **FAIL** | PASS |
+| `WorkerSandboxTests.Closing_the_job_ends_the_worker` | **FAIL** | PASS |
+| `WorkerSandboxTests.A_worker_in_the_job_cannot_start_another_program` (control outside the job passes in both) | **FAIL** | PASS |
+| `ArchiveStagerSandboxHookTests.The_hook_runs_after_the_staging_lease_and_before_anything_is_unpacked` | **FAIL** | PASS |
+| `ArchiveStagerSandboxHookTests.A_hook_that_refuses_stops_the_check_and_leaves_nothing` | **FAIL** | PASS |
+| Harness: the UE4SS fixture is checked and installed through the sandboxed worker (`frameworks-3-ue4ss-installed.png`) | n/a | PASS |
+
+Totals after: Core 222, Desktop 322, Integration 818, all three jobs green, startup self-check exit code 0.
+
 ## Framework download (PR #114)
 
 Branch `feature/framework-download` from `main` at 919ba2a.
