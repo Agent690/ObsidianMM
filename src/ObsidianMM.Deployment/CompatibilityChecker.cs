@@ -227,7 +227,7 @@ public sealed class CompatibilityChecker(
             $"No {framework.DisplayName} version is confirmed on this game build yet.", ConfirmFix);
     }
 
-    // Which framework a version provides, from its recorded files; versions kept for their evidence still have them.
+    // Which framework a version provides, from its recorded files (a disabled version keeps them).
     private string? FrameworkOf(LifecycleGame game, long modVersionId, Dictionary<long, string?> cache)
     {
         if (!cache.TryGetValue(modVersionId, out var id))

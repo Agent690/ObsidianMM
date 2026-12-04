@@ -149,7 +149,7 @@ public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? t
     {
         using var connection = database.Open();
         using var command = connection.CreateCommand();
-        // Evidence keeps a version's row (SqliteModRepository never discards a version with evidence), so names survive uninstall.
+        // Uninstalling a version deletes its notes (SqliteModRepository.RemoveInstalled), so this covers versions still in My Mods.
         command.CommandText = """
             SELECT e.mod_version_id, m.name, v.version_label, e.state
               FROM CompatibilityEvidence e

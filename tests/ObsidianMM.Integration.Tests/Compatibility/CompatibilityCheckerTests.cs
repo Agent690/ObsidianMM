@@ -254,7 +254,7 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
         Assert.Equal(CompatibilityLevel.Ok, good.Level);
         Assert.Equal("This UE4SS version is confirmed on this game build.", good.Text);
 
-        await Run(LifecycleAction.Uninstall, old);
+        await Run(LifecycleAction.Disable, old); // Kept, disabled: as after an update.
         var newer = await Install(Ue4ss("4.0"));
         var other = Area(Check().For(newer), CompatibilityArea.Versions);
 
@@ -268,7 +268,7 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
     {
         var old = await Install(Ue4ss("3.0"));
         _evidence.Record(old, Installation.Id, Build, CompatibilityState.Tested, "owner");
-        await Run(LifecycleAction.Uninstall, old);
+        await Run(LifecycleAction.Disable, old); // Kept, disabled: as after an update.
         var preview = await Preview(Ue4ss("4.0"));
 
         var check = Checker().ForNewFiles(Game(), preview.Plan!.Steps.Select(s => s.RelativePath).ToList(), Verified());
@@ -281,12 +281,12 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
     }
 
     [Fact]
-    public async Task The_store_names_versions_confirmed_on_a_build_even_after_uninstall()
+    public async Task The_store_names_versions_confirmed_on_a_build_and_uninstall_removes_their_notes()
     {
         var old = await Install(Ue4ss("3.0"));
         _evidence.Record(old, Installation.Id, Build, CompatibilityState.Tested, "owner");
         _evidence.Record(old, Installation.Id, "fp-0", CompatibilityState.Incompatible, "owner");
-        await Run(LifecycleAction.Uninstall, old);
+        await Run(LifecycleAction.Disable, old);
 
         var confirmed = Assert.Single(_evidence.ListForBuild(Installation.Id, Build));
 
@@ -294,6 +294,10 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
         Assert.Equal("UE4SS-3.0", confirmed.DisplayName);
         Assert.Equal(CompatibilityState.Tested, confirmed.State);
         Assert.Equal(CompatibilityState.Incompatible, Assert.Single(_evidence.ListForBuild(Installation.Id, "fp-0")).State);
+
+        // Notes belong to the registration (SqliteModRepository.RemoveInstalled), so an uninstalled version is no longer known-good.
+        await Run(LifecycleAction.Uninstall, old);
+        Assert.Empty(_evidence.ListForBuild(Installation.Id, Build));
     }
 
     // ───────────────────────────── This PC ─────────────────────────────
@@ -348,7 +352,7 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
     {
         var old = await Install(Ue4ss("3.0"));
         _evidence.Record(old, Installation.Id, Build, CompatibilityState.Tested, "owner");
-        await Run(LifecycleAction.Uninstall, old);
+        await Run(LifecycleAction.Disable, old); // Kept, disabled: as after an update.
         await Install(Ue4ss("4.0"));
         var doctor = new ModDoctor(Lifecycle(), _mods, Store, Probe, Paths, _profiles, _evidence, null, null, _ => long.MaxValue, null, Checker());
 

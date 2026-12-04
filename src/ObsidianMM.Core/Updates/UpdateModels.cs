@@ -58,7 +58,7 @@ public enum CompatibilityState
 /// <summary>Evidence that a mod version worked (or not) on a game build. Invalidated when the build changes.</summary>
 public sealed record CompatibilityRecord(long ModVersionId, string? GameBuild, CompatibilityState State, string Source, DateTimeOffset RecordedUtc, bool Invalidated);
 
-/// <summary>A mod version with evidence on one game build, by name, whether or not it is still installed.</summary>
+/// <summary>A mod version still in My Mods (enabled or disabled) with evidence on one game build, by name.</summary>
 public sealed record ConfirmedVersion(long ModVersionId, string ModName, string? VersionLabel, CompatibilityState State)
 {
     public string DisplayName => VersionLabel is { Length: > 0 } label ? ModName + " " + label : ModName;
@@ -89,7 +89,7 @@ public interface ICompatibilityStore
     /// <summary>Marks records made on another game build as no longer valid. Returns how many changed.</summary>
     int InvalidateOtherBuilds(long installationId, string? currentBuild);
 
-    /// <summary>The newest evidence per mod version recorded on <paramref name="gameBuild"/>, including uninstalled versions.</summary>
+    /// <summary>The newest evidence per mod version recorded on <paramref name="gameBuild"/>. Uninstalling a version removes its evidence.</summary>
     IReadOnlyList<ConfirmedVersion> ListForBuild(long installationId, string gameBuild);
 }
 
