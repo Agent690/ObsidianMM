@@ -190,6 +190,9 @@ public sealed class DiagnosticsViewModel : ObservableObject
         private set => SetProperty(ref _launchStatus, value);
     }
 
+    /// <summary>Placeholder until the fix (BUG-023, tests first).</summary>
+    public bool HasLaunchStatus => false;
+
     public string StorageStatus
     {
         get => _storageStatus;

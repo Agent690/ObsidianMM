@@ -181,6 +181,22 @@ public sealed class DiagnosticsPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_launch_status_line_is_shown_only_once_there_is_something_to_say()
+    {
+        // BUG-023: an empty status line left a blank band under the Check and launch buttons.
+        var s = Create();
+        var raised = new List<string?>();
+        s.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        Assert.False(s.Vm.HasLaunchStatus);
+
+        s.Doctor.Findings = [Finding(FindingSeverity.Blocker, "Mod files are missing", FindingAction.CheckFiles)];
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+
+        Assert.True(s.Vm.HasLaunchStatus);
+        Assert.Contains(nameof(DiagnosticsViewModel.HasLaunchStatus), raised);
+    }
+
+    [Fact]
     public async Task Launch_is_refused_while_a_blocker_is_found()
     {
         var s = Create();
