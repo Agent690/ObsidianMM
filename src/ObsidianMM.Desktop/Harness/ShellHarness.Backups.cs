@@ -45,6 +45,9 @@ internal sealed partial class ShellHarness
         File.WriteAllText(save, "fixture save: damaged");
         Await(() => backups.Snapshots[0].RestoreCommand.ExecuteAsync(null));
         written.Add(Save(directory, "backups-2-restore-preview.png", 1.0));
+        Resize(1000, 700);
+        written.Add(Save(directory, "backups-3-narrow-restore-preview.png", 1.0));
+        Resize(1280, 900);
         Await(() => backups.ConfirmRestoreCommand.ExecuteAsync(null));
         if (File.ReadAllText(save) != "fixture save: chapter three")
         {

@@ -1,10 +1,11 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls"
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
   <!-- Diagnostics (Phase 17): Mod Doctor, pre-launch checks and launch, storage, redacted logs and report. -->
   <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
+      <StackPanel MaxWidth="1100" Margin="0,0,12,0">
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Launch">
           <StackPanel>
             <TextBlock Text="Check and launch" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
@@ -38,45 +39,61 @@
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,4"
                        Text="Read-only checks that show what was found, the evidence, and what to do. There is no score: each finding stands on its own." />
             <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
-            <ItemsControl ItemsSource="{Binding Findings}">
+            <ItemsControl ItemsSource="{Binding FindingGroups}" AutomationProperties.Name="Findings by severity">
               <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border x:Name="Card" Padding="12,10" Margin="0,0,0,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}" BorderThickness="1"
-                          BorderBrush="{DynamicResource BorderSubtleBrush}">
-                    <StackPanel>
-                      <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="{Binding ActLabel}" Command="{Binding ActCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top"
-                                Visibility="{Binding CanAct, Converter={StaticResource BoolToVisibility}}" />
-                        <StackPanel>
-                          <TextBlock x:Name="Severity" Text="{Binding Severity}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" />
-                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                        </StackPanel>
-                      </DockPanel>
-                      <TextBlock Text="{Binding Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                      <ItemsControl ItemsSource="{Binding Evidence}" Margin="8,4,0,0" Visibility="{Binding HasEvidence, Converter={StaticResource BoolToVisibility}}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <TextBlock Text="{Binding StringFormat='• {0}'}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <TextBlock Text="{Binding ActionText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,0"
-                                 Visibility="{Binding HasActionText, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                  </Border>
-                  <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsBlocker}" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
-                      <Setter TargetName="Severity" Property="Foreground" Value="{DynamicResource ErrorBrush}" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsWarning}" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
-                      <Setter TargetName="Severity" Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                    </DataTrigger>
-                  </DataTemplate.Triggers>
+                <DataTemplate DataType="{x:Type vm:FindingGroup}">
+                  <StackPanel Margin="0,0,0,8">
+                    <ctl:StatusPill Text="{Binding Label}" Kind="{Binding Kind}" HorizontalAlignment="Left" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border x:Name="Card" Padding="12,10" Margin="0,0,0,8" CornerRadius="8" Background="{DynamicResource SecondaryBrush}" BorderThickness="1"
+                                  BorderBrush="{DynamicResource BorderSubtleBrush}">
+                            <StackPanel>
+                              <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{Binding ActLabel}" Command="{Binding ActCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top"
+                                        Visibility="{Binding CanAct, Converter={StaticResource BoolToVisibility}}" />
+                                <StackPanel>
+                                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                              </DockPanel>
+                              <TextBlock Text="{Binding Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                              <ItemsControl ItemsSource="{Binding Evidence}" Margin="8,4,0,0" Visibility="{Binding HasEvidence, Converter={StaticResource BoolToVisibility}}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat='• {0}'}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                              <TextBlock Text="{Binding ActionText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,0"
+                                         Visibility="{Binding HasActionText, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                          </Border>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsBlocker}" Value="True">
+                              <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                              <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Mod recovery">
+          <StackPanel>
+            <TextBlock Text="Mod recovery" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{Binding StartupText}" Style="{StaticResource BodyText}" Margin="0,4,0,6" AutomationProperties.LiveSetting="Polite" />
+            <Button Content="Retry mod recovery" Command="{Binding RetryRecoveryCommand}" Style="{StaticResource SubtleButton}"
+                    HorizontalAlignment="Left" />
           </StackPanel>
         </Border>
 
@@ -111,7 +128,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <StackPanel Orientation="Horizontal">
-                <Button Content="{Binding RemoveText}" Command="{Binding RemoveUnusedCommand}" Style="{StaticResource AccentButton}" />
+                <Button Content="{Binding RemoveText}" Command="{Binding RemoveUnusedCommand}" Style="{StaticResource DangerButton}" />
                 <Button Content="Cancel" Command="{Binding CancelCleanupCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
               </StackPanel>
             </StackPanel>
@@ -130,9 +147,6 @@
             </DockPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,6"
                        Text="Kept on this PC for 14 days. Your user name, PC name, Steam ID, e-mail, keys and signed download links are removed before anything is written. Nothing is ever sent; a report is a file you can read and share yourself." />
-            <Button Content="Retry mod recovery" Command="{Binding RetryRecoveryCommand}" Style="{StaticResource SubtleButton}"
-                    HorizontalAlignment="Left" Margin="0,0,0,6" />
-            <TextBlock Text="{Binding StartupText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,6" />
             <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="14" MinHeight="140" MaxHeight="320"
                      TextWrapping="Wrap" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                      Background="{DynamicResource SecondaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"

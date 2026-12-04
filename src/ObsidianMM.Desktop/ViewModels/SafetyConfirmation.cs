@@ -111,20 +111,30 @@ public sealed record SafetyConfirmation(string Title, string Changes, string Che
         return new SafetyConfirmation(title, changes, ChecksText(blockers.Count, checks), BackupText(steps), !dryRunOnly && blockers.Count == 0, refusal);
     }
 
-    /// <summary>Save restore: the current saves are kept in a new snapshot before anything is replaced.</summary>
-    public static SafetyConfirmation ForRestore(string title, int replaced, int added, int removed, IReadOnlyList<string> problems)
+    /// <summary>Save restore or a return to the existing snapshot from before an interrupted restore.</summary>
+    public static SafetyConfirmation ForRestore(string title, int replaced, int added, int removed, IReadOnlyList<string> problems,
+        bool resolvesPendingRestore = false)
     {
         ArgumentNullException.ThrowIfNull(problems);
         var refusal = problems.Count == 0
             ? null
             : new RefusalMessage(FirstOf(problems), "Your saves were not changed.", "Choose another snapshot, or see Diagnostics for the save folder.");
 
+        var changesSaves = replaced > 0 || added > 0 || removed > 0;
+        var backup = (problems.Count > 0, resolvesPendingRestore, changesSaves) switch
+        {
+            (true, _, _) => "This blocked preview does not create a backup.",
+            (_, true, _) => "Recovery uses the existing pre-restore snapshot. The partly restored saves are not backed up.",
+            (_, _, true) => "If current saves exist, they are copied to a new snapshot before files change.",
+            _ => "The current saves already match this snapshot.",
+        };
+
         return new SafetyConfirmation(
             title,
             $"Save files: {Count(replaced)} replaced, {Count(added)} added, {Count(removed)} removed.",
             ChecksText(problems.Count, "Checked against the snapshot and your save folder."),
-            "Your current saves are copied to a new snapshot first, so you can go back.", // SaveBackupService takes a BeforeRestore snapshot.
-            problems.Count == 0,
+            backup,
+            problems.Count == 0 && (changesSaves || resolvesPendingRestore),
             refusal);
     }
 

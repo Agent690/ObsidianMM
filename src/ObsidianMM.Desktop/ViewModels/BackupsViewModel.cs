@@ -22,14 +22,19 @@ public sealed class SnapshotRow
 
     public string Label => Snapshot.Label;
 
-    public string Details => string.Create(CultureInfo.CurrentCulture,
-        $"{Snapshot.CreatedUtc.ToLocalTime():g} · {Snapshot.FileCount} file(s) · {ByteSize.Format(Snapshot.TotalBytes)} · ")
-        + Snapshot.Kind switch
-        {
-            SnapshotKind.BeforeRestore => "taken before a restore",
-            SnapshotKind.BeforeLaunch => "taken before launching",
-            _ => "made by you",
-        }
+    public string CreatedText => Snapshot.CreatedUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+
+    public string KindText => Snapshot.Kind switch
+    {
+        SnapshotKind.BeforeRestore => "Before a restore",
+        SnapshotKind.BeforeLaunch => "Before launch",
+        _ => "Manual backup",
+    };
+
+    public string SizeText => string.Create(CultureInfo.CurrentCulture,
+        $"{Snapshot.FileCount} file(s) · {ByteSize.Format(Snapshot.TotalBytes)}");
+
+    public string Details => $"{CreatedText} · {SizeText} · {KindText}"
         + (Snapshot.Pinned ? " · Pinned: never removed automatically" : string.Empty);
 
     public string PinText => Snapshot.Pinned ? "Unpin" : "Pin";
@@ -86,7 +91,10 @@ public sealed class BackupsViewModel : ObservableObject
     /// <summary>U05: which saves change, what was checked, and that the current saves are kept first.</summary>
     public SafetyConfirmation? RestoreConfirmation => _preview is null
         ? null
-        : SafetyConfirmation.ForRestore(PreviewTitle, _preview.Replaced.Count, _preview.Added.Count, _preview.Removed.Count, _preview.Problems);
+        : SafetyConfirmation.ForRestore(PreviewTitle, _preview.Replaced.Count, _preview.Added.Count, _preview.Removed.Count,
+            _preview.Problems, _preview.ResolvesPendingRestore);
+
+    public string RestoreActionText => _preview?.ResolvesPendingRestore == true ? "Return to pre-restore saves" : "Restore these saves";
 
     public bool HasPendingDelete => _pendingDelete is not null;
 
@@ -94,7 +102,9 @@ public sealed class BackupsViewModel : ObservableObject
         ? $"Permanently delete \"{row.Label}\" ({row.Snapshot.FileCount} backed-up files)? Your current saves will be kept."
         : string.Empty;
 
-    public string PreviewTitle => _preview is null ? string.Empty : $"Restore \"{_preview.Snapshot.Label}\"?";
+    public string PreviewTitle => _preview is null ? string.Empty
+        : _preview.ResolvesPendingRestore ? $"Recover from \"{_preview.Snapshot.Label}\"?"
+        : $"Restore \"{_preview.Snapshot.Label}\"?";
 
     public string Label
     {
@@ -158,16 +168,17 @@ public sealed class BackupsViewModel : ObservableObject
         }
         else
         {
-            foreach (var snapshot in _saves.List(installation))
+            foreach (var snapshot in _saves.List(installation).OrderByDescending(snapshot => snapshot.CreatedUtc).ThenByDescending(snapshot => snapshot.Id))
             {
                 Snapshots.Add(new SnapshotRow(snapshot, this));
             }
 
             var roots = _saves.Roots(installation);
+            var measuredBytes = roots.Any(root => root.Exists) ? _saves.CurrentBytes(installation) : 0;
             LocationsText = roots.Count == 0
                 ? "ObsidianMM does not know where this game keeps its saves, so save backups are not offered."
                 : "Save locations: " + string.Join("; ", roots.Select(r => $"{r.Description} — {(r.Exists ? "found" : "not found")}"))
-                    + string.Create(CultureInfo.CurrentCulture, $". Current saves: {ByteSize.Format(_saves.CurrentBytes(installation))}.")
+                    + (measuredBytes > 0 ? $". Current saves: {ByteSize.Format(measuredBytes)}." : ".")
                     + " Where this game keeps its saves is not yet confirmed on a real install; every location that exists is backed up.";
         }
 
@@ -358,6 +369,7 @@ public sealed class BackupsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasPreview));
         OnPropertyChanged(nameof(PreviewTitle));
         OnPropertyChanged(nameof(RestoreConfirmation));
+        OnPropertyChanged(nameof(RestoreActionText));
         ConfirmRestoreCommand.NotifyCanExecuteChanged();
         CancelRestoreCommand.NotifyCanExecuteChanged();
     }

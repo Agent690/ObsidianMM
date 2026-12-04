@@ -46,6 +46,10 @@ Found on 2026-12-03 by reading all 53 CI screenshots of `main` at 14813c9 (run 4
 
 The Frameworks page displayed official GitHub links that the browser launcher silently refused. A game with no known layouts could still offer the archive shortcut. U08 limits the shortcut to offered layouts and allows only the declared framework homepages alongside existing Nexus Mods URLs. See [test evidence](TEST_MATRIX.md#u08-frameworks-and-profiles).
 
+## Obsidian Glass V2 — U09 Backups and Diagnostics
+
+The restore confirmation promised a fresh backup even when finishing interrupted-restore recovery uses an existing snapshot. Current-save measurement could also show zero after a failed measurement. The preview now distinguishes ordinary restore, blocked or unchanged plans, and pending recovery. The current-save size is omitted when the measurement has no positive result. See [test evidence](TEST_MATRIX.md#u09-backups-and-diagnostics).
+
 ## Obsidian Glass V2 — U10 Settings
 
 The Settings page had no read-only summary of required protections and no preference for interface detail. U10 adds both through the Settings view and the existing appearance storage. [Test evidence](TEST_MATRIX.md#u10-settings) covers legacy preferences and confirms the safety panel has no switches.
