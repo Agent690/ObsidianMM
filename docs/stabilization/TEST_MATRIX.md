@@ -1,10 +1,5 @@
 # Test matrix
 
-## BUG-036 NuGet scan errors
-
-- Before: [Windows run 47417230828](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828) deliberately simulated exit 17 with parseable JSON. The old step printed its no-advisories message before the regression assertion failed.
-- The normal CI command is `dotnet list ObsidianMM.slnx package --vulnerable --include-transitive --format json`. Normal Windows run pending.
-
 ## Security council follow-up: MSIX bundles
 
 - Regression case adds the inert path `Mod\package.MSIXBUNDLE` to `FileTypePolicyTests.Installers_and_scripts_are_blocked`.
@@ -565,6 +560,11 @@ glass is now solid with effects on too, which is the requested change. Screensho
   `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore`.
   Locked restore, format and Release cross-build passed on Linux with zero build warnings or errors. Core reported 199 passes and Integration reported 599. The Windows-only lease assertions and Desktop tests were not run locally.
 - B3 retains the existing timeout refusal if cancellation cannot stop the worker. This preserves the message about incomplete shutdown and retained staging.
+
+## BUG-036 NuGet scan errors
+
+- Before: [Windows run 47417230828](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828) deliberately simulated exit 17 with parseable JSON. The old step printed its no-advisories message before the regression assertion failed.
+- The normal CI command is `dotnet list ObsidianMM.slnx package --vulnerable --include-transitive --format json`. [Windows run 47418014926](https://github.com/Agent690/ObsidianMM/actions/runs/47418014926) passed the normal scanner, all 1,385 tests and packaging checks.
 
 ## CQA-04: Codex's step-2 tickets (#66, #67, #68, merged 2026-12-02)
 

@@ -1,10 +1,5 @@
 # Bug tracker (stabilization)
 
-## BUG-036 NuGet scan errors
-
-- `.github/workflows/release-build.yml` accepted a report from a failed NuGet scanner and could print that no vulnerabilities were found. A forced scanner exit 17 with parseable JSON reproduced the misleading output in [Windows run 47417230828](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828).
-- Capture the native exit code before parsing. Require valid report JSON with checked projects and preserve the High/Critical threshold.
-
 ## Security council follow-up: MSIX bundles
 
 The installer extension filter covered `.msix` and `.appxbundle` but did not include `.msixbundle`, which fell through as data. Added the bundle extension to the case-insensitive blocked set used during archive staging. The existing installer policy theory now covers this extension.
@@ -100,6 +95,11 @@ The Settings page had no read-only summary of required protections and no prefer
 |---|---|---|---|---|---|---|
 | BUG-013 | Low | Archive staging | An unavailable mutex caused extraction to throw without reporting retained staging. The existing retained-staging message gave no cleanup timing. | `ArchiveStager.cs`, `ArchiveWorker.cs`, `ArchiveCheckViewModel.cs` | Windows tests reproduced the refusal and message failures. [Before 46939238293](https://github.com/Agent690/ObsidianMM/actions/runs/46939238293) | Use a session-local mutex and preserve the refusal state through the worker. Startup retries cleanup once staging is free. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
 | RISK-013 | Low | Archive staging | A session-local mutex cannot coordinate staging cleanup between Windows sessions sharing the same library. | Windows file-lease fixture in `ArchiveStagerTests` | Fixture models an independently held file lease. Two interactive sessions and older app versions were not tested. | A Windows filesystem lease protects updated workers and cleanup processes across sessions. Older builds use the global mutex only. [After 46940096005](https://github.com/Agent690/ObsidianMM/actions/runs/46940096005) |
+
+## BUG-036 NuGet scan errors
+
+- `.github/workflows/release-build.yml` accepted a report from a failed NuGet scanner and could print that no vulnerabilities were found. A forced scanner exit 17 with parseable JSON reproduced the misleading output in [Windows run 47417230828](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828).
+- Capture the native exit code before parsing. Require valid report JSON with checked projects and preserve the High/Critical threshold. [Normal Windows CI passed.](https://github.com/Agent690/ObsidianMM/actions/runs/47418014926)
 
 ## CQA-04 (2026-12-02, Codex: #66, #67, #68)
 
