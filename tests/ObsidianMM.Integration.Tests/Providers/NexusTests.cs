@@ -20,7 +20,7 @@ public sealed class NexusTests : StorageFixture
     private const string Cdn = "https://cf-files.nexus-cdn.com/files/123/Cloak.zip?md5=abc&expires=1";
     private static readonly byte[] Archive = Encoding.UTF8.GetBytes("PK fake archive bytes for testing only");
 
-    private readonly FaultyHttp _http = new();
+    private readonly FakeHttp _http = new();
     private readonly FakeSecrets _secrets = new();
     private readonly FakeClock _clock = new(DateTimeOffset.Parse("2026-11-30T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
     private readonly SqliteDownloadJobStore _jobs;
@@ -603,7 +603,7 @@ public sealed class NexusTests : StorageFixture
     public async Task A_stalled_download_stops_after_the_read_timeout_and_keeps_what_arrived()
     {
         var partial = Path.Combine(Root, "stall.part");
-        using var http = new HttpClient(FaultyHttp.Streamed(() => new SlowStream(total: 256 * 1024, stallAfter: 64 * 1024), 256 * 1024)); // as the app uses it
+        using var http = new HttpClient(new StreamHandler(() => new SlowStream(total: 256 * 1024, stallAfter: 64 * 1024), 256 * 1024)); // as the app uses it
         var downloader = new SafeDownloader(http, SafeDownloader.NexusHosts, 1024 * 1024, readTimeout: TimeSpan.FromSeconds(1));
         using var testLimit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
 
@@ -618,7 +618,7 @@ public sealed class NexusTests : StorageFixture
     public async Task A_download_is_streamed_so_the_size_limit_stops_it_early()
     {
         var body = new SlowStream(total: 64L * 1024 * 1024, stallAfter: long.MaxValue);
-        using var http = new HttpClient(FaultyHttp.Streamed(() => body, length: null)); // as the app uses it
+        using var http = new HttpClient(new StreamHandler(() => body, length: null)); // as the app uses it
         var downloader = new SafeDownloader(http, SafeDownloader.NexusHosts, maxBytes: 1024 * 1024);
 
         await Assert.ThrowsAsync<DownloadException>(() =>
@@ -720,6 +720,82 @@ public sealed class NexusTests : StorageFixture
     }
 
     // ───────────────────────────── Fakes ─────────────────────────────
+
+    private sealed record Sent(string Uri, Dictionary<string, string> Headers, long? RangeFrom)
+    {
+        public string? Header(string name) => Headers.TryGetValue(name, out var v) ? v : null;
+    }
+
+    private sealed class FakeHttp : HttpMessageHandler
+    {
+        public Func<HttpRequestMessage, HttpResponseMessage>? Route { get; set; }
+
+        public List<Sent> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(new Sent(
+                request.RequestUri!.AbsoluteUri,
+                request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value), StringComparer.OrdinalIgnoreCase),
+                request.Headers.Range?.Ranges.FirstOrDefault()?.From));
+            return Task.FromResult(Route?.Invoke(request) ?? new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
+
+    /// <summary>Serves one streamed body for every request, the way a CDN does.</summary>
+    private sealed class StreamHandler(Func<Stream> body, long? length) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(body()) };
+            response.Content.Headers.ContentLength = length;
+            return Task.FromResult(response);
+        }
+    }
+
+    /// <summary>Zero bytes up to <c>total</c>; after <c>stallAfter</c> bytes it sends nothing until cancelled.</summary>
+    private sealed class SlowStream(long total, long stallAfter) : Stream
+    {
+        public long Served { get; private set; }
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position { get => Served; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Only asynchronous reads are expected.");
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (Served >= stallAfter)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            var count = (int)Math.Min(buffer.Length, Math.Min(total, stallAfter) - Served);
+            buffer.Span[..count].Clear();
+            Served += count;
+            return count;
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
 
     private sealed class FakeSecrets : Core.Storage.ISecretStore
     {
