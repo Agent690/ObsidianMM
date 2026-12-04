@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ObsidianMM.Core.Compatibility;
 
 /// <summary>How a compatibility check came out, from best to worst.</summary>
@@ -74,7 +76,7 @@ public sealed record CompatibilityReport(DateTimeOffset CheckedUtc, IReadOnlyLis
         {
             if (count > 0)
             {
-                parts.Add(count.ToString(System.Globalization.CultureInfo.CurrentCulture) + " " + label);
+                parts.Add(count.ToString(CultureInfo.CurrentCulture) + " " + label);
             }
         }
     }
