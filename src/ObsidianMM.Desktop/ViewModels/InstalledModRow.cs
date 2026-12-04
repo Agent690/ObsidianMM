@@ -1,9 +1,11 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Core.Compatibility;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Updates;
+using ObsidianMM.Desktop.Controls;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
@@ -13,7 +15,24 @@ public sealed record InstalledRowInfo(
     bool CanMarkWorks,
     UpdateCheckResult? Update,
     long? SwitchFromVersionId,
-    LinkedVersion? Linked);
+    LinkedVersion? Linked,
+    ModCompatibility? Compatibility = null);
+
+/// <summary>One compatibility check as a line on screen: a status pill, what was found and what to do.</summary>
+public sealed class CompatibilityLine(CompatibilityCheck check)
+{
+    public CompatibilityCheck Check { get; } = check;
+
+    public string Text => Check.Text;
+
+    public string? Fix => Check.Fix;
+
+    public bool HasFix => !string.IsNullOrEmpty(Check.Fix);
+
+    public StatusKind Kind => InstalledModRow.KindOf(Check.Level);
+
+    public string Label => InstalledModRow.LabelOf(Check.Level);
+}
 
 /// <summary>One installed mod version in the list, with its own actions.</summary>
 public sealed class InstalledModRow : ObservableObject
@@ -30,6 +49,7 @@ public sealed class InstalledModRow : ObservableObject
         RepairCommand = new AsyncRelayCommand(() => act(LifecycleAction.Repair, mod.ModVersionId));
         PinCommand = new RelayCommand(() => owner?.TogglePin(this), () => owner is not null);
         WorksCommand = new RelayCommand(() => owner?.MarkWorks(this), () => owner is not null && Info.CanMarkWorks);
+        BrokenCommand = new RelayCommand(() => owner?.MarkBroken(this), () => owner is not null && Info.CanMarkWorks);
         SwitchCommand = new AsyncRelayCommand(() => owner?.SwitchToAsync(this) ?? Task.CompletedTask, () => owner is not null && Info.SwitchFromVersionId is not null);
         GetUpdateCommand = new RelayCommand(() => owner?.GetUpdate(this), () => owner is not null && Info.Update?.Status == UpdateStatus.UpdateAvailable);
         OpenPageCommand = new RelayCommand(() => owner?.OpenPage(this), () => owner is not null && Info.Linked is not null);
@@ -52,18 +72,35 @@ public sealed class InstalledModRow : ObservableObject
     public string Details => string.Create(CultureInfo.CurrentCulture,
         $"{(Mod.Enabled ? "Enabled" : "Disabled")}{(Mod.Pinned ? " · Pinned" : string.Empty)} · {Mod.FileCount} file(s) · {Mod.OriginalFileName}");
 
-    public string? CompatibilityText => Info.CompatibilityText;
+    /// <summary>The compatibility check's worst finding for this mod, or the "It works in game" note without a checker.</summary>
+    public string? CompatibilityText => Info.Compatibility?.Summary ?? Info.CompatibilityText;
 
-    public bool HasCompatibilityText => !string.IsNullOrEmpty(Info.CompatibilityText);
+    public bool HasCompatibilityText => !string.IsNullOrEmpty(CompatibilityText);
 
-    // Compatibility check: placeholders until the implementation (tests first).
-    public ObsidianMM.Desktop.Controls.StatusKind CompatibilityKind => ObsidianMM.Desktop.Controls.StatusKind.Neutral;
+    public StatusKind CompatibilityKind => KindOf(Info.Compatibility?.Level ?? CompatibilityLevel.Unknown);
 
-    public string CompatibilityLabel => string.Empty;
+    public string CompatibilityLabel => Info.Compatibility is { } c ? LabelOf(c.Level) : string.Empty;
 
-    public bool HasCompatibilityLevel => false;
+    public bool HasCompatibilityLevel => Info.Compatibility is not null;
 
-    public IRelayCommand BrokenCommand { get; } = new RelayCommand(() => { }, () => false);
+    /// <summary>Records that this version doesn't work on the current game build (evidence only; nothing is disabled).</summary>
+    public IRelayCommand BrokenCommand { get; }
+
+    internal static StatusKind KindOf(CompatibilityLevel level) => level switch
+    {
+        CompatibilityLevel.Ok => StatusKind.Success,
+        CompatibilityLevel.Warning => StatusKind.Warning,
+        CompatibilityLevel.Blocked => StatusKind.Error,
+        _ => StatusKind.Neutral,
+    };
+
+    internal static string LabelOf(CompatibilityLevel level) => level switch
+    {
+        CompatibilityLevel.Ok => "OK",
+        CompatibilityLevel.Warning => "Warning",
+        CompatibilityLevel.Blocked => "Blocked",
+        _ => "Not confirmed",
+    };
 
     public string? UpdateText => Info.Update?.Message;
 

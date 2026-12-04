@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
+                    xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels"
+                    xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls">
   <!-- My Mods (Phases 06–14): archive check, verification, installed mods, lifecycle plans and the install preview. -->
   <DataTemplate DataType="{x:Type vm:MyModsViewModel}">
     <DockPanel>
@@ -149,6 +150,27 @@
             <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisibility}}" />
 
+            <!-- Compatibility check: the game build, what each mod needs, its files, framework versions, and this PC. Read only. -->
+            <DockPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
+              <Button DockPanel.Dock="Left" Content="Check compatibility" Command="{Binding CheckCompatibilityCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,12,0"
+                      ToolTip="Checks each mod against this game build, what it needs, its files and the framework versions confirmed on this build. Changes nothing." />
+              <TextBlock Text="{Binding CompatibilitySummary}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                         AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasCompatibilitySummary, Converter={StaticResource BoolToVisibility}}" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding SystemChecks}" Focusable="False" Margin="0,6,0,0" AutomationProperties.Name="This PC"
+                          Visibility="{Binding HasCompatibilitySummary, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:CompatibilityLine}">
+                  <ctl:StatusPill Kind="{Binding Kind}" Text="{Binding Text}" Margin="0,0,6,6" ToolTip="{Binding Fix}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <!-- S09: search appears once a game has ten or more installed mods; the list shows at most 200 rows -->
             <TextBox Style="{StaticResource InputTextBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
                      AutomationProperties.Name="Search installed mods by name, version or archive file name"
@@ -268,6 +290,8 @@
                         <MenuItem Header="{Binding PinText}" Command="{Binding PinCommand}" />
                         <MenuItem Header="It works in game" Command="{Binding WorksCommand}"
                                   Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
+                        <MenuItem Header="Doesn't work in game" Command="{Binding BrokenCommand}"
+                                  Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
                         <MenuItem Header="Mod page" Command="{Binding OpenPageCommand}"
                                   Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
                         <Separator />
@@ -294,13 +318,18 @@
                         <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"
                                    Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                   Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
+                        <DockPanel Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}">
+                          <ctl:StatusPill DockPanel.Dock="Left" Kind="{Binding CompatibilityKind}" Text="{Binding CompatibilityLabel}" Margin="0,2,8,2"
+                                          VerticalAlignment="Center" Visibility="{Binding HasCompatibilityLevel, Converter={StaticResource BoolToVisibility}}" />
+                          <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
                         <WrapPanel Margin="0,2,0,0">
                           <Button Content="Details" Command="{Binding ShowDetailsCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
                                   AutomationProperties.Name="{Binding Name, StringFormat=Details of {0}}" />
                           <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0" />
                           <Button Content="It works in game" Command="{Binding WorksCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
+                                  Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
+                          <Button Content="Doesn't work in game" Command="{Binding BrokenCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
                                   Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
                           <Button Content="Mod page" Command="{Binding OpenPageCommand}" Style="{StaticResource LinkButton}"
                                   Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
@@ -349,6 +378,24 @@
                              Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
                   <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <!-- Compatibility: every check of this mod, with what to do (DetailsCompatibility lives on the list, not the row). -->
+                <StackPanel Visibility="{Binding HasDetailsCompatibility, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="Compatibility" Style="{StaticResource SectionTitleText}" Margin="0,10,0,2" />
+                  <ItemsControl ItemsSource="{Binding DetailsCompatibility}" Focusable="False" AutomationProperties.Name="Compatibility checks of this mod">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="{x:Type vm:CompatibilityLine}">
+                        <DockPanel Margin="0,3">
+                          <ctl:StatusPill DockPanel.Dock="Left" Kind="{Binding Kind}" Text="{Binding Label}" Margin="0,0,8,0" VerticalAlignment="Top" />
+                          <StackPanel>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding Fix}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Visibility="{Binding HasFix, Converter={StaticResource BoolToVisibility}}" />
+                          </StackPanel>
+                        </DockPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
                 <!-- The files of this mod, inside the card (DetailsFiles lives on the list, not the row). -->
                 <StackPanel>

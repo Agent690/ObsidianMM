@@ -60,7 +60,8 @@ public sealed class InstallPreviewViewModel : ObservableObject
 
     /// <param name="checkedPath">The archive the page last checked, which the preview installs from.</param>
     /// <param name="installedChanged">Called after an install, so the installed-mods list shows it.</param>
-    private readonly ICompatibilityChecker? _compatibility; // U-compat placeholder until the implementation (tests first).
+    private readonly ICompatibilityChecker? _compatibility;
+    private string? _installCompatibility;
 
     internal InstallPreviewViewModel(
         MyModsContext context,
@@ -130,7 +131,29 @@ public sealed class InstallPreviewViewModel : ObservableObject
             _preview.Plan,
             _preview.RegistersOnly,
             _preview.Decision.Blockers,
-            _preview.IsDryRunOnly);
+            _preview.IsDryRunOnly) with { Compatibility = _installCompatibility };
+
+    // What the compatibility check knows about this archive: a framework is compared with the versions confirmed on this build.
+    private string? InstallCompatibility(InstallPreview preview)
+    {
+        var installation = _context.ActiveGame.ActiveInstallation;
+        if (_compatibility is null || installation is null)
+        {
+            return null;
+        }
+
+        var targets = preview.Plan?.Steps.Select(s => s.RelativePath).ToList() ?? preview.Files.Select(f => f.TargetRelativePath).ToList();
+        var game = new LifecycleGame(installation.Id, installation.RootPath, _verification.ResolveProfile(installation));
+        try
+        {
+            return _compatibility.ForNewFiles(game, targets, _verification.Status)?.Text
+                ?? "New on this PC: not confirmed on this game build until you check it in game.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return "The compatibility check could not finish: " + ex.Message;
+        }
+    }
 
     public bool HasReviewItems => ReviewItems.Count > 0;
 
@@ -434,6 +457,7 @@ public sealed class InstallPreviewViewModel : ObservableObject
 
     private void ShowPreview(InstallPreview preview)
     {
+        _installCompatibility = InstallCompatibility(preview);
         PlanLines.Clear();
         Blockers.Clear();
         ReviewItems.Clear();
@@ -540,6 +564,7 @@ public sealed class InstallPreviewViewModel : ObservableObject
 
         _session = null;
         _preview = null;
+        _installCompatibility = null;
         VariantChoices.Clear();
         FileChoices.Clear();
         PlanLines.Clear();

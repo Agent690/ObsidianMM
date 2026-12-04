@@ -145,8 +145,32 @@ public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? t
         command.ExecuteNonQuery();
     }
 
-    // Placeholder until the implementation (tests first).
-    public IReadOnlyList<ConfirmedVersion> ListForBuild(long installationId, string gameBuild) => [];
+    public IReadOnlyList<ConfirmedVersion> ListForBuild(long installationId, string gameBuild)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        // Evidence keeps a version's row (SqliteModRepository never discards a version with evidence), so names survive uninstall.
+        command.CommandText = """
+            SELECT e.mod_version_id, m.name, v.version_label, e.state
+              FROM CompatibilityEvidence e
+              JOIN ModVersions v ON v.id = e.mod_version_id
+              JOIN Mods m ON m.id = v.mod_id
+             WHERE e.installation_id = $i AND e.game_build = $b
+               AND e.id = (SELECT MAX(id) FROM CompatibilityEvidence x
+                            WHERE x.mod_version_id = e.mod_version_id AND x.installation_id = $i AND x.game_build = $b)
+             ORDER BY e.id;
+            """;
+        command.Parameters.AddWithValue("$i", installationId);
+        command.Parameters.AddWithValue("$b", gameBuild);
+        using var reader = command.ExecuteReader();
+        var list = new List<ConfirmedVersion>();
+        while (reader.Read())
+        {
+            list.Add(new ConfirmedVersion(reader.GetInt64(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), ParseState(reader.GetString(3))));
+        }
+
+        return list;
+    }
 
     public IReadOnlyList<CompatibilityRecord> ListLatest(long installationId)
     {

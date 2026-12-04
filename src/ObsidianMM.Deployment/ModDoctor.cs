@@ -1,4 +1,5 @@
 using System.Globalization;
+using ObsidianMM.Core.Compatibility;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Downloads;
@@ -52,7 +53,6 @@ public sealed class ModDoctor(
     private DoctorReport Examine(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification)
     {
         var findings = new List<DoctorFinding>();
-        _ = checker; // U-compat placeholder until the implementation (tests first).
         var installed = mods.ListInstalled(game.InstallationId).Where(m => m.Name != GameVerificationService.ProbeModName).ToList();
         var enabled = installed.Where(m => m.Enabled).ToList();
         var allFiles = mods.GetInstalledFiles(game.InstallationId); // one read for all mods (S09)
@@ -151,6 +151,33 @@ public sealed class ModDoctor(
                 findings.Add(new DoctorFinding("compatibility-unknown", FindingSeverity.Info,
                     string.Create(CultureInfo.CurrentCulture, $"{unconfirmed} enabled mod(s) are not confirmed on this game build"),
                     "Nobody has confirmed yet that these work on this build. That is normal for new mods.", [], FindingAction.OpenMyMods, null));
+            }
+        }
+
+        // 5b. The compatibility check: enabled mods you marked as not working, and framework versions other than the ones
+        // confirmed on this build. Warnings only: what blocks launch is already above (requirements, files, recovery).
+        if (checker is not null && enabled.Count > 0)
+        {
+            var report = checker.Check(game, installation, verification, includeFiles: false);
+            var enabledIds = enabled.Select(m => m.ModVersionId).ToHashSet();
+            List<(string Name, CompatibilityCheck Check)> Flagged(string id) => report.Mods.Where(m => enabledIds.Contains(m.ModVersionId))
+                .SelectMany(m => m.Checks.Where(c => c.Id == id).Select(c => (Name: m.Name, Check: c))).ToList();
+
+            var marked = Flagged("build-broken");
+            if (marked.Count > 0)
+            {
+                findings.Add(new DoctorFinding("compatibility-broken", FindingSeverity.Warning, "Enabled mods are marked as not working on this game build",
+                    "You recorded that these mods don't work on the current game build. They may crash the game or do nothing.",
+                    Evidence(marked.Select(m => m.Name)), FindingAction.OpenMyMods, "Disable them on My Mods, or look for versions made for this game build."));
+            }
+
+            var versions = Flagged("version-other");
+            if (versions.Count > 0)
+            {
+                findings.Add(new DoctorFinding("framework-version", FindingSeverity.Warning, "A framework version that isn't confirmed on this game build is enabled",
+                    "Another version of this framework is the one confirmed on this game build. A framework that doesn't match the game build is a common cause of crashes at start.",
+                    Evidence(versions.Select(m => $"{m.Name}: {m.Check.Text}")), FindingAction.OpenMyMods,
+                    "Check it in game and choose \"It works in game\", or go back to the confirmed version."));
             }
         }
 

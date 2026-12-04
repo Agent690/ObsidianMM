@@ -1,8 +1,10 @@
+using System.Globalization;
 using ObsidianMM.Core.Compatibility;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Profiles;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Core.Updates;
 
 namespace ObsidianMM.Deployment;
@@ -17,7 +19,13 @@ public interface ICompatibilityChecker
     CompatibilityCheck? ForNewFiles(LifecycleGame game, IReadOnlyCollection<string> targets, VerificationStatus? verification);
 }
 
-/// <summary>Placeholder until the implementation (tests first).</summary>
+/// <summary>
+/// The compatibility check: each installed mod against the game build (your "It works in game" and "Doesn't work in game"
+/// notes), what it needs (its framework and declared requirements), its files, and the framework versions confirmed on this
+/// build; and this PC. It only reports evidence ObsidianMM has: nothing here claims a mod works without a confirmation, and
+/// nothing is enabled, disabled or blocked by it. Missing requirements are already refused by the lifecycle planner and
+/// block launch through Mod Doctor; this check shows them per mod.
+/// </summary>
 public sealed class CompatibilityChecker(
     IModRepository mods,
     IModLifecycle lifecycle,
@@ -26,9 +34,241 @@ public sealed class CompatibilityChecker(
     IModRelationStore? relations = null,
     TimeProvider? time = null) : ICompatibilityChecker
 {
-    public CompatibilityReport Check(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification, bool includeFiles) =>
-        new((time ?? TimeProvider.System).GetUtcNow(), [], []);
+    private const int MaxPathsShown = 3;
+    private const string ConfirmFix = "After you check it in game, choose \"It works in game\".";
+    private const string VerifyFix = "Run the verification check on My Mods.";
 
-    public CompatibilityCheck? ForNewFiles(LifecycleGame game, IReadOnlyCollection<string> targets, VerificationStatus? verification) =>
-        mods is null || lifecycle is null || system is null || compatibility is null || relations is null ? null : null;
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    public CompatibilityReport Check(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification, bool includeFiles)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(installation);
+        var installed = mods.ListInstalled(game.InstallationId).Where(m => m.Name != GameVerificationService.ProbeModName).ToList();
+        var files = mods.GetInstalledFiles(game.InstallationId);
+        var roles = installed.ToDictionary(m => m.ModVersionId, m => DeployRoots.Role(game.Profile, files.GetValueOrDefault(m.ModVersionId, []).Select(f => f.TargetRelativePath)));
+        var build = verification?.CurrentFingerprint;
+        var records = compatibility?.ListLatest(game.InstallationId).ToDictionary(r => r.ModVersionId) ?? new Dictionary<long, CompatibilityRecord>();
+        IReadOnlyList<ConfirmedVersion> confirmed = build is null || compatibility is null ? [] : compatibility.ListForBuild(game.InstallationId, build);
+        var declared = relations?.List(game.InstallationId) ?? [];
+        var broken = includeFiles
+            ? lifecycle.CheckIntegrity(game).Where(c => c.Health != FileHealth.Ok).GroupBy(c => c.ModVersionId).ToDictionary(g => g.Key, g => g.ToList())
+            : null;
+        var frameworkOf = new Dictionary<long, string?>();
+
+        var list = new List<ModCompatibility>();
+        foreach (var mod in installed)
+        {
+            var checks = new List<CompatibilityCheck> { BuildCheck(mod, build, records) };
+            checks.AddRange(RequirementChecks(game, mod, installed, roles, declared));
+            if (broken is not null && mod.Enabled)
+            {
+                checks.Add(FilesCheck(broken.GetValueOrDefault(mod.ModVersionId), files.GetValueOrDefault(mod.ModVersionId, []).Count));
+            }
+
+            if (roles[mod.ModVersionId].Provides is { } framework)
+            {
+                checks.Add(VersionCheck(game, framework, mod.ModVersionId, build, confirmed, frameworkOf));
+            }
+
+            list.Add(new ModCompatibility(mod.ModVersionId, mod.Name, checks));
+        }
+
+        var enabledCode = installed.Any(m => m.Enabled && roles[m.ModVersionId].IsCode);
+        return new CompatibilityReport(_time.GetUtcNow(), SystemChecks(installation, verification, enabledCode), list);
+    }
+
+    public CompatibilityCheck? ForNewFiles(LifecycleGame game, IReadOnlyCollection<string> targets, VerificationStatus? verification)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ArgumentNullException.ThrowIfNull(targets);
+        if (DeployRoots.Role(game.Profile, targets).Provides is not { } framework)
+        {
+            return null;
+        }
+
+        var build = verification?.CurrentFingerprint;
+        IReadOnlyList<ConfirmedVersion> confirmed = build is null || compatibility is null ? [] : compatibility.ListForBuild(game.InstallationId, build);
+        return VersionCheck(game, framework, null, build, confirmed, []);
+    }
+
+    private static CompatibilityCheck BuildCheck(InstalledMod mod, string? build, Dictionary<long, CompatibilityRecord> records)
+    {
+        if (build is null)
+        {
+            return new("build-not-known", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown,
+                "The game build isn't known until the verification check runs.", VerifyFix);
+        }
+
+        if (!records.TryGetValue(mod.ModVersionId, out var record))
+        {
+            return new("build-unknown", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Not confirmed on this game build yet.", ConfirmFix);
+        }
+
+        if (!string.Equals(record.GameBuild, build, StringComparison.Ordinal))
+        {
+            return record.State == CompatibilityState.Tested
+                ? new("build-earlier", CompatibilityArea.GameBuild, CompatibilityLevel.Warning,
+                    "Confirmed only on an earlier game build. The game has been updated since.", "Check it in game, then choose \"It works in game\" again.")
+                : new("build-unknown", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Not confirmed on this game build yet.", ConfirmFix);
+        }
+
+        return record.State switch
+        {
+            CompatibilityState.Tested => new("build-confirmed", CompatibilityArea.GameBuild, CompatibilityLevel.Ok, "You confirmed it works on this game build."),
+            CompatibilityState.Incompatible => new("build-broken", CompatibilityArea.GameBuild, CompatibilityLevel.Warning,
+                "You marked it as not working on this game build.", "Disable it, or look for a version made for this game build."),
+            _ => new("build-review", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Needs review on this game build.", ConfirmFix),
+        };
+    }
+
+    private static List<CompatibilityCheck> RequirementChecks(
+        LifecycleGame game, InstalledMod mod, List<InstalledMod> installed, Dictionary<long, FrameworkRole> roles, IReadOnlyList<ModRelation> declared)
+    {
+        var checks = new List<CompatibilityCheck>();
+        if (roles[mod.ModVersionId].Requires is { } framework)
+        {
+            var providers = installed.Where(m => roles[m.ModVersionId].Provides?.Id == framework.Id).ToList();
+            var manual = File.Exists(Path.Combine(game.GameRoot, framework.ProxyTarget.Replace('\\', Path.DirectorySeparatorChar)));
+            checks.Add(Need("needs-" + framework.Id, mod, framework.DisplayName, providers, manual,
+                $"Install {framework.DisplayName} from the Frameworks page first."));
+        }
+
+        foreach (var relation in declared.Where(r => r.Kind == ModRelationKind.Requires && r.ModId == mod.ModId))
+        {
+            var providers = installed.Where(m => m.ModId == relation.OtherModId).ToList();
+            var label = providers.FirstOrDefault()?.Name ?? "a mod that is not installed";
+            checks.Add(Need("needs-mod-" + relation.OtherModId.ToString(CultureInfo.InvariantCulture), mod, label, providers, false, $"Install {label} first."));
+        }
+
+        if (mod.Enabled)
+        {
+            foreach (var relation in declared.Where(r => r.Kind == ModRelationKind.Incompatible && (r.ModId == mod.ModId || r.OtherModId == mod.ModId)))
+            {
+                var otherId = relation.ModId == mod.ModId ? relation.OtherModId : relation.ModId;
+                if (installed.FirstOrDefault(m => m.ModId == otherId && m.Enabled) is { } other)
+                {
+                    checks.Add(new("conflict-" + otherId.ToString(CultureInfo.InvariantCulture), CompatibilityArea.Requirements, CompatibilityLevel.Blocked,
+                        $"You marked it as not to be used with {other.Name}, which is enabled.", "Disable one of them on My Mods."));
+                }
+            }
+        }
+
+        if (checks.Count == 0)
+        {
+            checks.Add(new("needs-nothing", CompatibilityArea.Requirements, CompatibilityLevel.Ok, "Needs no framework or other mod."));
+        }
+
+        return checks;
+    }
+
+    private static CompatibilityCheck Need(string id, InstalledMod mod, string label, List<InstalledMod> providers, bool foundOutside, string installFix)
+    {
+        if (providers.Any(p => p.Enabled))
+        {
+            return new(id, CompatibilityArea.Requirements, CompatibilityLevel.Ok, $"Needs {label}: installed and enabled.");
+        }
+
+        if (providers.Count == 0 && foundOutside)
+        {
+            return new(id, CompatibilityArea.Requirements, CompatibilityLevel.Warning,
+                $"Needs {label}. One seems to be installed outside ObsidianMM, so it can't be checked.", installFix);
+        }
+
+        // Enabling a mod whose requirement is not enabled is refused by the planner; an enabled one blocks launch (Mod Doctor).
+        var level = mod.Enabled ? CompatibilityLevel.Blocked : CompatibilityLevel.Warning;
+        return providers.Count > 0
+            ? new(id, CompatibilityArea.Requirements, level, $"Needs {label}, which is not enabled.", $"Enable {label} on My Mods first.")
+            : new(id, CompatibilityArea.Requirements, level, $"Needs {label}, which is not installed.", installFix);
+    }
+
+    private static CompatibilityCheck FilesCheck(List<FileCheck>? broken, int fileCount)
+    {
+        if (broken is { Count: > 0 })
+        {
+            var paths = string.Join(", ", broken.Take(MaxPathsShown).Select(c => c.File.TargetRelativePath)) + (broken.Count > MaxPathsShown ? ", …" : string.Empty);
+            var text = broken.Count == 1
+                ? $"1 file is missing or changed: {paths}."
+                : string.Create(CultureInfo.CurrentCulture, $"{broken.Count} files are missing or changed: {paths}.");
+            return new("files", CompatibilityArea.Files, CompatibilityLevel.Blocked, text, "Use Repair on this mod.");
+        }
+
+        return new("files", CompatibilityArea.Files, CompatibilityLevel.Ok, fileCount == 1
+            ? "Its 1 file is in place and unchanged."
+            : string.Create(CultureInfo.CurrentCulture, $"All {fileCount} files are in place and unchanged."));
+    }
+
+    private CompatibilityCheck VersionCheck(
+        LifecycleGame game, FrameworkProfile framework, long? thisVersion, string? build, IReadOnlyList<ConfirmedVersion> confirmed, Dictionary<long, string?> frameworkOf)
+    {
+        if (build is null)
+        {
+            return new("version-not-known", CompatibilityArea.Versions, CompatibilityLevel.Unknown,
+                $"{framework.DisplayName} versions can't be compared until the verification check runs.", VerifyFix);
+        }
+
+        var good = confirmed.Where(c => c.State == CompatibilityState.Tested && FrameworkOf(game, c.ModVersionId, frameworkOf) == framework.Id).ToList();
+        if (thisVersion is { } id && good.Any(c => c.ModVersionId == id))
+        {
+            return new("version-confirmed", CompatibilityArea.Versions, CompatibilityLevel.Ok, $"This {framework.DisplayName} version is confirmed on this game build.");
+        }
+
+        if (good.Count > 0)
+        {
+            var names = string.Join(" and ", good.Select(c => c.DisplayName).Distinct(StringComparer.Ordinal));
+            var verb = good.Count == 1 ? "is the" : "are the";
+            var noun = good.Count == 1 ? "version" : "versions";
+            return new("version-other", CompatibilityArea.Versions, CompatibilityLevel.Warning,
+                $"{names} {verb} {framework.DisplayName} {noun} confirmed on this game build. This one isn't confirmed yet.",
+                "Check it in game, or go back to a confirmed version.");
+        }
+
+        return new("version-none", CompatibilityArea.Versions, CompatibilityLevel.Unknown,
+            $"No {framework.DisplayName} version is confirmed on this game build yet.", ConfirmFix);
+    }
+
+    // Which framework a version provides, from its recorded files; versions kept for their evidence still have them.
+    private string? FrameworkOf(LifecycleGame game, long modVersionId, Dictionary<long, string?> cache)
+    {
+        if (!cache.TryGetValue(modVersionId, out var id))
+        {
+            id = DeployRoots.Role(game.Profile, mods.GetFiles(modVersionId).Select(f => f.TargetRelativePath)).Provides?.Id;
+            cache[modVersionId] = id;
+        }
+
+        return id;
+    }
+
+    private List<CompatibilityCheck> SystemChecks(KnownInstallation installation, VerificationStatus? verification, bool enabledCode)
+    {
+        var facts = system.Read(installation.RootPath);
+        var checks = new List<CompatibilityCheck>
+        {
+            facts.Is64BitWindows && facts.WindowsVersion.Major >= 10
+                ? new("system-windows", CompatibilityArea.System, CompatibilityLevel.Ok, string.Create(CultureInfo.InvariantCulture, $"64-bit Windows {facts.WindowsVersion}."))
+                : new("system-windows", CompatibilityArea.System, CompatibilityLevel.Blocked,
+                    string.Create(CultureInfo.InvariantCulture, $"ObsidianMM and this game need 64-bit Windows 10 or 11. This PC has Windows {facts.WindowsVersion}.")),
+            verification?.AllowsChanges == true
+                ? new("system-verified", CompatibilityArea.System, CompatibilityLevel.Ok, "This game build passed the verification check on this PC.")
+                : new("system-verified", CompatibilityArea.System, CompatibilityLevel.Warning, "This game build isn't verified on this PC.", VerifyFix),
+        };
+
+        if (enabledCode)
+        {
+            checks.Add(verification?.AllowsFrameworks == true
+                ? new("system-frameworks", CompatibilityArea.System, CompatibilityLevel.Ok, "The framework folder check covers this game build.")
+                : new("system-frameworks", CompatibilityArea.System, CompatibilityLevel.Warning,
+                    "Code mods are enabled, but the framework folder check doesn't cover this game build.", "Run the verification check on My Mods again."));
+        }
+
+        if (facts.GameDriveFreeBytes is { } free)
+        {
+            checks.Add(free < ModDoctor.LowSpaceBytes
+                ? new("system-space", CompatibilityArea.System, CompatibilityLevel.Warning, $"Only {ByteSize.Format(free)} free on the game drive.",
+                    "Free some space before installing mods or backing up saves.")
+                : new("system-space", CompatibilityArea.System, CompatibilityLevel.Ok, $"{ByteSize.Format(free)} free on the game drive."));
+        }
+
+        return checks;
+    }
 }

@@ -2,6 +2,7 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
+using ObsidianMM.Core.Compatibility;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Downloads;
@@ -75,6 +76,13 @@ internal static class ModServices
             sp.GetRequiredService<StoragePaths>(),
             sp.GetRequiredService<ILifecycleHistory>(),
             sp.GetRequiredService<IProviderLinkStore>()));
+        services.AddSingleton<ISystemFacts, WindowsSystemFacts>();
+        services.AddSingleton<ICompatibilityChecker>(sp => new CompatibilityChecker(
+            sp.GetRequiredService<IModRepository>(),
+            sp.GetRequiredService<IModLifecycle>(),
+            sp.GetRequiredService<ISystemFacts>(),
+            sp.GetRequiredService<ICompatibilityStore>(),
+            sp.GetRequiredService<IModRelationStore>()));
         services.AddSingleton<IModDoctor>(sp => new ModDoctor(
             sp.GetRequiredService<IModLifecycle>(),
             sp.GetRequiredService<IModRepository>(),
@@ -84,7 +92,8 @@ internal static class ModServices
             sp.GetRequiredService<IModRelationStore>(),
             sp.GetRequiredService<ICompatibilityStore>(),
             sp.GetRequiredService<IDownloadJobStore>(),
-            sp.GetRequiredService<ISaveBackups>()));
+            sp.GetRequiredService<ISaveBackups>(),
+            checker: sp.GetRequiredService<ICompatibilityChecker>()));
         return services;
     }
 }
