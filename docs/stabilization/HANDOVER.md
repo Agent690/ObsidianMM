@@ -60,7 +60,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 
 - **Branch and baseline:** `ui/u13-dpi-perf` from `31ec12c` after U12 merged. [PR #111](https://github.com/Agent690/ObsidianMM/pull/111).
 - **Changed:** `MainWindow.xaml` wraps the shell header and status fields and fits switchers, the command palette and Task Center to the available space. `Views/PageView.xaml` uses a smaller heading gap when the sidebar is compact. `Harness/ShellHarness*.cs` adds fixed-pixel viewport screenshots and shell bounds checks.
-- **Status:** HOLD for Windows CI, screenshot review and the owner’s Windows display and performance run. See [TEST_MATRIX.md](TEST_MATRIX.md#u13-dpi-and-performance).
+- **Status:** Windows CI and the simulated DPI screenshot review passed on `fa20823`. HOLD for the owner’s Windows display and reference-PC performance run. See [TEST_MATRIX.md](TEST_MATRIX.md#u13-dpi-and-performance).
 
 ## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 
