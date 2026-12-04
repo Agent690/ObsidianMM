@@ -104,8 +104,19 @@
               <TextBlock Text="Game" Style="{StaticResource CaptionText}" Margin="0,0,6,0"
                          Visibility="{Binding IsHeaderCondensed, Converter={StaticResource InverseBoolToVisibility}}" />
               <TextBlock Text="{Binding GameContextText}" FontSize="14" FontWeight="SemiBold" TextWrapping="NoWrap"
-                         MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                         Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding GameContextText}" />
+                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding GameContextText}">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="MaxWidth" Value="180" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsHeaderCondensed}" Value="True">
+                        <Setter Property="MaxWidth" Value="135" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
               <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="14" Margin="8,0,0,0" />
             </StackPanel>
           </Button>
@@ -118,8 +129,19 @@
               <TextBlock Text="Profile" Style="{StaticResource CaptionText}" Margin="0,0,6,0"
                          Visibility="{Binding IsHeaderCondensed, Converter={StaticResource InverseBoolToVisibility}}" />
               <TextBlock Text="{Binding ActiveProfileText}" FontSize="14" FontWeight="SemiBold" TextWrapping="NoWrap"
-                         MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                         Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding ActiveProfileText}" />
+                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                         Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding ActiveProfileText}">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="MaxWidth" Value="150" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsHeaderCondensed}" Value="True">
+                        <Setter Property="MaxWidth" Value="75" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
               <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="14" Margin="8,0,0,0" />
             </StackPanel>
           </Button>
@@ -146,7 +168,8 @@
                   AutomationProperties.Name="{Binding TasksButtonText}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE9D5;" Style="{StaticResource IconText}" FontSize="14" Margin="0,0,8,0" />
-              <TextBlock Text="{Binding TasksButtonText}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding TasksButtonText}" VerticalAlignment="Center"
+                         Visibility="{Binding IsHeaderCondensed, Converter={StaticResource InverseBoolToVisibility}}" />
             </StackPanel>
           </Button>
 
