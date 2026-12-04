@@ -99,9 +99,10 @@
           <Button Style="{StaticResource SubtleButton}" Padding="10,4" Margin="0,3,8,3" VerticalAlignment="Center"
                   Command="{Binding OpenGameSwitcherCommand}"
                   ToolTip="Choose the game every page works on"
-                  AutomationProperties.Name="Switch game">
+                  AutomationProperties.Name="Switch game" AutomationProperties.HelpText="{Binding GameContextText}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Game" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+              <TextBlock Text="Game" Style="{StaticResource CaptionText}" Margin="0,0,6,0"
+                         Visibility="{Binding IsHeaderCondensed, Converter={StaticResource InverseBoolToVisibility}}" />
               <TextBlock Text="{Binding GameContextText}" FontSize="14" FontWeight="SemiBold" TextWrapping="NoWrap"
                          MaxWidth="180" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                          Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding GameContextText}" />
@@ -112,9 +113,10 @@
           <Button Style="{StaticResource SubtleButton}" Padding="10,4" Margin="0,3,8,3" VerticalAlignment="Center"
                   Command="{Binding OpenProfileSwitcherCommand}"
                   ToolTip="Choose a profile: the switch is shown on My Mods before anything changes"
-                  AutomationProperties.Name="Switch profile">
+                  AutomationProperties.Name="Switch profile" AutomationProperties.HelpText="{Binding ActiveProfileText}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Profile" Style="{StaticResource CaptionText}" Margin="0,0,6,0" />
+              <TextBlock Text="Profile" Style="{StaticResource CaptionText}" Margin="0,0,6,0"
+                         Visibility="{Binding IsHeaderCondensed, Converter={StaticResource InverseBoolToVisibility}}" />
               <TextBlock Text="{Binding ActiveProfileText}" FontSize="14" FontWeight="SemiBold" TextWrapping="NoWrap"
                          MaxWidth="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                          Foreground="{DynamicResource TextPrimaryBrush}" ToolTip="{Binding ActiveProfileText}" />
@@ -131,7 +133,8 @@
                   AutomationProperties.Name="Search or run a command (Ctrl+K)">
             <DockPanel LastChildFill="True">
               <TextBlock DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14" />
-              <TextBlock DockPanel.Dock="Right" Text="Ctrl+K" Style="{StaticResource CaptionText}" Margin="12,0,0,0" />
+              <TextBlock DockPanel.Dock="Right" Text="Ctrl+K" Style="{StaticResource CaptionText}" Margin="12,0,0,0"
+                         Visibility="{Binding IsHeaderCondensed, Converter={StaticResource InverseBoolToVisibility}}" />
               <TextBlock Text="Search" Margin="8,0,0,0" Style="{StaticResource CaptionText}"
                          TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
             </DockPanel>

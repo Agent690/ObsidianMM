@@ -21,12 +21,14 @@
           </Style>
         </StackPanel.Style>
         <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleText}"
-                   AutomationProperties.HeadingLevel="Level1" />
-        <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                   AutomationProperties.HeadingLevel="Level1" AutomationProperties.HelpText="{Binding Summary}"
+                   ToolTip="{Binding Summary}" />
+        <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                   Visibility="{Binding DataContext.IsHeaderCondensed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}" />
       </StackPanel>
 
       <!-- Working page content -->
-      <ContentControl Grid.Row="1" Content="{Binding Body}" Focusable="False"
+      <ContentControl x:Name="PageBody" Grid.Row="1" Content="{Binding Body}" Focusable="False"
                       Visibility="{Binding HasBody, Converter={StaticResource BoolToVisibility}}" />
 
       <!-- Honest empty state while the page's phase is not delivered -->

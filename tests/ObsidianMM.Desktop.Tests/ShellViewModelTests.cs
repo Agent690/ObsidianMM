@@ -86,6 +86,21 @@ public class ShellViewModelTests
     }
 
     [Fact]
+    public void Header_condenses_when_display_and_app_size_leave_little_layout_space()
+    {
+        var shell = CreateShell();
+        shell.Appearance.UiScale = 100;
+        shell.UpdateWindowWidth(800);
+        Assert.False(shell.IsHeaderCondensed);
+
+        shell.Appearance.UiScale = 150;
+        Assert.True(shell.IsHeaderCondensed);
+
+        shell.UpdateWindowWidth(1100);
+        Assert.False(shell.IsHeaderCondensed);
+    }
+
+    [Fact]
     public void Toggling_while_auto_collapsed_does_not_change_the_preference()
     {
         var shell = CreateShell();

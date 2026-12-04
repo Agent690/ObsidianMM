@@ -19,6 +19,8 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>Below this many units of room (after the interface size) the sidebar shows icons only.</summary>
     public const double SidebarCollapseWidth = 1100;
 
+    private const double CondensedHeaderWidth = 650;
+
     public const double ExpandedSidebarWidth = 240;
 
     public const double CollapsedSidebarWidth = 72;
@@ -27,6 +29,7 @@ public sealed class ShellViewModel : ObservableObject
     private bool _isRightRailOpen = true;
     private bool _isRightRailAutoCollapsed;
     private bool _isSidebarCollapsed;
+    private bool _isHeaderCondensed;
     private bool _isProfileSwitcherOpen;
     private double _windowWidth;
     private bool _isGameSwitcherOpen;
@@ -300,6 +303,13 @@ public sealed class ShellViewModel : ObservableObject
         }
     }
 
+    /// <summary>Uses shorter visible labels when the scaled shell has little horizontal room.</summary>
+    public bool IsHeaderCondensed
+    {
+        get => _isHeaderCondensed;
+        private set => SetProperty(ref _isHeaderCondensed, value);
+    }
+
     public double SidebarWidth => IsSidebarCollapsed ? CollapsedSidebarWidth : ExpandedSidebarWidth;
 
     // Status bar (Obsidian Glass V2, U02): every value comes from a view model; nothing is a sample.
@@ -470,6 +480,7 @@ public sealed class ShellViewModel : ObservableObject
         var room = _windowWidth / (Appearance.UiScale / 100.0);
         IsRightRailAutoCollapsed = room > 0 && room < RightRailCollapseWidth;
         IsSidebarCollapsed = room > 0 && room < SidebarCollapseWidth;
+        IsHeaderCondensed = room > 0 && room < CondensedHeaderWidth;
     }
 
     /// <summary>"Switch to …" for each other added game that can be chosen now; built each time the palette filters.</summary>
