@@ -56,6 +56,12 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Result:** Crimson Shadow’s primary hover contrast rose from 3.81:1 to 7.05:1. Links and update captions use the text-contrast accent. Shared outlines and progress use the focus-contrast accent.
 - **Status:** Windows CI and screenshot review passed on `ceaf14e`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u12-theme-consistency).
 
+## Obsidian Glass V2 — U13 DPI and performance
+
+- **Branch and baseline:** `ui/u13-dpi-perf` from `31ec12c` after U12 merged. [PR #111](https://github.com/Agent690/ObsidianMM/pull/111).
+- **Changed:** `MainWindow.xaml` wraps the shell header and status fields and fits switchers, the command palette and Task Center to the available space. `Views/PageView.xaml` uses a smaller heading gap when the sidebar is compact. `Harness/ShellHarness*.cs` adds fixed-pixel viewport screenshots and shell bounds checks.
+- **Status:** HOLD for Windows CI, screenshot review and the owner’s Windows display and performance run. See [TEST_MATRIX.md](TEST_MATRIX.md#u13-dpi-and-performance).
+
 ## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 
 - **Agent:** Claude Code
