@@ -18,6 +18,16 @@ public sealed class BackupsDiagnosticsXamlTests
     }
 
     [Fact]
+    public void The_launch_status_line_takes_no_space_until_it_has_text()
+    {
+        // BUG-023: the always-visible, empty status line left a blank band under the Check and launch buttons.
+        var status = Assert.Single(ReadView("DiagnosticsView.xaml").Descendants(Wpf + "TextBlock"), element =>
+            (string?)element.Attribute("Text") == "{Binding LaunchStatus}");
+
+        Assert.Equal("{Binding HasLaunchStatus, Converter={StaticResource BoolToVisibility}}", (string?)status.Attribute("Visibility"));
+    }
+
+    [Fact]
     public void Diagnostics_uses_severity_groups_and_preserves_recovery_and_export()
     {
         var view = ReadView("DiagnosticsView.xaml");

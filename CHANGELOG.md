@@ -4,6 +4,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Fixed
+- Diagnostics: the Check and launch card no longer has an empty band under its buttons before you launch.
+
 ### Safer archive checks
 - The process that unpacks archives now runs restricted: it can write only into its own temporary folder, cannot start other programs or use the clipboard, has a memory cap, and ends with ObsidianMM. If Windows can't restrict it, nothing is unpacked.
 

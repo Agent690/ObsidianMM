@@ -19,7 +19,7 @@
               </CheckBox>
             </StackPanel>
             <TextBlock Text="{Binding LaunchStatus}" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                       AutomationProperties.LiveSetting="Polite" />
+                       AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasLaunchStatus, Converter={StaticResource BoolToVisibility}}" />
             <ItemsControl ItemsSource="{Binding LaunchLines}" Visibility="{Binding HasLaunchLines, Converter={StaticResource BoolToVisibility}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
