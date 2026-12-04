@@ -57,13 +57,9 @@
           <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Save snapshots">
             <StackPanel>
               <TextBlock Text="Snapshot timeline" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
-              <StackPanel Margin="0,8,0,8" Visibility="{Binding HasPendingDelete, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="{Binding DeletePrompt}" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
-                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                  <Button Content="Delete snapshot" Command="{Binding ConfirmDeleteCommand}" Style="{StaticResource DangerButton}" />
-                  <Button Content="Cancel" Command="{Binding CancelDeleteCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
-                </StackPanel>
-              </StackPanel>
+              <ctl:ConfirmButton Prompt="{Binding DeletePrompt}" ConfirmText="Delete snapshot" ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                 KeepCommand="{Binding CancelDeleteCommand}" Margin="0,8,0,8"
+                                 Visibility="{Binding HasPendingDelete, Converter={StaticResource BoolToVisibility}}" />
               <TextBlock Text="No save snapshots yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
                          Visibility="{Binding HasSnapshots, Converter={StaticResource InverseBoolToVisibility}}" />
               <ItemsControl ItemsSource="{Binding Snapshots}" Margin="0,6,0,0">
@@ -82,9 +78,12 @@
                           <Run Text="{Binding KindText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SizeText, Mode=OneWay}" />
                         </TextBlock>
                         <WrapPanel Margin="0,8,0,0">
-                          <Button Content="Preview restore" Command="{Binding RestoreCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4" />
-                          <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4" />
-                          <Button Content="Delete…" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,4" />
+                          <Button Content="Preview restore" Command="{Binding RestoreCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                  AutomationProperties.Name="{Binding Label, StringFormat='Preview restore of {0}'}" />
+                          <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                  AutomationProperties.Name="{Binding PinText}" />
+                          <Button Content="Delete…" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,4"
+                                  AutomationProperties.Name="{Binding Label, StringFormat='Review deletion of snapshot {0}'}" />
                         </WrapPanel>
                       </StackPanel>
                     </Border>

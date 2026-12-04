@@ -131,6 +131,7 @@ public sealed class DownloadsViewModel : ObservableObject
     private readonly IDownloadFolderScanner? _scanner;
     private readonly IFolderPicker _picker;
     private readonly Action<Action> _dispatch;
+    private WatchedFolder? _pendingFolderRemoval;
     private string _statusText = string.Empty;
 
     public DownloadsViewModel(IDownloadQueue queue, IWatchedFolderStore folders, IDownloadFolderScanner? scanner, IFolderPicker picker,
@@ -146,7 +147,9 @@ public sealed class DownloadsViewModel : ObservableObject
         _dispatch = dispatch ?? (a => a());
 
         AddFolderCommand = new RelayCommand(AddFolder);
-        RemoveFolderCommand = new RelayCommand<WatchedFolder>(RemoveFolder);
+        RemoveFolderCommand = new RelayCommand<WatchedFolder>(RequestFolderRemoval);
+        ConfirmRemoveFolderCommand = new RelayCommand(RemoveFolder, () => HasPendingFolderRemoval);
+        CancelRemoveFolderCommand = new RelayCommand(ClearFolderRemoval);
         ScanNowCommand = new AsyncRelayCommand(ScanNowAsync, () => _scanner is not null && Folders.Count > 0);
 
         _queue.Changed += (_, update) => _dispatch(() => OnQueueChanged(update));
@@ -174,6 +177,16 @@ public sealed class DownloadsViewModel : ObservableObject
     public IRelayCommand AddFolderCommand { get; }
 
     public IRelayCommand<WatchedFolder> RemoveFolderCommand { get; }
+
+    public IRelayCommand ConfirmRemoveFolderCommand { get; }
+
+    public IRelayCommand CancelRemoveFolderCommand { get; }
+
+    public bool HasPendingFolderRemoval => _pendingFolderRemoval is not null;
+
+    public string RemoveFolderPrompt => _pendingFolderRemoval is { } folder
+        ? $"Stop watching “{folder.Path}”? Existing files and library copies stay where they are."
+        : string.Empty;
 
     public IAsyncRelayCommand ScanNowCommand { get; }
 
@@ -257,6 +270,7 @@ public sealed class DownloadsViewModel : ObservableObject
 
     private void RefreshFolders()
     {
+        ClearFolderRemoval();
         Folders.Clear();
         foreach (var folder in _folders.ListFolders())
         {
@@ -300,13 +314,33 @@ public sealed class DownloadsViewModel : ObservableObject
         RefreshFolders();
     }
 
-    private void RemoveFolder(WatchedFolder? folder)
+    private void RequestFolderRemoval(WatchedFolder? folder)
     {
-        if (folder is null)
+        if (folder is not null && Folders.Contains(folder))
+        {
+            SetPendingFolderRemoval(folder);
+        }
+    }
+
+    private void ClearFolderRemoval() => SetPendingFolderRemoval(null);
+
+    private void SetPendingFolderRemoval(WatchedFolder? folder)
+    {
+        if (SetProperty(ref _pendingFolderRemoval, folder, nameof(HasPendingFolderRemoval)))
+        {
+            OnPropertyChanged(nameof(RemoveFolderPrompt));
+            ConfirmRemoveFolderCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private void RemoveFolder()
+    {
+        if (_pendingFolderRemoval is not { } folder)
         {
             return;
         }
 
+        ClearFolderRemoval();
         _folders.RemoveFolder(folder.Id);
         _scanner?.Restart();
         StatusText = "Stopped watching " + folder.Path + ".";

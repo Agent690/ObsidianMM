@@ -1,5 +1,10 @@
 # Test matrix
 
+## BUG-034 Confirm profile deletion
+
+- Before: [Windows run 47417142216](https://github.com/Agent690/ObsidianMM/actions/runs/47417142216) failed in `Delete_requires_confirmation_and_keeps_profile_on_cancel` and all three `Row_buttons_have_an_explicit_automation_name` cases for the expected reasons.
+- Local XML inspection confirmed 13 named row actions across the three views. The Windows command is `dotnet test ObsidianMM.slnx --configuration Release --no-build --logger "trx" --logger "console;verbosity=detailed" --results-directory TestResults`. Fixed Windows run pending.
+
 ## Security council follow-up: MSIX bundles
 
 - Regression case adds the inert path `Mod\package.MSIXBUNDLE` to `FileTypePolicyTests.Installers_and_scripts_are_blocked`.

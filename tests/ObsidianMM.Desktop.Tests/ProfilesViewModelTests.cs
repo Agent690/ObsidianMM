@@ -62,16 +62,12 @@ public sealed class ProfilesViewModelTests : IDisposable
         row.DeleteCommand.Execute(null);
 
         Assert.Contains(s.Profiles.List(Game.Id), profile => profile.Id == row.Profile.Id);
-        var keep = Assert.IsAssignableFrom<System.Windows.Input.ICommand>(
-            typeof(ProfilesViewModel).GetProperty("CancelDeleteCommand")?.GetValue(s.Vm));
-        keep.Execute(null);
+        s.Vm.CancelDeleteCommand.Execute(null);
         Assert.Contains(s.Profiles.List(Game.Id), profile => profile.Id == row.Profile.Id);
 
         row.DeleteCommand.Execute(null);
-        var confirm = Assert.IsAssignableFrom<System.Windows.Input.ICommand>(
-            typeof(ProfilesViewModel).GetProperty("ConfirmDeleteCommand")?.GetValue(s.Vm));
-        Assert.True(confirm.CanExecute(null));
-        confirm.Execute(null);
+        Assert.True(s.Vm.ConfirmDeleteCommand.CanExecute(null));
+        s.Vm.ConfirmDeleteCommand.Execute(null);
         Assert.DoesNotContain(s.Profiles.List(Game.Id), profile => profile.Id == row.Profile.Id);
         Assert.Null(s.Lifecycle.SwitchedToProfile);
     }

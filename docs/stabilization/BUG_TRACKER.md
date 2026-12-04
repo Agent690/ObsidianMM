@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-034 Confirm profile deletion
+
+- `ProfileRow.DeleteCommand` called the profile store on the first click. The test-first run confirmed immediate deletion and missing explicit automation names on row actions in three views.
+- Profiles now request deletion and execute it only after separate confirmation. Profiles, Backups and watched-folder removal share a confirmation control. The active-profile database guard remains in place. [Windows regression run](https://github.com/Agent690/ObsidianMM/actions/runs/47417142216)
+
 ## Security council follow-up: MSIX bundles
 
 The installer extension filter covered `.msix` and `.appxbundle` but did not include `.msixbundle`, which fell through as data. Added the bundle extension to the case-insensitive blocked set used during archive staging. The existing installer policy theory now covers this extension.

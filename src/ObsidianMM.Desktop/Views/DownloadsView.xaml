@@ -36,10 +36,13 @@
                                  Visibility="{Binding NeedsFreshLink, Converter={StaticResource BoolToVisibility}}" />
                       <WrapPanel Margin="0,6,0,0">
                         <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Check {0} in My Mods'}"
                                 Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Retry" Command="{Binding RetryCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Retry {0}'}"
                                 Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource SubtleButton}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Cancel {0}'}"
                                 Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
                       </WrapPanel>
                     </StackPanel>
@@ -55,11 +58,15 @@
             <TextBlock Text="Watched folders" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Optional. Add the folder your browser saves to. When a .zip, .7z or .rar there has finished downloading, ObsidianMM copies it into its library and lists it below. Your file stays where it is, and nothing is installed." />
+            <ctl:ConfirmButton Prompt="{Binding RemoveFolderPrompt}" ConfirmText="Stop watching" ConfirmCommand="{Binding ConfirmRemoveFolderCommand}"
+                               KeepCommand="{Binding CancelRemoveFolderCommand}" Margin="0,8,0,4"
+                               Visibility="{Binding HasPendingFolderRemoval, Converter={StaticResource BoolToVisibility}}" />
             <ItemsControl ItemsSource="{Binding Folders}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <DockPanel Margin="0,2">
-                    <Button DockPanel.Dock="Right" Content="Stop watching" Style="{StaticResource SubtleButton}"
+                    <Button DockPanel.Dock="Right" Content="Stop watching…" Style="{StaticResource SubtleButton}"
+                            AutomationProperties.Name="{Binding Path, StringFormat='Review stopping watch on {0}'}"
                             Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
                     <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
@@ -79,8 +86,10 @@
                   <DockPanel Margin="0,3">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                       <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                              AutomationProperties.Name="{Binding Name, StringFormat='Check {0} in My Mods'}"
                               Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
-                      <Button Content="Dismiss" Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0" />
+                      <Button Content="Dismiss" Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                              AutomationProperties.Name="{Binding Name, StringFormat='Dismiss {0}'}" />
                     </StackPanel>
                     <StackPanel>
                       <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
