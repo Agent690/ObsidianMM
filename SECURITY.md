@@ -28,12 +28,12 @@ and the next pre-release; older pre-releases are not updated.
 ObsidianMM is **pre-alpha**. It installs, enables, disables and removes mods through one journaled, backed-up deployment path, and it is being hardened in the stabilization track (S00–S11).
 
 - **Self-review:** [SECURITY_AUDIT.md](docs/stabilization/SECURITY_AUDIT.md) maps each control below to its code and tests. Every bug and risk found so far is recorded in [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md), with how it was confirmed and fixed.
-- **Not independently reviewed yet:** that review was written by the same assistant that wrote much of the code. An independent audit (S11) is required before any public release.
-- **Not code-signed yet:** test builds are unsigned and named `-unsigned`; check them against `SHA256SUMS.txt`.
+- **Not independently reviewed yet:** that review was written by the same assistant that wrote much of the code. An independent audit (S11) is required before a stable release.
+- **Not code-signed yet:** the public pre-alpha and regular CI test builds are unsigned. Verify downloaded files against the checksum list shipped with the same build.
 
 ## Security design
 
-- **Network:** none by default. Only explicit Nexus Mods actions use HTTPS. No telemetry and no credential uploads; the provider's authorization and download rules are respected.
+- **Network:** none by default. Nexus Mods access is opt-in. Framework release checks and downloads use GitHub when requested. No telemetry and no credential uploads; the provider's authorization and download rules are respected.
 - **Untrusted input:** archive contents, mod metadata, `nxm://` links and game profiles are all untrusted. Paths are validated as Windows canonical paths; traversal, links and reparse points, alternate data streams, reserved names and case-insensitive collisions are refused. Extraction is streamed within size, memory and disk-space budgets.
 - **Code:** installers and archive scripts are never run, and executable installers are blocked. Game-loaded frameworks (DLL or Lua) are a separate, high-risk capability: known layouts only, with explicit review and consent each time. A checksum alone never makes code safe.
 - **Game and save folders:** least privilege, protected roots, a persistent transaction journal, verified backups, file ownership and drift detection. Nothing changes while the game is running or a file is locked, and files ObsidianMM doesn't manage are kept.

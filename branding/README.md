@@ -6,7 +6,7 @@ The original cyan shard artwork was generated for ObsidianMM and merged by the r
 |---|---|
 | `obsidianmm-cyan-shard.png` | Original transparent source artwork |
 | `../src/ObsidianMM.Desktop/Assets/ObsidianMM.ico` | Shared icon for the app, window, sidebar, Inno Setup and MSI |
-| `obsidianmm-placeholder-1024.png` and `make_placeholder_icon.py` | Historical placeholder artwork and its generator |
+| [Placeholder artwork](history/obsidianmm-placeholder-1024.png) and [generator](history/make_placeholder_icon.py) | Historical placeholder artwork and its generator |
 
 To regenerate the shared icon from the source PNG, run this from the repository root with ImageMagick:
 
