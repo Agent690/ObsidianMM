@@ -1,0 +1,12 @@
+Vendored third-party skill (owner-approved, 2026-12-04).
+
+Source:   https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+Path:     .claude/skills/ui-ux-pro-max
+Commit:   0cc7527f7ab6308c7049d548f4e12e4ab58c09bb (v2.15.0, 2026-12-04)
+Licence:  MIT (see LICENSE in this folder)
+
+Not part of the ObsidianMM application and never built or shipped. It is an
+optional design aid for Claude Code. Its scripts need Python 3, use only the
+standard library and make no network calls. Its advice is subordinate to
+docs/DESIGN_SYSTEM.md (see CLAUDE.md, "UI work"). To update: replace this folder
+with the same path from a newer upstream commit and change the commit above.
