@@ -52,6 +52,7 @@ internal static class PerformanceProbe
         var elapsed = clock.Elapsed;
         var workingSet = process.WorkingSet64;
         var privateBytes = process.PrivateMemorySize64;
+        var idleDiagnostics = IdleDiagnostics.Observe(window, shell.CurrentPage.Key.ToString(), d => Pump(window.Dispatcher, d), Idle);
 
         // Theme switches: live preview of each palette until the window has rendered again; the saved theme is restored after.
         var appearance = shell.Appearance;
@@ -78,6 +79,7 @@ internal static class PerformanceProbe
             ["idleSeconds"] = Math.Round(elapsed.TotalSeconds, 1),
             ["idleCpuPercentOfOneCore"] = Math.Round(cpuUsed.TotalMilliseconds / elapsed.TotalMilliseconds * 100, 2),
             ["idleCpuPercentOfMachine"] = Math.Round(cpuUsed.TotalMilliseconds / elapsed.TotalMilliseconds / Environment.ProcessorCount * 100, 3),
+            ["idleDiagnostics"] = idleDiagnostics,
             ["themeSwitchMs"] = switches.Select(s => Math.Round(s, 1)).ToList(),
             ["themeSwitchMaxMs"] = Math.Round(switches.Max(), 1),
             ["search"] = search,
