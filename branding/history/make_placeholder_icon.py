@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from PIL import Image, ImageDraw
 def mark(size):
     s=size*4  # supersample
@@ -15,7 +17,8 @@ def mark(size):
     d.polygon([(c,c-h),(c+h*0.72,c),(c,c)],fill=(28,232,234,255))
     d.polygon([(c,c),(c,c+h),(c-h*0.72,c)],fill=(20,28,36,255))
     return img.resize((size,size),Image.LANCZOS)
-src=mark(1024); src.save('branding/obsidianmm-placeholder-1024.png')
+src = mark(1024)
+src.save(Path(__file__).with_name('obsidianmm-placeholder-1024.png'))
 sizes=[16,20,24,32,40,48,64,128,256]
 mark(256).save('/tmp/obsidianmm-placeholder.ico',sizes=[(x,x) for x in sizes])
 mark(256).save('/tmp/icon-preview-256.png')

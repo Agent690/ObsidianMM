@@ -45,7 +45,7 @@
 |---|---|
 | [GitHub workflow](development/GITHUB_WORKFLOW.md) | Branches, pull requests, required checks, commits, dependencies, releases and rollback |
 | [Working with coding agents](development/AGENT_WORKFLOW.md) | Roles (D-002), rules that keep agents apart, the handover template |
-| [Documentation plan](DOCUMENTATION_PLAN.md) | The 2026-12-02 inventory, findings and migration map behind this layout |
+| [Documentation plan](history/DOCUMENTATION_PLAN.md) | The 2026-12-02 inventory, findings and migration map behind this layout |
 
 ## Owner guides
 

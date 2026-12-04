@@ -10,7 +10,7 @@
 ![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-<img src="docs/images/settings-themes.png" alt="ObsidianMM Settings page showing the seven theme cards in the Imperial Gold theme" width="860">
+<img src="docs/images/settings-themes.png" alt="ObsidianMM Settings page with theme previews in Imperial Gold" width="860">
 
 </div>
 
@@ -20,7 +20,8 @@
 ## Contents
 
 - [What it does](#what-it-does)
-- [Download a test build](#download-a-test-build)
+- [Install the Windows pre-alpha](#install-the-windows-pre-alpha)
+- [Try a local mod](#try-a-local-mod)
 - [Build from source](#build-from-source)
 - [Requirements and limitations](#requirements-and-limitations)
 - [Safety principles](#safety-principles)
@@ -66,9 +67,9 @@
   </tr>
 </table>
 
-## Download a test build
+## Install the Windows pre-alpha
 
-[⬇️ Download the Windows pre-alpha](https://github.com/Agent690/ObsidianMM/releases) from GitHub Releases. The **unsigned** Windows x64 build is available in three formats, with checksums, an SBOM and licence notices:
+[⬇️ Download the Windows x64 installer](https://github.com/Agent690/ObsidianMM/releases/download/v0.1.0-prealpha-build.1/ObsidianMM-Setup-x64.exe) for **pre-alpha build 1**, the public test release. The [release page](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1) includes the ZIP, MSI, checksums, SBOM and licence notices.
 
 | Package | Use it for |
 |---|---|
@@ -76,25 +77,33 @@
 | `ObsidianMM-x64.zip` | The same app without an installer: unpack and run. It still keeps its data in `%LOCALAPPDATA%\ObsidianMM` |
 | `ObsidianMM-Setup-x64.msi` | Optional per-user MSI for managed deployment |
 
-- **Check the file first:** compare its SHA-256 with `SHA256SUMS.txt`.
-- **Windows SmartScreen will warn** because the files aren't signed yet. Only continue if you downloaded the file from
-  this repository's Releases page and its SHA-256 matches `SHA256SUMS.txt`. If either is not true, delete the file.
-- **One installation at a time:** the setup and the MSI each refuse to install over the other.
-- **Your data stays:** uninstalling keeps `%LOCALAPPDATA%\ObsidianMM` (library, backups, settings).
+1. Download the installer and `SHA256SUMS.txt` from the same GitHub release. Continue only if the installer hash matches the entry in the checksum file.
+   ```powershell
+   Get-FileHash .\ObsidianMM-Setup-x64.exe -Algorithm SHA256
+   ```
+2. Run the installer and open **ObsidianMM** from the Start menu. The public build is unsigned, so Windows SmartScreen may warn.
+3. To uninstall, use **Windows Settings → Apps**. Your library, backups and settings stay in `%LOCALAPPDATA%\ObsidianMM`.
+
+Newer commits can be tested through [GitHub Actions](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml). Sign in, open a successful run for the commit you want, and download the **ObsidianMM** artifact while it is available. These artifacts are CI test builds.
+
+## Try a local mod
+
+1. Open **Games**, add your installation, and select **Use this game**.
+2. In **My Mods**, preview and run the **Game verification** check. Installs stay in preview mode until the check passes for the current game build.
+3. Choose **Check a mod archive…**, select a `.zip`, `.7z`, or `.rar`, and review the proposed file changes before approving a **Safe Install**. [User guide](docs/guides/USER_GUIDE.md)
 
 ## Build from source
 
 **Requirements:** Windows 10 or 11 (x64), plus the .NET 10 SDK pinned in [`global.json`](global.json).
 
-1. **Install the tools.** Double-click [`setup-dev.bat`](setup-dev.bat). It uses winget to install the .NET 10 SDK, Git, GitHub CLI, PowerShell 7, Windows Terminal and Visual Studio 2026 (.NET desktop workload), skipping anything you already have. Run `setup-dev.bat -DryRun` to preview, or `-SkipVisualStudio` to save about 8–10 GB.
-2. **Clone and build.**
+1. **Get the source.** Clone the repository with Git, or download and extract its source ZIP from the **Code** menu.
    ```powershell
    git clone https://github.com/Agent690/ObsidianMM.git
    cd ObsidianMM
-   .\build.bat
    ```
-   `build.bat` restores, builds in Release, and runs all tests and the startup self-check. It doesn't create a release package.
-3. **Run** `src\ObsidianMM.Desktop\bin\Release\net10.0-windows\ObsidianMM.exe`.
+2. **Install the tools.** From the repository folder, run [`setup-dev.bat`](setup-dev.bat) to install missing Windows development tools. Use `setup-dev.bat -DryRun` to preview.
+3. **Build and test.** Run [`build.bat`](build.bat) to restore packages, build in Release, run all tests, and run the startup self-check.
+4. **Run** `src\ObsidianMM.Desktop\bin\Release\net10.0-windows\ObsidianMM.exe`.
 
 The same steps by hand:
 
@@ -169,7 +178,7 @@ ObsidianMM/
 │     ├─ Composition/             Dependency wiring, one *Services.cs file per area
 │     ├─ Views/                   One XAML view per page (MyModsView, ProfilesView, …)
 │     ├─ ViewModels/              Page view models (no WPF types; fully unit-tested)
-│     ├─ Themes/                  Control styles and the seven palettes
+│     ├─ Themes/                  Control styles and eight themes
 │     ├─ Platform/                Windows adapters: file dialogs, nxm protocol, single instance
 │     └─ Harness/                 CI-only self-check, screenshots and measurements on synthetic fixtures
 ├─ tests/
@@ -178,7 +187,7 @@ ObsidianMM/
 │  └─ ObsidianMM.Desktop.Tests/
 ├─ docs/                          Architecture, specs, release policy, stabilization track (index: docs/README.md)
 ├─ installer/                     Inno Setup script and WiX MSI source
-├─ branding/                      ObsidianMM icon source
+├─ branding/                      Current icon artwork and archived placeholders
 ├─ tools/                         dev/ (setup, doc-link check) and release/ (packaging, signing, install tests); see tools/README.md
 ├─ build.bat                      Local build + test + self-check
 └─ ObsidianMM.slnx                Solution

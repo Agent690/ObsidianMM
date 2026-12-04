@@ -757,7 +757,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Starting commit:** `main` at 5116e0c
 - **Latest commit:** see PR #58 (the last commit before this entry was 4865eb7)
 - **Pull request:** #58, merged as 7f0b1a4
-- **Completed:** inventory and plan (docs/DOCUMENTATION_PLAN.md); stale facts corrected; four documents moved with `git mv`;
+- **Completed:** inventory and [completed plan](../history/DOCUMENTATION_PLAN.md); stale facts corrected; four documents moved with `git mv`;
   ten Mermaid diagrams in ARCHITECTURE.md; one table per game in GAME_COMPATIBILITY.md; the three V3.3 specs reflowed with
   their words unchanged and an implementation status; SECURITY_AUDIT sections 9 and 10; ROADMAP gates; BUG_TRACKER root
   causes; development/ guides with the handover template; user guide; SUPPORT.md

@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. **Do not include API keys, tokens, or personal paths you would not share.**
-        Security problems go to the private report form instead (see SECURITY.md).
+        Use the [private reporting instructions](https://github.com/Agent690/ObsidianMM/blob/main/SECURITY.md) for security problems.
   - type: textarea
     id: what
     attributes:
