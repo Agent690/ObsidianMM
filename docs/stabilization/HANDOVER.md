@@ -47,7 +47,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Agent and branch:** Codex, `ui/u09-backups-diagnostics` from `9ae02af`, [PR #109](https://github.com/Agent690/ObsidianMM/pull/109). U05 and U08 are merged.
 - **Changed:** Snapshot timeline, pinned restore preview and recovery wording, Mod Doctor severity groups, recovery card, and fixture coverage.
 - **Result:** Actions stay visible while the restore plan scrolls. Interrupted-restore recovery identifies the existing pre-restore snapshot. Diagnostic recovery, findings actions and report export use their existing commands.
-- **Status:** HOLD for Windows verification and owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u09-backups-and-diagnostics).
+- **Status:** Windows CI and screenshot review passed on `f2c59df`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u09-backups-and-diagnostics).
 
 ## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 

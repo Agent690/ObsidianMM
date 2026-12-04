@@ -105,6 +105,9 @@ Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, star
 - Local build command: `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true`.
 - Local test command: `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests|FullyQualifiedName~SaveBackupTests'`.
 - Windows fixtures check narrow restore action visibility and a Mod Doctor blocker on a changed temporary fixture mod file. Tests check the grouped order, existing actions and distinct recovery wording.
+- The local cross-build passed with zero warnings and errors, and all 151 focused integration checks passed.
+- [Windows CI on `f2c59df`](https://github.com/Agent690/ObsidianMM/actions/runs/47299402580) passed 1,283 tests (Core 209, Desktop 292, Integration 782), startup self-check, documentation and packaging.
+- Reviewed the [Windows screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47299402580/artifacts/15824202742). Restore and Cancel remain visible at 1,000 × 700 while the details scroll. The diagnostic fixture shows the blocker, evidence and next action above notes. The shared top-bar status still clips at narrow widths. No live games or saves were used.
 
 ## Obsidian Glass V2: U04 My Mods list (PR #101)
 
