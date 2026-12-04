@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## Council audit fixes (Claude Code lane)
+
+| ID | Sev. | Finding | Correction | Status |
+|---|---|---|---|---|
+| BUG-029 | High | No single-instance guard: a second launch ran storage set-up and recovery against the running copy (deleted imports in progress, stopped its downloads, marked a live change rolled back without the game lock) and crashed on `DeploymentRefusedException` if that copy was deploying (`App.xaml.cs:123,155`, `DeploymentCoordinator.cs:427-436,467`). | `InstanceLock`, `StartupGate`, `PendingLinks`; recovery skips a game another window holds. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-029-single-instance). | Fixed in PR #130 |
+
 ## Security council follow-up: MSIX bundles
 
 The installer extension filter covered `.msix` and `.appxbundle` but did not include `.msixbundle`, which fell through as data. Added the bundle extension to the case-insensitive blocked set used during archive staging. The existing installer policy theory now covers this extension.

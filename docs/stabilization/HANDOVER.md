@@ -1,5 +1,15 @@
 # Handover
 
+## BUG-029 single instance and start-up ownership
+
+- **Branch:** `fix/bug-029-single-instance` from `167bb42`. [PR #130](https://github.com/Agent690/ObsidianMM/pull/130). First ticket of the Claude Code fix brief from the council audit.
+- **Owner decision used:** a second launch brings the open window to the front (the recommended option in the brief).
+- **Changed:** `InstanceLock` (Infrastructure) holds `State\instance.lock` for the life of the owner process. `App.xaml.cs` checks it after the CI and archive-worker branches; a second copy hands its link or an activate message to the open window through `StartupGate` and exits without touching storage. The pipe listens before storage set-up and `PendingLinks` keeps up to 8 messages until the window exists. `DeploymentCoordinator.Recover` takes the game lock in the orphan sweep and skips a game another window holds. Error handlers are registered before storage set-up; a refused recovery closes with a message.
+- **Evidence:** before-run [47417339650](https://github.com/Agent690/ObsidianMM/actions/runs/47417339650) failed the 10 new tests only; after-run [47418731776](https://github.com/Agent690/ObsidianMM/actions/runs/47418731776) passed Core 238, Desktop 333, Integration 827, self-check, and the ZIP first-start and second-start checks.
+- **Not verified:** two real launches on a Windows desktop (focus behaviour, link hand-over timing). The owner can check this on the PC.
+- **Kept on purpose:** a second external link during review is still ignored, as `NexusViewModelTests.External_link_needs_confirmation_and_keeps_credentials_out_of_the_review` requires.
+- **Next:** BUG-031 (Maximum security and approval in `Execute`) needs the owner's decision on installs when the virus scan cannot run.
+
 ## Security council follow-up: MSIX bundles
 
 - Branch `fix/council-msixbundle-filter` from `c9b922b`.
