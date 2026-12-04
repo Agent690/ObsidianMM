@@ -162,6 +162,15 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
         return ids;
     }
 
+    public long? GetInstallationId(long transactionId)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT installation_id FROM Transactions WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", transactionId);
+        return command.ExecuteScalar() is long id ? id : null;
+    }
+
     public bool HasBlockedTransactions(long installationId)
     {
         using var connection = database.Open();
