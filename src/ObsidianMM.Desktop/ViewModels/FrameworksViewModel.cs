@@ -5,8 +5,15 @@ using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Desktop.Controls;
+using ObsidianMM.Providers.GitHub;
 
 namespace ObsidianMM.Desktop.ViewModels;
+
+/// <summary>Placeholder until the implementation (tests first).</summary>
+public sealed record FrameworkReleaseRow(FrameworkRelease Release, string Text, string? Note)
+{
+    public bool CanDownload => Release.CanDownload;
+}
 
 /// <summary>One framework the active game's profile knows, with what is installed and what needs it.</summary>
 public sealed class FrameworkRow
@@ -54,6 +61,19 @@ public sealed class FrameworkRow
     public bool IsInstalled { get; }
 
     public IRelayCommand OpenHomepageCommand { get; }
+
+    // Framework download: placeholders until the implementation (tests first).
+    public IAsyncRelayCommand ShowReleasesCommand { get; } = new AsyncRelayCommand(() => Task.CompletedTask, () => false);
+
+    public IAsyncRelayCommand DownloadCommand { get; } = new AsyncRelayCommand(() => Task.CompletedTask, () => false);
+
+    public ObservableCollection<FrameworkReleaseRow> Releases { get; } = [];
+
+    public FrameworkReleaseRow? SelectedRelease { get; set; }
+
+    public bool HasReleases => false;
+
+    public string DownloadStatus => string.Empty;
 }
 
 /// <summary>
@@ -70,9 +90,12 @@ public sealed class FrameworksViewModel : ObservableObject
     private readonly Func<string, GameProfile?> _findProfile;
     private string _folderCheckText = string.Empty;
     private bool _frameworksAllowed;
+    private readonly IFrameworkReleases? _releases; // Placeholder until the implementation (tests first).
 
-    public FrameworksViewModel(IActiveGame activeGame, IModRepository mods, MyModsViewModel myMods, Func<string, GameProfile?> findProfile, IUrlOpener? browser = null)
+    public FrameworksViewModel(IActiveGame activeGame, IModRepository mods, MyModsViewModel myMods, Func<string, GameProfile?> findProfile, IUrlOpener? browser = null,
+        IFrameworkReleases? releases = null)
     {
+        _releases = releases;
         ArgumentNullException.ThrowIfNull(activeGame);
         ArgumentNullException.ThrowIfNull(mods);
         ArgumentNullException.ThrowIfNull(myMods);
@@ -97,6 +120,11 @@ public sealed class FrameworksViewModel : ObservableObject
     public event EventHandler? InstallRequested;
 
     public event EventHandler? ShowMyMods;
+
+    /// <summary>A framework archive was downloaded and verified: My Mods should check it (placeholder until the implementation).</summary>
+    public event EventHandler<string>? CheckRequested;
+
+    internal void RequestCheck(string path) => CheckRequested?.Invoke(this, path);
 
     public ObservableCollection<FrameworkRow> Frameworks { get; } = [];
 
