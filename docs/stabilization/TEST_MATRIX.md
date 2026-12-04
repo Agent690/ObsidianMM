@@ -1,5 +1,26 @@
 # Test matrix
 
+## Framework download (PR #114)
+
+Branch `feature/framework-download` from `main` at 919ba2a.
+
+| Test | Before (run 47335246487) | After (run 47336418389) |
+|---|---|---|
+| `FrameworkReleasesTests.The_wukong_profile_names_each_frameworks_official_repository_and_asset` | **FAIL** | PASS |
+| `FrameworkReleasesTests.Only_stable_releases_with_the_frameworks_own_asset_are_listed` | **FAIL** | PASS |
+| `FrameworkReleasesTests.An_asset_served_from_anywhere_but_the_repositorys_release_address_is_not_offered` (guard) | PASS | PASS |
+| `FrameworkReleasesTests.A_framework_without_an_official_repository_offers_no_downloads` (guard) | PASS | PASS |
+| `FrameworkReleasesTests.Github_refusing_the_request_is_explained` | **FAIL** | PASS |
+| `FrameworkReleasesTests.A_download_that_matches_githubs_checksum_is_kept_and_returned` | **FAIL** | PASS |
+| `FrameworkReleasesTests.A_download_that_does_not_match_githubs_checksum_is_deleted_and_refused` | **FAIL** | PASS |
+| `FrameworkReleasesTests.A_release_without_a_published_checksum_is_never_downloaded` | **FAIL** | PASS |
+| `FrameworkReleasesTests.A_file_larger_than_the_limit_is_refused` | **FAIL** | PASS |
+| `FrameworkDownloadTests` (Desktop, 7; 2 guards pass before) | **FAIL** ×5 | PASS |
+| `FrameworkDownloadXamlTests` (3 cases) | **FAIL** ×3 | PASS |
+
+Totals after: Core 222, Desktop 317, Integration 816, all three jobs green, startup self-check exit code 0. Not verified:
+the real GitHub API, its asset names and digests (no API access from this session; no network in the harness).
+
 ## U03 Overview
 
 Validate the existing active game, profile, verification status, launch and backup settings, summary and next-step commands against synthetic fixtures. The Quick actions card spans the page before adding the first game.

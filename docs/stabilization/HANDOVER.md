@@ -11,7 +11,30 @@
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 - **Merged:** [PR #103](https://github.com/Agent690/ObsidianMM/pull/103) as `dc7cd44` on 2026-12-03; the HOLD above is cleared.
 
-## Where things stand (Obsidian Glass V2 after U12, 2026-12-04)
+## Where things stand (framework download, 2026-12-04)
+
+- **Agent:** Claude Code
+- **Phase:** a feature the owner asked for on 2026-12-04 ("you add auto download or download option?", then "start next
+  step"). The owner chose GitHub's published SHA-256 as the proof a file is genuine, and stable releases only
+- **Branch:** `feature/framework-download` from `main` at 919ba2a (#112). PR #114. Independent of #113
+- **Completed:** `Providers/GitHub/FrameworkReleases.cs`: `GitHubFrameworkReleases` lists stable releases of the
+  repository the profile names (`FrameworkProfile.ReleaseRepository`, `ReleaseAssetPattern`; set for Wukong's UE4SS and
+  CSharpLoader), only the framework's own asset, only from that repository's release-download address, no token. A file
+  is downloaded only with a GitHub SHA-256 and kept only if it matches. The Frameworks page has Download… (the list;
+  newest with a checksum chosen; the installed one marked) and Download and check (downloads, verifies, opens My Mods'
+  check). Installing still needs the preview, the code consent and Apply. SECURITY_AUDIT §4a records the new source
+- **Not verified:** the real GitHub API and asset names. This session can't call GitHub's API for those repositories,
+  so the B1CSharpLoader asset pattern is based on the owner's file name `B1CSharpLoader-0.0.8.zip`, and whether GitHub
+  publishes digests for older assets is unknown (releases without one are listed but can't be downloaded). The
+  download list was not screenshotted: the harness has no network. Nothing was downloaded on the owner's PC
+- **Tests:** before: run 47335246487 (15 new cases fail; 4 guard cases pass: no checksum or no service means no
+  download, a foreign address and no repository mean an empty list). The first tests-first run, 47334828038, did not
+  compile (a missing `using` in the test). After: run 47336418389, all three jobs green: Core 222, Desktop 317,
+  Integration 816, self-check exit 0. `frameworks-3-ue4ss-installed.png` read (Download… on the card)
+- **Next required action:** the owner reviews #114; then try Download… on the real PC with the game closed
+- **Owner approval:** needed to merge
+
+## Earlier: Obsidian Glass V2 after U12, 2026-12-04
 
 - **Agent:** Claude Code (records only; no code changed)
 - **State:** U00–U12 are merged. `main` is at `31ec12c` (#110); [run 47306958493](https://github.com/Agent690/ObsidianMM/actions/runs/47306958493)
