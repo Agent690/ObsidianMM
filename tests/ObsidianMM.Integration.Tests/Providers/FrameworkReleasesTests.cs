@@ -68,6 +68,19 @@ public sealed class FrameworkReleasesTests : StorageFixture
     }
 
     [Fact]
+    public async Task Cancelling_a_release_list_stays_cancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _http.Route = _ =>
+        {
+            cancellation.Cancel();
+            throw new OperationCanceledException(cancellation.Token);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Releases().ListAsync(Ue4ss, cancellation.Token));
+    }
+
+    [Fact]
     public async Task Release_list_over_cap_without_content_length_is_refused()
     {
         // A valid empty array with enough trailing whitespace to exceed the list budget.
