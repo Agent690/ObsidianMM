@@ -55,7 +55,7 @@ internal static class FrameworkLayouts
             if (files.Any(f => f.RelativePath.Equals(Join(prefix, framework.SignatureFile), StringComparison.OrdinalIgnoreCase)))
             {
                 return Refuse(PackageKind.Framework, ClassificationStatus.Unsupported,
-                    $"This matches an older {framework.DisplayName} layout ({framework.SignatureFile} next to {framework.ProxyFileName}). "
+                    $"This matches an older layout for {framework.DisplayName} ({framework.SignatureFile} next to {framework.ProxyFileName}). "
                     + $"Only the current layout is supported: {framework.ProxyFileName} plus a {framework.FolderName} folder. "
                     + "Use a current release from " + (framework.Homepage ?? "the official page") + ".");
             }

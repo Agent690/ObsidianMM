@@ -4,6 +4,8 @@
 
 - Regression coverage includes the layout provenance label, import without shared-rule writes, external link confirmation and dismissal, exact download hosts, archive short-name patterns, reserved names and shell- or disk-launching extensions.
 - Local Core command: `dotnet test tests/ObsidianMM.Core.Tests/ObsidianMM.Core.Tests.csproj -c Release -p:RestoreLockedMode=true`. All 237 passed.
+- Local WPF cross-build: `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true`. The application and Desktop tests built with no warnings or errors.
+- Local integration command: `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~Classification.ClassifierTests|FullyQualifiedName~Only_https_nexus_hosts|FullyQualifiedName~FrameworkReleasesTests|FullyQualifiedName~ResourceKeyTests'`. All 53 passed after preserving the older-layout refusal wording required by the existing test.
 - Windows validation is required for WPF, protocol activation and the complete integration suite. Use the PR CI run as evidence. The pipeline uses synthetic fixtures and mocked provider requests.
 
 ## BUG-023 Check and launch spacing (PR #122)
