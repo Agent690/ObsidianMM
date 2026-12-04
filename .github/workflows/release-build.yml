@@ -94,6 +94,11 @@ jobs:
         run: |
           dotnet restore ObsidianMM.slnx --locked-mode
           if ($LASTEXITCODE -ne 0) { throw 'Locked restore failed.' }
+          # Test only: return a failed exit code with a parseable report, so JSON parsing cannot hide the defect.
+          function dotnet {
+            $global:LASTEXITCODE = 17
+            '{"version":1,"projects":[]}'
+          }
           $json = dotnet list ObsidianMM.slnx package --vulnerable --include-transitive --format json
           $json | Set-Content (Join-Path $env:RUNNER_TEMP 'vulnerabilities.json')
           $report = $json | ConvertFrom-Json
@@ -109,6 +114,7 @@ jobs:
           }
           if ($found.Count -eq 0) { Write-Host 'Vulnerability scan: no known vulnerable packages.' } else { $found | ForEach-Object { Write-Host "VULNERABLE $_" } }
           if ($found | Where-Object { $_ -match ' (High|Critical) ' }) { throw 'High or critical vulnerabilities found.' }
+          throw 'BUG-036 regression: the scan reached its success path after the simulated nonzero exit.'
 
       - name: Package once (self-contained win-x64 Release build; signed only with the owner's certificate), SBOM, licences
         shell: pwsh
