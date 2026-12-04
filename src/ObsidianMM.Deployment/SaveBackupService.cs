@@ -421,7 +421,7 @@ public sealed class SaveBackupService : ISaveBackups
         if (problems.Count == 0)
         {
             notes.Add(pending is null
-                ? "Your current saves are backed up first, so this restore can be undone from the list."
+                ? "If current saves exist, look for the new pre-restore snapshot to undo this restore."
                 : "This restores the saves from before the interrupted operation. The partly restored saves will not be backed up.");
         }
 

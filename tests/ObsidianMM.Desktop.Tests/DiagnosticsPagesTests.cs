@@ -157,6 +157,30 @@ public sealed class DiagnosticsPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Findings_are_grouped_by_severity_without_losing_rows_or_actions()
+    {
+        var s = Create();
+        s.Doctor.Findings =
+        [
+            Finding(FindingSeverity.Info, "Info"),
+            Finding(FindingSeverity.Warning, "First warning"),
+            Finding(FindingSeverity.Blocker, "Missing file", FindingAction.CheckFiles),
+            Finding(FindingSeverity.Warning, "Second warning"),
+        ];
+
+        await s.Vm.RunChecksCommand.ExecuteAsync(null);
+
+        var groups = s.Vm.FindingGroups;
+        Assert.Equal(new[] { "Blocks launch", "Warning", "Note" }, groups.Select(group => group.Label));
+        Assert.True(Assert.Single(groups[0].Rows).CanAct);
+        Assert.Equal(new[] { "First warning", "Second warning" }, groups[1].Rows.Select(row => row.Title));
+
+        s.Doctor.Findings = [];
+        await s.Vm.RunChecksCommand.ExecuteAsync(null);
+        Assert.Empty(s.Vm.FindingGroups);
+    }
+
+    [Fact]
     public async Task Launch_is_refused_while_a_blocker_is_found()
     {
         var s = Create();

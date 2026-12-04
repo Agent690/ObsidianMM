@@ -11,6 +11,7 @@ using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Text;
 using ObsidianMM.Deployment;
+using ObsidianMM.Desktop.Controls;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Infrastructure.Database;
 
@@ -48,6 +49,8 @@ public sealed class FindingRow
 
     public bool IsWarning => Finding.Severity == FindingSeverity.Warning;
 
+    public StatusKind Kind => IsBlocker ? StatusKind.Error : IsWarning ? StatusKind.Warning : StatusKind.Neutral;
+
     public string Title => Finding.Title;
 
     public string Explanation => Finding.Explanation;
@@ -75,6 +78,8 @@ public sealed class FindingRow
 
     public IRelayCommand ActCommand { get; }
 }
+
+public sealed record FindingGroup(string Label, StatusKind Kind, IReadOnlyList<FindingRow> Rows);
 
 public sealed record StorageRow(string Name, string Size, string Explanation);
 
@@ -137,6 +142,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         {
             _report = null;
             Findings.Clear();
+            OnPropertyChanged(nameof(FindingGroups));
             Summary = "Not checked yet.";
             RaiseCommands();
         };
@@ -148,6 +154,11 @@ public sealed class DiagnosticsViewModel : ObservableObject
     public event EventHandler<PageKey>? NavigateRequested;
 
     public ObservableCollection<FindingRow> Findings { get; } = [];
+
+    public IReadOnlyList<FindingGroup> FindingGroups => Findings.OrderBy(row => row.Finding.Severity)
+        .GroupBy(row => row.Finding.Severity)
+        .Select(group => new FindingGroup(group.First().Severity, group.First().Kind, group.ToList()))
+        .ToList();
 
     public ObservableCollection<string> LaunchLines { get; } = [];
 
@@ -269,6 +280,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
                     : "No pending deployment recovery was found for this game.";
             _report = null;
             Findings.Clear();
+            OnPropertyChanged(nameof(FindingGroups));
             Summary = "Run checks to refresh the findings for this game.";
         }
         catch (Exception ex) when (ex is SqliteException or DatabaseDamagedException)
@@ -306,6 +318,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
                 Findings.Add(new FindingRow(finding, this));
             }
 
+            OnPropertyChanged(nameof(FindingGroups));
             var blockers = _report.Findings.Count(f => f.Severity == FindingSeverity.Blocker);
             var warnings = _report.Findings.Count(f => f.Severity == FindingSeverity.Warning);
             var notes = _report.Findings.Count - blockers - warnings;

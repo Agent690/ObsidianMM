@@ -99,6 +99,16 @@ Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, star
 - Windows CI exercises the code-consent guard and verifies that the active profile only changes after the fixture plan is applied. Browser tests check the built-in URL allowlist without opening external sites.
 - The screenshot harness covers framework consent with Install disabled, the installed framework, and profile preview and narrow layouts. It uses synthetic game fixtures.
 
+## U09 Backups and Diagnostics
+
+- Both U09 XAML tests failed locally before implementation at `5c0a724`. [Baseline Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47298695360) was superseded by the implementation push.
+- Local build command: `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true`.
+- Local test command: `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~XamlTests|FullyQualifiedName~ResourceKeyTests|FullyQualifiedName~SaveBackupTests'`.
+- Windows fixtures check narrow restore action visibility and a Mod Doctor blocker on a changed temporary fixture mod file. Tests check the grouped order, existing actions and distinct recovery wording.
+- The local cross-build passed with zero warnings and errors, and all 151 focused integration checks passed.
+- [Windows CI on `f2c59df`](https://github.com/Agent690/ObsidianMM/actions/runs/47299402580) passed 1,283 tests (Core 209, Desktop 292, Integration 782), startup self-check, documentation and packaging.
+- Reviewed the [Windows screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47299402580/artifacts/15824202742). Restore and Cancel remain visible at 1,000 × 700 while the details scroll. The diagnostic fixture shows the blocker, evidence and next action above notes. The shared top-bar status still clips at narrow widths. No live games or saves were used.
+
 ## Obsidian Glass V2: U04 My Mods list (PR #101)
 
 Branch `ui/u04-mymods` from `main` at 8ae79c3.

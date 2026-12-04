@@ -127,8 +127,27 @@ public class SafetyConfirmationTests
         var confirmation = SafetyConfirmation.ForRestore("Restore \"Before boss\"?", replaced: 3, added: 1, removed: 0, problems: []);
 
         Assert.Equal("Save files: 3 replaced, 1 added, 0 removed.", confirmation.Changes);
-        Assert.Equal("Your current saves are copied to a new snapshot first, so you can go back.", confirmation.Backup);
+        Assert.Equal("If current saves exist, they are copied to a new snapshot before files change.", confirmation.Backup);
         Assert.True(confirmation.CanConfirm);
+    }
+
+    [Fact]
+    public void Recovery_uses_the_existing_snapshot_even_with_no_remaining_file_changes()
+    {
+        var confirmation = SafetyConfirmation.ForRestore("Recover saves", 0, 0, 0, [], resolvesPendingRestore: true);
+
+        Assert.True(confirmation.CanConfirm);
+        Assert.Contains("existing pre-restore snapshot", confirmation.Backup, StringComparison.Ordinal);
+        Assert.Contains("partly restored saves are not backed up", confirmation.Backup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_ordinary_restore_that_changes_nothing_is_not_confirmable()
+    {
+        var confirmation = SafetyConfirmation.ForRestore("Restore saves", 0, 0, 0, []);
+
+        Assert.False(confirmation.CanConfirm);
+        Assert.Equal("The current saves already match this snapshot.", confirmation.Backup);
     }
 
     [Fact]

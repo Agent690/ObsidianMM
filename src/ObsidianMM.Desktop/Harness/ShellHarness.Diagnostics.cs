@@ -33,6 +33,28 @@ internal sealed partial class ShellHarness
 
             Resize(1280, 1500);
             written.Add(Save(directory, "diagnostics-1-doctor-and-storage.png", 1.0));
+
+            // Only the harness's temporary game contains this managed fixture file.
+            var game = _services.GetRequiredService<IActiveGame>().ActiveInstallation!;
+            var mod = Path.Combine(game.RootPath, "b1", "Content", "Paks", "~mods", "Cloak_P.pak");
+            var originals = File.ReadAllBytes(mod);
+            try
+            {
+                File.AppendAllText(mod, "fixture drift");
+                Await(diagnostics.RunChecksAsync);
+                if (!diagnostics.FindingGroups.Any(group => group.Rows.Any(row => row.IsBlocker)))
+                {
+                    throw new InvalidOperationException("Mod Doctor did not show a blocker for the changed fixture file.");
+                }
+
+                written.Add(Save(directory, "diagnostics-2-fixture-blocker.png", 1.0));
+            }
+            finally
+            {
+                File.WriteAllBytes(mod, originals);
+            }
+
+            Await(diagnostics.RunChecksAsync);
         }
     }
 }
