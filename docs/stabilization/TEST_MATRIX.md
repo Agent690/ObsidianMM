@@ -109,6 +109,13 @@ Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, star
 - [Windows CI on `f2c59df`](https://github.com/Agent690/ObsidianMM/actions/runs/47299402580) passed 1,283 tests (Core 209, Desktop 292, Integration 782), startup self-check, documentation and packaging.
 - Reviewed the [Windows screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47299402580/artifacts/15824202742). Restore and Cancel remain visible at 1,000 × 700 while the details scroll. The diagnostic fixture shows the blocker, evidence and next action above notes. The shared top-bar status still clips at narrow widths. No live games or saves were used.
 
+## U12 Theme consistency
+
+- On baseline `ab980cf`, the new primary hover test failed on Crimson Shadow at 3.81:1, with the other seven themes passing. [Baseline run](https://github.com/Agent690/ObsidianMM/actions/runs/47302132660).
+- Local command: `dotnet test tests/ObsidianMM.Core.Tests/ObsidianMM.Core.Tests.csproj -c Release -p:RestoreLockedMode=true --filter FullyQualifiedName~ThemeCatalogTests`. All 24 passed. The Crimson Shadow button measured 4.97:1 normally and 7.05:1 on hover.
+- Windows tests measure the actual WPF brush colors on Canvas, Secondary, Panel, Elevated and Glass in both effects modes. The test covers enabled semantic text at 4.5:1, focus at 3:1, and the normal and hover primary fills. Global WCAG conformance and disabled state contrast are outside this check.
+- Compare the [merged U09 baseline](https://github.com/Agent690/ObsidianMM/actions/runs/47301744664) and U12 theme galleries and page screenshots.
+
 ## Obsidian Glass V2: U04 My Mods list (PR #101)
 
 Branch `ui/u04-mymods` from `main` at 8ae79c3.

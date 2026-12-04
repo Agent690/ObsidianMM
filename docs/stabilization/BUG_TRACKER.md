@@ -50,6 +50,10 @@ The Frameworks page displayed official GitHub links that the browser launcher si
 
 The restore confirmation promised a fresh backup even when finishing interrupted-restore recovery uses an existing snapshot. Current-save measurement could also show zero after a failed measurement. The preview now distinguishes ordinary restore, blocked or unchanged plans, and pending recovery. The current-save size is omitted when the measurement has no positive result. See [test evidence](TEST_MATRIX.md#u09-backups-and-diagnostics).
 
+## Obsidian Glass V2 — U12 Theme consistency
+
+Crimson Shadow’s primary hover label measured 3.81:1, below 4.5:1. Its raw accent on an elevated surface measured about 2.81:1. The hover fill now moves away from the label colour. Interactive accent text uses `AccentTextBrush`, and shared outlines and progress use `FocusBrush`. See [test evidence](TEST_MATRIX.md#u12-theme-consistency).
+
 ## Obsidian Glass V2 — U10 Settings
 
 The Settings page had no read-only summary of required protections and no preference for interface detail. U10 adds both through the Settings view and the existing appearance storage. [Test evidence](TEST_MATRIX.md#u10-settings) covers legacy preferences and confirms the safety panel has no switches.

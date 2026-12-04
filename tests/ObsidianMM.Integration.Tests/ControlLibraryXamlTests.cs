@@ -118,6 +118,23 @@ public class ControlLibraryXamlTests
     }
 
     [Fact]
+    public void Interactive_text_and_progress_use_contrast_checked_brushes()
+    {
+        var link = KeyedStyle("LinkButton").ToString();
+        Assert.Contains("{DynamicResource AccentTextBrush}", link, StringComparison.Ordinal);
+        Assert.DoesNotContain("{DynamicResource AccentBrush}", link, StringComparison.Ordinal);
+
+        var progress = ImplicitStyle("ProgressBar").ToString();
+        Assert.Contains("{DynamicResource FocusBrush}", progress, StringComparison.Ordinal);
+        Assert.DoesNotContain("{DynamicResource AccentBrush}", progress, StringComparison.Ordinal);
+
+        var updates = XDocument.Parse(Read("Views", "MyModsView.xaml")).Descendants(Presentation + "TextBlock")
+            .Where(element => (string?)element.Attribute("Text") == "{Binding UpdateText}").ToList();
+        Assert.NotEmpty(updates);
+        Assert.All(updates, element => Assert.Equal("{DynamicResource AccentTextBrush}", (string?)element.Attribute("Foreground")));
+    }
+
+    [Fact]
     public void Indeterminate_progress_is_striped_so_it_never_looks_finished()
     {
         var style = ImplicitStyle("ProgressBar");

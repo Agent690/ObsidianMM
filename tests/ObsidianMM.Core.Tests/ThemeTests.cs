@@ -96,8 +96,11 @@ public class ThemeCatalogTests(ITestOutputHelper output)
     {
         var tokens = ThemeCatalog.Find(id)!.Derive();
 
-        Assert.True(ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryAction) >= ThemePalette.MinimumTextContrast);
+        var normal = ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryAction);
         var hover = ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryActionHover);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"PRIMARY CONTRAST {id} normal={normal:0.00}:1 hover={hover:0.00}:1"));
+        Assert.NotEqual(tokens.PrimaryAction, tokens.PrimaryActionHover);
+        Assert.True(normal >= ThemePalette.MinimumTextContrast, $"{id} primary normal is {normal:0.00}:1");
         Assert.True(hover >= ThemePalette.MinimumTextContrast, $"{id} primary hover is {hover:0.00}:1");
     }
 
