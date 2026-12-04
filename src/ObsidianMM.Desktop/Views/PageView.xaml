@@ -9,7 +9,17 @@
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <StackPanel Grid.Row="0" Margin="0,0,0,24">
+      <StackPanel Grid.Row="0">
+        <StackPanel.Style>
+          <Style TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,24" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                <Setter Property="Margin" Value="0,0,0,8" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </StackPanel.Style>
         <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleText}"
                    AutomationProperties.HeadingLevel="Level1" />
         <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />

@@ -252,23 +252,49 @@ internal sealed partial class ShellHarness : IDisposable
 
     public void Dispose() => _window.Close();
 
-    /// <summary>
-    /// Every sidebar item has the same template and one line of text, so they must all be the same height. A shorter one
-    /// was laid out with old spacing (for example after compact spacing was turned off) and draws its text cut off.
-    /// </summary>
-    private void CheckTopBarFits(string screenshot)
+    private void CheckShellFits(FrameworkElement root, string screenshot)
     {
-        var context = _window.GameContext;
-        context.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var needed = context.DesiredSize.Width;
-        context.InvalidateMeasure();
-        if (needed > context.ActualWidth + 1)
+        var viewport = new Rect(0, 0, _layoutWidth, _layoutHeight);
+        viewport.Inflate(1, 1);
+        CheckBounds(_window.GameContext);
+        CheckBounds(_window.ShellStatus);
+        CheckBounds(_window.PageHost);
+
+        foreach (var panel in new[] { _window.GameContext, _window.ShellStatus })
         {
-            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture,
-                $"The top bar's chips are cut off in {screenshot}: they need {needed:0} units and have {context.ActualWidth:0}."));
+            foreach (UIElement child in panel.Children)
+            {
+                if (child.Visibility == Visibility.Visible)
+                {
+                    CheckBounds(child);
+                }
+            }
+        }
+
+        foreach (var overlay in new FrameworkElement[] { _window.GameSwitcher, _window.ProfileSwitcher, _window.TaskDrawer, _window.PalettePanel })
+        {
+            if (overlay.IsVisible)
+            {
+                CheckBounds(overlay);
+            }
+        }
+
+        void CheckBounds(UIElement element)
+        {
+            var bounds = element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+            if (bounds.Width <= 0 || bounds.Height <= 0 || !viewport.Contains(bounds))
+            {
+                var name = element is FrameworkElement { Name.Length: > 0 } named ? named.Name : element.GetType().Name;
+                throw new InvalidOperationException(
+                    $"Shell element {name} is clipped or has no viewport in {screenshot}: {bounds}.");
+            }
         }
     }
 
+    /// <summary>
+    /// Every sidebar item has the same template and one line of text, so they must all be the same height.
+    /// A shorter item may have been laid out with old spacing and clip its text.
+    /// </summary>
     private void CheckSidebarItems(string screenshot)
     {
         var heights = Enumerable.Range(0, _window.NavList.Items.Count)
@@ -296,7 +322,7 @@ internal sealed partial class ShellHarness : IDisposable
         root.Measure(size);
         root.Arrange(new Rect(size));
         CheckSidebarItems(name);
-        CheckTopBarFits(name);
+        CheckShellFits(root, name);
 
         var width = (int)Math.Round(_layoutWidth * scale);
         var height = (int)Math.Round(_layoutHeight * scale);
