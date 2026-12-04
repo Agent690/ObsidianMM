@@ -6,7 +6,9 @@
 - Local Core command: `dotnet test tests/ObsidianMM.Core.Tests/ObsidianMM.Core.Tests.csproj -c Release -p:RestoreLockedMode=true`. All 237 passed.
 - Local WPF cross-build: `dotnet build tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj -c Release -p:EnableWindowsTargeting=true -p:RestoreLockedMode=true`. The application and Desktop tests built with no warnings or errors.
 - Local integration command: `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj -c Release -p:RestoreLockedMode=true --filter 'FullyQualifiedName~Classification.ClassifierTests|FullyQualifiedName~Only_https_nexus_hosts|FullyQualifiedName~FrameworkReleasesTests|FullyQualifiedName~ResourceKeyTests'`. All 53 passed after preserving the older-layout refusal wording required by the existing test.
-- Windows validation is required for WPF, protocol activation and the complete integration suite. Use the PR CI run as evidence. The pipeline uses synthetic fixtures and mocked provider requests.
+- Windows CI commands included `dotnet build ObsidianMM.slnx --configuration Release --no-restore` and `dotnet test ObsidianMM.slnx --configuration Release --no-build --logger "trx" --logger "console;verbosity=detailed" --results-directory TestResults`.
+- [PR CI at `135a9a0`](https://github.com/Agent690/ObsidianMM/actions/runs/47390876900) and [main CI at `c9b922b`](https://github.com/Agent690/ObsidianMM/actions/runs/47392536418) passed 237 Core, 325 Desktop and 822 Integration tests. Startup self-check exited 0. Both runs also passed formatting, screenshot rendering, developer tooling, secret and dependency scans, and ZIP, Setup and MSI lifecycle checks.
+- CI uses synthetic fixtures and mocked provider requests. Production signing and S10 verification on a consumer Windows PC and in game remain pending.
 
 ## BUG-023 Check and launch spacing (PR #122)
 

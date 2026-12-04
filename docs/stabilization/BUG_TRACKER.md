@@ -122,10 +122,10 @@ Found by reading the code at `main` a4465e6 and running what can run on Linux wi
 | RISK-009 | Low | Input validation | Validation patterns ended in `$`, which in .NET also matches before a final newline. The download key is checked after URL decoding, so `key=abc%0A` was accepted. A profile file's `archiveSha256` with a trailing newline was accepted (it is not checked for control characters). The secret-name and database-backup patterns had the same anchor. | `Providers/Nexus/NxmLink.cs`, `Core/Profiles/ProfileManifest.cs`, `Infrastructure/Security/DpapiSecretStore.cs`, `Infrastructure/Database/ObsidianDatabase.cs` | Yes: `ProfileManifestTests.Untrusted_files_are_rejected_with_a_reason("hash with a trailing newline")` fails on `main` (198/199) and passes after (199/199). `NexusTests` case added; both passed on Windows (run 46882664777) | Fixed: anchored with `\z` |
 | RISK-010 | Low | Startup | Maintenance switches were honoured anywhere on the command line, even next to an `nxm://` link, which comes from a web page. `--measure` and `--screenshots` write files to a path given on the command line. Whether a browser can smuggle extra arguments through the `"%1"` handler was not tested. | `Desktop/App.xaml.cs` `OnStartup` | Not reproduced; no automated test. The app's own switches still work in CI (self-check, screenshots, measure: run 46882664777) | Hardened: with an `nxm://` argument present, every switch is ignored |
 
-Open items found but not changed here (each needs a test first or an owner decision): journal-before-write for
-deployment temporary files (done in CQA-03, BUG-010), an unbounded wait after a failed worker `Kill`, `RetryRecoveryAsync` not catching database
-errors, stale SECURITY_AUDIT §10 wording about in-process parsing, and actions not pinned to SHAs. See
-NEXT_PHASE_ROADMAP.md, step 2.
+Follow-ups landed after this audit. CQA-03 fixed temporary-file journaling (BUG-010). CQA-04 bounded worker shutdown
+(BUG-011), handled database errors during recovery retry (BUG-012), and pinned workflow actions (RISK-012).
+[SECURITY_AUDIT.md](SECURITY_AUDIT.md#10-residual-risks-added-2026-12-02) describes the current worker restrictions.
+See [the next-phase roadmap](NEXT_PHASE_ROADMAP.md#step-2-close-what-cqa-01-left-open-after-step-1) for the merged changes and evidence.
 
 ## CQA-01 independent review follow-ups
 

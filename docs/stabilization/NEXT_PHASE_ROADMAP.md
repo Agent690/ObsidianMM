@@ -10,18 +10,18 @@ The rules in [AGENTS.md](../../AGENTS.md) and [CLAUDE.md](../../CLAUDE.md) still
 |---|---|---|
 | Build phases 00–19 | Complete | docs/history/PROGRESS.md |
 | Stabilization S00–S06 | **PASS** (merged, before/after CI runs) | ROADMAP.md gate table |
-| S07 installer | HOLD: final icon waits for S08 | #41, #53 |
-| S08 logo and eighth theme | HOLD: owner artwork, rights and theme definition | MISS-004 |
+| S07 installer | Installer work complete. Release HOLD for production signing | #41, #100 |
+| S08 logo and eighth theme | **PASS** | PR #100; run 47140244795 |
 | S09 performance | HOLD: `--measure` on the owner's reference PC | run 46746668270 (57 ms / 10,000 mods on CI) |
-| S10 real-world | Not started: needs the owner's PC and games | MISS-001, MISS-008 |
+| S10 real-world | HOLD: owner diagnostics record Wukong mod operations. In-game mod loading and consumer Windows installer checks are pending | MISS-001, MISS-008 |
 | S11 independent audit | Not started | D-002, D-004 |
 | CQA-01 repairs (fd7320c) | **Verified on Windows** after CI was restored: main run 46868214049 at a4465e6 (contains CQA-01 and #61) passed build, formatting, 943 tests (Core 198, Desktop 159, Integration 586), the startup self-check, screenshots and the installer checks. The earlier run 46852994853 never started (billing) | TEST_MATRIX.md, "CQA-01" |
 | CQA-02 (this audit) | Partly verified; see section 2 | TEST_MATRIX.md, "CQA-02" |
 
 Size: about 37,500 lines of C# in 7 projects and 3 test projects (652 test methods, more cases through theories). The
 architecture is sound: one journaled writer for game folders, re-checks before every write, an undo that inspects the
-disk, strict archive limits, DPAPI secrets, redacted logs and a reproducible release pipeline. Most of the remaining
-risk is not in the code. It is that nothing has run against a real game or on consumer Windows. (This file first said
+disk, strict archive limits, DPAPI secrets, redacted logs and a reproducible release pipeline.
+The remaining release checks include a confirmed mod load in Wukong and the consumer Windows install and upgrade checklist. (This file first said
 the last two merges had never run on Windows; that was out of date when it was written: main run 46868214049 at
 a4465e6 had passed every job. Corrected on 2026-12-02.)
 
@@ -73,21 +73,18 @@ Each step has a gate. Don't start a step until the one before has passed, except
   that recovery does not know about. `RestoreBackup` (used during recovery) writes an unjournaled temporary file too.
   Journal the id before the copy, and decide (D-0xx) what recovery does with a partial temporary file whose name was
   journaled. Write the test first with a new fault point between the copy and the append.
-- **Recovery hang guard.** `ArchiveWorker` waits without limit after a failed `Kill`. Add a bounded wait, and report
-  the files it leaves for the next startup clean-up.
-- **Retry error coverage.** `DiagnosticsViewModel.RetryRecoveryAsync` catches I/O errors but not `SqliteException` or
-  `DatabaseDamagedException`, which `AsyncRelayCommand` would rethrow. Add a test with a failing store.
+- **Done in PR #67 (BUG-011).** `ArchiveWorker` bounds the shutdown wait and reports staging it preserves. [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/46912676640) passed.
+- **Done in PR #66 (BUG-012).** Diagnostics reports SQLite and database integrity errors during retry, keeps backups, and re-enables Retry. [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/46912680331) passed.
 - **Done in `docs/archive-worker-wording` (2026-12-03), after #69 was reverted in #70.** **SECURITY_AUDIT §10 is stale.** It still says archive parsing runs in-process. Since CQA-01 it runs in a worker
   process with the same rights: separate, but not a sandbox. Update the wording and the THREAT_MODEL coverage row.
-- **Workflow hardening.** Pin third-party and first-party actions to commit SHAs (Dependabot already watches them),
-  and turn off `setup-dotnet` caching in `release-build.yml` when it is called by `release-draft.yml`.
+- **Done in PR #68 (RISK-012).** GitHub Actions are pinned to commit SHAs, and the manual draft disables setup-dotnet caching. [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/46911455678) passed.
 
 ### Step 3: Owner-dependent holds, in parallel with step 2
-- S08: logo artwork with rights, plus the eighth theme's name and colours. Then the S07 installer icon.
+- S08 and the installer icon were completed in PR #100.
 - S09: run `ObsidianMM.exe --measure` twice on the reference PC (from the step 1 run's zip).
 - MISS-002: decide between Nexus app registration (OAuth with PKCE, NEXUS_SIGN_IN_DESIGN.md) and "personal key,
   testing only".
-- MISS-003: provide a signing certificate or confirm unsigned with the notice.
+- MISS-003: production signing is pending. The owner chose to keep the unsigned draft private.
 
 ### Step 4: S10 real-world testing (needs steps 1 and 2 green)
 - Wukong smoke test (docs/guides/SMOKE_TEST_WUKONG.md) on the owner's PC; Stellar Blade optional.
@@ -125,7 +122,7 @@ The two agents work differently. Assign by those differences, not by habit. One 
 | Best at here | Long, test-first, cross-cutting changes that need judgement and the owner in the loop; recovery and safety semantics; reading CI logs and iterating; documents and decisions | Many small, independent, well-specified tickets in parallel, each producing a PR diff; independent review of code it did not write |
 | Weak at here | Running .NET in the cloud workspace; reviewing its own work (D-002) | Anything needing Windows to verify; long ambiguous design work; real-game runs |
 
-**Assignment for the next phase:**
+**Original assignments and remaining work:**
 
 | Item | Agent | Why |
 |---|---|---|
