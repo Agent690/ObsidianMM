@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- Release CI fails when the NuGet vulnerability scanner exits with an error or returns an invalid report.
 - Diagnostics: the Check and launch card no longer has an empty band under its buttons before you launch.
 
 ### Safer archive checks

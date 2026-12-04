@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-036 NuGet scan errors
+
+- `.github/workflows/release-build.yml` accepted a report from a failed NuGet scanner and could print that no vulnerabilities were found. A forced scanner exit 17 with parseable JSON reproduced the misleading output in [Windows run 47417230828](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828).
+- Capture the native exit code before parsing. Require valid report JSON with checked projects and preserve the High/Critical threshold.
+
 ## Security council follow-up: MSIX bundles
 
 The installer extension filter covered `.msix` and `.appxbundle` but did not include `.msixbundle`, which fell through as data. Added the bundle extension to the case-insensitive blocked set used during archive staging. The existing installer policy theory now covers this extension.

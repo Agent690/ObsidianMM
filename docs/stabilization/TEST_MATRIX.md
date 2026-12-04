@@ -1,5 +1,10 @@
 # Test matrix
 
+## BUG-036 NuGet scan errors
+
+- Before: [Windows run 47417230828](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828) deliberately simulated exit 17 with parseable JSON. The old step printed its no-advisories message before the regression assertion failed.
+- The normal CI command is `dotnet list ObsidianMM.slnx package --vulnerable --include-transitive --format json`. Normal Windows run pending.
+
 ## Security council follow-up: MSIX bundles
 
 - Regression case adds the inert path `Mod\package.MSIXBUNDLE` to `FileTypePolicyTests.Installers_and_scripts_are_blocked`.

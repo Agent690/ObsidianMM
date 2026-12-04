@@ -94,16 +94,26 @@ jobs:
         run: |
           dotnet restore ObsidianMM.slnx --locked-mode
           if ($LASTEXITCODE -ne 0) { throw 'Locked restore failed.' }
-          # Test only: return a failed exit code with a parseable report, so JSON parsing cannot hide the defect.
-          function dotnet {
-            $global:LASTEXITCODE = 17
-            '{"version":1,"projects":[]}'
-          }
           $json = dotnet list ObsidianMM.slnx package --vulnerable --include-transitive --format json
+          $scanExitCode = $LASTEXITCODE
           $json | Set-Content (Join-Path $env:RUNNER_TEMP 'vulnerabilities.json')
-          $report = $json | ConvertFrom-Json
+          if ($scanExitCode -ne 0) { throw "NuGet vulnerability scan failed (exit $scanExitCode)." }
+
+          try {
+            $report = $json | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            throw 'NuGet vulnerability scan did not return valid JSON.'
+          }
+          if ($report.version -ne 1 -or $report.projects -isnot [array] -or $report.projects.Count -eq 0) {
+            throw 'NuGet vulnerability scan did not return a version 1 report with checked projects.'
+          }
+
+          Write-Host 'NuGet severity policy: High and Critical advisories fail this check. Lower severities are reported.'
           $found = @()
           foreach ($p in $report.projects) {
+            if ($p.path -isnot [string] -or [string]::IsNullOrWhiteSpace($p.path)) {
+              throw 'NuGet vulnerability scan report is missing a project path.'
+            }
             foreach ($f in @($p.PSObject.Properties['frameworks'] | ForEach-Object { $_.Value })) {
               foreach ($pkg in @($f.topLevelPackages) + @($f.transitivePackages)) {
                 if ($pkg -and $pkg.PSObject.Properties['vulnerabilities']) {
@@ -114,7 +124,6 @@ jobs:
           }
           if ($found.Count -eq 0) { Write-Host 'Vulnerability scan: no known vulnerable packages.' } else { $found | ForEach-Object { Write-Host "VULNERABLE $_" } }
           if ($found | Where-Object { $_ -match ' (High|Critical) ' }) { throw 'High or critical vulnerabilities found.' }
-          throw 'BUG-036 regression: the scan reached its success path after the simulated nonzero exit.'
 
       - name: Package once (self-contained win-x64 Release build; signed only with the owner's certificate), SBOM, licences
         shell: pwsh
