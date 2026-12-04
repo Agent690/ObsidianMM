@@ -649,6 +649,13 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Next required action:** none
 - **Owner approval:** given: #75 merged on 2026-12-02
 
+## BUG-036 NuGet scan errors
+
+- Branch `ci/bug-036-vulnerability-exit-code` from `167bb42`. Only the shared release workflow and records changed.
+- The [test-first Windows run](https://github.com/Agent690/ObsidianMM/actions/runs/47417230828) logged no known vulnerable packages after the simulated scanner exit 17. The regression assertion then failed the step.
+- The workflow now checks the native exit code and requires a parseable version 1 report with checked projects. High and Critical advisories remain blocking. Lower severities are reported.
+- Status: Normal [Windows CI 47418014926](https://github.com/Agent690/ObsidianMM/actions/runs/47418014926) passed. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#bug-036-nuget-scan-errors).
+
 ## Earlier: CQA-04, Pin GitHub Actions and isolate release draft caches (2026-12-02)
 
 - **Agent:** Codex

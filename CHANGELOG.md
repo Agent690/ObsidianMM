@@ -106,6 +106,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - "Enable selected", "Disable selected" and "Uninstall selected" act only on selected mods that are shown in the list.
 
 ### Installer repairs (stabilization S07)
+- Release CI fails when the NuGet vulnerability scanner exits with an error or returns an invalid report.
 - Upgrading with the setup now removes program files the previous version installed that the new version no longer ships, if they are unchanged. Files you changed or added are kept.
 - The setup is always built with the same, verified version of Inno Setup (6.7.4).
 
