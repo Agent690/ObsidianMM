@@ -10,6 +10,7 @@ using ObsidianMM.Desktop;
 using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
+using ObsidianMM.Providers.GitHub;
 using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.Composition;
@@ -69,7 +70,8 @@ internal static class ViewModelServices
             sp.GetRequiredService<IModRepository>(),
             sp.GetRequiredService<MyModsViewModel>(),
             GameProfiles.Find,
-            sp.GetRequiredService<IUrlOpener>()));
+            sp.GetRequiredService<IUrlOpener>(),
+            sp.GetRequiredService<IFrameworkReleases>()));
         services.AddSingleton(sp =>
         {
             var shell = ActivatorUtilities.CreateInstance<ShellViewModel>(sp);

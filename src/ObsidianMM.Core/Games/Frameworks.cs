@@ -29,6 +29,12 @@ public sealed record FrameworkProfile(
     /// <summary>What kind of mods this framework loads, in plain words.</summary>
     public string Loads { get; init; } = string.Empty;
 
+    /// <summary>The framework's official GitHub repository ("owner/name"), where its releases are downloaded from. Null: no downloads.</summary>
+    public string? ReleaseRepository { get; init; }
+
+    /// <summary>A regular expression for the release asset that is the framework itself (other assets are ignored).</summary>
+    public string? ReleaseAssetPattern { get; init; }
+
     public string ProxyTarget => InstallRelativePath + "\\" + ProxyFileName;
 
     public string FolderTarget => InstallRelativePath + "\\" + FolderName;

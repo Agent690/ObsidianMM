@@ -74,7 +74,7 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
         {
             if (!IsAllowed(current))
             {
-                throw new DownloadException("The download address is not an allowed HTTPS Nexus Mods address, so it was not contacted.");
+                throw new DownloadException("The download address is not an allowed HTTPS address for this download, so it was not contacted.");
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Get, current);
