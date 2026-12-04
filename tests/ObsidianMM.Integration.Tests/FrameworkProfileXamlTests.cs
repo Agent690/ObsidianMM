@@ -31,6 +31,19 @@ public sealed class FrameworkProfileXamlTests
             (string?)element.Attribute("Content") == "Delete" && (string?)element.Attribute("Style") == "{StaticResource DangerButton}");
     }
 
+    [Theory]
+    [InlineData("ProfilesView.xaml")]
+    [InlineData("BackupsView.xaml")]
+    [InlineData("DownloadsView.xaml")]
+    public void Row_buttons_have_an_explicit_automation_name(string name)
+    {
+        var rows = ReadView(name).Descendants(Wpf + "ItemsControl.ItemTemplate");
+        var buttons = rows.SelectMany(row => row.Descendants(Wpf + "Button")).ToArray();
+        Assert.NotEmpty(buttons);
+        Assert.All(buttons, button => Assert.False(string.IsNullOrWhiteSpace(
+            (string?)button.Attribute("AutomationProperties.Name")), $"Missing automation name: {button.Attribute("Content")}"));
+    }
+
     private static XDocument ReadView(string name)
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)

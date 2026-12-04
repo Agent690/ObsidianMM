@@ -52,6 +52,31 @@ public sealed class ProfilesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Delete_requires_confirmation_and_keeps_profile_on_cancel()
+    {
+        var s = Create();
+        s.Vm.NewName = "Light";
+        s.Vm.CreateCommand.Execute(null);
+        var row = s.Vm.Profiles[1];
+
+        row.DeleteCommand.Execute(null);
+
+        Assert.Contains(s.Profiles.List(Game.Id), profile => profile.Id == row.Profile.Id);
+        var keep = Assert.IsAssignableFrom<System.Windows.Input.ICommand>(
+            typeof(ProfilesViewModel).GetProperty("CancelDeleteCommand")?.GetValue(s.Vm));
+        keep.Execute(null);
+        Assert.Contains(s.Profiles.List(Game.Id), profile => profile.Id == row.Profile.Id);
+
+        row.DeleteCommand.Execute(null);
+        var confirm = Assert.IsAssignableFrom<System.Windows.Input.ICommand>(
+            typeof(ProfilesViewModel).GetProperty("ConfirmDeleteCommand")?.GetValue(s.Vm));
+        Assert.True(confirm.CanExecute(null));
+        confirm.Execute(null);
+        Assert.DoesNotContain(s.Profiles.List(Game.Id), profile => profile.Id == row.Profile.Id);
+        Assert.Null(s.Lifecycle.SwitchedToProfile);
+    }
+
+    [Fact]
     public void New_profiles_copy_the_current_setup_and_change_nothing_in_the_game()
     {
         var s = Create();
