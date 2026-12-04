@@ -94,6 +94,7 @@ public class FileTypePolicyTests
     [InlineData(@"Mod\Shortcut.lnk")]
     [InlineData(@"Mod\tweak.reg")]
     [InlineData(@"Mod\package.msi")]
+    [InlineData(@"Mod\package.MSIXBUNDLE")]
     [InlineData(@"Mod\page.hta")]
     [InlineData(@"Mod\tool.jar")]
     [InlineData("Mod/item.chm")]

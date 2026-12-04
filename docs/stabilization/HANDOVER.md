@@ -1,5 +1,11 @@
 # Handover
 
+## Security council follow-up: MSIX bundles
+
+- Branch `fix/council-msixbundle-filter` from `c9b922b`.
+- `FileTypePolicy.cs` blocks Windows MSIX app bundles. `ArchiveRulesTests.cs` covers a mixed-case Windows path with that extension.
+- The policy inspection confirmed the missing entry on main. Windows build and test evidence is pending in the PR checks. S10, S11 and production signing remain release gates.
+
 ## Security council fixes
 
 - **Branch:** `fix/security-council-hardening` from `84d529f`.

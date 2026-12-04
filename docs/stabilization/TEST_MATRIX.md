@@ -1,5 +1,10 @@
 # Test matrix
 
+## Security council follow-up: MSIX bundles
+
+- Regression case adds the inert path `Mod\package.MSIXBUNDLE` to `FileTypePolicyTests.Installers_and_scripts_are_blocked`.
+- Source inspection confirms the original policy fell through to data. The Windows PR run verifies the regression case using `dotnet test ObsidianMM.slnx --configuration Release --no-build --logger "trx" --logger "console;verbosity=detailed" --results-directory TestResults`.
+
 ## Security council fixes
 
 - Regression coverage includes the layout provenance label, import without shared-rule writes, external link confirmation and dismissal, exact download hosts, archive short-name patterns, reserved names and shell- or disk-launching extensions.
