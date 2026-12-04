@@ -15,7 +15,8 @@ public static class FileTypePolicy
         // Shortcuts, registry and system configuration
         ".lnk", ".url", ".reg", ".inf", ".msc", ".scf",
         // Other launchers
-        ".jar", ".application", ".gadget",
+        ".jar", ".application", ".gadget", ".chm", ".iso", ".img", ".vhd", ".vhdx", ".appref-ms",
+        ".settingcontent-ms", ".library-ms", ".search-ms", ".searchconnector-ms", ".appinstaller", ".diagcab",
     };
 
     private static readonly HashSet<string> GameLoadedCode = new(StringComparer.OrdinalIgnoreCase)

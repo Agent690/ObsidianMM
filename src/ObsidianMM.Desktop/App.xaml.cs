@@ -225,7 +225,7 @@ public partial class App
         }
 
         shell.NavigateTo(PageKey.NexusMods);
-        _ = shell.Nexus.HandleLinkAsync(link);
+        shell.Nexus.ReceiveExternalLink(link);
     }
 
     private static int RunScreenshots(IServiceProvider services, string? directory)

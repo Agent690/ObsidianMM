@@ -84,6 +84,41 @@ public class NexusViewModelTests
     }
 
     [Fact]
+    public void External_link_needs_confirmation_and_keeps_credentials_out_of_the_review()
+    {
+        var queue = new FakeQueue();
+        var vm = new NexusViewModel(new FakeNexus { Connected = true }, queue);
+
+        vm.ReceiveExternalLink(Link);
+        vm.ReceiveExternalLink(Link.Replace("files/456", "files/789", StringComparison.Ordinal));
+
+        Assert.Equal(0, queue.Enqueued);
+        Assert.True(vm.HasExternalLink);
+        Assert.Contains("/files/456", vm.ExternalLinkText, StringComparison.Ordinal);
+        Assert.DoesNotContain("key=", vm.ExternalLinkText, StringComparison.Ordinal);
+        Assert.Empty(vm.LinkInput);
+
+        vm.ConfirmExternalLinkCommand.Execute(null);
+        vm.ConfirmExternalLinkCommand.Execute(null);
+
+        Assert.Equal(1, queue.Enqueued);
+        Assert.False(vm.HasExternalLink);
+    }
+
+    [Fact]
+    public void Dismissing_an_external_link_does_not_queue_it()
+    {
+        var queue = new FakeQueue();
+        var vm = new NexusViewModel(new FakeNexus { Connected = true }, queue);
+        vm.ReceiveExternalLink(Link);
+        vm.DismissExternalLinkCommand.Execute(null);
+
+        Assert.False(vm.HasExternalLink);
+        Assert.False(vm.ConfirmExternalLinkCommand.CanExecute(null));
+        Assert.Equal(0, queue.Enqueued);
+    }
+
+    [Fact]
     public async Task Browser_actions_are_opt_in_and_never_include_link_credentials()
     {
         var nexus = new FakeNexus { Connected = true };

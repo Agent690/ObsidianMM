@@ -1,5 +1,14 @@
 # Bug tracker (stabilization)
 
+## Security council fixes
+
+| Finding | Change |
+|---|---|
+| Framework provenance and scan wording | Use an unverified-code label for layout classification and explain Windows account permissions and the Balanced and Maximum policies at approval. |
+| Shared profile relationships | Import the inactive profile selection only. Existing shared rules stay in place. The import tells the user to review source rules and add trusted ones through the editor. |
+| External Nexus links | Hold a redacted destination for explicit confirmation. The signed link stays in memory. Dismiss clears it and a second external request cannot replace it during review. |
+| Archive paths and download hosts | Refuse Windows short-name patterns and COM0/LPT0, extend blocked file types, and require exact Nexus and GitHub download hosts. |
+
 ## Obsidian Glass V2 — U03 Overview
 
 The first Overview shipped in #78 (MISS-010). U03 addresses the cramped summary and makes Quick actions visible on the page when the shell rail is closed. Recent activity and storage figures remain open pending validated sources. See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).

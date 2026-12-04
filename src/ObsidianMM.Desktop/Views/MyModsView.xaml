@@ -1,4 +1,5 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns:archive="clr-namespace:ObsidianMM.Core.Archives;assembly=ObsidianMM.Core"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels"
                     xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls">
@@ -476,8 +477,21 @@
 
             <!-- Scan verdict -->
             <TextBlock x:Name="ScanLine" Text="{Binding ScanText}" Margin="0,10,0,0" TextWrapping="Wrap"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}" />
+                       Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Verdict}" Value="{x:Static archive:ScanVerdict.NoThreatsDetected}">
+                      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Verdict}" Value="{x:Static archive:ScanVerdict.ThreatDetected}">
+                      <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
 
             <!-- Code warning -->
             <TextBlock Text="{Binding CodeWarning}" Margin="0,8,0,0" TextWrapping="Wrap"
@@ -556,9 +570,9 @@
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,4">
                   <TextBlock Text="Security" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Width="64" />
-                  <RadioButton GroupName="Security" Content="Balanced" IsChecked="{Binding IsBalancedSecurity, Mode=TwoWay}"
+                  <RadioButton GroupName="Security" Content="Balanced (unscanned packages need manual review)" IsChecked="{Binding IsBalancedSecurity, Mode=TwoWay}"
                                Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,14,0" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
-                  <RadioButton GroupName="Security" Content="Maximum (a clean scan is required)" IsChecked="{Binding IsMaximumSecurity, Mode=TwoWay}"
+                  <RadioButton GroupName="Security" Content="Maximum (clean scan required, code blocked)" IsChecked="{Binding IsMaximumSecurity, Mode=TwoWay}"
                                Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ModeExplanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
@@ -580,7 +594,7 @@
                                       AutomationProperties.Name="Required consent for this install preview" />
                     </WrapPanel>
                     <TextBlock Style="{StaticResource BodyText}"
-                               Text="The game can load this archive’s code with the game’s permissions. Review the publisher and source before continuing." />
+                               Text="Game-loaded code can read or change files accessible to your Windows account. A recognised framework layout or a clean scan does not verify the publisher. Review the source before continuing." />
                     <CheckBox IsChecked="{Binding CodeConsent, Mode=TwoWay}" FocusVisualStyle="{StaticResource AccentFocusVisual}"
                               AutomationProperties.Name="I understand this adds code the game runs" Margin="0,8,0,0">
                       <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"

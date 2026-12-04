@@ -34,6 +34,7 @@ public sealed class NexusViewModel : ObservableObject
     private bool _isBusy;
     private string? _readyPath;
     private Uri? _fallback;
+    private NxmLink? _externalLink;
 
     public NexusViewModel(INexus nexus, IDownloadQueue queue, INxmProtocolRegistration? protocol = null, IUrlOpener? browser = null)
     {
@@ -48,6 +49,8 @@ public sealed class NexusViewModel : ObservableObject
         RecheckCommand = new AsyncRelayCommand(RecheckAsync, () => !IsBusy && IsConnected);
         DisconnectCommand = new RelayCommand(Disconnect, () => !IsBusy && IsConnected);
         DownloadLinkCommand = new AsyncRelayCommand(() => HandleLinkAsync(LinkInput), () => !IsBusy && LinkInput.Length > 0);
+        ConfirmExternalLinkCommand = new RelayCommand(ConfirmExternalLink, () => HasExternalLink && IsConnected && !IsBusy);
+        DismissExternalLinkCommand = new RelayCommand(() => SetExternalLink(null));
         // The queue reports from its worker thread; update the page on the thread that created it.
         var context = SynchronizationContext.Current;
         _queue.Completed += (_, done) =>
@@ -82,6 +85,16 @@ public sealed class NexusViewModel : ObservableObject
     public IRelayCommand DisconnectCommand { get; }
 
     public IAsyncRelayCommand DownloadLinkCommand { get; }
+
+    public IRelayCommand ConfirmExternalLinkCommand { get; }
+
+    public IRelayCommand DismissExternalLinkCommand { get; }
+
+    public bool HasExternalLink => _externalLink is not null;
+
+    public string ExternalLinkText => _externalLink is { } link
+        ? "A browser or another app opened this link. Review the download before adding it: " + link.Redacted
+        : string.Empty;
 
     public IRelayCommand OpenDownloadsCommand { get; }
 
@@ -275,43 +288,93 @@ public sealed class NexusViewModel : ObservableObject
 
     private void Disconnect()
     {
+        SetExternalLink(null);
         _nexus.Disconnect();
         StatusText = "Disconnected. The key was removed from this PC. You can also revoke it on the Nexus Mods website.";
         Refresh();
     }
 
-    /// <summary>Handles a pasted link or one passed in by Windows (nxm://). The text is untrusted and parsed strictly.</summary>
+    /// <summary>Stages a link delivered by Windows for a separate in-app confirmation.</summary>
+    public void ReceiveExternalLink(string text)
+    {
+        if (HasExternalLink)
+        {
+            return; // Preserve what the user is currently reviewing.
+        }
+
+        if (!NxmLink.TryParse(text, out var link, out _))
+        {
+            DownloadText = "The external link is not a valid Nexus Mods download link.";
+            return;
+        }
+
+        SetExternalLink(link);
+    }
+
+    private void SetExternalLink(NxmLink? link)
+    {
+        _externalLink = link;
+        OnPropertyChanged(nameof(HasExternalLink));
+        OnPropertyChanged(nameof(ExternalLinkText));
+        ConfirmExternalLinkCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ConfirmExternalLink()
+    {
+        if (_externalLink is not { } link || !IsConnected || IsBusy)
+        {
+            return;
+        }
+
+        SetExternalLink(null);
+        QueueLink(link, clearInput: false);
+    }
+
+    /// <summary>Submits a link explicitly entered on the Nexus Mods page.</summary>
     public Task HandleLinkAsync(string text)
     {
-        _fallback = null;
-        _readyPath = null;
         if (!NxmLink.TryParse(text, out var link, out var error))
         {
+            _fallback = null;
+            _readyPath = null;
             DownloadText = error;
+            RefreshLinkActions();
         }
         else
         {
-            _fallback = NexusService.BrowserFallback(link!.GameDomain, link.ModId);
-            if (!IsConnected)
+            QueueLink(link!, clearInput: true);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void QueueLink(NxmLink link, bool clearInput)
+    {
+        _fallback = NexusService.BrowserFallback(link.GameDomain, link.ModId);
+        _readyPath = null;
+        if (!IsConnected)
+        {
+            DownloadText = "To use the queue, configure a personal key and get a fresh Mod Manager Download link. You can also download manually in your browser.";
+        }
+        else
+        {
+            var result = _queue.Enqueue(link);
+            DownloadText = result.Message;
+            _readyPath = result.LibraryPath;
+            if (clearInput && result.Outcome == EnqueueOutcome.Queued)
             {
-                DownloadText = "To use the queue, configure a personal key and get a fresh Mod Manager Download link. You can also download manually in your browser.";
-            }
-            else
-            {
-                var result = _queue.Enqueue(link);
-                DownloadText = result.Message;
-                _readyPath = result.LibraryPath;
-                if (result.Outcome == EnqueueOutcome.Queued)
-                {
-                    LinkInput = string.Empty;
-                }
+                LinkInput = string.Empty;
             }
         }
 
+        RefreshLinkActions();
+    }
+
+    private void RefreshLinkActions()
+    {
         OnPropertyChanged(nameof(HasResult));
         OnPropertyChanged(nameof(HasFallback));
         RaiseCommands();
-        return Task.CompletedTask;
     }
 
     private void OpenInBrowser(Uri? address)
@@ -349,6 +412,7 @@ public sealed class NexusViewModel : ObservableObject
         RecheckCommand.NotifyCanExecuteChanged();
         DisconnectCommand.NotifyCanExecuteChanged();
         DownloadLinkCommand.NotifyCanExecuteChanged();
+        ConfirmExternalLinkCommand.NotifyCanExecuteChanged();
         CheckInMyModsCommand.NotifyCanExecuteChanged();
         OpenInBrowserCommand.NotifyCanExecuteChanged();
     }

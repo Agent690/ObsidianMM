@@ -30,8 +30,8 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
 
     public const int MaxRedirects = 3;
 
-    /// <summary>Hosts Nexus Mods serves downloads from (observed CDN domains). Subdomains are allowed.</summary>
-    public static IReadOnlyList<string> NexusHosts { get; } = ["nexus-cdn.com", "nexusmods.com"];
+    /// <summary>Exact host names used by supported Nexus Mods download endpoints.</summary>
+    public static IReadOnlyList<string> NexusHosts { get; } = ["cf-files.nexus-cdn.com", "supporter-files.nexus-cdn.com", "files.nexusmods.com"];
 
     public bool IsAllowed(Uri uri)
     {
@@ -42,7 +42,7 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
         }
 
         var host = uri.IdnHost.TrimEnd('.').ToLowerInvariant();
-        return allowedHosts.Any(h => host == h || host.EndsWith("." + h, StringComparison.Ordinal));
+        return allowedHosts.Contains(host, StringComparer.Ordinal);
     }
 
     /// <summary>

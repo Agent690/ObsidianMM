@@ -15,7 +15,7 @@ public interface IProfileTransfer
 {
     string Export(long installationId, string adapterId, long profileId);
 
-    /// <summary>Imports into a new, inactive profile. Nothing is installed, downloaded or switched.</summary>
+    /// <summary>Imports the mod selection into a new, inactive profile and leaves shared relationships unchanged.</summary>
     ProfileImportResult Import(long installationId, string adapterId, string json);
 }
 
@@ -95,27 +95,11 @@ public sealed class ProfileTransfer(IProfileStore profiles, IModRepository mods,
             profiles.SetWanted(profile.Id, matched[mod.Key].ModVersionId, true);
         }
 
-        var notes = new List<string>();
-        foreach (var mod in manifest.Mods.Where(m => matched.ContainsKey(m.Key)))
-        {
-            foreach (var (other, kind) in mod.Requires.Select(k => (k, ModRelationKind.Requires)).Concat(mod.IncompatibleWith.Select(k => (k, ModRelationKind.Incompatible))))
-            {
-                if (!matched.TryGetValue(other, out var target) || target.ModId == matched[mod.Key].ModId)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    relations.Add(installationId, matched[mod.Key].ModId, target.ModId, kind);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    notes.Add($"{mod.Name}: {ex.Message}");
-                }
-            }
-        }
-
+        // Relationships apply to every profile for this installation. An imported file can set
+        // the new profile's mod selection, and its shared rules require a separate editor action.
+        IReadOnlyList<string> notes = manifest.Mods.Any(m => m.Requires.Count != 0 || m.IncompatibleWith.Count != 0)
+            ? ["Shared mod relationships were left unchanged. Review the file’s rules and add any you trust under Mod relationships."]
+            : [];
         return new ProfileImportResult(profiles.List(installationId).Single(p => p.Id == profile.Id), matched.Count, missing, notes);
     }
 

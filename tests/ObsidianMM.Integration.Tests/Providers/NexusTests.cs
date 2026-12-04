@@ -305,6 +305,8 @@ public sealed class NexusTests : StorageFixture
     [InlineData("https://cf-files.nexus-cdn.com/a.zip", true)]
     [InlineData("https://supporter-files.nexus-cdn.com/a.zip", true)]
     [InlineData("https://files.nexusmods.com/a.zip", true)]
+    [InlineData("https://unlisted.nexus-cdn.com/a.zip", false)]
+    [InlineData("https://unlisted.nexusmods.com/a.zip", false)]
     [InlineData("http://cf-files.nexus-cdn.com/a.zip", false)]
     [InlineData("https://nexus-cdn.com.evil.example/a.zip", false)]
     [InlineData("https://evilnexus-cdn.com/a.zip", false)]

@@ -43,7 +43,7 @@ public sealed partial class GitHubFrameworkReleases(HttpMessageInvoker http, Sto
     public const long DefaultMaxBytes = 512L * 1024 * 1024;
 
     /// <summary>Release downloads start at github.com and are redirected to GitHub's asset host.</summary>
-    public static IReadOnlyList<string> DownloadHosts { get; } = ["github.com", "githubusercontent.com"];
+    public static IReadOnlyList<string> DownloadHosts { get; } = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com"];
 
     private const int MaxListed = 10;
     private const long MaxListBytes = 4L * 1024 * 1024;

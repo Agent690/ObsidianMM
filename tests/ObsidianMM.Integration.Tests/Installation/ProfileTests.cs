@@ -365,6 +365,25 @@ public sealed class ProfileTests : DeploymentFixture
     }
 
     [Fact]
+    public async Task Import_does_not_add_shared_mod_relationships()
+    {
+        var a = await Install("A", "a");
+        var b = await Install("B", "b");
+        var transfer = new ProfileTransfer(_profiles, _mods, _profiles);
+        var manifest = new ProfileManifest(VerifiedProfile.AdapterId, "Shared", false, DateTimeOffset.UnixEpoch,
+        [
+            new ManifestMod("a", "A", null, Mod(a).ArchiveSha256, true, null, ["b"], []),
+            new ManifestMod("b", "B", null, Mod(b).ArchiveSha256, true, null, [], []),
+        ]);
+
+        var result = transfer.Import(Installation.Id, VerifiedProfile.AdapterId, ProfileManifests.Serialize(manifest));
+
+        Assert.Equal(2, result.Matched);
+        Assert.Empty(Relations.List(Installation.Id));
+        Assert.Contains(result.Notes, note => note.Contains("Shared mod relationships were left unchanged", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Import_lists_missing_mods_with_their_nexus_page_and_refuses_other_games()
     {
         await Install("A", "a");
