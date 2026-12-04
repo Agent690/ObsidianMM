@@ -9,8 +9,22 @@
 - **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
 
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
+- **Merged:** [PR #103](https://github.com/Agent690/ObsidianMM/pull/103) as `dc7cd44` on 2026-12-03; the HOLD above is cleared.
 
-## Where things stand (Obsidian Glass V2: U05 Safety UX, 2026-12-04)
+## Where things stand (Obsidian Glass V2 after U12, 2026-12-04)
+
+- **Agent:** Claude Code (records only; no code changed)
+- **State:** U00–U12 are merged. `main` is at `31ec12c` (#110); [run 47306958493](https://github.com/Agent690/ObsidianMM/actions/runs/47306958493)
+  passed all three jobs: Core 217, Desktop 300, Integration 783, startup self-check exit code 0
+- **Next required action (owner):** U13 DPI and performance needs the owner's PC; U14 independent audit needs U13 first
+  and a third reviewer named by the owner. Stabilization: S07 release HOLD for signing; S09 HOLD for the owner's
+  `--measure`; S10 and S11 not started (owner's PC and games; a reviewer other than Claude)
+- **Open owner decisions:** heading sizes; what "Required scan" means; `ui/` branch names; the right-hand drawer;
+  Safety Mode semantics
+- **Owner housekeeping:** delete `ci/ui-audit-tests-first`; the R02 delete script; R03
+- **No agent should start a ticket until the owner says so**
+
+## Earlier: Obsidian Glass V2: U05 Safety UX (2026-12-04, merged as a45bd22)
 
 - **Agent:** Claude Code
 - **Phase:** Obsidian Glass V2, ticket U05; the owner said "Yes start U05, Safety UX" on 2026-12-04
@@ -32,8 +46,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   `mymods-17-plan-bar.png`, `backups-2-restore-preview.png` and `gallery-cyan-100.png` read
 - **Not verified:** the install preview's confirmation in a screenshot (the harness has no install-preview step that I
   read); a real refused plan from the services (the refused state is shown in the gallery only)
-- **Next required action:** the owner reviews #107
-- **Owner approval:** needed to merge
+- **Merged:** #107 as a45bd22 on 2026-12-03
 
 ## Obsidian Glass V2 — U08 Frameworks and Profiles
 
@@ -41,6 +54,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed:** Frameworks compatibility messages, read-only Required badges and separate per-preview code consent on My Mods. Profiles marks the active and test profiles, labels the existing preview commands, and keeps Delete visibly destructive.
 - **Fixed:** The browser launcher permits the exact framework homepages in the shipped game profiles. The Frameworks archive shortcut is unavailable when the selected game has no known layouts.
 - **Status:** HOLD for Windows verification and owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u08-frameworks-and-profiles).
+- **Merged:** [PR #108](https://github.com/Agent690/ObsidianMM/pull/108) as `9ae02af` on 2026-12-04; the HOLD above is cleared.
 
 ## Obsidian Glass V2 — U09 Backups and Diagnostics
 
@@ -48,6 +62,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed:** Snapshot timeline, pinned restore preview and recovery wording, Mod Doctor severity groups, recovery card, and fixture coverage.
 - **Result:** Actions stay visible while the restore plan scrolls. Interrupted-restore recovery identifies the existing pre-restore snapshot. Diagnostic recovery, findings actions and report export use their existing commands.
 - **Status:** Windows CI and screenshot review passed on `f2c59df`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u09-backups-and-diagnostics).
+- **Merged:** [PR #109](https://github.com/Agent690/ObsidianMM/pull/109) as `c125239` on 2026-12-04; the HOLD above is cleared.
 
 ## Obsidian Glass V2 — U12 Theme consistency
 
@@ -55,6 +70,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed:** Primary hover fill, link and update text brushes, and shared focus, selection and progress indicators. All eight identity palettes and saved theme IDs are preserved.
 - **Result:** Crimson Shadow’s primary hover contrast rose from 3.81:1 to 7.05:1. Links and update captions use the text-contrast accent. Shared outlines and progress use the focus-contrast accent.
 - **Status:** Windows CI and screenshot review passed on `ceaf14e`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u12-theme-consistency).
+- **Merged:** [PR #110](https://github.com/Agent690/ObsidianMM/pull/110) as `31ec12c` on 2026-12-04; the HOLD above is cleared.
 
 ## Obsidian Glass V2 — U13 DPI and performance
 
@@ -98,6 +114,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Completed:** Game cards show folder status, current game, source and build where available. Paths use one line with a full tooltip and Copy path action. Open folder uses the existing Explorer service after revalidating the install. Missing and rejected locations remain copyable. Moved games continue to require confirmation.
 - **Changed paths:** Games view and view model, shell actions and composition, the Games screenshot harness, and focused desktop and XAML tests.
 - **Evidence and outstanding work:** [TEST_MATRIX.md](TEST_MATRIX.md#u06-games). Windows verification and screenshot review passed on `fee0870`. HOLD for owner review. Tests use synthetic game folders.
+- **Merged:** [PR #104](https://github.com/Agent690/ObsidianMM/pull/104) as `5b4c6bd` on 2026-12-03; the HOLD above is cleared.
 
 ## Earlier: Obsidian Glass V2: U11 Task Center (2026-12-03)
 
@@ -132,6 +149,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed:** Nexus account and download cards, their view models, shared Task Center presentation, the queue’s retry-eligibility query, and fixtures and tests.
 - **Result:** Nexus labels a saved personal testing key separately from the last checked account and offers manual browser downloads. The Downloads page shows progress and recorded issues, and offers Retry only when the queue has a usable link. Downloads and Task Center share status mapping and existing commands.
 - **Status:** Windows CI and the fixture screenshot review passed on `77488a6`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u07-nexus-and-downloads). Public Nexus registration and OAuth remain pending.
+- **Merged:** [PR #105](https://github.com/Agent690/ObsidianMM/pull/105) as `947d092` on 2026-12-03; the HOLD above is cleared.
 
 ## Earlier: Obsidian Glass V2: U02 shell frame (2026-12-03)
 
@@ -164,6 +182,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Changed:** Settings view and navigation, appearance preferences and JSON storage, the screenshot harness, and focused XAML, appearance and persistence tests.
 - **Result:** Appearance and Security & Safety are separate sections. Simple, Advanced and Expert change appearance detail. Existing files default to Expert to preserve visible controls. Required protections are explained with read-only badges.
 - **Status:** Windows CI and the Settings screenshot review passed on `341f492`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u10-settings). U08 and U09 still depend on U05 Safety UX.
+- **Merged:** [PR #106](https://github.com/Agent690/ObsidianMM/pull/106) as `9ed7bb8` on 2026-12-03; the HOLD above is cleared.
 
 ## Earlier: Obsidian Glass V2: U00 baseline and U01 control library (2026-12-03)
 
