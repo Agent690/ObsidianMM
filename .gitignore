@@ -28,6 +28,9 @@ backups/
 SaveGames/
 *.pak
 
+# Agent worktrees (Superpowers using-git-worktrees)
+.worktrees/
+
 # Release artifacts are produced by CI only
 *.exe
 *.msi

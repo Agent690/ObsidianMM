@@ -24,6 +24,17 @@ Instructions for Claude Code in this repository. AGENTS.md is the binding contra
 - Tests use temporary fixture folders only.
 - At the end of each phase: update HANDOVER.md, BUG_TRACKER.md and TEST_MATRIX.md, push a checkpoint, then stop.
 
+## Superpowers plugin (optional)
+
+If the [Superpowers](https://github.com/obra/superpowers) plugin is installed, use it inside these rules, never instead of them. AGENTS.md and this file take precedence over its skills.
+
+- **Useful here:** `systematic-debugging` (for example when reading Windows CI logs), `verification-before-completion`, `test-driven-development`, `writing-plans`, `requesting-code-review` and `receiving-code-review`.
+- **Skip `brainstorming`** during stabilization. The specs are in docs/stabilization/; ask the owner only about what they leave open.
+- **`finishing-a-development-branch`:** choose only "push and create a pull request", and make it a draft. Never merge locally, merge a PR, discard a branch or force-push. Integration is the owner's decision.
+- **`using-git-worktrees`:** worktrees go in `.worktrees/`, which is git-ignored. Keep one writer per branch. In the cloud workspace the "clean test baseline" cannot run (no .NET SDK or NuGet); say so and rely on CI, as below.
+- **`subagent-driven-development`:** use it only for tasks that can be verified without Windows. Desktop (WPF) changes are reported "not verified" until CI passes.
+- Telemetry from the visual companion is off through `SUPERPOWERS_DISABLE_TELEMETRY` in `.claude/settings.json`.
+
 ## Building and testing
 
 There is no .NET SDK in Claude's cloud workspace, so CI on Windows is the compiler. Push the branch, open a (draft) pull request, which is what starts `.github/workflows/ci.yml`, then read the job logs (HANDOVER.md, "How to work in this repository"). Locally on Windows: `build.bat`, or the commands in docs/stabilization/TEST_MATRIX.md.
