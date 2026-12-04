@@ -1032,6 +1032,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Text="What changes" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
         <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Changes}" Style="{StaticResource BodyText}"
@@ -1040,6 +1041,8 @@
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Checks}" Style="{StaticResource BodyText}" Margin="0,0,0,4" />
         <TextBlock Grid.Row="2" Text="Backup" Style="{StaticResource CaptionText}" Margin="0,0,16,0" />
         <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Backup}" Style="{StaticResource BodyText}" />
+        <TextBlock Grid.Row="3" Text="Compatibility" Style="{StaticResource CaptionText}" Margin="0,4,16,0" x:Name="CompatibilityLabel" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Compatibility}" Style="{StaticResource BodyText}" Margin="0,4,0,0" x:Name="CompatibilityText" />
       </Grid>
       <ctl:Banner Kind="Error" Title="This change can't go ahead" Cause="{Binding Refusal.Cause}"
                   Consequence="{Binding Refusal.Consequence}" Fix="{Binding Refusal.Fix}" Margin="0,10,0,0" x:Name="RefusalBanner" />
@@ -1047,6 +1050,10 @@
     <DataTemplate.Triggers>
       <DataTrigger Binding="{Binding Refusal}" Value="{x:Null}">
         <Setter TargetName="RefusalBanner" Property="Visibility" Value="Collapsed" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Compatibility}" Value="{x:Null}">
+        <Setter TargetName="CompatibilityLabel" Property="Visibility" Value="Collapsed" />
+        <Setter TargetName="CompatibilityText" Property="Visibility" Value="Collapsed" />
       </DataTrigger>
     </DataTemplate.Triggers>
   </DataTemplate>

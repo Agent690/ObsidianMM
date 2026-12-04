@@ -4,6 +4,12 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Compatibility check
+- My Mods shows, for each mod, whether it is confirmed on this game build, what it needs (its framework or other mods), and, for frameworks, which version is confirmed on this build.
+- "Check compatibility" also checks every enabled mod's files and this PC (64-bit Windows 10 or 11, the verification check, free space).
+- New "Doesn't work in game" note next to "It works in game". Diagnostics warns about enabled mods marked as not working and about a framework version other than the confirmed one.
+- The install preview and the planned change say what the check found. Nothing is enabled, disabled or blocked by the check itself.
+
 ### Safety confirmation
 - Before an install, update, uninstall, profile switch or save restore, one summary says what changes, what was checked and what is backed up first.
 - When a change can't go ahead, the message says what happened, what it means and what to do. Nothing changes until you confirm.

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Core.Compatibility;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
@@ -43,6 +44,10 @@ public sealed class InstalledModsViewModel : ObservableObject
     private readonly Dictionary<long, InstalledModFilter> _filterByGame = [];
     private string _shownSummary = string.Empty;
     private readonly IModUpdates? _updates;
+    private readonly ICompatibilityChecker? _compatibility;
+    private CompatibilityReport? _report;
+    private CompatibilityReport? _fullReport;
+    private string _compatibilitySummary = string.Empty;
     private readonly IUrlOpener? _browser;
     private readonly Dictionary<long, UpdateCheckResult> _updateResults = [];
     private InstalledModRow? _detailsRow;
@@ -56,8 +61,10 @@ public sealed class InstalledModsViewModel : ObservableObject
         IModUpdates? updates,
         IUrlOpener? browser,
         VerificationPanelViewModel verification,
-        IModListViewStore? listViews = null)
+        IModListViewStore? listViews = null,
+        ICompatibilityChecker? compatibility = null)
     {
+        _compatibility = compatibility;
         _listViews = listViews;
         _context = context;
         _lifecycle = lifecycle;
@@ -85,6 +92,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         ClearSelectionCommand = new RelayCommand(() => AllShownSelected = false);
         ToggleSelectionCommand = new RelayCommand<InstalledModRow>(row => row!.IsSelected = !row.IsSelected, row => row is not null);
         OpenDetailsCommand = new RelayCommand<InstalledModRow>(row => ShowDetails(row!), row => row is not null);
+        CheckCompatibilityCommand = new AsyncRelayCommand(CheckCompatibilityAsync, CanCheckCompatibility);
         UninstallRowCommand = new AsyncRelayCommand<InstalledModRow>(
             row => row!.UninstallCommand.ExecuteAsync(null), row => row is not null && Ready());
 
@@ -174,6 +182,104 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool HasDetails => _detailsRow is not null;
 
+    // ---- Compatibility check: each mod against the game build, what it needs, its files, framework versions; and this PC. ----
+
+    /// <summary>Checks again, including every enabled mod's files (the automatic check on each refresh skips the files).</summary>
+    public IAsyncRelayCommand CheckCompatibilityCommand { get; private set; } = null!;
+
+    /// <summary>"Checked at 17:10: 1 blocked, 2 OK." after Check compatibility; empty before.</summary>
+    public string CompatibilitySummary
+    {
+        get => _compatibilitySummary;
+        private set
+        {
+            if (SetProperty(ref _compatibilitySummary, value))
+            {
+                OnPropertyChanged(nameof(HasCompatibilitySummary));
+            }
+        }
+    }
+
+    public bool HasCompatibilitySummary => _compatibilitySummary.Length > 0;
+
+    /// <summary>This PC: Windows, the verification check, the framework folder check and free space.</summary>
+    public ObservableCollection<CompatibilityLine> SystemChecks { get; } = [];
+
+    public bool HasSystemChecks => SystemChecks.Count > 0;
+
+    /// <summary>Every compatibility check of the mod in the details pane.</summary>
+    public ObservableCollection<CompatibilityLine> DetailsCompatibility { get; } = [];
+
+    public bool HasDetailsCompatibility => DetailsCompatibility.Count > 0;
+
+    private bool CanCheckCompatibility() => _compatibility is not null && _context.ActiveGame.ActiveInstallation is not null && !_context.IsBusy;
+
+    private async Task CheckCompatibilityAsync()
+    {
+        var game = CurrentGame();
+        var installation = _context.ActiveGame.ActiveInstallation;
+        if (_compatibility is null || game is null || installation is null)
+        {
+            return;
+        }
+
+        var verification = _verification.Status;
+        try
+        {
+            var report = await Task.Run(() => _compatibility.Check(game, installation, verification, includeFiles: true)).ConfigureAwait(true);
+            CompatibilitySummary = "Checked at " + report.CheckedUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) + ": " + report.SummaryText;
+            _fullReport = report;
+            RefreshInstalled();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            CompatibilitySummary = "The compatibility check could not finish: " + ex.Message;
+        }
+    }
+
+    // The quick check runs on every refresh and never hashes files; a full check from the button is used once, then replaced.
+    private void RunCompatibilityCheck(LifecycleGame game)
+    {
+        var installation = _context.ActiveGame.ActiveInstallation;
+        _report = _fullReport;
+        _fullReport = null;
+        if (_report is null && _compatibility is not null && installation is not null)
+        {
+            try
+            {
+                _report = _compatibility.Check(game, installation, _verification.Status, includeFiles: false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                _report = null;
+                _context.Log.Warn("mods", "The compatibility check failed: " + ex.Message);
+            }
+        }
+
+        SystemChecks.Clear();
+        foreach (var check in _report?.System ?? [])
+        {
+            SystemChecks.Add(new CompatibilityLine(check));
+        }
+
+        OnPropertyChanged(nameof(HasSystemChecks));
+    }
+
+    /// <summary>For the Safety confirmation: what the compatibility check says about the mods a plan enables.</summary>
+    private string? PendingCompatibility(LifecyclePlan plan)
+    {
+        var enabling = plan.Changes.Where(c => c.CanApply && c.Action == LifecycleAction.Enable).ToList();
+        if (_report is null || enabling.Count == 0)
+        {
+            return null;
+        }
+
+        var notes = enabling.Select(c => _report.For(c.Mod.ModVersionId)).OfType<ModCompatibility>().Where(m => m.Level != CompatibilityLevel.Ok).ToList();
+        return notes.Count == 0
+            ? "Every mod in this change passed the compatibility check."
+            : string.Join(" ", notes.Select(m => m.Name + ": " + m.Summary));
+    }
+
     public ObservableCollection<string> DetailsFiles { get; } = [];
 
     public string DetailsFilesSummary
@@ -189,6 +295,13 @@ public sealed class InstalledModsViewModel : ObservableObject
     private void LoadDetails(InstalledModRow? row)
     {
         DetailsFiles.Clear();
+        DetailsCompatibility.Clear();
+        foreach (var check in row?.Info.Compatibility?.Checks ?? [])
+        {
+            DetailsCompatibility.Add(new CompatibilityLine(check));
+        }
+
+        OnPropertyChanged(nameof(HasDetailsCompatibility));
         DetailsRow = row;
         if (row is null)
         {
@@ -323,7 +436,9 @@ public sealed class InstalledModsViewModel : ObservableObject
     public bool HasPending => _pending is not null;
 
     /// <summary>U05: what the pending plan changes, what was checked and what is backed up first.</summary>
-    public SafetyConfirmation? PendingConfirmation => _pending is null ? null : SafetyConfirmation.ForLifecycle(_pending);
+    public SafetyConfirmation? PendingConfirmation => _pending is null
+        ? null
+        : SafetyConfirmation.ForLifecycle(_pending) with { Compatibility = PendingCompatibility(_pending) };
 
     public bool CanApplyPending => _pending?.CanApply == true && !_context.IsBusy;
 
@@ -438,6 +553,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         if (_lifecycle is not null && game is not null)
         {
             var installedList = _lifecycle.ListInstalled(game);
+            RunCompatibilityCheck(game);
             var infos = BuildRowInfos(game.InstallationId, installedList);
             foreach (var mod in installedList)
             {
@@ -809,6 +925,7 @@ public sealed class InstalledModsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasPendingBlockers));
         RaiseSelection();
         UninstallRowCommand.NotifyCanExecuteChanged();
+        CheckCompatibilityCommand.NotifyCanExecuteChanged();
         EnableSelectedCommand.NotifyCanExecuteChanged();
         DisableSelectedCommand.NotifyCanExecuteChanged();
         UninstallSelectedCommand.NotifyCanExecuteChanged();
@@ -904,6 +1021,11 @@ public sealed class InstalledModsViewModel : ObservableObject
         var infos = new Dictionary<long, InstalledRowInfo>();
         if (_updates is null)
         {
+            foreach (var mod in installed.Where(m => _report?.For(m.ModVersionId) is not null))
+            {
+                infos[mod.ModVersionId] = new InstalledRowInfo(null, false, null, null, null, _report!.For(mod.ModVersionId));
+            }
+
             return infos;
         }
 
@@ -934,7 +1056,8 @@ public sealed class InstalledModsViewModel : ObservableObject
                 mod.Enabled && canChange && currentBuild is not null,
                 _updateResults.GetValueOrDefault(mod.ModVersionId),
                 !mod.Enabled && enabledSibling is not null ? enabledSibling.ModVersionId : null,
-                linked.GetValueOrDefault(mod.ModVersionId));
+                linked.GetValueOrDefault(mod.ModVersionId),
+                _report?.For(mod.ModVersionId));
         }
 
         return infos;
@@ -960,6 +1083,19 @@ public sealed class InstalledModsViewModel : ObservableObject
 
         _updates.RecordWorks(row.Mod.ModVersionId, installation.Id, _verification.Status?.CurrentFingerprint);
         LifecycleStatus = "Recorded: " + row.Name + " works on this game build.";
+        RefreshInstalled();
+    }
+
+    internal void MarkBroken(InstalledModRow row)
+    {
+        var installation = _context.ActiveGame.ActiveInstallation;
+        if (_updates is null || installation is null || !row.CanMarkWorks)
+        {
+            return;
+        }
+
+        _updates.RecordBroken(row.Mod.ModVersionId, installation.Id, _verification.Status?.CurrentFingerprint);
+        LifecycleStatus = "Recorded: " + row.Name + " doesn't work on this game build.";
         RefreshInstalled();
     }
 

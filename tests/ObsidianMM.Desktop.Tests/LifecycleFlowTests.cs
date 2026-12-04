@@ -220,6 +220,10 @@ public class LifecycleFlowTests
         {
         }
 
+        public void RecordBroken(long modVersionId, long installationId, string? currentBuild)
+        {
+        }
+
         public Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken)
         {
             Checks++;

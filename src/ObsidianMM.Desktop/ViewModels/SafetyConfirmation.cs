@@ -14,6 +14,9 @@ public sealed record RefusalMessage(string Cause, string Consequence, string Fix
 /// </summary>
 public sealed record SafetyConfirmation(string Title, string Changes, string Checks, string Backup, bool CanConfirm, RefusalMessage? Refusal)
 {
+    /// <summary>What the compatibility check says about the mods this change installs or enables; null when it has nothing to say.</summary>
+    public string? Compatibility { get; init; }
+
     private const string NothingToBackUp = "Nothing is overwritten or removed, so there is nothing to back up.";
 
     // DeploymentCoordinator checks each file's hash before it removes or replaces it, and verifies each written file.

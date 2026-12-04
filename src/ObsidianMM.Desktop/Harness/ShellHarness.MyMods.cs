@@ -171,6 +171,26 @@ internal sealed partial class ShellHarness
         written.Add(Save(directory, "mymods-17-plan-bar.png", 1.0));
         installed.CancelPendingCommand.Execute(null);
         Flush();
+
+        // The compatibility check with files, and one mod's checks in its details pane.
+        Await(() => installed.CheckCompatibilityCommand.ExecuteAsync(null));
+        Flush();
+        if (!installed.HasCompatibilitySummary || installed.SystemChecks.Count == 0 || !installed.ShownMods[0].HasCompatibilityLevel)
+        {
+            throw new InvalidOperationException("Check compatibility did not show a summary, this PC and a level on each row.");
+        }
+
+        written.Add(Save(directory, "mymods-18-compatibility.png", 1.0));
+        installed.OpenDetailsCommand.Execute(installed.ShownMods[0]);
+        Flush();
+        if (installed.DetailsCompatibility.Count == 0)
+        {
+            throw new InvalidOperationException("The details pane did not list the mod's compatibility checks.");
+        }
+
+        written.Add(Save(directory, "mymods-19-compatibility-details.png", 1.0));
+        installed.CloseDetailsCommand.Execute(null);
+        Flush();
         Shell.MyMods.Installed.Sort = InstalledModSort.LoadOrder;
         var game = _services.GetRequiredService<IActiveGame>().ActiveInstallation!;
         _services.GetRequiredService<IModRepository>().RemoveInstalled(game.Id, second);
