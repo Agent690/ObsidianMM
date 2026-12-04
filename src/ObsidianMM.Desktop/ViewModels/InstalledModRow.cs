@@ -56,6 +56,15 @@ public sealed class InstalledModRow : ObservableObject
 
     public bool HasCompatibilityText => !string.IsNullOrEmpty(Info.CompatibilityText);
 
+    // Compatibility check: placeholders until the implementation (tests first).
+    public ObsidianMM.Desktop.Controls.StatusKind CompatibilityKind => ObsidianMM.Desktop.Controls.StatusKind.Neutral;
+
+    public string CompatibilityLabel => string.Empty;
+
+    public bool HasCompatibilityLevel => false;
+
+    public IRelayCommand BrokenCommand { get; } = new RelayCommand(() => { }, () => false);
+
     public string? UpdateText => Info.Update?.Message;
 
     public bool HasUpdateText => Info.Update is { Status: not UpdateStatus.UpToDate };

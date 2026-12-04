@@ -18,6 +18,9 @@ public interface IModUpdates
 
     void RecordWorks(long modVersionId, long installationId, string? currentBuild);
 
+    /// <summary>Records that this version does not work on the current game build. Evidence only; nothing is blocked.</summary>
+    void RecordBroken(long modVersionId, long installationId, string? currentBuild);
+
     Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken);
 
     /// <summary>Queues the newer file. Accounts without Nexus Mods Premium get a clear failure and the browser instead.</summary>
@@ -50,6 +53,9 @@ public sealed class ModUpdates(
 
     public void RecordWorks(long modVersionId, long installationId, string? currentBuild) =>
         compatibility.Record(modVersionId, installationId, currentBuild, CompatibilityState.Tested, "owner");
+
+    public void RecordBroken(long modVersionId, long installationId, string? currentBuild) =>
+        compatibility.Record(modVersionId, installationId, currentBuild, CompatibilityState.Incompatible, "owner");
 
     public Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken) =>
         checker.CheckAsync(installationId, cancellationToken);

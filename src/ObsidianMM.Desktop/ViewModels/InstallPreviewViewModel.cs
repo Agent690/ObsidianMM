@@ -60,14 +60,18 @@ public sealed class InstallPreviewViewModel : ObservableObject
 
     /// <param name="checkedPath">The archive the page last checked, which the preview installs from.</param>
     /// <param name="installedChanged">Called after an install, so the installed-mods list shows it.</param>
+    private readonly ICompatibilityChecker? _compatibility; // U-compat placeholder until the implementation (tests first).
+
     internal InstallPreviewViewModel(
         MyModsContext context,
         IInstallService? installer,
         IInstallSettingsStore? installSettings,
         VerificationPanelViewModel verification,
         Func<string?> checkedPath,
-        Action installedChanged)
+        Action installedChanged,
+        ICompatibilityChecker? compatibility = null)
     {
+        _compatibility = compatibility;
         _context = context;
         _installer = installer;
         _installSettings = installSettings;

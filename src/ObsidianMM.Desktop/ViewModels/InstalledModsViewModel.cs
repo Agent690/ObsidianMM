@@ -43,6 +43,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     private readonly Dictionary<long, InstalledModFilter> _filterByGame = [];
     private string _shownSummary = string.Empty;
     private readonly IModUpdates? _updates;
+    private readonly ICompatibilityChecker? _compatibility; // U-compat placeholder until the implementation (tests first).
     private readonly IUrlOpener? _browser;
     private readonly Dictionary<long, UpdateCheckResult> _updateResults = [];
     private InstalledModRow? _detailsRow;
@@ -56,8 +57,10 @@ public sealed class InstalledModsViewModel : ObservableObject
         IModUpdates? updates,
         IUrlOpener? browser,
         VerificationPanelViewModel verification,
-        IModListViewStore? listViews = null)
+        IModListViewStore? listViews = null,
+        ICompatibilityChecker? compatibility = null)
     {
+        _compatibility = compatibility;
         _listViews = listViews;
         _context = context;
         _lifecycle = lifecycle;
@@ -173,6 +176,15 @@ public sealed class InstalledModsViewModel : ObservableObject
     }
 
     public bool HasDetails => _detailsRow is not null;
+
+    // ---- Compatibility check: placeholders until the implementation (tests first). ----
+    public IAsyncRelayCommand CheckCompatibilityCommand { get; } = new AsyncRelayCommand(() => Task.CompletedTask, () => false);
+
+    public string CompatibilitySummary => string.Empty;
+
+    public ObservableCollection<ObsidianMM.Core.Compatibility.CompatibilityCheck> SystemChecks { get; } = [];
+
+    public ObservableCollection<ObsidianMM.Core.Compatibility.CompatibilityCheck> DetailsCompatibility { get; } = [];
 
     public ObservableCollection<string> DetailsFiles { get; } = [];
 

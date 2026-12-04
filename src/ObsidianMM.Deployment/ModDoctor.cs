@@ -33,7 +33,8 @@ public sealed class ModDoctor(
     IDownloadJobStore? downloads = null,
     ISaveBackups? saves = null,
     Func<string, long>? freeSpace = null,
-    TimeProvider? time = null) : IModDoctor
+    TimeProvider? time = null,
+    ICompatibilityChecker? checker = null) : IModDoctor
 {
     public const long LowSpaceBytes = 2L * 1024 * 1024 * 1024;
     private const int MaxEvidence = 20;
@@ -51,6 +52,7 @@ public sealed class ModDoctor(
     private DoctorReport Examine(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification)
     {
         var findings = new List<DoctorFinding>();
+        _ = checker; // U-compat placeholder until the implementation (tests first).
         var installed = mods.ListInstalled(game.InstallationId).Where(m => m.Name != GameVerificationService.ProbeModName).ToList();
         var enabled = installed.Where(m => m.Enabled).ToList();
         var allFiles = mods.GetInstalledFiles(game.InstallationId); // one read for all mods (S09)

@@ -145,6 +145,9 @@ public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? t
         command.ExecuteNonQuery();
     }
 
+    // Placeholder until the implementation (tests first).
+    public IReadOnlyList<ConfirmedVersion> ListForBuild(long installationId, string gameBuild) => [];
+
     public IReadOnlyList<CompatibilityRecord> ListLatest(long installationId)
     {
         using var connection = database.Open();
