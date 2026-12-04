@@ -22,6 +22,9 @@
             <TextBlock Text="Profiles" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Each profile remembers which installed mods are enabled. Preview switch opens the plan on My Mods for review. A test profile also remembers which profile to return to." />
+            <ctl:ConfirmButton Prompt="{Binding DeletePrompt}" ConfirmText="Delete profile" ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                               KeepCommand="{Binding CancelDeleteCommand}" Margin="0,0,0,8"
+                               Visibility="{Binding HasPendingDelete, Converter={StaticResource BoolToVisibility}}" />
             <ItemsControl ItemsSource="{Binding Profiles}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -40,8 +43,10 @@
                         <Button Content="Preview switch" Command="{Binding SwitchCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4"
                                 AutomationProperties.Name="{Binding Name, StringFormat='Preview switch to {0}'}"
                                 Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
-                        <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4" />
+                        <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Export profile {0}'}" />
                         <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,4"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Review deletion of profile {0}'}"
                                 Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
                       </WrapPanel>
                     </StackPanel>
@@ -90,7 +95,8 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <DockPanel Margin="0,2">
-                    <Button DockPanel.Dock="Right" Content="Remove" Command="{Binding RemoveCommand}" Style="{StaticResource LinkButton}" />
+                    <Button DockPanel.Dock="Right" Content="Remove" Command="{Binding RemoveCommand}" Style="{StaticResource LinkButton}"
+                            AutomationProperties.Name="{Binding Text, StringFormat='Remove relationship {0}'}" />
                     <TextBlock Text="{Binding Text}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
                   </DockPanel>
                 </DataTemplate>

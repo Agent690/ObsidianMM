@@ -1,5 +1,11 @@
 # Handover
 
+## BUG-034 Confirm profile deletion
+
+- Branch `fix/bug-034-profile-delete-confirm` from `167bb42`. Profiles, Backups and Downloads share the confirmation control in `Controls/ConfirmButton.cs` and `Themes/Controls.xaml`. The pages keep ownership of the pending action.
+- A profile is deleted only after confirmation. Keep leaves its choices in place. The store still refuses active-profile deletion. Stopping a folder watch requires confirmation and keeps existing files. Snapshot deletion still uses its existing safeguards.
+- Status: [Windows CI passed 1,390 tests and packaging](https://github.com/Agent690/ObsidianMM/actions/runs/47419573429). HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#bug-034-confirm-profile-deletion).
+
 ## Security council follow-up: MSIX bundles
 
 - Branch `fix/council-msixbundle-filter` from `c9b922b`.

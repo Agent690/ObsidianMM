@@ -956,6 +956,25 @@
     </Setter>
   </Style>
 
+  <Style TargetType="ctl:ConfirmButton">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ctl:ConfirmButton">
+          <StackPanel>
+            <TextBlock Text="{TemplateBinding Prompt}" Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel Margin="0,4,0,0">
+              <Button Content="{TemplateBinding ConfirmText}" Command="{TemplateBinding ConfirmCommand}"
+                      AutomationProperties.Name="{TemplateBinding ConfirmText}" Style="{StaticResource DangerButton}" Margin="0,0,8,4" />
+              <Button Content="Keep" Command="{TemplateBinding KeepCommand}" AutomationProperties.Name="Keep"
+                      Style="{StaticResource SubtleButton}" Margin="0,0,0,4" />
+            </WrapPanel>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Banner: info, success, warning or error. Errors say what happened, what it means and what to do. -->
   <Style TargetType="ctl:Banner">
     <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />

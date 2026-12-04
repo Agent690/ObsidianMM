@@ -160,15 +160,27 @@ public class ControlLibraryXamlTests
     [InlineData("Views/MyModsView.xaml", "Uninstall")]
     [InlineData("Views/MyModsView.xaml", "Uninstall selected")]
     [InlineData("Views/ProfilesView.xaml", "Delete")]
+    [InlineData("Views/ProfilesView.xaml", "Delete profile")]
     [InlineData("Views/BackupsView.xaml", "Delete…")]
     [InlineData("Views/BackupsView.xaml", "Delete snapshot")]
     public void Destructive_buttons_use_the_danger_style(string view, string content)
     {
-        var buttons = XDocument.Parse(Read(view.Split('/'))).Descendants(Presentation + "Button")
-            .Where(b => (string?)b.Attribute("Content") == content).ToList();
+        var document = XDocument.Parse(Read(view.Split('/')));
+        var buttons = document.Descendants(Presentation + "Button")
+            .Where(button => (string?)button.Attribute("Content") == content).ToList();
+        if (buttons.Count == 0)
+        {
+            XNamespace controls = "clr-namespace:ObsidianMM.Desktop.Controls";
+            var confirmation = Assert.Single(document.Descendants(controls + "ConfirmButton"),
+                control => (string?)control.Attribute("ConfirmText") == content);
+            Assert.False(string.IsNullOrWhiteSpace((string?)confirmation.Attribute("ConfirmCommand")));
 
-        Assert.NotEmpty(buttons);
-        Assert.All(buttons, b => Assert.Equal("{StaticResource DangerButton}", (string?)b.Attribute("Style")));
+            buttons.Add(Assert.Single(ImplicitStyle("ctl:ConfirmButton").Descendants(Presentation + "Button"),
+                button => (string?)button.Attribute("Content") == "{TemplateBinding ConfirmText}" &&
+                    (string?)button.Attribute("Command") == "{TemplateBinding ConfirmCommand}"));
+        }
+
+        Assert.All(buttons, button => Assert.Equal("{StaticResource DangerButton}", (string?)button.Attribute("Style")));
     }
 
     [Fact]

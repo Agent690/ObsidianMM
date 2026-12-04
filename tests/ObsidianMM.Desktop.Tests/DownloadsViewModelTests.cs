@@ -127,6 +127,13 @@ public class DownloadsViewModelTests
         Assert.StartsWith("Watching", vm.StatusText, StringComparison.Ordinal);
 
         vm.RemoveFolderCommand.Execute(vm.Folders[0]);
+        Assert.Single(vm.Folders);
+        vm.CancelRemoveFolderCommand.Execute(null);
+        Assert.False(vm.ConfirmRemoveFolderCommand.CanExecute(null));
+        Assert.Single(vm.Folders);
+
+        vm.RemoveFolderCommand.Execute(vm.Folders[0]);
+        vm.ConfirmRemoveFolderCommand.Execute(null);
         Assert.Empty(vm.Folders);
     }
 

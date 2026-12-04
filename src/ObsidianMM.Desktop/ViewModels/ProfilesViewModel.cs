@@ -22,7 +22,7 @@ public sealed class ProfileRow
     {
         Profile = profile;
         SwitchCommand = new AsyncRelayCommand(() => owner.SwitchToAsync(profile.Id), () => !profile.IsActive);
-        DeleteCommand = new RelayCommand(() => owner.Delete(this), () => !profile.IsActive);
+        DeleteCommand = new RelayCommand(() => owner.RequestDelete(this), () => !profile.IsActive);
         ExportCommand = new RelayCommand(() => owner.Export(this));
     }
 
@@ -82,6 +82,7 @@ public sealed class ProfilesViewModel : ObservableObject
     private string _returnText = string.Empty;
     private long? _returnProfileId;
     private string? _activeProfileName;
+    private ProfileRow? _pendingDelete;
     private ModChoice? _relationFrom;
     private ModChoice? _relationTo;
     private bool _relationConflicts;
@@ -101,6 +102,8 @@ public sealed class ProfilesViewModel : ObservableObject
         _openPicker = openPicker ?? throw new ArgumentNullException(nameof(openPicker));
         _savePicker = savePicker ?? throw new ArgumentNullException(nameof(savePicker));
 
+        ConfirmDeleteCommand = new RelayCommand(Delete, () => HasPendingDelete);
+        CancelDeleteCommand = new RelayCommand(ClearDelete);
         CreateCommand = new RelayCommand(() => Create(isTest: false), () => HasGame);
         CreateTestCommand = new RelayCommand(() => Create(isTest: true), () => HasGame);
         ReturnCommand = new AsyncRelayCommand(() => SwitchToAsync(_returnProfileId!.Value), () => _returnProfileId is not null);
@@ -216,6 +219,16 @@ public sealed class ProfilesViewModel : ObservableObject
         set => RelationConflicts = !value;
     }
 
+    public bool HasPendingDelete => _pendingDelete is not null;
+
+    public string DeletePrompt => _pendingDelete is { } row
+        ? $"Delete the profile “{row.Name}”? Its mod choices and load order will be lost. Installed mods stay installed."
+        : string.Empty;
+
+    public IRelayCommand ConfirmDeleteCommand { get; }
+
+    public IRelayCommand CancelDeleteCommand { get; }
+
     public IRelayCommand CreateCommand { get; }
 
     public IRelayCommand CreateTestCommand { get; }
@@ -232,6 +245,7 @@ public sealed class ProfilesViewModel : ObservableObject
 
     public void Refresh()
     {
+        ClearDelete();
         Profiles.Clear();
         Relations.Clear();
         ModChoices.Clear();
@@ -322,16 +336,41 @@ public sealed class ProfilesViewModel : ObservableObject
         ShowMyMods?.Invoke(this, EventArgs.Empty);
     }
 
-    internal void Delete(ProfileRow row)
+    internal void RequestDelete(ProfileRow row)
     {
+        if (!row.IsActive && Profiles.Contains(row))
+        {
+            SetPendingDelete(row);
+        }
+    }
+
+    private void ClearDelete() => SetPendingDelete(null);
+
+    private void SetPendingDelete(ProfileRow? row)
+    {
+        if (SetProperty(ref _pendingDelete, row, nameof(HasPendingDelete)))
+        {
+            OnPropertyChanged(nameof(DeletePrompt));
+            ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private void Delete()
+    {
+        if (_pendingDelete is not { } row || row.Profile.InstallationId != _activeGame.ActiveInstallation?.Id)
+        {
+            return;
+        }
+
+        ClearDelete();
         try
         {
             _profiles.Delete(row.Profile.Id);
             StatusText = $"Deleted the profile \"{row.Name}\". Its mods stay installed.";
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
-            StatusText = ex.Message;
+            StatusText = "Couldn't delete the profile. It may be active or already gone. Check the profile list and try again.";
         }
 
         Refresh();
