@@ -5,6 +5,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- A slow or unresponsive network no longer closes ObsidianMM. Checking for updates and the Frameworks download say the server didn't respond and that nothing was changed.
+- A download that times out is retried automatically instead of showing as cancelled, and one unexpected error no longer stops later downloads.
 - Profiles now confirm deletion before removing a profile’s mod choices and load order. Downloads also confirm before stopping a folder watch.
 - Diagnostics: the Check and launch card no longer has an empty band under its buttons before you launch.
 
