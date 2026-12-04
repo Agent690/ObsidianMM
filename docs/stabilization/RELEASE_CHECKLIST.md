@@ -14,7 +14,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [ ] **S07** distribution: setup, ZIP and MSI from one build. Inno Setup is pinned and the upgrade cleanup passed tests (PR #53, run 46727776356). The final shared icon was verified in both installers (PR #100, run 47140244795). **Still open:** production signing. The [signed-only draft workflow](https://github.com/Agent690/ObsidianMM/actions/runs/47148324937) stopped at the required signing configuration check.
 - [x] **S08** branding: the original cyan shard and eighth theme, Obsidian Pro, were merged by the owner in PR #100 at `8ae79c3`. Windows contrast, screenshots and installer checks passed (run 47140244795).
 - [ ] **S09** performance: search target measured on CI (57 ms with 10,000 mods, run 46746668270); BUG-007 fixed; MAINT-002 done (PR #55, merged as 87b027e). **Still open:** `--measure` on the owner's reference PC
-- [ ] **S10** real-world: Wukong smoke test passed on the owner's PC; Windows 10 and 11 install checks
+- [ ] **S10** real-world: verify that one Wukong mod loads in game and complete clean install and upgrade checks on supported consumer Windows configurations. Owner diagnostics provide partial evidence of mod operations and save backups.
 - [ ] **S11** independent audit signed off. CQA-01 repairs require Windows verification.
 
 ## Every release candidate (automated in CI; record the run id)

@@ -1,22 +1,22 @@
 # Black Myth: Wukong — owner smoke test (Phase 11)
 
-This test runs ObsidianMM against your real game for the first time. Run it only if you are comfortable doing so. Nothing here is automatic: every step that writes to your game folder waits for your click.
+Use this checklist to confirm that one asset-only mod loads on the current game build. Review each change before approving it.
 
 ## What could change on your PC
 
-- Only `b1\Content\Paks\~mods` inside the game folder. ObsidianMM never writes anywhere else in the game, and it never touches saves.
+- For this PAK-only test, the planned mod files should be under `b1\Content\Paks\~mods`. Check the path shown by the install preview. The test does not restore saves.
 - ObsidianMM's own data in `%LOCALAPPDATA%\ObsidianMM`: database, library, backups and journal.
 
 ## Before you start
 
 1. Close the game.
 2. Optional, for extra peace of mind: copy `b1\Content\Paks\~mods` (if it exists) somewhere safe yourself. The check also backs it up.
-3. Optional: back up your saves. Their location is not yet verified by ObsidianMM; the reference layout is `b1\Saved\SaveGames` inside the game folder, but it can differ per store. ObsidianMM does not touch saves, but a mod you install might affect them.
-4. Pick one small, popular **PAK-only** mod from Nexus (a `.pak` file, or a `.pak` + `.utoc` + `.ucas` set). Do not use mods that need UE4SS, DLLs or Lua scripts; ObsidianMM refuses those for now.
+3. Back up your saves before testing. Check the detected locations on the Backups page, since the store and installation can affect where saves are kept.
+4. Pick one small, popular **PAK-only** mod from Nexus (a `.pak` file, or a `.pak` + `.utoc` + `.ucas` set). Choose a mod that works without a framework, DLLs or scripts so this run isolates the asset-only path.
 
 ## Steps
 
-1. Build ObsidianMM from `main` with `build.bat`, then start `ObsidianMM.exe`.
+1. Start the Windows build cleared for private testing and record its build or commit. If building from source, check out the candidate commit before running `build.bat`.
 2. **Games:** click Scan. Confirm that Black Myth: Wukong is found at the right folder, and note the store and build shown. Add it.
 3. **My Mods:** under **Game verification**, click **Preview the verification check**. Read what it will do. Tick the approval box, then click **Run the check**.
    - Expected result: all seven steps pass.
@@ -43,7 +43,7 @@ This test runs ObsidianMM against your real game for the first time. Run it only
 
 ## Undoing everything
 
-- Uninstall any mods installed through ObsidianMM (My Mods → Uninstall). This removes only their files.
+- Uninstall the mod used in this test from My Mods. Review the plan to confirm that existing mods and shared files are preserved.
 - To remove the verification: My Mods → **Remove verification**.
 - The `~mods` backup from step 3 is in the folder shown by the check (`%LOCALAPPDATA%\ObsidianMM\Library\backups\verification-…\files`).
 - Steam's **Verify integrity of game files** restores the original game files. It does not delete `~mods`.

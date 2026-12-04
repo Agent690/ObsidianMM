@@ -1,9 +1,6 @@
 # Game compatibility
 
-**No game has been verified on a real install yet.** Both bundled adapters are tested on synthetic copies of the game's
-folder layout only, and both profiles have `IsVerified = false`. Mods go into a real game folder only after the
-per-PC verification check passes on the current game build (below), and the first owner smoke test is still pending
-([guides/SMOKE_TEST_WUKONG.md](guides/SMOKE_TEST_WUKONG.md); BUG_TRACKER MISS-001).
+Owner diagnostics record the per-PC verification check and mod operations on Black Myth: Wukong. Confirmation that a mod loads in game remains pending. Stellar Blade has fixture coverage. Each real installation still needs the per-PC verification check for its current build. [Wukong smoke test](guides/SMOKE_TEST_WUKONG.md)
 
 ## Rules for every adapter
 
@@ -57,9 +54,9 @@ Shared by both adapters (`Core/Games/Frameworks.cs` `DeployRoots`, `Core/Archive
 | Saves | `{GameRoot}\b1\Saved\SaveGames` (most guides) and `%LOCALAPPDATA%\b1\Saved\SaveGames` (some reports); both are backed up when they exist |
 | Nexus domain | `blackmythwukong` |
 | Fixture evidence | `WukongWorkflowTests`, `FrameworkTests`, `DetectionTests`, and the CI screenshots of the Games, My Mods and Frameworks pages |
-| Real-game evidence | **none** |
-| Last verified build | **none** |
-| Known issues | MISS-001 (no real-game run). Paths come from public crash reports and mod guides, not from a recorded build |
+| Real-game evidence | Owner diagnostics show installations, profile changes, undo and save backups. Mod loading in game is pending. |
+| Owner's per-PC verification | Steam build `21393610` passed the installation check. |
+| Known issues | MISS-001 remains open until the full smoke test is recorded. |
 
 ## Stellar Blade (Phase 18)
 

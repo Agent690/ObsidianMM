@@ -58,6 +58,11 @@ Branch `stabilization/s08-obsidian-pro` from `4fa9e62`.
 - [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795) for implementation `d0a854d` passed Core 209, Desktop 261, Integration 747, startup self-check, scans and EXE/MSI installer checks. Four package/SBOM checksums matched. All nine source icon frames were found byte-for-byte in the app EXE, setup EXE and MSI.
 - [Windows screenshot artifact](https://github.com/Agent690/ObsidianMM/actions/runs/47140244795/artifacts/15745217021): checked the Obsidian Pro Overview and control gallery for the cyan focus, gold primary button with dark text and new sidebar icon. The screenshots use fixture data.
 
+## S10 partial Wukong smoke-test evidence
+
+- Owner diagnostics dated 2026-12-04 record Windows x64 build `26300` and Steam Wukong build `21393610`. The report records per-PC game verification, mod installs, profile switches, undo, verified save snapshots and refused mod changes while the game was running.
+- The exact ObsidianMM commit and an in-game mod load are unconfirmed. S10 remains on HOLD for those results and for clean installer and upgrade checks on supported consumer Windows configurations. U13 requires separate display-scaling notes and two `--measure` JSON reports.
+
 ## S09 reference-PC measurement
 
 [Post-merge Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47148076772) on `8ae79c3` passed 1,217 tests, startup self-check and packaging checks. The two CI measurements recorded search maxima of 68.3 and 71.5 ms for 10,000 records, first render in 1,053–1,082 ms, a 119.4–119.8 MB working set, and theme switch maxima of 19.2–20.7 ms. Idle CPU was reported as 0% in both runs.
