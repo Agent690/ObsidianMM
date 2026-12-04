@@ -9,7 +9,7 @@ public static class FileTypePolicy
     private static readonly HashSet<string> Blocked = new(StringComparer.OrdinalIgnoreCase)
     {
         // Installers and executables
-        ".exe", ".msi", ".msix", ".msp", ".com", ".scr", ".pif", ".cpl", ".appx", ".appxbundle",
+        ".exe", ".msi", ".msix", ".msixbundle", ".msp", ".com", ".scr", ".pif", ".cpl", ".appx", ".appxbundle",
         // Scripts and script hosts
         ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".sct",
         // Shortcuts, registry and system configuration

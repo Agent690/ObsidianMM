@@ -1,5 +1,9 @@
 # Bug tracker (stabilization)
 
+## Security council follow-up: MSIX bundles
+
+The installer extension filter covered `.msix` and `.appxbundle` but did not include `.msixbundle`, which fell through as data. Added the bundle extension to the case-insensitive blocked set used during archive staging. The existing installer policy theory now covers this extension.
+
 ## Security council fixes
 
 | Finding | Change |
