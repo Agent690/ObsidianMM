@@ -1,5 +1,16 @@
 # Test matrix
 
+## BUG-023 Check and launch spacing (PR #122)
+
+Branch `fix/bug-023-diagnostics-spacing` from `main` at 97fbda5. Evidence: [tdd/bug-023.tdd.md](tdd/bug-023.tdd.md).
+
+| Test | Before (run 47367925569) | After (run 47369055814) |
+|---|---|---|
+| `DiagnosticsPagesTests.The_launch_status_line_is_shown_only_once_there_is_something_to_say` | **FAIL** | PASS |
+| `BackupsDiagnosticsXamlTests.The_launch_status_line_takes_no_space_until_it_has_text` | **FAIL** | PASS |
+
+Totals after: Core 222, Desktop 323, Integration 819, all three jobs green, startup self-check exit code 0.
+
 ## Archive worker sandbox (PR #116)
 
 Branch `feature/archive-worker-sandbox` from `main` at 9288292.

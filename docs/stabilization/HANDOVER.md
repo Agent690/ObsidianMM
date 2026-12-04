@@ -17,7 +17,21 @@
 - **Checks:** `git diff --check` passed. A local scan using the repository's Markdown link rules resolved all 183 relative links across 38 tracked Markdown files.
 - **Status:** HOLD for the in-game smoke test, consumer Windows install checks, U13 display and benchmark evidence, independent review and production signing.
 
-## Where things stand (archive worker sandbox, 2026-12-04)
+## Where things stand (BUG-023, 2026-12-04)
+
+- **Agent:** Claude Code
+- **Phase:** a test-first fix of BUG-023, chosen by the owner on 2026-12-04
+- **Branch:** `fix/bug-023-diagnostics-spacing` from `main` at 97fbda5 (#119). PR #122
+- **Completed:** the Diagnostics launch status line is shown only when it has text (`HasLaunchStatus`), so the Check and
+  launch card ends below its buttons. TDD evidence: [tdd/bug-023.tdd.md](tdd/bug-023.tdd.md)
+- **Tests:** RED run 47367925569 (exactly the 2 new cases fail, for the intended reasons); GREEN run 47369055814, all
+  three jobs green: Core 222, Desktop 323, Integration 819, self-check exit 0. `diagnostics-1-doctor-and-storage.png`
+  read before and after
+- **Not verified:** coverage (CI collects none)
+- **Next required action:** the owner reviews #122 once its description no longer says "Not ready to merge"
+- **Owner approval:** needed to merge
+
+## Earlier: archive worker sandbox (2026-12-04)
 
 - **Agent:** Claude Code
 - **Phase:** post-V1 backlog item "restricted parser worker" (THREAT_MODEL), chosen by the owner on 2026-12-04
