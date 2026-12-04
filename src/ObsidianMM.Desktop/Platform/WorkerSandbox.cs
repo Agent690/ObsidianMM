@@ -48,8 +48,8 @@ internal static partial class WorkerSandbox
     private const uint LabelSecurityInformation = 0x10;
     private const uint SddlRevision1 = 1;
 
-    private const int JobObjectBasicUiRestrictions = 4;
-    private const int JobObjectExtendedLimitInformation = 9;
+    private const int ClassBasicUiRestrictions = 4;
+    private const int ClassExtendedLimitInformation = 9;
     private const uint LimitActiveProcess = 0x8;
     private const uint LimitProcessMemory = 0x100;
     private const uint LimitDieOnUnhandledException = 0x400;
@@ -196,7 +196,7 @@ internal static partial class WorkerSandbox
                 },
                 ProcessMemoryLimit = (nuint)processMemoryLimit,
             };
-            if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref limits, (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
+            if (!SetInformationJobObject(job, ClassExtendedLimitInformation, ref limits, (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
             {
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
             }
@@ -205,7 +205,7 @@ internal static partial class WorkerSandbox
             {
                 UiRestrictionsClass = UiReadClipboard | UiWriteClipboard | UiSystemParameters | UiDisplaySettings | UiDesktop | UiExitWindows,
             };
-            if (!SetInformationJobObject(job, JobObjectBasicUiRestrictions, ref ui, (uint)Marshal.SizeOf<JobObjectBasicUiRestrictions>()))
+            if (!SetInformationJobObject(job, ClassBasicUiRestrictions, ref ui, (uint)Marshal.SizeOf<JobObjectBasicUiRestrictions>()))
             {
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
             }
@@ -232,9 +232,9 @@ internal static partial class WorkerSandbox
     public static JobLimits QueryLimits(SafeJobHandle job)
     {
         ArgumentNullException.ThrowIfNull(job);
-        if (!QueryInformationJobObject(job, JobObjectExtendedLimitInformation, out JobObjectExtendedLimitInformation limits,
+        if (!QueryInformationJobObject(job, ClassExtendedLimitInformation, out JobObjectExtendedLimitInformation limits,
                 (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>(), IntPtr.Zero)
-            || !QueryInformationJobObject(job, JobObjectBasicUiRestrictions, out JobObjectBasicUiRestrictions ui,
+            || !QueryInformationJobObject(job, ClassBasicUiRestrictions, out JobObjectBasicUiRestrictions ui,
                 (uint)Marshal.SizeOf<JobObjectBasicUiRestrictions>(), IntPtr.Zero))
         {
             throw new Win32Exception(Marshal.GetLastPInvokeError());
