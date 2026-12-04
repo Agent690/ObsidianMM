@@ -9,6 +9,8 @@
     <RootNamespace>ObsidianMM.Desktop</RootNamespace>
     <AssemblyName>ObsidianMM</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Required by the LibraryImport source generator for the archive worker's sandbox (WorkerSandbox). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Shared by the window, sidebar and Windows installers. See branding/README.md. -->
     <ApplicationIcon>Assets\ObsidianMM.ico</ApplicationIcon>
     <AssemblyTitle>ObsidianMM</AssemblyTitle>

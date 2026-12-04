@@ -55,6 +55,13 @@ public sealed class ArchiveStager : IArchiveStager
 
     internal Func<string, Mutex> StagingMutexFactory { get; init; } = OpenStagingMutex;
 
+    /// <summary>
+    /// Runs inside <see cref="Extract"/> after the staging lock and lease are taken and before the archive is read, with the
+    /// staging folder. The archive worker lowers itself to low integrity here: the lock and lease live in the staging root,
+    /// which it can no longer write to afterwards. Throwing refuses the archive.
+    /// </summary>
+    public Action<string>? BeforeDecoding { get; init; }
+
     public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -135,6 +142,7 @@ public sealed class ArchiveStager : IArchiveStager
             EnsureOwnedExtractionFolder(stagingDir);
 
             ApplyDecoderLimits();
+            BeforeDecoding?.Invoke(stagingDir);
             var clock = Stopwatch.StartNew();
             var source = CheckSource(request.Source);
             var format = DetectFormat(source);
