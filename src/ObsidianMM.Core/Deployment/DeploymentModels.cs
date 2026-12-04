@@ -127,6 +127,9 @@ public interface IDeploymentStore
     /// <summary>Transactions still marked running, e.g. after a crash.</summary>
     IReadOnlyList<long> GetRunningTransactionIds();
 
+    /// <summary>The installation a transaction changes, or null if the transaction is unknown.</summary>
+    long? GetInstallationId(long transactionId);
+
     bool HasBlockedTransactions(long installationId);
 }
 

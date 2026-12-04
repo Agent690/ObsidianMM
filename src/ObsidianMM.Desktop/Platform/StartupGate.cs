@@ -13,16 +13,42 @@ internal enum StartupRole
     AlreadyRunning,
 }
 
-/// <summary>BUG-029 placeholder. Not implemented yet.</summary>
+/// <summary>
+/// BUG-029: a second launch never runs start-up work. It hands its nxm:// link, or a request to come to the front, to the
+/// copy that owns the data folder, retrying while that copy is still starting, and then exits.
+/// </summary>
 internal static class StartupGate
 {
     /// <summary>Sent instead of a link when a plain second launch asks the open window to come to the front.</summary>
     public const string ActivateMessage = "obsidianmm:activate";
 
+    private static readonly TimeSpan Step = TimeSpan.FromMilliseconds(500);
+
     public static StartupRole Decide(bool ownsDataFolder, string? nxm, Func<string, bool> trySend, TimeSpan patience, Action<TimeSpan> wait)
     {
         ArgumentNullException.ThrowIfNull(trySend);
         ArgumentNullException.ThrowIfNull(wait);
-        return StartupRole.Owner;
+        if (ownsDataFolder)
+        {
+            return StartupRole.Owner;
+        }
+
+        var message = nxm ?? ActivateMessage;
+        var waited = TimeSpan.Zero;
+        while (true)
+        {
+            if (trySend(message))
+            {
+                return StartupRole.HandedOff;
+            }
+
+            if (waited >= patience)
+            {
+                return StartupRole.AlreadyRunning;
+            }
+
+            wait(Step);
+            waited += Step;
+        }
     }
 }
