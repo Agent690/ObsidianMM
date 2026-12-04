@@ -205,10 +205,12 @@ public class CompatibilityViewTests
 
     private sealed class VerifiedGame : IGameVerification
     {
-        public VerificationStatus GetStatus(KnownInstallation installation) =>
-            GameVerificationRules.Evaluate(GameProfiles.BlackMythWukong,
-                new GameVerificationRecord(1, installation.Id, GameProfiles.BlackMythWukong.AdapterId, "fp", "1", DateTimeOffset.UtcNow, @"C:\backup", null), "fp")
-            with { CurrentFingerprint = "fp" };
+        public VerificationStatus GetStatus(KnownInstallation installation)
+        {
+            var record = new GameVerificationRecord(1, installation.Id, GameProfiles.BlackMythWukong.AdapterId, "fp", "1", DateTimeOffset.UtcNow, @"C:\backup", null);
+            var status = GameVerificationRules.Evaluate(GameProfiles.BlackMythWukong, record, "fp");
+            return status with { CurrentFingerprint = "fp" };
+        }
 
         public VerificationPreview Preview(KnownInstallation installation) => new([], []);
 
