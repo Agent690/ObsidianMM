@@ -16,7 +16,13 @@ internal static class ArchiveWorker
 
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
 
-    private sealed record Result(ArchiveExtraction? Extraction, RejectReason? Reason = null, string? Message = null, string? Entry = null, bool StagingInUse = false);
+    private const string NotRestricted = "ObsidianMM could not restrict its archive checker, so nothing was unpacked.";
+
+    private sealed record Result(ArchiveExtraction? Extraction, RejectReason? Reason = null, string? Message = null, string? Entry = null, bool StagingInUse = false)
+    {
+        /// <summary>The worker's integrity level when it finished; only a "Low" worker's extraction is used.</summary>
+        public string? Integrity { get; init; }
+    }
 
     public static async Task<ArchiveExtraction> ExtractAsync(ArchiveExtractionRequest request, CancellationToken cancellationToken, IAppLog log)
     {
@@ -31,6 +37,17 @@ internal static class ArchiveWorker
         };
         start.ArgumentList.Add(Argument);
 
+        // The worker can write only where low integrity may write: this staging folder (WorkerSandbox).
+        try
+        {
+            WorkerSandbox.AllowLowIntegrityWrites(stagingDirectory);
+        }
+        catch (Win32Exception ex)
+        {
+            log.Warn("archive", NotRestricted + " " + ex.Message);
+            throw new ArchiveRejectedException(RejectReason.Unreadable, NotRestricted);
+        }
+
         Process? started;
         try
         {
@@ -44,8 +61,21 @@ internal static class ArchiveWorker
         }
 
         using var process = started ?? throw new IOException("The archive worker could not be started.");
+        SafeJobHandle? job = null;
         try
         {
+            // Before the worker gets its request: it ends with this job, starts nothing else and has a memory cap.
+            try
+            {
+                job = WorkerSandbox.CreateJob(WorkerSandbox.WorkerMemoryLimitBytes);
+                WorkerSandbox.Assign(job, process);
+            }
+            catch (Win32Exception ex)
+            {
+                log.Warn("archive", NotRestricted + " " + ex.Message);
+                throw new ArchiveRejectedException(RejectReason.Unreadable, NotRestricted);
+            }
+
             await JsonSerializer.SerializeAsync(process.StandardInput.BaseStream, request, cancellationToken: cancellationToken).ConfigureAwait(false);
             await process.StandardInput.BaseStream.FlushAsync(cancellationToken).ConfigureAwait(false);
             process.StandardInput.Close();
@@ -65,6 +95,12 @@ internal static class ArchiveWorker
                 throw new ArchiveRejectedException(RejectReason.Unreadable, "The archive worker stopped before unpacking finished.");
             }
 
+            if (result.Integrity != "Low")
+            {
+                log.Warn("archive", $"The archive checker finished at integrity level {result.Integrity ?? "unknown"}, so its result was not used.");
+                throw new ArchiveRejectedException(RejectReason.Unreadable, NotRestricted);
+            }
+
             return result.Extraction;
         }
         catch (JsonException)
@@ -73,7 +109,14 @@ internal static class ArchiveWorker
         }
         finally
         {
-            await StopAsync(() => process.HasExited, () => process.Kill(), process.WaitForExitAsync, stagingDirectory, log).ConfigureAwait(false);
+            try
+            {
+                await StopAsync(() => process.HasExited, () => process.Kill(), process.WaitForExitAsync, stagingDirectory, log).ConfigureAwait(false);
+            }
+            finally
+            {
+                job?.Dispose(); // Ends the worker if it is somehow still running.
+            }
         }
     }
 
@@ -115,6 +158,20 @@ internal static class ArchiveWorker
         }
     }
 
+    // In the worker, after its staging lock and lease and before the archive is read: from here on it can write only into
+    // its staging folder. If Windows refuses, nothing is unpacked.
+    private static void Restrict()
+    {
+        try
+        {
+            WorkerSandbox.LowerProcessIntegrity();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            throw new ArchiveRejectedException(RejectReason.Unreadable, NotRestricted);
+        }
+    }
+
     public static int Run()
     {
         Result result;
@@ -123,8 +180,12 @@ internal static class ArchiveWorker
             using var input = Console.OpenStandardInput();
             var request = JsonSerializer.Deserialize<ArchiveExtractionRequest>(input) ?? throw new IOException("The archive request is missing.");
             var paths = StoragePaths.Create(request.StateRoot, request.LibraryRoot);
-            var stager = new ArchiveStager(paths, new NoOpScanner("Scanning runs in the parent process."), request.Limits);
-            result = new Result(stager.Extract(request, CancellationToken.None));
+            var stager = new ArchiveStager(paths, new NoOpScanner("Scanning runs in the parent process."), request.Limits)
+            {
+                BeforeDecoding = _ => Restrict(),
+            };
+            var extraction = stager.Extract(request, CancellationToken.None);
+            result = new Result(extraction) { Integrity = WorkerSandbox.CurrentIntegrityLevel() };
         }
         catch (ArchiveRejectedException ex)
         {
