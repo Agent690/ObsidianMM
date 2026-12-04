@@ -180,6 +180,20 @@ public class LifecycleFlowTests
     }
 
     [Fact]
+    public async Task An_update_check_that_times_out_says_so_instead_of_closing_the_app()
+    {
+        // BUG-030: the time-out escaped the command (WPF closed the app) and "Checking…" stayed on screen.
+        var updates = new FakeUpdates { Failure = new TaskCanceledException("The request timed out.", new TimeoutException()) };
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+            null, null, null, new FakeLifecycle([Mod(1)]), null, updates);
+
+        await vm.Installed.CheckUpdatesCommand.ExecuteAsync(null);
+
+        Assert.Contains("didn't respond in time", vm.Installed.UpdateStatusText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Checking", vm.Installed.UpdateStatusText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Automatic_update_checks_are_off_by_default()
     {
         var updates = new FakeUpdates();
@@ -224,8 +238,15 @@ public class LifecycleFlowTests
         {
         }
 
+        public Exception? Failure { get; init; }
+
         public Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken)
         {
+            if (Failure is not null)
+            {
+                return Task.FromException<IReadOnlyList<UpdateCheckResult>>(Failure);
+            }
+
             Checks++;
             LastCheckedUtc = DateTimeOffset.UtcNow;
             return Task.FromResult<IReadOnlyList<UpdateCheckResult>>(Results);
