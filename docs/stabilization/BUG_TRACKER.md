@@ -54,6 +54,10 @@ The restore confirmation promised a fresh backup even when finishing interrupted
 
 Crimson Shadow’s primary hover label measured 3.81:1, below 4.5:1. Its raw accent on an elevated surface measured about 2.81:1. The hover fill now moves away from the label colour. Interactive accent text uses `AccentTextBrush`, and shared outlines and progress use `FocusBrush`. See [test evidence](TEST_MATRIX.md#u12-theme-consistency).
 
+## Obsidian Glass V2 — U13 DPI and performance
+
+The single-line shell header clipped the verification chip in narrow windows. At smaller effective widths the same layout could clip the game or profile selector. The old high-DPI screenshot cases rendered more pixels while keeping the same logical layout size. The shell wraps and shortens its header at the tightest widths, constrains overlays, and reserves room for the scrollable page. The DPI cases shrink the logical client before rasterizing and check shell bounds and page-body height. See [test evidence](TEST_MATRIX.md#u13-dpi-and-performance).
+
 ## Obsidian Glass V2 — U10 Settings
 
 The Settings page had no read-only summary of required protections and no preference for interface detail. U10 adds both through the Settings view and the existing appearance storage. [Test evidence](TEST_MATRIX.md#u10-settings) covers legacy preferences and confirms the safety panel has no switches.

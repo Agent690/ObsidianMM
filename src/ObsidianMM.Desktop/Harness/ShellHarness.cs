@@ -245,36 +245,56 @@ internal sealed partial class ShellHarness : IDisposable
         // Obsidian Glass V2: the control gallery (U01), then the page baseline (U00) in its own folder.
         GalleryScreens(directory, written);
         BaselineScreens(directory, written);
+        DpiScreens(directory, written);
 
         return written;
     }
 
     public void Dispose() => _window.Close();
 
-    /// <summary>
-    /// Every sidebar item has the same template and one line of text, so they must all be the same height. A shorter one
-    /// was laid out with old spacing (for example after compact spacing was turned off) and draws its text cut off.
-    /// </summary>
-    private void CheckTopBarFits(string screenshot)
+    private void CheckShellFits(FrameworkElement root, string screenshot)
     {
-        // At the smallest supported width (1280) and the default interface size, the Game, Profile and status chips must
-        // fit next to the search and Tasks buttons. Narrower windows or larger sizes may cut them at the edge.
-        if (_layoutWidth < 1280 || Shell.Appearance.UiScale > AppearanceSettings.DefaultUiScale)
+        var viewport = new Rect(0, 0, _layoutWidth, _layoutHeight);
+        viewport.Inflate(1, 1);
+        CheckBounds(_window.GameContext);
+        CheckBounds(_window.ShellStatus);
+        CheckBounds(_window.PageHost);
+
+        foreach (var panel in new[] { _window.GameContext, _window.ShellStatus })
         {
-            return;
+            foreach (UIElement child in panel.Children)
+            {
+                if (child.Visibility == Visibility.Visible)
+                {
+                    CheckBounds(child);
+                }
+            }
         }
 
-        var context = _window.GameContext;
-        context.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var needed = context.DesiredSize.Width;
-        context.InvalidateMeasure();
-        if (needed > context.ActualWidth + 1)
+        foreach (var overlay in new FrameworkElement[] { _window.GameSwitcher, _window.ProfileSwitcher, _window.TaskDrawer, _window.PalettePanel })
         {
-            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture,
-                $"The top bar's chips are cut off in {screenshot}: they need {needed:0} units and have {context.ActualWidth:0}."));
+            if (overlay.IsVisible)
+            {
+                CheckBounds(overlay);
+            }
+        }
+
+        void CheckBounds(UIElement element)
+        {
+            var bounds = element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+            if (bounds.Width <= 0 || bounds.Height <= 0 || !viewport.Contains(bounds))
+            {
+                var name = element is FrameworkElement { Name.Length: > 0 } named ? named.Name : element.GetType().Name;
+                throw new InvalidOperationException(
+                    $"Shell element {name} is clipped or has no viewport in {screenshot}: {bounds}.");
+            }
         }
     }
 
+    /// <summary>
+    /// Every sidebar item has the same template and one line of text, so they must all be the same height.
+    /// A shorter item may have been laid out with old spacing and clip its text.
+    /// </summary>
     private void CheckSidebarItems(string screenshot)
     {
         var heights = Enumerable.Range(0, _window.NavList.Items.Count)
@@ -287,6 +307,24 @@ internal sealed partial class ShellHarness : IDisposable
             throw new InvalidOperationException(
                 $"Sidebar items have different heights in {screenshot}: " + string.Join(", ", heights.Select(h => h.ToString("0.#", CultureInfo.InvariantCulture))));
         }
+    }
+
+    private static FrameworkElement? FindPageBody(DependencyObject element)
+    {
+        if (element is FrameworkElement { Name: "PageBody" } body)
+        {
+            return body;
+        }
+
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+        {
+            if (FindPageBody(VisualTreeHelper.GetChild(element, index)) is { } child)
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 
     private string Save(string directory, string name, double scale)
@@ -302,7 +340,11 @@ internal sealed partial class ShellHarness : IDisposable
         root.Measure(size);
         root.Arrange(new Rect(size));
         CheckSidebarItems(name);
-        CheckTopBarFits(name);
+        CheckShellFits(root, name);
+        if (Path.GetFileName(directory) == "dpi" && FindPageBody(_window.PageHost) is not { ActualHeight: >= 32 })
+        {
+            throw new InvalidOperationException($"The page body has less than 32 DIPs of usable height in {name}.");
+        }
 
         var width = (int)Math.Round(_layoutWidth * scale);
         var height = (int)Math.Round(_layoutHeight * scale);
