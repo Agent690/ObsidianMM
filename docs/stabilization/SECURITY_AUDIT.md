@@ -84,10 +84,10 @@
 - **Source:** only the repository the game profile names for each framework (`UE4SS-RE/RE-UE4SS`, `czastack/B1CSharpLoader`). The release list comes from `api.github.com` without an account or token.
 - **What is offered:** stable releases only (no drafts or pre-releases), and in each only the asset matching the profile's pattern, served from `https://github.com/<repository>/releases/download/`.
 - **Integrity:** a file is downloaded only if GitHub publishes a SHA-256 for it, and kept only if it matches. A mismatch deletes the file. This is the owner's choice of trust (GitHub's published digest); ObsidianMM pins no checksums of its own.
-- **Transport:** `SafeDownloader` with the hosts `github.com` and `githubusercontent.com` (and subdomains), HTTPS, at most 3 redirects, a 512 MB limit.
+- **Transport:** `SafeDownloader` with the hosts release origin `github.com` and exact GitHub asset hosts `release-assets.githubusercontent.com`, `objects.githubusercontent.com` and `github-releases.githubusercontent.com`, HTTPS, at most 3 redirects, a 512 MB limit.
 - **Installing is unchanged:** the downloaded archive goes through the archive check, Defender scan, preview, code consent and Apply on My Mods.
 
-**Risks:** a compromised upstream release would carry a matching digest; the scan, the preview and the owner's consent are the remaining checks. `githubusercontent.com` also serves other users' content, but only as a redirect target from the repository's own release address.
+**Risks:** a compromised upstream release would carry a matching digest; the scan, the preview and the owner's consent are the remaining checks. GitHub’s asset hosts serve content from other repositories. The download starts at the configured upstream repository and must match its published digest.
 
 **Tests:** `FrameworkReleasesTests` (9), `FrameworkDownloadTests` (7), `FrameworkDownloadXamlTests` (3 cases).
 

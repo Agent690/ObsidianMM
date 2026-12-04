@@ -106,6 +106,7 @@ public class ClassifierTests
         Assert.Contains(c.Files, f => f.TargetRelativePath == $@"{Win64}\ue4ss\Mods\mods.txt"); // Inside the layout, text files belong to it.
         Assert.Contains(@"UE4SS_v3\README.md", c.Ignored);
         Assert.Contains(c.Warnings, w => w.Contains("framework", StringComparison.Ordinal));
+        Assert.Contains(c.Warnings, warning => warning.StartsWith("Unverified game-loaded code.", StringComparison.Ordinal));
         Assert.Equal("ue4ss", DeployRoots.Role(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)).Provides!.Id);
         Assert.Equal(Win64, DeployRoots.For(GameProfiles.BlackMythWukong, c.Files.Select(f => f.TargetRelativePath)));
     }

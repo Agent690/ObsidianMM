@@ -32,6 +32,9 @@ public class ArchivePathRulesTests
     [InlineData("Mod/con.txt")]
     [InlineData("Mod/LPT1.pak")]
     [InlineData("Mod/COM9")]
+    [InlineData("Mod/COM0.pak")]
+    [InlineData("Mod/LPT0")]
+    [InlineData("Mod/PACK~1/asset.pak")]
     [InlineData("Mod/nul.tar.gz")]
     [InlineData("trailingdot.")]
     [InlineData("trailingspace ")]
@@ -93,6 +96,18 @@ public class FileTypePolicyTests
     [InlineData(@"Mod\package.msi")]
     [InlineData(@"Mod\page.hta")]
     [InlineData(@"Mod\tool.jar")]
+    [InlineData("Mod/item.chm")]
+    [InlineData("Mod/item.iso")]
+    [InlineData("Mod/item.img")]
+    [InlineData("Mod/item.vhd")]
+    [InlineData("Mod/item.vhdx")]
+    [InlineData("Mod/item.appref-ms")]
+    [InlineData("Mod/item.settingcontent-ms")]
+    [InlineData("Mod/item.library-ms")]
+    [InlineData("Mod/item.search-ms")]
+    [InlineData("Mod/item.searchconnector-ms")]
+    [InlineData("Mod/item.appinstaller")]
+    [InlineData("Mod/item.diagcab")]
     public void Installers_and_scripts_are_blocked(string path) =>
         Assert.Equal(FileRisk.Blocked, FileTypePolicy.Classify(path));
 

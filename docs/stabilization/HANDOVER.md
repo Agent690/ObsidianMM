@@ -1,5 +1,11 @@
 # Handover
 
+## Security council fixes
+
+- **Branch:** `fix/security-council-hardening` from `84d529f`.
+- **Changed:** `FrameworkLayouts.cs` and My Mods mark provenance as unverified when checking a layout and explain code permissions and scan policy at approval. `ProfileTransfer.cs` preserves shared rules on import. `NexusViewModel.cs`, the application’s NXM handler and Nexus view require confirmation for external links. The archive validators and download host lists have stricter rules.
+- **Status:** HOLD for Windows CI, independent security sign-off and production signing. The built-in framework download still checks its release digest before handing off to My Mods. The archive preview does not carry that evidence forward and displays its conservative provenance label.
+
 ## Obsidian Glass V2 — U03 Overview
 
 - **Branch and baseline:** `ui/u03-overview` from `c73e2e4`. U02 shell and U11 Task Center are merged.

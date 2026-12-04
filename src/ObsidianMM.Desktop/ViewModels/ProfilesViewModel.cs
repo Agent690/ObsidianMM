@@ -443,7 +443,7 @@ public sealed class ProfilesViewModel : ObservableObject
 
             var result = _transfer.Import(installation.Id, installation.AdapterId, File.ReadAllText(path));
             StatusText = string.Create(CultureInfo.CurrentCulture,
-                $"Imported as \"{result.Profile.Name}\": {result.Matched} mod(s) found here, {result.Missing.Count} missing. Nothing was installed or changed; switch to it to use it.");
+                $"Imported as \"{result.Profile.Name}\": {result.Matched} mod(s) found here, {result.Missing.Count} missing. The active profile and game files are unchanged. Switch to the new profile to preview its mod changes.");
             foreach (var missing in result.Missing)
             {
                 ImportLines.Add($"Missing: {missing.Name}{(missing.VersionLabel is { } v ? " " + v : string.Empty)}{(missing.NexusPage is { } page ? " — " + page : string.Empty)}");

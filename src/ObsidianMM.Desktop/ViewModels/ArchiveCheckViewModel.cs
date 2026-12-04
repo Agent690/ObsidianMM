@@ -306,7 +306,7 @@ public sealed class ArchiveCheckViewModel : ObservableObject
 
         if (result.ContainsGameLoadedCode)
         {
-            CodeWarning = "Contains code the game can run (DLL, ASI or Lua). Only known frameworks (UE4SS, CSharpLoader) and their mods can be installed, after the framework folder check and with your separate consent.";
+            CodeWarning = "Contains code the game can run (DLL, ASI or Lua). Installation requires a supported framework layout, the framework folder check, and your separate consent. A recognised layout does not establish the publisher.";
         }
 
         foreach (var file in result.Files.Take(MaxRowsShown))
@@ -433,7 +433,7 @@ public sealed class ArchiveCheckViewModel : ObservableObject
         PackageKind.IoStoreMod => "IoStore mod (.pak + .utoc + .ucas)",
         PackageKind.ScriptMod => "Script mod (UE4SS)",
         PackageKind.CSharpMod => "C# mod (CSharpLoader)",
-        PackageKind.Framework => c.CanInstall ? "Framework" : "Framework or native code",
+        PackageKind.Framework => c.CanInstall ? "Unverified framework code" : "Framework or native code",
         _ => "Unrecognised layout",
     };
 

@@ -1,5 +1,11 @@
 # Test matrix
 
+## Security council fixes
+
+- Regression coverage includes the layout provenance label, import without shared-rule writes, external link confirmation and dismissal, exact download hosts, archive short-name patterns, reserved names and shell- or disk-launching extensions.
+- Local Core command: `dotnet test tests/ObsidianMM.Core.Tests/ObsidianMM.Core.Tests.csproj -c Release -p:RestoreLockedMode=true`. All 237 passed.
+- Windows validation is required for WPF, protocol activation and the complete integration suite. Use the PR CI run as evidence. The pipeline uses synthetic fixtures and mocked provider requests.
+
 ## BUG-023 Check and launch spacing (PR #122)
 
 Branch `fix/bug-023-diagnostics-spacing` from `main` at 97fbda5. Evidence: [tdd/bug-023.tdd.md](tdd/bug-023.tdd.md).
