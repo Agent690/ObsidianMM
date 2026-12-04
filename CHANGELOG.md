@@ -5,6 +5,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- Opening ObsidianMM a second time now brings the open window to the front instead of starting a second copy. A second copy used to run start-up clean-up against the open one, which could stop its downloads, cancel an import in progress, or crash while it was changing game files.
+- A Mod Manager Download link clicked while ObsidianMM is still starting is kept and shown once the window is ready.
 - Profiles now confirm deletion before removing a profile’s mod choices and load order. Downloads also confirm before stopping a folder watch.
 - Diagnostics: the Check and launch card no longer has an empty band under its buttons before you launch.
 

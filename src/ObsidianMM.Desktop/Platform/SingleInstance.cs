@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -9,7 +10,7 @@ namespace ObsidianMM.Desktop.Platform;
 /// Hands an nxm:// link from a second ObsidianMM process to the one already running, over a named pipe that only the
 /// current Windows user can open. The receiver treats the text as untrusted and parses it strictly.
 /// </summary>
-public sealed class SingleInstance : IDisposable
+public sealed partial class SingleInstance : IDisposable
 {
     private const int MaxMessageChars = 4096;
     private readonly CancellationTokenSource _stop = new();
@@ -65,6 +66,18 @@ public sealed class SingleInstance : IDisposable
             }
         });
     }
+
+    /// <summary>
+    /// Lets the open window take the foreground when a second launch hands over to it. Windows only allows that when the
+    /// process the user just started (this one) grants it.
+    /// </summary>
+    public static void AllowOpenWindowToComeForward() => _ = AllowSetForegroundWindow(AnyProcess);
+
+    private const int AnyProcess = -1;
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindow(int processId);
 
     public void Dispose()
     {
