@@ -9,6 +9,14 @@
 - **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
 - **Merged:** [PR #103](https://github.com/Agent690/ObsidianMM/pull/103) as `dc7cd44` on 2026-12-03; the HOLD above is cleared.
 
+## Release readiness documentation
+
+- **Branch:** `docs/stabilization-readiness` from `cb83419`. Build 9 remains a private testing draft.
+- **Changed:** Updated the README and game compatibility notes, scoped the Wukong smoke-test guide to an asset-only mod, and clarified S10 evidence in the release checklist and bug tracker.
+- **Evidence:** The owner-provided diagnostics dated 2026-12-04 record verification of Wukong build `21393610`, mod operations, and verified save backups. The report does not confirm a mod loaded in game or identify the exact ObsidianMM commit.
+- **Checks:** `git diff --check` passed. A local scan using the repository's Markdown link rules resolved all 183 relative links across 38 tracked Markdown files.
+- **Status:** HOLD for the in-game smoke test, consumer Windows install checks, U13 display and benchmark evidence, independent review and production signing.
+
 ## Where things stand (archive worker sandbox, 2026-12-04)
 
 - **Agent:** Claude Code

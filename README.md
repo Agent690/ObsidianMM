@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Pre-alpha, not yet tested on a real game.** Every feature below has been tested only on throwaway copies of a game's folder layout. Your game folder changes only after you run the verification check on your PC and approve each change. The first real-game smoke test is still pending ([guide](docs/guides/SMOKE_TEST_WUKONG.md)).
+> **Pre-alpha.** Owner diagnostics record installation and lifecycle operations on a real Black Myth: Wukong installation. Confirmation that a mod loads in game and full Windows release validation are pending. [Smoke test](docs/guides/SMOKE_TEST_WUKONG.md) · [Release checklist](docs/stabilization/RELEASE_CHECKLIST.md)
 
 ## Contents
 
@@ -44,7 +44,7 @@
 | **Nexus Mods** | Opt-in with your personal API key; "Mod Manager Download" links; resumable, MD5-verified downloads (tested only with simulated Nexus responses) |
 | **Downloads and updates** | Persistent queue with retries and resume; optional watched download folders; opt-in update checks (off by default); new versions added disabled, switched with a preview and rollback |
 | **Diagnostics** | Mod Doctor, save snapshots with restore, storage overview, redacted logs and reports |
-| **App** | Ten pages, keyboard navigation, <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette, task panel; seven themes, each contrast-tested to WCAG 2.2 AA, with a reduced-effects mode |
+| **App** | Ten pages, keyboard navigation, <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette, task panel, eight themes with automated WCAG 2.2 AA text contrast checks, and a reduced-effects mode |
 | **Storage** | SQLite with safe migrations and a startup integrity check, an immutable SHA-256 mod library, private folders, DPAPI-encrypted secrets |
 
 <table>
@@ -81,7 +81,6 @@
   this repository's Releases page and its SHA-256 matches `SHA256SUMS.txt`. If either is not true, delete the file.
 - **One installation at a time:** the setup and the MSI each refuse to install over the other.
 - **Your data stays:** uninstalling keeps `%LOCALAPPDATA%\ObsidianMM` (library, backups, settings).
-- The icon is a placeholder until the final logo arrives.
 
 ## Build from source
 
@@ -114,22 +113,20 @@ internet connection unless you use Nexus Mods.
 
 | Game | Status |
 |---|---|
-| Black Myth: Wukong | Adapter bundled; PAK and IoStore mods, UE4SS and CSharpLoader. **Tested on synthetic folders only** |
+| Black Myth: Wukong | Adapter bundled; PAK and IoStore mods, UE4SS and CSharpLoader. **Owner diagnostics show mod operations. In-game confirmation pending.** |
 | Stellar Blade | Adapter bundled; PAK and IoStore mods only. **Tested on synthetic folders only** |
 | Others | Not supported; candidates are listed in [GAME_COMPATIBILITY.md](docs/GAME_COMPATIBILITY.md) |
 
 **Known limitations:**
-- No real-game run yet, and no run on consumer Windows or reference hardware (CI uses Windows Server).
+- The Wukong in-game smoke test, clean consumer Windows installation checks and reference-PC measurements are pending.
 - Builds are unsigned, so SmartScreen warns; there are no automatic updates.
 - Nexus Mods needs your personal API key; the app isn't registered with Nexus Mods yet.
 - No independent security review yet (stabilization phase S11).
-- Archive unpacking runs in a separate worker process with your user rights; it isn't sandboxed beyond its limits.
-  Defender is the only malware scanner supported. The residual
-  risks are listed in the [security audit](docs/stabilization/SECURITY_AUDIT.md), section 10.
+- Archive unpacking runs in a low-integrity worker with process and memory limits. The worker can still read files accessible to the user and use the network. Defender is the supported malware scanner. See [security audit](docs/stabilization/SECURITY_AUDIT.md), section 10.
 
 ## Safety principles
 
-- **Local-first.** No telemetry, no cloud, no account required. Network access is opt-in and limited to explicit Nexus Mods actions.
+- **Local-first.** No telemetry, no cloud, no account required. Nexus Mods access is opt-in. Framework release checks and downloads use GitHub when requested.
 - **Nothing happens silently.** Scans are read-only. Every change to a game folder is previewed, journaled, backed up and reversible.
 - **Code needs consent.** Frameworks and code mods install only in exact known layouts, after the framework folder check, with a separate consent each time. ObsidianMM never runs them.
 - **Untrusted input stays untrusted.** Archives, launcher files and metadata are size-bounded and validated. Links, junctions and path tricks are refused. Downloaded code is never executed.
@@ -151,10 +148,10 @@ internet connection unless you use Nexus Mods.
 | S04 | Nexus reliability | ✅ Merged · ⏸ Nexus app registration (owner decision) |
 | S05 | Database reliability | ✅ Merged |
 | S06 | Mod lifecycle | ✅ Merged |
-| S07 | Distribution and installer repairs | ✅ Merged · ⏸ final installer icon (after S08) |
-| S08 | Logo and eighth theme | ⏸ Waiting for the owner's logo and theme brief |
+| S07 | Distribution and installer repairs | ✅ Merged · ⏸ production signing |
+| S08 | Logo and eighth theme | ✅ Merged |
 | S09 | Performance | ✅ Merged · ⏸ measurement on the reference PC (owner) |
-| S10 | Real-world testing | Not started (needs the owner's PC and games) |
+| S10 | Real-world testing | ⏸ Partial Wukong diagnostics recorded. Formal smoke test and Windows install checks pending. |
 | S11 | Independent final audit | Not started |
 
 ## Repository layout
@@ -181,7 +178,7 @@ ObsidianMM/
 │  └─ ObsidianMM.Desktop.Tests/
 ├─ docs/                          Architecture, specs, release policy, stabilization track (index: docs/README.md)
 ├─ installer/                     Inno Setup script and WiX MSI source
-├─ branding/                      Icon source (placeholder until the final logo)
+├─ branding/                      ObsidianMM icon source
 ├─ tools/                         dev/ (setup, doc-link check) and release/ (packaging, signing, install tests); see tools/README.md
 ├─ build.bat                      Local build + test + self-check
 └─ ObsidianMM.slnx                Solution
@@ -199,7 +196,7 @@ Layering is enforced by tests: Core never references WPF or packages, and only t
 | [Stabilization](docs/stabilization/HANDOVER.md) | The current hardening track: status, bug tracker, decisions, test matrix |
 | [Release policy](docs/RELEASE.md) | Packages, signing, the release folder and the owner's steps |
 | [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) | Architecture, data model, deployment workflow, scope |
-| [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, accessibility |
+| [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, eight themes, accessibility |
 | [Smart Mod Engine](docs/SMART_MOD_ENGINE.md) | Detection, classification, install modes, task queue |
 | [Threat model](docs/THREAT_MODEL.md) | Obsidian Shield security policies and residual risks |
 | [Test plan](docs/TEST_PLAN.md) | Acceptance gates for every phase |
