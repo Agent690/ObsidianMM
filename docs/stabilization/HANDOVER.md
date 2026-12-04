@@ -7,11 +7,45 @@
 - **Evidence:** `Harness/ShellHarness.cs` adds no-game and large-interface screenshots alongside the existing standard and narrow fixture screenshots. Commands and status still come from the existing view models.
 - **Status:** Windows checks and Overview visual review passed on `f95dea7`. HOLD for owner review in [PR #103](https://github.com/Agent690/ObsidianMM/pull/103). See [TEST_MATRIX.md](TEST_MATRIX.md#u03-overview).
 - **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
-
-Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 - **Merged:** [PR #103](https://github.com/Agent690/ObsidianMM/pull/103) as `dc7cd44` on 2026-12-03; the HOLD above is cleared.
 
-## Where things stand (Obsidian Glass V2 after U12, 2026-12-04)
+Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
+
+## Where things stand (compatibility check, 2026-12-04)
+
+- **Agent:** Claude Code
+- **Phase:** a feature the owner asked for on 2026-12-04 after Black Myth: Wukong crashed with B1CSharpLoader 0.0.8 and
+  UE4SS v4.0.0 enabled: "a compatibility check feature to verify mod/game version matching, system and mode support, and
+  any required tools or files". Scope chosen by the owner: build, frameworks and files, system, known-good versions;
+  missing needs block (as today), the rest warns; shown before install and enable, per mod, on Diagnostics, with a refresh
+- **Branch:** `feature/compatibility-check` from `main` at 919ba2a (#112). PR #113
+- **Completed:**
+  - `CompatibilityChecker` (`ObsidianMM.Deployment`, read only), per installed mod: the game build (your "It works in
+    game" and the new "Doesn't work in game" notes; confirmed only on an earlier build is a warning); what it needs (its
+    framework, declared requirements and conflicts; a framework found installed by hand is a warning); its files (only
+    from the button; missing or changed ones block); for a framework, the versions confirmed on this build. This PC:
+    64-bit Windows 10/11, the verification and framework folder checks, free space on the game drive
+  - It decides nothing: enabling without a requirement is still refused by `ModLifecycleService.CheckDependencies`, and
+    launch is still blocked by Mod Doctor's existing blockers
+  - `ICompatibilityStore.ListForBuild` (no schema change). Known-good versions are versions still in My Mods, enabled or
+    disabled: uninstall deletes a registration's notes (`SqliteModRepository.RemoveInstalled`, existing behaviour)
+  - Mod Doctor: two new warnings, `compatibility-broken` and `framework-version`
+  - My Mods: a status pill and the reason on each row; every check with what to do in the details; Check compatibility
+    (with files), its summary and this PC; "Doesn't work in game"; a Compatibility line in the Safety confirmation for
+    enable and install
+- **Not done:** the DirectX (or other render) mode. No game config key for it is verified, and the blueprint forbids
+  made-up data. Nexus pages carry no machine-readable game version, so "mod made for build X" is not checked either
+- **Tests:** before: run 47328783047 (34 new cases fail; `The_check_changes_nothing` passes as a guard). The first
+  tests-first run, 47328272521, stopped at `dotnet format`. After: run 47330052147 (CS0120: `System` is a property name
+  inside the report), 47330283917 (format), 47330670382 (four tests assumed confirmations survive uninstall; they don't,
+  by design; the tests now keep the confirmed version disabled, assertions unchanged). Last run 47331740213, all three
+  jobs green: Core 222, Desktop 310, Integration 804, self-check exit 0. `mymods-18-compatibility.png` read
+- **Not verified:** `mymods-19-compatibility-details.png` shows the same view as 18: the details pane is below the
+  fold, so its look is checked by tests only. Nothing was run against the owner's real game
+- **Next required action:** the owner reviews #113
+- **Owner approval:** needed to merge
+
+## Earlier: Obsidian Glass V2 after U12 (2026-12-04)
 
 - **Agent:** Claude Code (records only; no code changed)
 - **State:** U00–U12 are merged. `main` is at `31ec12c` (#110); [run 47306958493](https://github.com/Agent690/ObsidianMM/actions/runs/47306958493)

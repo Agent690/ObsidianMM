@@ -67,6 +67,38 @@ Branch `fix/save-recovery-lifecycle` from `f1991f6`.
 | Installer | Install, files, shortcuts, Apps entry, self-check, real start, upgrade and uninstall all PASS |
 | `--measure` | Startup 737–741 ms, working set 111.5 MB (CI runner, not reference hardware) |
 
+## Compatibility check (PR #113)
+
+Branch `feature/compatibility-check` from `main` at 919ba2a.
+
+| Test | Before (run 47328783047) | After (run 47331740213) |
+|---|---|---|
+| `CompatibilityModelTests` (Core, 5) | **FAIL** ×5 | PASS |
+| `CompatibilityCheckerTests.A_mod_confirmed_on_this_build_is_ok_and_one_never_checked_is_not_confirmed` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.A_game_update_turns_a_confirmation_into_a_warning` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.A_mod_marked_as_not_working_is_a_warning_and_a_doctor_finding` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.Without_a_verified_build_the_build_is_not_known` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.A_framework_mod_shows_its_framework_and_is_blocked_without_it` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.A_declared_requirement_that_is_not_installed_blocks_the_mod` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.A_plain_mod_needs_nothing` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.Files_are_checked_only_when_asked_and_missing_ones_block_the_mod` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.Framework_versions_confirmed_on_this_build_are_known_good` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.An_archive_about_to_be_installed_is_compared_with_the_confirmed_framework_versions` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.The_store_names_versions_confirmed_on_a_build_and_uninstall_removes_their_notes` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.This_pc_is_checked_for_windows_the_verification_check_and_free_space` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.Problems_with_this_pc_are_reported_with_what_to_do` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.A_framework_version_that_is_not_the_confirmed_one_is_a_doctor_finding` | **FAIL** | PASS |
+| `CompatibilityCheckerTests.The_check_changes_nothing` (guard) | PASS | PASS |
+| `CompatibilityViewTests` (Desktop, 9) | **FAIL** ×9 | PASS |
+| `CompatibilityXamlTests` (Integration, 6) | **FAIL** ×6 | PASS |
+| Harness: Check compatibility shows a summary, this PC and a level on each row (`mymods-18-compatibility.png`) | n/a (new) | PASS |
+| Harness: the details pane lists the mod's checks (`mymods-19-compatibility-details.png`) | n/a (new) | PASS |
+
+After the before-run, four integration tests kept the confirmed framework version disabled instead of uninstalling it:
+uninstall deletes a registration's compatibility notes by design (`SqliteModRepository.RemoveInstalled`). The
+store test was renamed and now also asserts that. No assertion was weakened. Totals after: Core 222, Desktop 310,
+Integration 804, all three jobs green, startup self-check exit code 0.
+
 ## Obsidian Glass V2: U05 Safety UX (PR #107)
 
 Branch `ui/u05-safety` from `main` after #101 and #105.
