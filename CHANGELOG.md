@@ -4,6 +4,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Safer archive checks
+- The process that unpacks archives now runs restricted: it can write only into its own temporary folder, cannot start other programs or use the clipboard, has a memory cap, and ends with ObsidianMM. If Windows can't restrict it, nothing is unpacked.
+
 ### Framework download
 - On the Frameworks page, Download… lists the stable releases of UE4SS and CSharpLoader from their official GitHub pages, with the installed version marked.
 - Download and check keeps a file only if it matches the SHA-256 GitHub publishes for it, then opens it in My Mods' check. Installing still needs the preview, your consent to code and Apply.
