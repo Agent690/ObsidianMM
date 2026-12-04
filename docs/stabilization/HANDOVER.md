@@ -9,9 +9,42 @@
 - **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
 - **Merged:** [PR #103](https://github.com/Agent690/ObsidianMM/pull/103) as `dc7cd44` on 2026-12-03; the HOLD above is cleared.
 
+## Where things stand (after #113 and #114, 2026-12-04)
+
+- **Agent:** Claude Code (records only; no code changed)
+- **State:** the compatibility check (#113, merged as 28c4066) and the framework download (#114, merged as b1e04c7)
+  are on `main`. Main CI run 47337708063 at b1e04c7: all three jobs green, Core 222, Desktop 317,
+  Integration 816, self-check exit 0
+- **Next required action (owner):** on the real PC with the game closed, try Frameworks → Download… and My Mods →
+  Check compatibility, and choose "It works in game" on the UE4SS version that works. U13 still needs the two
+  `--measure` runs and the display-scaling check; U14 needs U13 and a reviewer; S07 signing, S10 and S11 as before
+- **No agent should start a ticket until the owner says so**
+
+## Earlier: framework download (2026-12-04, merged as b1e04c7)
+
+- **Agent:** Claude Code
+- **Phase:** a feature the owner asked for on 2026-12-04 ("you add auto download or download option?", then "start next
+  step"). The owner chose GitHub's published SHA-256 as the proof a file is genuine, and stable releases only
+- **Branch:** `feature/framework-download` from `main` at 919ba2a (#112). PR #114. Independent of #113
+- **Completed:** `Providers/GitHub/FrameworkReleases.cs`: `GitHubFrameworkReleases` lists stable releases of the
+  repository the profile names (`FrameworkProfile.ReleaseRepository`, `ReleaseAssetPattern`; set for Wukong's UE4SS and
+  CSharpLoader), only the framework's own asset, only from that repository's release-download address, no token. A file
+  is downloaded only with a GitHub SHA-256 and kept only if it matches. The Frameworks page has Download… (the list;
+  newest with a checksum chosen; the installed one marked) and Download and check (downloads, verifies, opens My Mods'
+  check). Installing still needs the preview, the code consent and Apply. SECURITY_AUDIT §4a records the new source
+- **Not verified:** the real GitHub API and asset names. This session can't call GitHub's API for those repositories,
+  so the B1CSharpLoader asset pattern is based on the owner's file name `B1CSharpLoader-0.0.8.zip`, and whether GitHub
+  publishes digests for older assets is unknown (releases without one are listed but can't be downloaded). The
+  download list was not screenshotted: the harness has no network. Nothing was downloaded on the owner's PC
+- **Tests:** before: run 47335246487 (15 new cases fail; 4 guard cases pass: no checksum or no service means no
+  download, a foreign address and no repository mean an empty list). The first tests-first run, 47334828038, did not
+  compile (a missing `using` in the test). After: run 47336418389, all three jobs green: Core 222, Desktop 317,
+  Integration 816, self-check exit 0. `frameworks-3-ue4ss-installed.png` read (Download… on the card)
+- **Merged:** #114 as b1e04c7 (this entry's record commit, abfc71b, was pushed after the merge and arrives here)
+
 Read this first when continuing stabilization, whether you are Claude Code, Codex or a person.
 
-## Where things stand (compatibility check, 2026-12-04)
+## Earlier: compatibility check (2026-12-04, merged as 28c4066)
 
 - **Agent:** Claude Code
 - **Phase:** a feature the owner asked for on 2026-12-04 after Black Myth: Wukong crashed with B1CSharpLoader 0.0.8 and
@@ -42,8 +75,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
   jobs green: Core 222, Desktop 310, Integration 804, self-check exit 0. `mymods-18-compatibility.png` read
 - **Not verified:** `mymods-19-compatibility-details.png` shows the same view as 18: the details pane is below the
   fold, so its look is checked by tests only. Nothing was run against the owner's real game
-- **Next required action:** the owner reviews #113
-- **Owner approval:** needed to merge
+- **Merged:** #113 as 28c4066
 
 ## Earlier: Obsidian Glass V2 after U12 (2026-12-04)
 
