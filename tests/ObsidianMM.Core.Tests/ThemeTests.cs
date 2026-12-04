@@ -92,6 +92,20 @@ public class ThemeCatalogTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(ThemeIds))]
+    public void Enabled_primary_button_text_meets_aa_on_normal_and_hover_fills(string id)
+    {
+        var tokens = ThemeCatalog.Find(id)!.Derive();
+
+        var normal = ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryAction);
+        var hover = ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryActionHover);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"PRIMARY CONTRAST {id} normal={normal:0.00}:1 hover={hover:0.00}:1"));
+        Assert.NotEqual(tokens.PrimaryAction, tokens.PrimaryActionHover);
+        Assert.True(normal >= ThemePalette.MinimumTextContrast, $"{id} primary normal is {normal:0.00}:1");
+        Assert.True(hover >= ThemePalette.MinimumTextContrast, $"{id} primary hover is {hover:0.00}:1");
+    }
+
+    [Theory]
+    [MemberData(nameof(ThemeIds))]
     public void Every_theme_meets_wcag_aa_on_every_surface(string id)
     {
         var tokens = ThemeCatalog.Find(id)!.Derive();

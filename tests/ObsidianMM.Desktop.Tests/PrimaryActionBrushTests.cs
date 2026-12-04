@@ -13,7 +13,7 @@ public class PrimaryActionBrushTests
 
     [Theory]
     [MemberData(nameof(OriginalThemeIds))]
-    public void Original_themes_keep_their_primary_action_brushes(string themeId)
+    public void Original_themes_keep_their_primary_action_colour_and_use_the_expected_hover_colour(string themeId)
     {
         var dict = ThemeService.BuildDictionary(ThemeCatalog.Find(themeId)!.Derive(), AppearanceSettings.Default with { ThemeId = themeId });
 
@@ -21,8 +21,11 @@ public class PrimaryActionBrushTests
         var accent = Assert.IsType<SolidColorBrush>(dict["AccentBrush"]);
         Assert.Equal(accent.Color, primary.Color);
         Assert.True(primary.IsFrozen);
-        Assert.Equal(Assert.IsType<SolidColorBrush>(dict["AccentHoverBrush"]).Color,
-            Assert.IsType<SolidColorBrush>(dict["PrimaryActionHoverBrush"]).Color);
+        // Crimson Shadow has a white label and uses a darker hover fill to keep that label legible.
+        var expectedHover = themeId == "crimson"
+            ? Color.FromRgb(0xAB, 0x20, 0x2E)
+            : Assert.IsType<SolidColorBrush>(dict["AccentHoverBrush"]).Color;
+        Assert.Equal(expectedHover, Assert.IsType<SolidColorBrush>(dict["PrimaryActionHoverBrush"]).Color);
         Assert.Equal(Assert.IsType<SolidColorBrush>(dict["OnAccentBrush"]).Color,
             Assert.IsType<SolidColorBrush>(dict["OnPrimaryActionBrush"]).Color);
     }

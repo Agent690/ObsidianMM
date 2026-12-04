@@ -276,6 +276,42 @@ public class ThemeServiceTests
         Assert.Equal(palette.Accent.ToHex(), $"#{accent.Color.R:X2}{accent.Color.G:X2}{accent.Color.B:X2}");
     }
 
+    [Theory]
+    [MemberData(nameof(ThemeIds))]
+    public void Rendered_brushes_meet_text_and_focus_contrast_in_both_effect_modes(string id)
+    {
+        var tokens = ThemeCatalog.Find(id)!.Derive();
+        foreach (var reduced in new[] { false, true })
+        {
+            var dict = ThemeService.BuildDictionary(tokens, AppearanceSettings.Default with { ThemeId = id, ReducedEffects = reduced });
+            ColorRgb GetColor(string key)
+            {
+                var brush = Assert.IsType<SolidColorBrush>(dict[key + "Brush"]);
+                return new ColorRgb(brush.Color.R, brush.Color.G, brush.Color.B);
+            }
+
+            var surfaces = new[] { "Canvas", "Secondary", "Panel", "Elevated", "Glass" };
+            var text = new[] { "TextPrimary", "TextSecondary", "TextMuted", "AccentText", "Success", "Warning", "Error" };
+            foreach (var surface in surfaces)
+            {
+                foreach (var foreground in text)
+                {
+                    var ratio = ColorRgb.ContrastRatio(GetColor(foreground), GetColor(surface));
+                    Assert.True(ratio >= ThemePalette.MinimumTextContrast, $"{id}: {foreground} on {surface} is {ratio:0.00}:1");
+                }
+
+                var focus = ColorRgb.ContrastRatio(GetColor("Focus"), GetColor(surface));
+                Assert.True(focus >= ThemePalette.MinimumUiContrast, $"{id}: Focus on {surface} is {focus:0.00}:1");
+            }
+
+            foreach (var fill in new[] { "PrimaryAction", "PrimaryActionHover" })
+            {
+                var contrast = ColorRgb.ContrastRatio(GetColor("OnPrimaryAction"), GetColor(fill));
+                Assert.True(contrast >= ThemePalette.MinimumTextContrast, $"{id}: Primary label on {fill} is {contrast:0.00}:1");
+            }
+        }
+    }
+
     [Fact]
     public void Glow_follows_intensity_and_is_removed_by_reduced_effects()
     {

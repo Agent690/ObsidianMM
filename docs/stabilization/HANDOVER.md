@@ -49,6 +49,13 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Result:** Actions stay visible while the restore plan scrolls. Interrupted-restore recovery identifies the existing pre-restore snapshot. Diagnostic recovery, findings actions and report export use their existing commands.
 - **Status:** Windows CI and screenshot review passed on `f2c59df`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u09-backups-and-diagnostics).
 
+## Obsidian Glass V2 — U12 Theme consistency
+
+- **Agent and branch:** Codex, `ui/u12-theme-consistency` from `c125239`, [PR #110](https://github.com/Agent690/ObsidianMM/pull/110). U09 is merged.
+- **Changed:** Primary hover fill, link and update text brushes, and shared focus, selection and progress indicators. All eight identity palettes and saved theme IDs are preserved.
+- **Result:** Crimson Shadow’s primary hover contrast rose from 3.81:1 to 7.05:1. Links and update captions use the text-contrast accent. Shared outlines and progress use the focus-contrast accent.
+- **Status:** Windows CI and screenshot review passed on `ceaf14e`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u12-theme-consistency).
+
 ## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 
 - **Agent:** Claude Code

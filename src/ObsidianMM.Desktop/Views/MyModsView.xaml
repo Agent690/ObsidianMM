@@ -13,7 +13,7 @@
       <ColumnDefinition Width="*" MaxWidth="1100" />
     </Grid.ColumnDefinitions>
     <Border DataContext="{Binding Installed}" Margin="0,12,16,0" Padding="14,12" CornerRadius="10"
-            Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+            Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="1"
             Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
       <StackPanel>
         <ContentControl Content="{Binding PendingConfirmation}" Focusable="False" AutomationProperties.Name="Safety confirmation" Margin="0,0,0,8" />
@@ -200,7 +200,7 @@
 
             <!-- U04: the bulk bar, shown while mods are selected. Each action shows its plan first. -->
             <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource PanelBrush}"
-                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                    BorderBrush="{DynamicResource FocusBrush}" BorderThickness="1"
                     Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Selected mods">
               <WrapPanel>
                 <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"
@@ -292,7 +292,7 @@
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"
                                    Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                    Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
@@ -313,7 +313,7 @@
             </ListBox>
 
             <!-- Details pane: read only; every change still goes through the row's actions and their plan. -->
-            <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" BorderBrush="{DynamicResource AccentBrush}"
+            <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" BorderBrush="{DynamicResource FocusBrush}"
                     Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Mod details">
               <StackPanel>
                 <StackPanel DataContext="{Binding DetailsRow}">
@@ -345,7 +345,7 @@
                     <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Mod.ArchiveSha256}" FontFamily="Cascadia Mono, Consolas" FontSize="14"
                                Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                   </Grid>
-                  <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                  <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                              Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
                   <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />

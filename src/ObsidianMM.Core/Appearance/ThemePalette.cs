@@ -100,7 +100,18 @@ public sealed record ThemeTokens(
 
     public ColorRgb PrimaryAction => PrimaryActionOverride ?? Accent;
 
-    public ColorRgb PrimaryActionHover => PrimaryActionOverride?.Mix(ColorRgb.White, 0.2) ?? AccentHover;
+    public ColorRgb PrimaryActionHover
+    {
+        get
+        {
+            // Move away from the label colour so hover strengthens its contrast.
+            var label = OnPrimaryAction;
+            var toward = ColorRgb.ContrastRatio(label, ColorRgb.White) >= ColorRgb.ContrastRatio(label, ColorRgb.Black)
+                ? ColorRgb.White
+                : ColorRgb.Black;
+            return PrimaryAction.Mix(toward, 0.2);
+        }
+    }
 
     public ColorRgb OnPrimaryAction => PrimaryActionOverride is null ? OnAccent : Canvas;
 
