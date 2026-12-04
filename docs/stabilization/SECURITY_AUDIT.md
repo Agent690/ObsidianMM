@@ -156,12 +156,15 @@ These remain by design or because nothing can remove them. Each is stated in THR
 - **Same-user malware** can change files, the database, logs and backups. ObsidianMM detects what it can
   (hashes, drift, the startup integrity check) but cannot prevent it.
 - **Code the game loads** (frameworks and their mods) runs with the user's rights once the game starts.
-- **Archive parsing is not sandboxed.** Since CQA-01 it runs in a separate worker process (`ObsidianMM.exe
-  --archive-worker`, `Platform/ArchiveWorker.cs`), so a decoder that hangs or crashes can be stopped without the app.
-  The worker runs as the same user with the same rights, so a decoder flaw it hits could still read or change that
-  user's files. It is limited by size, entry count, time, disk space and decoder memory (S03), and stopped after
-  10 seconds if it does not exit (CQA-04). The THREAT_MODEL's restricted parser worker (reduced rights) is not
-  implemented.
+- **Archive parsing runs restricted, but not in an AppContainer.** Since CQA-01 it runs in a separate worker process
+  (`ObsidianMM.exe --archive-worker`, `Platform/ArchiveWorker.cs`), so a decoder that hangs or crashes can be stopped
+  without the app. Since PR #116 (`Platform/WorkerSandbox.cs`) the worker lowers itself to **low integrity** before it
+  reads the archive, so it can write only into its staging folder (the one folder labelled for low integrity), and it
+  runs in a **job object** that ends it with ObsidianMM, lets it start no other program, caps it at 1 GB and keeps it off
+  the clipboard and the desktop and display settings. ObsidianMM uses an extraction only from a worker that reports low
+  integrity; any failure to restrict refuses the archive. **Residual risk:** the worker still runs as the user, so a
+  decoder flaw could read that user's files and use the network. It is also limited by size, entry count, time, disk
+  space and decoder memory (S03), and stopped after 10 seconds if it does not exit (CQA-04).
 - **Malware scanning can miss things**, and it may be unavailable. The five scan states are shown honestly. Only
   Defender is supported.
 - **The game can be started between the running check and a write.** The window is short and is detected where

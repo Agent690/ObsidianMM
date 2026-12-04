@@ -104,7 +104,9 @@ Each step has a gate. Don't start a step until the one before has passed, except
 
 ### Later (post-V1 backlog, not in this phase)
 - MISS-007: a reviewed UE4SS / LogicMods profile for Stellar Blade.
-- A restricted-token or AppContainer sandbox for the archive worker (THREAT_MODEL "restricted parser worker").
+- **Done in PR #116 (low integrity and a job object):** a restricted-token sandbox for the archive worker (THREAT_MODEL
+  "restricted parser worker"). An AppContainer, which would also block reading the user's files and the network, is not
+  done.
 - More game profiles, only through the ARCHITECTURE.md recipe and with fixtures.
 
 ## 4. Who does what: Codex and Claude Code

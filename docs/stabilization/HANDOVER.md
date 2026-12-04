@@ -9,7 +9,34 @@
 - **Open scope:** Recent activity and storage usage need a validated data source and empty-state design before they are displayed. The Overview has no load-order control.
 - **Merged:** [PR #103](https://github.com/Agent690/ObsidianMM/pull/103) as `dc7cd44` on 2026-12-03; the HOLD above is cleared.
 
-## Where things stand (after #113 and #114, 2026-12-04)
+## Where things stand (archive worker sandbox, 2026-12-04)
+
+- **Agent:** Claude Code
+- **Phase:** post-V1 backlog item "restricted parser worker" (THREAT_MODEL), chosen by the owner on 2026-12-04
+- **Branch:** `feature/archive-worker-sandbox` from `main` at 9288292 (#115). PR #116
+- **Completed:** `Platform/WorkerSandbox.cs`: labels a folder so a low-integrity process may write there; a job object
+  (kill on close, one process, 1 GB per process, die on unhandled exception, no clipboard, desktop, display, system
+  parameter or exit-Windows calls); lowers a token to low integrity. `ArchiveWorker`: the parent labels the staging folder
+  and puts the worker in the job before sending the request; the worker lowers itself through the new
+  `ArchiveStager.BeforeDecoding` hook (after its staging lock and lease, which live in the staging root it can no longer
+  write to, and before it reads the archive), reports its integrity level, and the parent uses only a "Low" result. Any
+  failure to restrict refuses the archive. SECURITY_AUDIT §10 and THREAT_MODEL updated
+- **Residual risk (not done):** no AppContainer, so the worker can still read the user's files and use the network. The
+  job omits the global-atom and USER-handle UI limits, which could break WPF's start-up in the worker
+- **Tests:** before: run 47343865105 (all 7 new cases fail; the control run outside the job passes). The first
+  tests-first run, 47343486446, did not compile (no implicit `System.IO` in the Desktop tests). After: run 47344954412
+  (CS0102: constants named like the structs), then run 47345184006, all three jobs green: Core 222, Desktop 322,
+  Integration 818, self-check exit 0
+- **End-to-end evidence:** the screenshot harness and the self-check run with the real worker (`UseArchiveWorker =
+  true`, App.xaml.cs). The harness checks and installs the UE4SS fixture through it (`ShellHarness.Frameworks.cs`,
+  `frameworks-3-ue4ss-installed.png`); an extraction from a worker that was not at low integrity is refused, so that
+  install shows the sandbox engaged on the Windows runner
+- **Not verified:** on the owner's PC; with security software that hooks child processes; large 7z archives through
+  the worker (the corpus tests run in-process)
+- **Next required action:** the owner reviews #116
+- **Owner approval:** needed to merge
+
+## Earlier: after #113 and #114, 2026-12-04
 
 - **Agent:** Claude Code (records only; no code changed)
 - **State:** the compatibility check (#113, merged as 28c4066) and the framework download (#114, merged as b1e04c7)
