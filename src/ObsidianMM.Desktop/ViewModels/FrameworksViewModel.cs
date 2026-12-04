@@ -1,30 +1,48 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
+using ObsidianMM.Core.Text;
 using ObsidianMM.Desktop.Controls;
+using ObsidianMM.Providers.Downloads;
 using ObsidianMM.Providers.GitHub;
 
 namespace ObsidianMM.Desktop.ViewModels;
 
-/// <summary>Placeholder until the implementation (tests first).</summary>
+/// <summary>One release in a framework's download list.</summary>
 public sealed record FrameworkReleaseRow(FrameworkRelease Release, string Text, string? Note)
 {
     public bool CanDownload => Release.CanDownload;
+
+    public bool HasNote => !string.IsNullOrEmpty(Note);
 }
 
 /// <summary>One framework the active game's profile knows, with what is installed and what needs it.</summary>
-public sealed class FrameworkRow
+public sealed class FrameworkRow : ObservableObject
 {
-    public FrameworkRow(FrameworkProfile framework, string status, string? compatibility, string dependents, bool installed, IUrlOpener? browser)
+    private readonly IFrameworkReleases? _releases;
+    private readonly IReadOnlyCollection<string> _installedArchives;
+    private readonly Action<string>? _checkDownloaded;
+    private FrameworkReleaseRow? _selectedRelease;
+    private string _downloadStatus = string.Empty;
+    private bool _isBusy;
+
+    public FrameworkRow(FrameworkProfile framework, string status, string? compatibility, string dependents, bool installed, IUrlOpener? browser,
+        IFrameworkReleases? releases = null, IReadOnlyCollection<string>? installedArchives = null, Action<string>? checkDownloaded = null)
     {
         Framework = framework;
         StatusText = status;
         CompatibilityText = compatibility;
         DependentsText = dependents;
         IsInstalled = installed;
+        _releases = releases;
+        _installedArchives = installedArchives ?? [];
+        _checkDownloaded = checkDownloaded;
         var hasHomepage = Uri.TryCreate(framework.Homepage, UriKind.Absolute, out var homepage)
             && homepage.Scheme == Uri.UriSchemeHttps;
         OpenHomepageCommand = new RelayCommand(
@@ -36,6 +54,8 @@ public sealed class FrameworkRow
                 }
             },
             () => browser is not null && hasHomepage);
+        ShowReleasesCommand = new AsyncRelayCommand(LoadReleasesAsync, () => CanUseReleases && !_isBusy);
+        DownloadCommand = new AsyncRelayCommand(DownloadAsync, () => CanUseReleases && !_isBusy && _selectedRelease is { CanDownload: true });
     }
 
     public FrameworkProfile Framework { get; }
@@ -62,18 +82,119 @@ public sealed class FrameworkRow
 
     public IRelayCommand OpenHomepageCommand { get; }
 
-    // Framework download: placeholders until the implementation (tests first).
-    public IAsyncRelayCommand ShowReleasesCommand { get; } = new AsyncRelayCommand(() => Task.CompletedTask, () => false);
+    // ---- Download from the framework's official GitHub releases (stable only, verified by GitHub's SHA-256). ----
 
-    public IAsyncRelayCommand DownloadCommand { get; } = new AsyncRelayCommand(() => Task.CompletedTask, () => false);
+    /// <summary>Reads the stable releases from the framework's official GitHub repository.</summary>
+    public IAsyncRelayCommand ShowReleasesCommand { get; }
+
+    /// <summary>Downloads the chosen release, checks its SHA-256, then hands it to My Mods' check. Installs nothing.</summary>
+    public IAsyncRelayCommand DownloadCommand { get; }
 
     public ObservableCollection<FrameworkReleaseRow> Releases { get; } = [];
 
-    public FrameworkReleaseRow? SelectedRelease { get; set; }
+    public bool HasReleases => Releases.Count > 0;
 
-    public bool HasReleases => false;
+    public FrameworkReleaseRow? SelectedRelease
+    {
+        get => _selectedRelease;
+        set
+        {
+            if (SetProperty(ref _selectedRelease, value))
+            {
+                DownloadCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
 
-    public string DownloadStatus => string.Empty;
+    public string DownloadStatus
+    {
+        get => _downloadStatus;
+        private set
+        {
+            if (SetProperty(ref _downloadStatus, value))
+            {
+                OnPropertyChanged(nameof(HasDownloadStatus));
+            }
+        }
+    }
+
+    public bool HasDownloadStatus => _downloadStatus.Length > 0;
+
+    private bool CanUseReleases => _releases is not null && Framework.ReleaseRepository is not null;
+
+    private async Task LoadReleasesAsync()
+    {
+        SetBusy(true);
+        DownloadStatus = "Reading the stable releases from GitHub…";
+        Releases.Clear();
+        try
+        {
+            var list = await _releases!.ListAsync(Framework, CancellationToken.None).ConfigureAwait(true);
+            foreach (var release in list)
+            {
+                Releases.Add(new FrameworkReleaseRow(release, Describe(release), NoteFor(release)));
+            }
+
+            SelectedRelease = Releases.FirstOrDefault(r => r.CanDownload);
+            DownloadStatus = Releases.Count == 0 ? "No stable release with a file for this framework was found on GitHub." : string.Empty;
+        }
+        catch (Exception ex) when (ex is FrameworkReleaseException or HttpRequestException or IOException)
+        {
+            SelectedRelease = null;
+            DownloadStatus = ex.Message;
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(HasReleases));
+            SetBusy(false);
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        var release = _selectedRelease!.Release;
+        SetBusy(true);
+        var finished = false;
+        var progress = new Progress<long>(bytes =>
+        {
+            if (!finished)
+            {
+                DownloadStatus = $"Downloading {release.AssetName}: {ByteSize.FormatProgress(bytes)} of {ByteSize.Format(release.Size)}…";
+            }
+        });
+        DownloadStatus = $"Downloading {release.AssetName}…";
+        try
+        {
+            var path = await _releases!.DownloadAsync(Framework, release, progress, CancellationToken.None).ConfigureAwait(true);
+            finished = true;
+            DownloadStatus = $"Downloaded {release.AssetName} and checked its SHA-256. My Mods checks it next; nothing is installed until you approve.";
+            _checkDownloaded?.Invoke(path);
+        }
+        catch (Exception ex) when (ex is DownloadException or FrameworkReleaseException or HttpRequestException or IOException or UnauthorizedAccessException)
+        {
+            finished = true;
+            DownloadStatus = ex.Message;
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    private static string Describe(FrameworkRelease release) =>
+        $"{release.Tag} · {release.Published.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} · {release.AssetName} · {ByteSize.Format(release.Size)}";
+
+    private string? NoteFor(FrameworkRelease release) =>
+        _installedArchives.Contains(release.AssetName, StringComparer.OrdinalIgnoreCase) ? "Installed."
+        : !release.CanDownload ? "GitHub publishes no SHA-256 for this file, so it can't be downloaded here."
+        : null;
+
+    private void SetBusy(bool busy)
+    {
+        _isBusy = busy;
+        ShowReleasesCommand.NotifyCanExecuteChanged();
+        DownloadCommand.NotifyCanExecuteChanged();
+    }
 }
 
 /// <summary>
@@ -90,7 +211,7 @@ public sealed class FrameworksViewModel : ObservableObject
     private readonly Func<string, GameProfile?> _findProfile;
     private string _folderCheckText = string.Empty;
     private bool _frameworksAllowed;
-    private readonly IFrameworkReleases? _releases; // Placeholder until the implementation (tests first).
+    private readonly IFrameworkReleases? _releases;
 
     public FrameworksViewModel(IActiveGame activeGame, IModRepository mods, MyModsViewModel myMods, Func<string, GameProfile?> findProfile, IUrlOpener? browser = null,
         IFrameworkReleases? releases = null)
@@ -121,10 +242,8 @@ public sealed class FrameworksViewModel : ObservableObject
 
     public event EventHandler? ShowMyMods;
 
-    /// <summary>A framework archive was downloaded and verified: My Mods should check it (placeholder until the implementation).</summary>
+    /// <summary>A framework archive was downloaded and matched GitHub's SHA-256: My Mods checks it next (the shell opens it).</summary>
     public event EventHandler<string>? CheckRequested;
-
-    internal void RequestCheck(string path) => CheckRequested?.Invoke(this, path);
 
     public ObservableCollection<FrameworkRow> Frameworks { get; } = [];
 
@@ -194,7 +313,8 @@ public sealed class FrameworksViewModel : ObservableObject
             var compatibility = enabled is null
                 ? null
                 : _myMods.Installed.InstalledMods.FirstOrDefault(r => r.Mod.ModVersionId == enabled.ModVersionId)?.CompatibilityText;
-            Frameworks.Add(new FrameworkRow(framework, state, compatibility, dependentsText, versions.Count > 0, _browser));
+            Frameworks.Add(new FrameworkRow(framework, state, compatibility, dependentsText, versions.Count > 0, _browser,
+                _releases, versions.Select(v => v.OriginalFileName).ToList(), path => CheckRequested?.Invoke(this, path)));
         }
 
         NotifyFrameworkAvailability();

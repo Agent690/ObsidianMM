@@ -21,6 +21,8 @@ public static class BlackMythWukongProfile
         ModsFolder: "Mods")
     {
         Homepage = "https://github.com/UE4SS-RE/RE-UE4SS",
+        ReleaseRepository = "UE4SS-RE/RE-UE4SS",
+        ReleaseAssetPattern = @"^UE4SS_v[0-9][0-9A-Za-z.\-]*\.zip\z",
         Loads = "Lua and C++ script mods (ue4ss\\Mods)",
     };
 
@@ -38,6 +40,8 @@ public static class BlackMythWukongProfile
         ModsFolder: "Mods")
     {
         Homepage = "https://github.com/czastack/B1CSharpLoader",
+        ReleaseRepository = "czastack/B1CSharpLoader",
+        ReleaseAssetPattern = @"^B1CSharpLoader[-_ ]?v?[0-9][0-9A-Za-z.\-]*\.zip\z",
         Loads = "C# mods (CSharpLoader\\Mods)",
     };
 

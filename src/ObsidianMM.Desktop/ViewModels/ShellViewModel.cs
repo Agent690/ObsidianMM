@@ -131,6 +131,11 @@ public sealed class ShellViewModel : ObservableObject
         {
             Frameworks = frameworks;
             frameworks.ShowMyMods += (_, _) => NavigateTo(PageKey.MyMods);
+            frameworks.CheckRequested += async (_, path) =>
+            {
+                NavigateTo(PageKey.MyMods);
+                await myMods.Check.CheckAsync(path).ConfigureAwait(true);
+            };
             frameworks.InstallRequested += async (_, _) =>
             {
                 NavigateTo(PageKey.MyMods);

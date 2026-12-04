@@ -50,6 +50,36 @@
                     <Run Text="Loads: " /><Run Text="{Binding Loads, Mode=OneWay}" />
                   </TextBlock>
                   <TextBlock Text="{Binding VerifiedText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}" />
+
+                  <!-- Download from the official GitHub releases: stable only, kept only if it matches GitHub's SHA-256, then
+                       checked, previewed and approved on My Mods like any other archive. Nothing is installed from here. -->
+                  <WrapPanel Margin="0,10,0,0">
+                    <Button Content="Download…" Command="{Binding ShowReleasesCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0"
+                            ToolTip="Lists the stable releases on the framework's official GitHub page. Nothing is downloaded yet." />
+                  </WrapPanel>
+                  <DockPanel Margin="0,8,0,0" Visibility="{Binding HasReleases, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Content="Download and check" Command="{Binding DownloadCommand}" Style="{StaticResource AccentButton}"
+                            Margin="8,0,0,0" VerticalAlignment="Top" />
+                    <ComboBox ItemsSource="{Binding Releases}" SelectedItem="{Binding SelectedRelease, Mode=TwoWay}" MaxWidth="640" HorizontalAlignment="Left"
+                              AutomationProperties.Name="{Binding Name, StringFormat=Release of {0} to download}">
+                      <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                          <Setter Property="IsEnabled" Value="{Binding CanDownload}" />
+                        </Style>
+                      </ComboBox.ItemContainerStyle>
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:FrameworkReleaseRow}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Note}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </DockPanel>
+                  <TextBlock Text="{Binding DownloadStatus}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasDownloadStatus, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
               </Border>
             </DataTemplate>

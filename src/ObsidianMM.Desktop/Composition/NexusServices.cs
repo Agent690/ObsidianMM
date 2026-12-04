@@ -10,6 +10,7 @@ using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Downloads;
 using ObsidianMM.Infrastructure.Installation;
 using ObsidianMM.Providers.Downloads;
+using ObsidianMM.Providers.GitHub;
 using ObsidianMM.Providers.Nexus;
 
 namespace ObsidianMM.Desktop.Composition;
@@ -32,6 +33,7 @@ internal static class NexusServices
             // only when no data arrives for SafeDownloader.DefaultReadTimeout, so large files on slow lines finish (S04).
             Timeout = TimeSpan.FromMinutes(2),
         });
+        services.AddSingleton<IFrameworkReleases>(sp => new GitHubFrameworkReleases(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<StoragePaths>()));
         services.AddSingleton(sp => new NexusApiClient(sp.GetRequiredService<HttpClient>(), AppInfo.Version));
         services.AddSingleton<INexus>(sp => new NexusService(
             sp.GetRequiredService<NexusApiClient>(),
