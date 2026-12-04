@@ -21,7 +21,7 @@ public sealed class FrameworkReleasesTests : StorageFixture
     private const string V4Url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip";
     private static readonly byte[] V4Bytes = Encoding.UTF8.GetBytes("ue4ss v4 archive bytes");
 
-    private readonly FakeHttp _http = new();
+    private readonly FaultyHttp _http = new();
 
     private static FrameworkProfile Ue4ss => GameProfiles.BlackMythWukong.Frameworks.Single(f => f.Id == "ue4ss");
 
@@ -60,6 +60,37 @@ public sealed class FrameworkReleasesTests : StorageFixture
     }
 
     [Fact]
+    public async Task Timeout_surfaces_as_provider_error()
+    {
+        _http.Route = _ => throw new TaskCanceledException("test timeout", new TimeoutException());
+
+        await Assert.ThrowsAsync<FrameworkReleaseException>(() => Releases().ListAsync(Ue4ss, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Cancelling_a_release_list_stays_cancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        _http.Route = _ =>
+        {
+            cancellation.Cancel();
+            throw new OperationCanceledException(cancellation.Token);
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Releases().ListAsync(Ue4ss, cancellation.Token));
+    }
+
+    [Fact]
+    public async Task Release_list_over_cap_without_content_length_is_refused()
+    {
+        // A valid empty array with enough trailing whitespace to exceed the list budget.
+        var bytes = Encoding.UTF8.GetBytes("[]" + new string(' ', 4 * 1024 * 1024));
+        _http.Route = _ => FaultyHttp.StreamedResponse(new NonSeekableStream(bytes), length: null);
+
+        await Assert.ThrowsAsync<FrameworkReleaseException>(() => Releases().ListAsync(Ue4ss, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Only_stable_releases_with_the_frameworks_own_asset_are_listed()
     {
         Standard("sha256:" + Sha(V4Bytes));
@@ -73,7 +104,7 @@ public sealed class FrameworkReleasesTests : StorageFixture
         Assert.Null(list[1].Sha256);
         Assert.False(list[1].CanDownload);
         var request = Assert.Single(_http.Requests);
-        Assert.Equal(Api, request.Url);
+        Assert.Equal(Api, request.Uri);
         Assert.Contains("application/vnd.github+json", request.Headers["Accept"], StringComparison.Ordinal);
         Assert.StartsWith("ObsidianMM", request.Headers["User-Agent"], StringComparison.Ordinal);
         Assert.False(request.Headers.ContainsKey("Authorization")); // No account, no token.
@@ -162,21 +193,5 @@ public sealed class FrameworkReleasesTests : StorageFixture
         var release = (await Releases(maxBytes: 4).ListAsync(Ue4ss, CancellationToken.None))[0];
 
         await Assert.ThrowsAsync<DownloadException>(() => Releases(maxBytes: 4).DownloadAsync(Ue4ss, release, null, CancellationToken.None));
-    }
-
-    private sealed record Sent(string Url, Dictionary<string, string> Headers);
-
-    private sealed class FakeHttp : HttpMessageHandler
-    {
-        public Func<HttpRequestMessage, HttpResponseMessage>? Route { get; set; }
-
-        public List<Sent> Requests { get; } = [];
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Requests.Add(new Sent(request.RequestUri!.AbsoluteUri,
-                request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value), StringComparer.OrdinalIgnoreCase)));
-            return Task.FromResult(Route?.Invoke(request) ?? new HttpResponseMessage(HttpStatusCode.NotFound));
-        }
     }
 }

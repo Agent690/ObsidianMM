@@ -66,10 +66,19 @@ public sealed partial class GitHubFrameworkReleases(HttpMessageInvoker http, Sto
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
 
+        var client = http as HttpClient;
+        using var requestBudget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (client is not null)
+        {
+            requestBudget.CancelAfter(client.Timeout);
+        }
+
         string body;
         try
         {
-            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = client is not null
+                ? await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, requestBudget.Token).ConfigureAwait(false)
+                : await http.SendAsync(request, requestBudget.Token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 throw new FrameworkReleaseException(string.Create(CultureInfo.InvariantCulture,
@@ -81,11 +90,20 @@ public sealed partial class GitHubFrameworkReleases(HttpMessageInvoker http, Sto
                 throw new FrameworkReleaseException("GitHub's release list is larger than expected, so it was not read.");
             }
 
-            body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            await response.Content.LoadIntoBufferAsync(MaxListBytes, requestBudget.Token).ConfigureAwait(false);
+            body = await response.Content.ReadAsStringAsync(requestBudget.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (!HttpCancellation.IsUserCancel(ex, cancellationToken))
+        {
+            throw new FrameworkReleaseException("GitHub did not respond in time. Try again later or open the official framework page.", ex);
+        }
+        catch (HttpRequestException ex) when (ex.HttpRequestError == HttpRequestError.ConfigurationLimitExceeded)
+        {
+            throw new FrameworkReleaseException("GitHub's release list is larger than expected, so it was not read.", ex);
         }
         catch (HttpRequestException ex)
         {
-            throw new FrameworkReleaseException("GitHub could not be reached: " + ex.Message, ex);
+            throw new FrameworkReleaseException("GitHub could not be reached. Check your connection and try again.", ex);
         }
 
         try
