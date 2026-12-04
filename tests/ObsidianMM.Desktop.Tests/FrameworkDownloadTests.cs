@@ -1,3 +1,4 @@
+using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
