@@ -4,7 +4,9 @@
 
 - **Branch:** `fix/security-council-hardening` from `84d529f`.
 - **Changed:** `FrameworkLayouts.cs` and My Mods mark provenance as unverified when checking a layout and explain code permissions and scan policy at approval. `ProfileTransfer.cs` preserves shared rules on import. `NexusViewModel.cs`, the application’s NXM handler and Nexus view require confirmation for external links. The archive validators and download host lists have stricter rules.
-- **Status:** HOLD for Windows CI, independent security sign-off and production signing. The built-in framework download still checks its release digest before handing off to My Mods. The archive preview does not carry that evidence forward and displays its conservative provenance label.
+- **Status:** Merged in [PR #124](https://github.com/Agent690/ObsidianMM/pull/124) as `c9b922b`. The [Windows run on main](https://github.com/Agent690/ObsidianMM/actions/runs/47392536418) passed all 1,384 tests, startup self-check, UI rendering and the ZIP, Setup and MSI lifecycle checks. Release remains on HOLD for S10 consumer Windows and in-game validation, S11 independent sign-off and production signing.
+- **Framework provenance:** The built-in download still checks the release digest before handing off to My Mods. The archive preview displays its conservative label because it does not carry that evidence forward.
+- **Follow-up:** Reconciled the completed CQA-03/CQA-04 items in [NEXT_PHASE_ROADMAP.md](NEXT_PHASE_ROADMAP.md) and the partial S10 evidence in [ROADMAP.md](ROADMAP.md). This update changes stabilization records only.
 
 ## Obsidian Glass V2 — U03 Overview
 
