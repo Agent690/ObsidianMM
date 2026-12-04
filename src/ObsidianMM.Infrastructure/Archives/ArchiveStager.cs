@@ -55,6 +55,9 @@ public sealed class ArchiveStager : IArchiveStager
 
     internal Func<string, Mutex> StagingMutexFactory { get; init; } = OpenStagingMutex;
 
+    /// <summary>Placeholder until the implementation (tests first).</summary>
+    public Action<string>? BeforeDecoding { get; init; }
+
     public async Task<StagingResult> StageAsync(string sourcePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
