@@ -4,6 +4,10 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Framework download
+- On the Frameworks page, Download… lists the stable releases of UE4SS and CSharpLoader from their official GitHub pages, with the installed version marked.
+- Download and check keeps a file only if it matches the SHA-256 GitHub publishes for it, then opens it in My Mods' check. Installing still needs the preview, your consent to code and Apply.
+
 ### Compatibility check
 - My Mods shows, for each mod, whether it is confirmed on this game build, what it needs (its framework or other mods), and, for frameworks, which version is confirmed on this build.
 - "Check compatibility" also checks every enabled mod's files and this PC (64-bit Windows 10 or 11, the verification check, free space).
