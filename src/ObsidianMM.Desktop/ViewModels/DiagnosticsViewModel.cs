@@ -187,11 +187,17 @@ public sealed class DiagnosticsViewModel : ObservableObject
     public string LaunchStatus
     {
         get => _launchStatus;
-        private set => SetProperty(ref _launchStatus, value);
+        private set
+        {
+            if (SetProperty(ref _launchStatus, value))
+            {
+                OnPropertyChanged(nameof(HasLaunchStatus));
+            }
+        }
     }
 
-    /// <summary>Placeholder until the fix (BUG-023, tests first).</summary>
-    public bool HasLaunchStatus => false;
+    /// <summary>The status line takes space only once there is something to say (BUG-023).</summary>
+    public bool HasLaunchStatus => !string.IsNullOrEmpty(_launchStatus);
 
     public string StorageStatus
     {
