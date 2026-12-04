@@ -372,7 +372,7 @@ public sealed class ShellViewModel : ObservableObject
 
     public IRelayCommand CloseProfileSwitcherCommand { get; }
 
-    /// <summary>Prepares the switch to that profile, exactly as "Switch to this profile" on the Profiles page: a preview on My Mods.</summary>
+    /// <summary>Prepares the switch to that profile, as with "Preview switch" on the Profiles page: a preview on My Mods.</summary>
     public IAsyncRelayCommand<ProfileRow> SwitchProfileCommand { get; }
 
     public IRelayCommand ManageProfilesCommand { get; }

@@ -4,6 +4,7 @@ using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
@@ -59,6 +60,7 @@ public class FrameworksViewModelTests
         var (vm, _) = Create(Game, _ => GameProfiles.BlackMythWukong with { Frameworks = [] });
 
         Assert.False(vm.HasFrameworks);
+        Assert.False(vm.InstallFromArchiveCommand.CanExecute(null));
         Assert.Contains("does not know any framework", vm.FolderCheckText, StringComparison.Ordinal);
     }
 
@@ -70,6 +72,25 @@ public class FrameworksViewModelTests
         Assert.False(vm.HasFrameworks);
         Assert.False(vm.InstallFromArchiveCommand.CanExecute(null));
     }
+
+    [Fact]
+    public void The_desktop_browser_allows_all_shipped_framework_homepages()
+    {
+        var homepages = GameProfiles.All.SelectMany(profile => profile.Frameworks)
+            .Select(framework => framework.Homepage).OfType<string>().ToList();
+
+        Assert.NotEmpty(homepages);
+        Assert.All(homepages, homepage => Assert.True(ShellUrlOpener.IsAllowed(new Uri(homepage))));
+    }
+
+    [Theory]
+    [InlineData("https://github.com/another/project", false)]
+    [InlineData("https://github.com/UE4SS-RE/RE-UE4SS?other=1", false)]
+    [InlineData("http://github.com/UE4SS-RE/RE-UE4SS", false)]
+    [InlineData("https://www.nexusmods.com:444/blackmythwukong/mods/1", false)]
+    [InlineData("https://www.nexusmods.com/blackmythwukong/mods/1?tab=files", true)]
+    public void Browser_destinations_stay_within_the_explicit_allowlist(string url, bool allowed) =>
+        Assert.Equal(allowed, ShellUrlOpener.IsAllowed(new Uri(url)));
 
     [Fact]
     public void The_shell_shows_the_frameworks_page_and_sends_installs_to_my_mods()

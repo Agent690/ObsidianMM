@@ -30,9 +30,11 @@ public sealed class ProfileRow
 
     public string Name => Profile.Name;
 
-    public string Details => string.Create(CultureInfo.CurrentCulture, $"{Profile.EnabledCount} of {Profile.ModCount} mod(s) enabled")
-        + (Profile.IsTest ? " · Test profile" : string.Empty)
-        + (Profile.IsActive ? " · Active: this is what is in the game folder now" : string.Empty);
+    public string ModCountText => string.Create(CultureInfo.CurrentCulture, $"{Profile.EnabledCount} of {Profile.ModCount} mod(s) enabled");
+
+    public string Details => ModCountText
+        + (IsTest ? " · Test profile" : string.Empty)
+        + (IsActive ? " · Active profile" : string.Empty);
 
     public bool IsActive => Profile.IsActive;
 
