@@ -116,7 +116,9 @@ Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, star
 - The local desktop cross-build passed with zero warnings and errors, and all 124 focused integration checks passed. Across the palettes, the lowest measured accent text contrast was 4.65:1 and the lowest focus contrast was 3.18:1.
 - Windows tests measure the actual WPF brush colors on Canvas, Secondary, Panel, Elevated and Glass in both effects modes. The test covers enabled semantic text at 4.5:1, focus at 3:1, and the normal and hover primary fills. Global WCAG conformance and disabled state contrast are outside this check.
 - The first Windows run passed 1,299 of 1,300 tests. Its only failure expected Crimson Shadow to keep the old light hover fill. The existing exact-color assertion now expects the darker fill for Crimson and retains its original expectations for the other themes. [Windows test results](https://github.com/Agent690/ObsidianMM/actions/runs/47302563544/artifacts/15824574114).
-- Compare the [merged U09 baseline](https://github.com/Agent690/ObsidianMM/actions/runs/47301744664) and U12 theme galleries and page screenshots.
+- [Windows CI on `ceaf14e`](https://github.com/Agent690/ObsidianMM/actions/runs/47303761314) passed all 1,300 tests (Core 217, Desktop 300, Integration 783), startup self-check, developer tools and release-candidate packaging. All eight WPF contrast cases and seven original-theme hover assertions passed.
+- Compared the [merged U09 screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47301744664/artifacts/15824373725) with the [U12 screenshots](https://github.com/Agent690/ObsidianMM/actions/runs/47303761314/artifacts/15824943056). Compared pixels across nine gallery images and 90 page captures, and visually inspected all eight 100% galleries and sampled Crimson Shadow and Phantom Red pages. Only Crimson Shadow and Phantom Red changed in the gallery. The page captures had identical names and dimensions. Fixture paths and timestamps also differ between runs.
+- Captures show static states. Hover and focus contrast were checked by automated tests.
 
 ## Obsidian Glass V2: U04 My Mods list (PR #101)
 

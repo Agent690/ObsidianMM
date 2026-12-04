@@ -54,7 +54,7 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Agent and branch:** Codex, `ui/u12-theme-consistency` from `c125239`, [PR #110](https://github.com/Agent690/ObsidianMM/pull/110). U09 is merged.
 - **Changed:** Primary hover fill, link and update text brushes, and shared focus, selection and progress indicators. All eight identity palettes and saved theme IDs are preserved.
 - **Result:** Crimson Shadow’s primary hover contrast rose from 3.81:1 to 7.05:1. Links and update captions use the text-contrast accent. Shared outlines and progress use the focus-contrast accent.
-- **Status:** HOLD for Windows verification and owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u12-theme-consistency).
+- **Status:** Windows CI and screenshot review passed on `ceaf14e`. HOLD for owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u12-theme-consistency).
 
 ## Earlier: Obsidian Glass V2: U04 My Mods list (2026-12-03, merged as 5d997f7)
 
