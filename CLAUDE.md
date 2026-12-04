@@ -44,3 +44,4 @@ There is no .NET SDK in Claude's cloud workspace, so CI on Windows is the compil
 - File-scoped namespaces; `System` usings first, then sorted.
 - Warnings are errors; `dotnet format` must leave no changes.
 - User-facing text is plain, specific and calm. Say what will happen and what was kept.
+- **UI work:** the design skills (ui-ux-pro-max, design-skills: `ui-designer`, `usability-psychologist`, `accessibility-engineer`), if installed, are advisory. [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) wins on any conflict. Keep `DynamicResource` for anything a theme changes (ui-ux-pro-max's "prefer StaticResource" rule would break theme switching). Use native WPF controls and `AutomationProperties`, not ARIA, and ignore web-only rules (Tailwind, `cursor-pointer`, responsive breakpoints).
