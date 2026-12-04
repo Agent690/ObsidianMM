@@ -124,14 +124,24 @@ public sealed class InstallPreviewViewModel : ObservableObject
     public bool HasBlockers => Blockers.Count > 0;
 
     /// <summary>U05: what the install changes, what was checked and what is backed up first.</summary>
-    public SafetyConfirmation? Confirmation => _preview is null
-        ? null
-        : SafetyConfirmation.ForInstall(
-            _preview.RegistersOnly ? $"Add the new version: {_preview.Session.OriginalFileName}" : $"Install {_preview.Session.OriginalFileName}",
-            _preview.Plan,
-            _preview.RegistersOnly,
-            _preview.Decision.Blockers,
-            _preview.IsDryRunOnly) with { Compatibility = _installCompatibility };
+    public SafetyConfirmation? Confirmation
+    {
+        get
+        {
+            if (_preview is null)
+            {
+                return null;
+            }
+
+            var confirmation = SafetyConfirmation.ForInstall(
+                _preview.RegistersOnly ? $"Add the new version: {_preview.Session.OriginalFileName}" : $"Install {_preview.Session.OriginalFileName}",
+                _preview.Plan,
+                _preview.RegistersOnly,
+                _preview.Decision.Blockers,
+                _preview.IsDryRunOnly);
+            return confirmation with { Compatibility = _installCompatibility };
+        }
+    }
 
     // What the compatibility check knows about this archive: a framework is compared with the versions confirmed on this build.
     private string? InstallCompatibility(InstallPreview preview)
