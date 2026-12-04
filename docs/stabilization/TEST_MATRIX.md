@@ -1,19 +1,5 @@
 # Test matrix
 
-## BUG-029 single instance
-
-| Test | Project | Before-run 47417339650 | After-run 47418731776 |
-|---|---|---|---|
-| `InstanceLockTests.Second_lock_on_the_same_data_folder_is_refused` | Integration | Failed | Passed |
-| `InstanceLockTests.Lock_is_free_again_once_the_owner_releases_it`, `Different_data_folders_do_not_block_each_other` | Integration | Passed (placeholder) | Passed |
-| `ConcurrentRecoveryTests.Recovery_skips_a_game_another_window_is_changing_and_says_so` | Integration | Failed (Busy thrown) | Passed |
-| `ConcurrentRecoveryTests.Orphan_sweep_leaves_a_live_change_of_another_window_running` | Integration | Failed (marked rolled back) | Passed |
-| `StartupGateTests` (4 hand-over cases) | Desktop | Failed | Passed |
-| `StartupGateTests.The_first_copy_owns_the_data_folder_and_sends_nothing` | Desktop | Passed (placeholder) | Passed |
-| `PendingLinksTests` (3 cases) | Desktop | Failed | Passed |
-
-Totals after the fix: Core 238, Desktop 333, Integration 827, all passed; self-check exit 0; ZIP first and second start passed. Not covered by an automated test: the `App.xaml.cs` wiring with two real processes (not verified).
-
 ## BUG-034 Confirm profile deletion
 
 - Before: [Windows run 47417142216](https://github.com/Agent690/ObsidianMM/actions/runs/47417142216) failed in `Delete_requires_confirmation_and_keeps_profile_on_cancel` and all three `Row_buttons_have_an_explicit_automation_name` cases for the expected reasons.
