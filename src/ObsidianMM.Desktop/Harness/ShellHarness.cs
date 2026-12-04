@@ -245,6 +245,7 @@ internal sealed partial class ShellHarness : IDisposable
         // Obsidian Glass V2: the control gallery (U01), then the page baseline (U00) in its own folder.
         GalleryScreens(directory, written);
         BaselineScreens(directory, written);
+        DpiScreens(directory, written);
 
         return written;
     }
@@ -257,13 +258,6 @@ internal sealed partial class ShellHarness : IDisposable
     /// </summary>
     private void CheckTopBarFits(string screenshot)
     {
-        // At the smallest supported width (1280) and the default interface size, the Game, Profile and status chips must
-        // fit next to the search and Tasks buttons. Narrower windows or larger sizes may cut them at the edge.
-        if (_layoutWidth < 1280 || Shell.Appearance.UiScale > AppearanceSettings.DefaultUiScale)
-        {
-            return;
-        }
-
         var context = _window.GameContext;
         context.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var needed = context.DesiredSize.Width;
