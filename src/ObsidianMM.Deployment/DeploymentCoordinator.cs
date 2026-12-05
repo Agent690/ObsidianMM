@@ -426,6 +426,15 @@ public sealed class DeploymentCoordinator
 
         foreach (var orphan in installationId is null ? _store.GetRunningTransactionIds() : [])
         {
+            // BUG-029: a change still running in another window holds its game's lock. Leave it alone.
+            var orphanGame = _store.GetInstallationId(orphan);
+            using var orphanLock = orphanGame is { } game ? TryAcquireLock(game) : null;
+            if (orphanGame is not null && orphanLock is null)
+            {
+                problems.Add(BusyElsewhere(orphan));
+                continue;
+            }
+
             var path = _journal.PathFor(orphan);
             if (!File.Exists(path))
             {
@@ -464,7 +473,12 @@ public sealed class DeploymentCoordinator
             }
 
             var tx = state.Begin.TransactionId!.Value;
-            using var installationLock = AcquireLock(state.Begin.InstallationId!.Value);
+            using var installationLock = TryAcquireLock(state.Begin.InstallationId!.Value);
+            if (installationLock is null)
+            {
+                problems.Add(BusyElsewhere(tx)); // BUG-029: recovered later, once that window lets go.
+                continue;
+            }
 
             if (_store.GetState(tx) == TransactionState.Committed)
             {
@@ -755,6 +769,22 @@ public sealed class DeploymentCoordinator
         {
             throw new DeploymentRefusedException(RefusalReason.RecoveryPending,
                 "A previous change to this game was interrupted and needs review in Diagnostics before anything else can change.");
+        }
+    }
+
+    private static string BusyElsewhere(long transactionId) =>
+        $"Change #{transactionId} is being made by another ObsidianMM window, so it was left alone. It is checked again the next time ObsidianMM starts.";
+
+    /// <summary>Like <see cref="AcquireLock"/>, but returns null instead of refusing when the game is busy.</summary>
+    private FileStream? TryAcquireLock(long installationId)
+    {
+        try
+        {
+            return AcquireLock(installationId);
+        }
+        catch (DeploymentRefusedException refused) when (refused.Reason == RefusalReason.Busy)
+        {
+            return null;
         }
     }
 

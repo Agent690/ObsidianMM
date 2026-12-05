@@ -1,5 +1,14 @@
 # Handover
 
+## BUG-029 Single instance (re-applied)
+
+- **Branch:** `fix/bug-029-reland` from `09613e2`. [PR #135](https://github.com/Agent690/ObsidianMM/pull/135). Same change as #130, merged as #132 and reverted in #134 (no reason recorded).
+- **Owner decision used:** a second launch brings the open window to the front.
+- **Changed:** `InstanceLock` holds `State\instance.lock` for the life of the owner process, checked after the CI and archive-worker branches in `App.xaml.cs`. A second copy hands its link or an activate message to the open window through `StartupGate` and exits without touching storage. The pipe listens before storage set-up; `PendingLinks` keeps up to 8 messages until the window exists. `DeploymentCoordinator.Recover` takes the game lock in the orphan sweep and skips a game another window holds. Error handlers are registered before storage set-up.
+- **Evidence:** before-run [47429969663](https://github.com/Agent690/ObsidianMM/actions/runs/47429969663) failed the 10 new tests only; after-run [47431119013](https://github.com/Agent690/ObsidianMM/actions/runs/47431119013) passed Core 238, Desktop 334, Integration 831, self-check and the ZIP first and second start.
+- **Not verified:** two real launches on a Windows desktop (window focus, link hand-over timing).
+- **Kept on purpose:** a second external link during review is still ignored (`NexusViewModelTests.External_link_needs_confirmation_and_keeps_credentials_out_of_the_review`).
+
 ## BUG-034 Confirm profile deletion
 
 - Branch `fix/bug-034-profile-delete-confirm` from `167bb42`. Profiles, Backups and Downloads share the confirmation control in `Controls/ConfirmButton.cs` and `Themes/Controls.xaml`. The pages keep ownership of the pending action.

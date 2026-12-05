@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-029 Single instance
+
+- A second launch ran storage set-up and recovery against the running copy: it deleted imports in progress, stopped its downloads, marked a live change rolled back without the game lock, and crashed on `DeploymentRefusedException` if that copy was deploying (`App.xaml.cs:123,155`, `DeploymentCoordinator.cs:427-436,467`).
+- Fixed with `InstanceLock`, `StartupGate` and `PendingLinks`; recovery skips a game another window holds. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-029-single-instance).
+
 ## BUG-034 Confirm profile deletion
 
 - `ProfileRow.DeleteCommand` called the profile store on the first click. The test-first run confirmed immediate deletion and missing explicit automation names on row actions in three views.

@@ -3,6 +3,7 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using ObsidianMM.Application;
 using ObsidianMM.Core;
+using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Storage;
@@ -17,6 +18,7 @@ using ObsidianMM.Infrastructure.Archives;
 using ObsidianMM.Infrastructure.Database;
 using ObsidianMM.Infrastructure.Downloads;
 using ObsidianMM.Infrastructure.Settings;
+using ObsidianMM.Infrastructure.Storage;
 
 namespace ObsidianMM.Desktop;
 
@@ -42,6 +44,8 @@ public partial class App
     private ServiceProvider? _services;
     private string? _scratchRoot;
     private SingleInstance? _instance;
+    private InstanceLock? _ownership;
+    private readonly PendingLinks _links = new();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -119,15 +123,42 @@ public partial class App
             return;
         }
 
-        // Windows starts a new process for each "Mod Manager Download" click; hand the link to the open window instead.
-        if (nxm is not null && SingleInstance.TrySend(nxm))
+        // BUG-029: one ObsidianMM per data folder. A second launch (another shortcut click, or Windows starting a new
+        // process for each "Mod Manager Download" click) hands its link, or a request to come to the front, to the open
+        // window and exits before touching storage: start-up clean-up and recovery must never run against a live copy.
+        var paths = StoragePaths.CreateDefault(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        try
         {
+            _ownership = InstanceLock.TryAcquire(paths.StateRoot);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            MessageBox.Show($"ObsidianMM could not open its data folder, so it will close without changing anything.\n\n{ex.Message}",
+                "ObsidianMM storage problem", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+
+        if (_ownership is null)
+        {
+            SingleInstance.AllowOpenWindowToComeForward();
+            var role = StartupGate.Decide(false, nxm, SingleInstance.TrySend, TimeSpan.FromSeconds(10), Thread.Sleep);
+            if (role == StartupRole.AlreadyRunning)
+            {
+                MessageBox.Show("ObsidianMM is already open. Switch to that window. Nothing was changed.",
+                    "ObsidianMM", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
             Shutdown(0);
             return;
         }
 
+        // Listen from now on; links that arrive before the window exists wait in _links.
+        _instance = new SingleInstance();
+        _instance.Listen(_links.Receive);
+
         _services = CompositionRoot.Build(new AppEnvironment(
-            StoragePaths.CreateDefault(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)),
+            paths,
             JsonAppearanceSettingsStore.DefaultDirectory,
             [new SteamDetector(new RegistrySteamRootLocator()), new EpicDetector(EpicDetector.DefaultManifestsDirectory)],
             new DefenderScanner())
@@ -135,6 +166,11 @@ public partial class App
             ManageProtocol = true,
             UseArchiveWorker = true,
         });
+
+        // Registered before storage set-up so an unexpected error there is logged too.
+        var log = _services.GetRequiredService<IAppLog>();
+        DispatcherUnhandledException += (_, args) => log.Error("app", "Unexpected error in the window.", args.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => log.Error("app", "Unexpected error; ObsidianMM is closing.", args.ExceptionObject as Exception);
 
         for (var attempt = 0; ; attempt++)
         {
@@ -163,12 +199,18 @@ public partial class App
                 Shutdown(1);
                 return;
             }
+            catch (DeploymentRefusedException refused)
+            {
+                log.Error("recovery", "Start-up recovery was refused.", refused);
+                MessageBox.Show(
+                    $"ObsidianMM could not finish checking an interrupted change, so it will close without changing anything.\n\n{refused.Message}",
+                    "ObsidianMM", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown(1);
+                return;
+            }
         }
 
-        var log = _services.GetRequiredService<IAppLog>();
         log.Info("app", $"{AppInfo.FullName} {AppInfo.Version} started on {Environment.OSVersion.VersionString}.");
-        DispatcherUnhandledException += (_, args) => log.Error("app", "Unexpected error in the window.", args.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, args) => log.Error("app", "Unexpected error; ObsidianMM is closing.", args.ExceptionObject as Exception);
 
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
@@ -178,8 +220,7 @@ public partial class App
         _services.GetRequiredService<DownloadFolderWatcher>().Start();
         _ = shell.MyMods.Installed.MaybeCheckAutomaticallyAsync(); // Only if the user turned automatic update checks on.
 
-        _instance = new SingleInstance();
-        _instance.Listen(link => Dispatcher.InvokeAsync(() => OpenNxm(shell, link)));
+        _links.Ready(message => Dispatcher.InvokeAsync(() => Deliver(window, shell, message)));
         if (nxm is not null)
         {
             OpenNxm(shell, nxm);
@@ -217,6 +258,22 @@ public partial class App
         }
     }
 
+    /// <summary>A message from a second launch: come to the front, and open its link if it brought one.</summary>
+    private static void Deliver(Window window, ShellViewModel shell, string message)
+    {
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Show();
+        window.Activate();
+        if (message != StartupGate.ActivateMessage)
+        {
+            OpenNxm(shell, message);
+        }
+    }
+
     private static void OpenNxm(ShellViewModel shell, string link)
     {
         if (shell.Nexus is null)
@@ -245,6 +302,7 @@ public partial class App
     {
         _instance?.Dispose();
         _services?.Dispose();
+        _ownership?.Dispose();
         if (_scratchRoot is not null)
         {
             CheckFixtures.TryDelete(_scratchRoot);
