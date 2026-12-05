@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-030 Network time-outs
+
+- HttpClient's 2-minute time-out (`NexusServices.cs:34`) arrives as a `TaskCanceledException` that no provider caught. The queue showed it as Cancelled and never retried (`NexusDownloadQueue.cs:369`); Frameworks and My Mods let it escape the command, so WPF closed the app; one unexpected exception stopped the download worker for good (`_worker ??=`); the release-list cap was skipped without Content-Length.
+- Fixed as described in [HANDOVER.md](HANDOVER.md#bug-030-network-time-outs). Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-030-network-time-outs).
+
 ## BUG-029 Single instance
 
 - A second launch ran storage set-up and recovery against the running copy: it deleted imports in progress, stopped its downloads, marked a live change rolled back without the game lock, and crashed on `DeploymentRefusedException` if that copy was deploying (`App.xaml.cs:123,155`, `DeploymentCoordinator.cs:427-436,467`).

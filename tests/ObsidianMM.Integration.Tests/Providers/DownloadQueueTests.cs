@@ -152,6 +152,39 @@ public sealed class DownloadQueueTests : StorageFixture
     }
 
     [Fact]
+    public async Task A_time_out_is_retried_not_shown_as_cancelled()
+    {
+        // BUG-030: HttpClient's time-out arrives as a cancellation nobody asked for.
+        _nexus.Failures.Enqueue(new TaskCanceledException("The request timed out.", new TimeoutException()));
+        var queue = Queue(maxAttempts: 3);
+
+        var result = queue.Enqueue(Link());
+        await Idle(queue);
+
+        var job = _jobs.Get(result.JobId!.Value)!;
+        Assert.Equal(DownloadState.Completed, job.State);
+        Assert.Equal(2, _nexus.Calls);
+    }
+
+    [Fact]
+    public async Task The_queue_keeps_working_after_an_unexpected_error()
+    {
+        // BUG-030: one unexpected exception used to stop the worker for good, leaving every later download queued.
+        _nexus.Failures.Enqueue(new InvalidOperationException("Something nobody planned for."));
+        var queue = Queue();
+
+        var first = queue.Enqueue(Link(456));
+        await Idle(queue);
+        var second = queue.Enqueue(Link(457));
+        await Idle(queue);
+
+        var failed = _jobs.Get(first.JobId!.Value)!;
+        Assert.Equal(DownloadState.Failed, failed.State);
+        Assert.DoesNotContain("Something nobody planned for", failed.Error, StringComparison.Ordinal);
+        Assert.Equal(DownloadState.Completed, _jobs.Get(second.JobId!.Value)!.State);
+    }
+
+    [Fact]
     public async Task Gives_up_after_the_last_attempt()
     {
         for (var i = 0; i < 5; i++)

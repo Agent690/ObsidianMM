@@ -1012,6 +1012,11 @@ public sealed class InstalledModsViewModel : ObservableObject
         {
             UpdateStatusText = ex.Message;
         }
+        catch (OperationCanceledException)
+        {
+            // BUG-030: the check passes no cancellation of its own, so this is a network time-out.
+            UpdateStatusText = "Couldn't check for updates: Nexus Mods didn't respond in time. Try again later.";
+        }
 
         RefreshInstalled();
     }

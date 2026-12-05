@@ -5,6 +5,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- The update check and Frameworks page now report network timeouts without closing ObsidianMM.
+- A download that times out is retried automatically instead of showing as cancelled, and one unexpected error no longer stops later downloads.
 - Opening ObsidianMM a second time now brings the open window to the front instead of starting a second copy that could stop its downloads, cancel an import in progress, or crash while it was changing game files.
 - A Mod Manager Download link clicked while ObsidianMM is still starting is kept and shown once the window is ready.
 - Profiles now confirm deletion before removing a profile’s mod choices and load order. Downloads also confirm before stopping a folder watch.

@@ -1,5 +1,19 @@
 # Test matrix
 
+## BUG-030 Network time-outs
+
+| Test | Project | Before-run 47430356900 | After-run 47431476635 |
+|---|---|---|---|
+| `NetworkTimeoutTests.A_Nexus_api_time_out_becomes_a_Nexus_error` | Integration | Failed | Passed |
+| `NetworkTimeoutTests.A_Nexus_api_call_the_caller_cancels_stays_a_cancellation` | Integration | Passed (guard) | Passed |
+| `NetworkTimeoutTests.A_download_whose_server_never_answers_becomes_a_download_error` | Integration | Failed | Passed |
+| `NetworkTimeoutTests.A_release_list_time_out_becomes_a_release_error` | Integration | Failed | Passed |
+| `NetworkTimeoutTests.A_release_list_over_the_limit_is_refused_even_without_a_length_header` | Integration | Failed | Passed |
+| `DownloadQueueTests.A_time_out_is_retried_not_shown_as_cancelled` | Integration | Failed | Passed |
+| `DownloadQueueTests.The_queue_keeps_working_after_an_unexpected_error` | Integration | Failed | Passed |
+| `FrameworkDownloadTests.A_release_list_that_times_out_says_so_instead_of_closing_the_app`, `A_download_that_times_out_says_so_and_nothing_is_checked` | Desktop | Failed | Passed |
+| `LifecycleFlowTests.An_update_check_that_times_out_says_so_instead_of_closing_the_app` | Desktop | Failed | Passed |
+
 ## BUG-029 Single instance
 
 | Test | Project | Before-run 47429969663 | After-run 47431119013 |

@@ -78,6 +78,34 @@ public class FrameworkDownloadTests
     }
 
     [Fact]
+    public async Task A_release_list_that_times_out_says_so_instead_of_closing_the_app()
+    {
+        // BUG-030: a time-out escaped the command and WPF closed the app.
+        var (vm, _, _) = Create(new FakeReleases([V4]) { ListFailure = new TaskCanceledException("The request timed out.", new TimeoutException()) });
+        var ue4ss = vm.Frameworks[0];
+
+        await ue4ss.ShowReleasesCommand.ExecuteAsync(null);
+
+        Assert.Contains("didn't respond in time", ue4ss.DownloadStatus, StringComparison.Ordinal);
+        Assert.False(ue4ss.HasReleases);
+    }
+
+    [Fact]
+    public async Task A_download_that_times_out_says_so_and_nothing_is_checked()
+    {
+        var (vm, _, _) = Create(new FakeReleases([V4]) { Failure = new TaskCanceledException("The request timed out.", new TimeoutException()) });
+        var raised = false;
+        vm.CheckRequested += (_, _) => raised = true;
+        var ue4ss = vm.Frameworks[0];
+        await ue4ss.ShowReleasesCommand.ExecuteAsync(null);
+
+        await ue4ss.DownloadCommand.ExecuteAsync(null);
+
+        Assert.Contains("didn't respond in time", ue4ss.DownloadStatus, StringComparison.Ordinal);
+        Assert.False(raised);
+    }
+
+    [Fact]
     public async Task A_failed_download_says_why_and_nothing_is_checked()
     {
         var failing = new FakeReleases([V4]) { Failure = new DownloadVerificationException("The downloaded file doesn't match the SHA-256 that GitHub publishes for it, so it was deleted. Nothing was installed.") };
