@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-031 Maximum security after install
+
+- Maximum security refused code only at install (`InstallPolicy.cs:119`). Enable, Reinstall, Repair, version switch, Vanilla Mode, profile switches and undo checked only `FrameworksAllowed` (`ModLifecycleService.cs:195,505,558`), so code installed under Balanced could be put back after switching to Maximum.
+- Fixed with `LifecycleGame.Security` and one `CodeRefusal` check; removal and switch rollback are never blocked. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-031-maximum-security-after-install).
+
 ## BUG-030 Network time-outs
 
 - HttpClient's 2-minute time-out (`NexusServices.cs:34`) arrives as a `TaskCanceledException` that no provider caught. The queue showed it as Cancelled and never retried (`NexusDownloadQueue.cs:369`); Frameworks and My Mods let it escape the command, so WPF closed the app; one unexpected exception stopped the download worker for good (`_worker ??=`); the release-list cap was skipped without Content-Length.

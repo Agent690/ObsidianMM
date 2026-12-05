@@ -194,6 +194,18 @@ public class LifecycleFlowTests
     }
 
     [Fact]
+    public void My_Mods_passes_the_security_setting_to_every_mod_change()
+    {
+        // BUG-031: Enable, Reinstall, Repair and the rest must know when Maximum security is on.
+        var settings = new InstallFlowTests.FakeInstallSettings();
+        settings.Save(InstallSettings.Default with { Security = SecurityProfile.Maximum });
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+            null, null, settings, new FakeLifecycle([Mod(1)]));
+
+        Assert.Equal(SecurityProfile.Maximum, vm.Installed.CurrentLifecycleGame!.Security);
+    }
+
+    [Fact]
     public async Task Automatic_update_checks_are_off_by_default()
     {
         var updates = new FakeUpdates();

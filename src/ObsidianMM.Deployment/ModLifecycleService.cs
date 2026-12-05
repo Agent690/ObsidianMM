@@ -192,9 +192,9 @@ public sealed partial class ModLifecycleService(
         ModChange enable;
         try
         {
-            if (Role(game, mods.GetFiles(to.ModVersionId)).IsCode && !game.FrameworksAllowed)
+            if (CodeRefusal(game, mods.GetFiles(to.ModVersionId)) is { } refusal)
             {
-                throw new InvalidOperationException(CodeNotAllowed);
+                throw new InvalidOperationException(refusal);
             }
 
             var (staging, files) = await StageAsync(to.ModVersionId, mods.GetFiles(to.ModVersionId), cancellationToken).ConfigureAwait(false);
@@ -496,15 +496,16 @@ public sealed partial class ModLifecycleService(
         return (registration.ModVersionId, "Installed again from the library copy.");
     }
 
-    private async Task DeployFromLibraryAsync(LifecycleGame game, long versionId, IReadOnlyList<ModFileRecord> files, CancellationToken cancellationToken)
+    private async Task DeployFromLibraryAsync(LifecycleGame game, long versionId, IReadOnlyList<ModFileRecord> files, CancellationToken cancellationToken,
+        bool rollback = false)
     {
         RequireVerified(game);
         var (staging, deployment) = await StageAsync(versionId, files, cancellationToken).ConfigureAwait(false);
         try
         {
-            if (Role(game, files).IsCode && !game.FrameworksAllowed)
+            if (CodeRefusal(game, files, rollback) is { } refusal)
             {
-                throw new InvalidOperationException(CodeNotAllowed);
+                throw new InvalidOperationException(refusal);
             }
 
             var plan = coordinator.PlanInstall(game.Target, Root(game, files), deployment);
@@ -520,7 +521,7 @@ public sealed partial class ModLifecycleService(
     {
         try
         {
-            await DeployFromLibraryAsync(game, previous.ModVersionId, mods.GetFiles(previous.ModVersionId), cancellationToken).ConfigureAwait(false);
+            await DeployFromLibraryAsync(game, previous.ModVersionId, mods.GetFiles(previous.ModVersionId), cancellationToken, rollback: true).ConfigureAwait(false);
             mods.SetEnabled(game.InstallationId, previous.ModVersionId, true);
             return new ModOutcome(previous.Name, true, "Rolled back: the previous version was put back.");
         }
@@ -555,9 +556,9 @@ public sealed partial class ModLifecycleService(
         var ids = files.Select(f => f.ModFileId).ToList();
         var root = Root(game, files);
         StagingResult? staging = null;
-        if (action is LifecycleAction.Enable or LifecycleAction.Reinstall or LifecycleAction.Repair && Role(game, files).IsCode && !game.FrameworksAllowed)
+        if (action is LifecycleAction.Enable or LifecycleAction.Reinstall or LifecycleAction.Repair && CodeRefusal(game, files) is { } refusal)
         {
-            return Refused(mod, action, CodeNotAllowed);
+            return Refused(mod, action, refusal);
         }
 
         try
@@ -694,6 +695,29 @@ public sealed partial class ModLifecycleService(
         "This mod contains code the game runs. Frameworks and code mods need the framework folder check on this game build: run the verification check on My Mods (again).";
 
     private static string Root(LifecycleGame game, IEnumerable<ModFileRecord> files) => DeployRoots.For(game.Profile, files.Select(f => f.TargetRelativePath));
+
+    private const string MaximumNoCode =
+        "Maximum security does not allow mods that contain code, so it was not put into the game. The mod stays installed and turned off. Choose Balanced security in Settings to use it.";
+
+    /// <summary>
+    /// Why these files may not be put into the game right now, or null if they may (BUG-031). Code needs Balanced security
+    /// and the framework folder check. Only adding files is checked; removing them never is. A rollback that puts back
+    /// the version that was in the game a moment ago is exempt from the security level, so it can always finish.
+    /// </summary>
+    private static string? CodeRefusal(LifecycleGame game, IEnumerable<ModFileRecord> files, bool rollback = false)
+    {
+        if (!Role(game, files).IsCode)
+        {
+            return null;
+        }
+
+        if (game.Security == SecurityProfile.Maximum && !rollback)
+        {
+            return MaximumNoCode;
+        }
+
+        return game.FrameworksAllowed ? null : CodeNotAllowed;
+    }
 
     private static FrameworkRole Role(LifecycleGame game, IEnumerable<ModFileRecord> files) => DeployRoots.Role(game.Profile, files.Select(f => f.TargetRelativePath));
 

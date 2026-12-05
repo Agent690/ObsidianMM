@@ -28,6 +28,7 @@ namespace ObsidianMM.Desktop.ViewModels;
 public sealed class InstalledModsViewModel : ObservableObject
 {
     private readonly MyModsContext _context;
+    private readonly IInstallSettingsStore? _installSettings;
     private readonly IModLifecycle? _lifecycle;
     private readonly VerificationPanelViewModel _verification;
     private LifecyclePlan? _pending;
@@ -62,9 +63,11 @@ public sealed class InstalledModsViewModel : ObservableObject
         IUrlOpener? browser,
         VerificationPanelViewModel verification,
         IModListViewStore? listViews = null,
-        ICompatibilityChecker? compatibility = null)
+        ICompatibilityChecker? compatibility = null,
+        IInstallSettingsStore? installSettings = null)
     {
         _compatibility = compatibility;
+        _installSettings = installSettings;
         _listViews = listViews;
         _context = context;
         _lifecycle = lifecycle;
@@ -533,6 +536,9 @@ public sealed class InstalledModsViewModel : ObservableObject
             : new LifecycleGame(installation.Id, installation.RootPath, _verification.ResolveProfile(installation))
             {
                 FrameworksAllowed = _verification.Status?.AllowsFrameworks == true,
+
+                // BUG-031: read now, so a change on the Settings page applies to the next mod change.
+                Security = _installSettings?.Load().Security ?? SecurityProfile.Balanced,
             };
     }
 

@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- Maximum security now keeps mods that contain code out of the game on every action, not only at install: enabling, reinstalling, repairing, switching versions, leaving Vanilla Mode, switching profiles and undo. Turning such a mod off or uninstalling it still works.
 - The update check and Frameworks page now report network timeouts without closing ObsidianMM.
 - A download that times out is retried automatically instead of showing as cancelled, and one unexpected error no longer stops later downloads.
 - Opening ObsidianMM a second time now brings the open window to the front instead of starting a second copy that could stop its downloads, cancel an import in progress, or crash while it was changing game files.

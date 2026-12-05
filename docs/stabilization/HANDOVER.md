@@ -1,5 +1,14 @@
 # Handover
 
+## BUG-031 Maximum security after install
+
+- **Branch:** `fix/bug-031-maximum-everywhere` from `3fe0523`. [PR #138](https://github.com/Agent690/ObsidianMM/pull/138). Claude Code brief, finding 5.
+- **Owner decision used:** when the virus scan cannot run, today's rule stays (blocks only under Maximum, a review item otherwise). Unchanged here.
+- **Changed:** `LifecycleGame.Security` is filled from Settings by My Mods (also used by Profiles). `ModLifecycleService.CodeRefusal` is the single check for adding code: Enable, Reinstall, Repair, version switch, Vanilla Mode off, profile switches and undo are refused under Maximum. Disable and Uninstall are never blocked; rolling back a failed version switch is exempt so it always finishes.
+- **Evidence:** before-run [47505406775](https://github.com/Agent690/ObsidianMM/actions/runs/47505406775) failed the 5 new tests (the 2 guard tests passed); after-run [47506039207](https://github.com/Agent690/ObsidianMM/actions/runs/47506039207) passed Core 238, Desktop 338, Integration 844, self-check and the release jobs.
+- **Not covered by a test:** the version-switch path (a switch needs two Nexus-linked versions of one mod); it uses the same check. Not verified on the owner's PC.
+- **Not in this PR:** binding approvals to rebuilt plans (finding 6).
+
 ## BUG-030 Network time-outs
 
 - **Branch:** `fix/bug-030-timeouts` from `09613e2`. [PR #136](https://github.com/Agent690/ObsidianMM/pull/136). Taken over from the Codex lane at the owner's request; replaces #131 (release list only, reverted in #133) and re-uses its release-list change.
