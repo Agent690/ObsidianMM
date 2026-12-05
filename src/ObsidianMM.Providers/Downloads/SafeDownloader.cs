@@ -107,6 +107,11 @@ public sealed class SafeDownloader(HttpMessageInvoker http, IReadOnlyList<string
             {
                 throw new DownloadException("The download could not connect: " + ex.Message, ex);
             }
+            catch (OperationCanceledException ex) when (!HttpCancellation.IsUserCancel(ex, cancellationToken))
+            {
+                // BUG-030: the server sent no response within HttpClient's time-out.
+                throw new DownloadException("The download server didn't respond in time. Check your connection and try again.", ex);
+            }
 
             using (response)
             {

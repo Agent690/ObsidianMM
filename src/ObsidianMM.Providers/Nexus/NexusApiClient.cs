@@ -254,6 +254,11 @@ public sealed class NexusApiClient(HttpMessageInvoker http, string applicationVe
         {
             throw new NexusApiException("Could not reach Nexus Mods: " + ex.Message, null, ex);
         }
+        catch (OperationCanceledException ex) when (!HttpCancellation.IsUserCancel(ex, cancellationToken))
+        {
+            // BUG-030: HttpClient's time-out arrives as a cancellation nobody asked for.
+            throw new NexusApiException("Nexus Mods didn't respond in time. Nothing was changed. Check your connection and try again.", null, ex);
+        }
 
         using (response)
         {

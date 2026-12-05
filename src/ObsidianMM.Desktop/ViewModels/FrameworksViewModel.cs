@@ -120,6 +120,9 @@ public sealed class FrameworkRow : ObservableObject
 
     public bool HasDownloadStatus => _downloadStatus.Length > 0;
 
+    /// <summary>BUG-030: these commands pass no cancellation of their own, so any cancellation is a network time-out.</summary>
+    private const string TimedOut = "GitHub didn't respond in time. Nothing was downloaded or changed. Try again later.";
+
     private bool CanUseReleases => _releases is not null && Framework.ReleaseRepository is not null;
 
     private async Task LoadReleasesAsync()
@@ -138,10 +141,10 @@ public sealed class FrameworkRow : ObservableObject
             SelectedRelease = Releases.FirstOrDefault(r => r.CanDownload);
             DownloadStatus = Releases.Count == 0 ? "No stable release with a file for this framework was found on GitHub." : string.Empty;
         }
-        catch (Exception ex) when (ex is FrameworkReleaseException or HttpRequestException or IOException)
+        catch (Exception ex) when (ex is FrameworkReleaseException or HttpRequestException or IOException or OperationCanceledException)
         {
             SelectedRelease = null;
-            DownloadStatus = ex.Message;
+            DownloadStatus = ex is OperationCanceledException ? TimedOut : ex.Message;
         }
         finally
         {
@@ -170,10 +173,11 @@ public sealed class FrameworkRow : ObservableObject
             DownloadStatus = $"Downloaded {release.AssetName} and checked its SHA-256. My Mods checks it next; nothing is installed until you approve.";
             _checkDownloaded?.Invoke(path);
         }
-        catch (Exception ex) when (ex is DownloadException or FrameworkReleaseException or HttpRequestException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is DownloadException or FrameworkReleaseException or HttpRequestException or IOException or UnauthorizedAccessException
+            or OperationCanceledException)
         {
             finished = true;
-            DownloadStatus = ex.Message;
+            DownloadStatus = ex is OperationCanceledException ? TimedOut : ex.Message;
         }
         finally
         {

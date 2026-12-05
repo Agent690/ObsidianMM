@@ -286,8 +286,12 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
 
     private void StartWorker()
     {
+        // Callers hold _gate. BUG-030: a worker that ever stopped is started again instead of leaving every download queued.
         _signal.Release();
-        _worker ??= Task.Run(WorkAsync);
+        if (_worker is null || _worker.IsCompleted)
+        {
+            _worker = Task.Run(WorkAsync);
+        }
     }
 
     private async Task WorkAsync()
@@ -326,7 +330,16 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
                 continue;
             }
 
-            await RunAsync(next).ConfigureAwait(false);
+            try
+            {
+                await RunAsync(next).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // BUG-030: one unexpected error fails that download only; the queue keeps working.
+                MarkFailedQuietly(next.JobId, "The download stopped because of an unexpected problem. Retry it from Downloads.");
+            }
+
             lock (_gate)
             {
                 _running = null;
@@ -366,7 +379,7 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
             var result = await _nexus.DownloadAsync(item.Link, item.JobId, progress, item.Cancel.Token).ConfigureAwait(false);
             Completed?.Invoke(this, result);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (item.Cancel.IsCancellationRequested || _stop.IsCancellationRequested)
         {
             _jobs.Update(item.JobId, DownloadState.Cancelled, PartialLength(item.Link), error: "Cancelled. Start it again to resume where it stopped.");
         }
@@ -382,17 +395,20 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
         {
             _jobs.Update(item.JobId, DownloadState.Failed, PartialLength(item.Link), error: ex.Message);
         }
-        catch (Exception ex) when (ex is NexusApiException { Status: null or >= System.Net.HttpStatusCode.InternalServerError } or DownloadException or IOException)
+        catch (Exception ex) when (ex is NexusApiException { Status: null or >= System.Net.HttpStatusCode.InternalServerError } or DownloadException or IOException
+            or OperationCanceledException)
         {
+            // A cancellation that is not this job's or the queue's own is a time-out (BUG-030).
+            var reason = ex is OperationCanceledException ? "The server didn't respond in time." : ex.Message;
             // Network and server problems are retried a bounded number of times; the partial file is resumed.
             if (item.Attempts + 1 < _maxAttempts)
             {
-                Requeue(item, _time.GetUtcNow() + _backoff(item.Attempts + 1), ex.Message, countsAsAttempt: true);
+                Requeue(item, _time.GetUtcNow() + _backoff(item.Attempts + 1), reason, countsAsAttempt: true);
             }
             else
             {
                 _jobs.Update(item.JobId, DownloadState.Failed, PartialLength(item.Link),
-                    error: string.Create(CultureInfo.InvariantCulture, $"Gave up after {_maxAttempts} attempts: {ex.Message}"));
+                    error: string.Create(CultureInfo.InvariantCulture, $"Gave up after {_maxAttempts} attempts: {reason}"));
             }
         }
         catch (Exception ex) when (ex is NexusApiException or NotSupportedException or UnauthorizedAccessException)
@@ -402,6 +418,18 @@ public sealed class NexusDownloadQueue : IDownloadQueue, IDisposable
         finally
         {
             item.Cancel.Dispose();
+        }
+    }
+
+    private void MarkFailedQuietly(long jobId, string error)
+    {
+        try
+        {
+            _jobs.Update(jobId, DownloadState.Failed, _jobs.Get(jobId)?.BytesDone ?? 0, error: error);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The job store itself failed; the job is reconciled at the next start (SqliteDownloadJobStore.ReconcileAfterRestart).
         }
     }
 

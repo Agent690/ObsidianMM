@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-030 Network time-outs
+
+- **Branch:** `fix/bug-030-timeouts` from `09613e2`. [PR #136](https://github.com/Agent690/ObsidianMM/pull/136). Taken over from the Codex lane at the owner's request; replaces #131 (release list only, reverted in #133) and re-uses its release-list change.
+- **Changed:** `HttpCancellation.IsUserCancel` separates the caller's own cancel from HttpClient's time-out. `NexusApiClient`, `SafeDownloader` and `GitHubFrameworkReleases` turn a time-out into their own errors. The download queue retries a time-out, fails only the affected download on an unexpected error and restarts a stopped worker. Frameworks and My Mods show a message instead of letting the time-out close the app. The release list stops at 4 MB while reading.
+- **Evidence:** before-run [47430356900](https://github.com/Agent690/ObsidianMM/actions/runs/47430356900) failed the 9 new tests only (the caller-cancel guard passed); after-run [47431476635](https://github.com/Agent690/ObsidianMM/actions/runs/47431476635) passed Core 238, Desktop 329, Integration 833 and self-check.
+- **Left out on purpose:** `LastCheckedUtc` is still set after a failed check, as `UpdateTests.The_check_skips_pinned_mods_and_stops_at_the_rate_limit` requires. BUG-029 has merged in #135. The `App.xaml.cs` backstop remains a separate follow-up.
+- **Not verified:** a real stalled connection on the owner's PC.
+
 ## BUG-029 Single instance (re-applied)
 
 - **Branch:** `fix/bug-029-reland` from `09613e2`. [PR #135](https://github.com/Agent690/ObsidianMM/pull/135). Same change as #130, merged as #132 and reverted in #134 (no reason recorded).
