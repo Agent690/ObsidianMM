@@ -1,5 +1,17 @@
 # Test matrix
 
+## BUG-031 Maximum security after install
+
+| Test | Project | Before-run 47505406775 | After-run 47506039207 |
+|---|---|---|---|
+| `MaximumSecurityLifecycleTests.Enabling_a_code_mod_under_Maximum_is_refused_and_deploys_nothing` | Integration | Failed | Passed |
+| `MaximumSecurityLifecycleTests.Reinstalling_or_repairing_a_code_mod_under_Maximum_is_refused` | Integration | Failed | Passed |
+| `MaximumSecurityLifecycleTests.Turning_Vanilla_Mode_off_under_Maximum_leaves_code_mods_off_and_puts_other_mods_back` | Integration | Failed | Passed |
+| `MaximumSecurityLifecycleTests.Undoing_an_uninstall_under_Maximum_does_not_put_code_back` | Integration | Failed | Passed |
+| `MaximumSecurityLifecycleTests.Disabling_and_uninstalling_code_still_work_under_Maximum` | Integration | Passed (guard) | Passed |
+| `MaximumSecurityLifecycleTests.Mods_without_code_are_not_affected_by_Maximum` | Integration | Passed (guard) | Passed |
+| `LifecycleFlowTests.My_Mods_passes_the_security_setting_to_every_mod_change` | Desktop | Failed | Passed |
+
 ## BUG-030 Network time-outs
 
 | Test | Project | Before-run 47430356900 | After-run 47431476635 |
