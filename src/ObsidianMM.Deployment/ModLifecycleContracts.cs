@@ -14,7 +14,7 @@ public sealed record LifecycleGame(long InstallationId, string GameRoot, GamePro
     /// <summary>This installation passed the framework folder check on its current build, so code may be deployed (Phase 15).</summary>
     public bool FrameworksAllowed { get; init; }
 
-    /// <summary>BUG-031 placeholder: the security level from Settings. Not checked yet.</summary>
+    /// <summary>The security level from Settings. Under Maximum no lifecycle action puts code into the game (BUG-031).</summary>
     public SecurityProfile Security { get; init; }
 }
 

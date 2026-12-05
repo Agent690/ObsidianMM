@@ -57,7 +57,7 @@ public sealed class MyModsViewModel : ObservableObject
         Verification = new VerificationPanelViewModel(Context, verification, RefreshInstalled);
         Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, DiscardInstallPreview);
         Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, CheckedArchive, RefreshInstalled, compatibility);
-        Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification, listViews, compatibility);
+        Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification, listViews, compatibility, installSettings);
         CancelCommand = new RelayCommand(CancelRunning, () => IsBusy);
         activeGame.ActiveGameChanged += (_, _) => OnActiveGameChanged();
     }
