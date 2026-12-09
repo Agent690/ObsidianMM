@@ -162,6 +162,49 @@ public class ClassifierTests
     }
 
     [Fact]
+    public void CSharpLoader_release_with_a_LICENSE_file_is_a_framework()
+    {
+        // BUG-038: the B1CSharpLoader 1.2.0 release (Nexus, Oct 2026) ships a LICENSE file with no extension next to its
+        // b1 folder. It is documentation, but it was treated as an unknown file, so the whole framework was refused.
+        var c = Classify(
+            @"B1CSharpLoader-1.2.0\LICENSE",
+            @"B1CSharpLoader-1.2.0\README.md",
+            @"B1CSharpLoader-1.2.0\openmods.nexus_opensourcemods.txt",
+            @"B1CSharpLoader-1.2.0\b1\Binaries\Win64\version.dll",
+            @"B1CSharpLoader-1.2.0\b1\Binaries\Win64\CSharpLoader\CSharpManager.bin",
+            @"B1CSharpLoader-1.2.0\b1\Binaries\Win64\CSharpLoader\CSharpModBase.dll",
+            @"B1CSharpLoader-1.2.0\b1\Binaries\Win64\CSharpLoader\b1cs.ini");
+
+        Assert.Equal(PackageKind.Framework, c.Kind);
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Contains(@"B1CSharpLoader-1.2.0\LICENSE", c.Ignored);
+        Assert.DoesNotContain(c.Files, f => f.TargetRelativePath.EndsWith("LICENSE", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("LICENSE")]
+    [InlineData("LICENCE")]
+    [InlineData("COPYING")]
+    [InlineData("NOTICE")]
+    [InlineData("README")]
+    public void Common_documentation_files_without_an_extension_do_not_stop_a_pak_mod(string name)
+    {
+        var c = Classify(@"Mod\Cloak_P.pak", @"Mod\" + name);
+
+        Assert.Equal(ClassificationStatus.Ready, c.Status);
+        Assert.Contains(@"Mod\" + name, c.Ignored);
+    }
+
+    [Fact]
+    public void Other_files_without_an_extension_still_stop_the_install()
+    {
+        var c = Classify(@"Mod\Cloak_P.pak", @"Mod\payload");
+
+        Assert.NotEqual(ClassificationStatus.Ready, c.Status);
+        Assert.Empty(c.Files);
+    }
+
+    [Fact]
     public void Lua_mod_goes_into_the_ue4ss_mods_folder_and_needs_ue4ss()
     {
         var c = Classify(@"Mod\ue4ss\Mods\Cool\Scripts\main.lua", @"Mod\ue4ss\Mods\Cool\enabled.txt", @"Mod\readme.txt");
