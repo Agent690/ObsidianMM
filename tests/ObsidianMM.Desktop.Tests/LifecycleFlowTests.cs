@@ -3,6 +3,7 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Storage;
 using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Updates;
@@ -137,6 +138,28 @@ public class LifecycleFlowTests
         Assert.Equal("Undo disable", vm.Installed.UndoText);
         await vm.Installed.UndoCommand.ExecuteAsync(null);
         Assert.Equal("Undo", vm.Installed.PendingTitle);
+    }
+
+    [Fact]
+    public async Task Undo_uninstall_preview_lists_the_files_it_will_put_back()
+    {
+        var (vm, lifecycle) = Create();
+        lifecycle.Last = new HistoryEntry(9, Game.Id, HistoryKind.Uninstall, [1], [], DateTimeOffset.UtcNow);
+        var archive = new StoredArchive(new string('b', 64), 10, "archives/bb.zip");
+        var enabled = new UninstalledSnapshot("Cool", archive, "Cool.zip",
+            [new ModFileRecord(1, @"b1\Content\Paks\~mods\Cool_P.pak", new string('c', 64), 4), new ModFileRecord(2, @"b1\Content\Paks\~mods\Cool_P.sig", new string('d', 64), 4)],
+            WasEnabled: true);
+        var disabled = new UninstalledSnapshot("Quiet", archive, "Quiet.zip",
+            [new ModFileRecord(3, @"b1\Content\Paks\~mods\Quiet_P.pak", new string('e', 64), 4)], WasEnabled: false);
+        lifecycle.UndoPlan = new LifecyclePlan(null!, "Undo uninstall", [], [], null, 9, null, [enabled, disabled]);
+        vm.Installed.RefreshInstalled();
+
+        await vm.Installed.UndoCommand.ExecuteAsync(null);
+
+        Assert.Equal("Undo uninstall", vm.Installed.PendingTitle);
+        Assert.Contains(vm.Installed.PendingLines, l => l.Contains(@"Add  b1\Content\Paks\~mods\Cool_P.pak", StringComparison.Ordinal));
+        Assert.Contains(vm.Installed.PendingLines, l => l.Contains(@"Add  b1\Content\Paks\~mods\Cool_P.sig", StringComparison.Ordinal));
+        Assert.DoesNotContain(vm.Installed.PendingLines, l => l.Contains("Quiet_P.pak", StringComparison.Ordinal)); // registered only, nothing deployed
     }
 
     [Fact]
@@ -370,8 +393,10 @@ public class LifecycleFlowTests
         public Task<LifecyclePlan> PlanLastKnownGoodAsync(LifecycleGame game, CancellationToken cancellationToken) =>
             Task.FromResult(new LifecyclePlan(game, "Restore Last Known Good", [], ["None yet."], null, null, null, []));
 
+        public LifecyclePlan? UndoPlan { get; set; }
+
         public Task<LifecyclePlan> PlanUndoAsync(LifecycleGame game, CancellationToken cancellationToken) =>
-            Task.FromResult(new LifecyclePlan(game, "Undo", [], ["There is nothing to undo."], null, null, null, []));
+            Task.FromResult(UndoPlan is { } plan ? plan with { Game = game } : new LifecyclePlan(game, "Undo", [], ["There is nothing to undo."], null, null, null, []));
 
         public void Discard(LifecyclePlan plan) => Discarded++;
 

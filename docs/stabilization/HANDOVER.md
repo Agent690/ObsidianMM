@@ -1,5 +1,12 @@
 # Handover
 
+## Undo uninstall preview (follow-up to BUG-039)
+
+- **Branch:** `fix/undo-uninstall-plan-check` from `a6c2fd3`. [PR #152](https://github.com/Agent690/ObsidianMM/pull/152).
+- **Finding:** no plan check is needed when applying. `RestoreUninstalledAsync` deploys exactly the snapshot's file records: `StageAsync` matches each by hash and size in the verified library copy or refuses (`ModLifecycleService.cs:661`), and `PlanInstall` only writes or shares those files or refuses (`DeploymentCoordinator.PlanInstall`). The gap was the preview: it showed only the mod's name. The BUG-039 entry below said the preview already listed the files; that was wrong.
+- **Changed:** the undo preview lists each file a restored mod puts back (`InstalledModsViewModel`, restore lines). Mods that were disabled are registered only, so no files are listed for them.
+- **Evidence:** before-run [48352540362](https://github.com/Agent690/ObsidianMM/actions/runs/48352540362) failed the new test; after-run [48354960643](https://github.com/Agent690/ObsidianMM/actions/runs/48354960643) passed Core 238, Desktop 344, Integration 870 and the self-check.
+
 ## BUG-041 Pipe held open by a stalled sender
 
 - **Branch:** `fix/bug-041-pipe-read-timeout` from `b162264`. [PR #151](https://github.com/Agent690/ObsidianMM/pull/151). Last finding from AUDIT-01.
@@ -26,7 +33,7 @@
 - **Branch:** `fix/bug-039-rebuilt-plan-check` from `84c2f49`. [PR #148](https://github.com/Agent690/ObsidianMM/pull/148). Claude Code brief, finding 6.
 - **Changed:** the Reinstall preview stages the library copy, lists the files it will put back in a note and keeps them in `ModChange.Files`. After the removal, `DeployFromLibraryAsync` compares the rebuilt install plan with them (`DifferenceFromFiles`, as for version switches); on a difference nothing is put back, the mod stays disabled and the message says to review it again. Switch rollback stays exempt.
 - **Evidence:** before-run [48323637197](https://github.com/Agent690/ObsidianMM/actions/runs/48323637197) failed the 2 new tests (the guard passed); after-run 48325104327 failed only on `dotnet format` (a long line, split in the next commit); after-run [48326738931](https://github.com/Agent690/ObsidianMM/actions/runs/48326738931) passed Core 238, Desktop 338, Integration 865, self-check and the release jobs.
-- **Not in this PR:** undo of an uninstall re-registers the mod and deploys from its snapshot without the same check; its preview already lists the snapshot's files.
+- **Not in this PR:** undo of an uninstall re-registers the mod and deploys from its snapshot without the same check; its preview listed only the mod's name (corrected 2026-12-09; see "Undo uninstall preview" above).
 
 ## BUG-033 Reused transaction numbers
 
