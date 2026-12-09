@@ -84,6 +84,55 @@ public sealed class LifecycleTests : DeploymentFixture
 
     // ───────────────────────────── Enable / disable / uninstall / reinstall ─────────────────────────────
 
+    // BUG-032: the file change and the mod's on/off state were saved separately. A crash between them left the database
+    // saying "on" with the files gone (Mod Doctor then offered a Repair that undid the Disable), or the reverse for Enable.
+
+    private async Task CrashAfterTheFilesAreCommitted(LifecycleAction action, long id)
+    {
+        var lifecycle = Lifecycle(new CrashAt(FaultPoint.AfterDatabaseCommit));
+        var plan = await lifecycle.PlanAsync(Game(), action, [id], CancellationToken.None);
+        Assert.True(plan.CanApply);
+        await Assert.ThrowsAsync<SimulatedCrashException>(() => lifecycle.ApplyAsync(plan, CancellationToken.None));
+
+        // Next start: recovery finishes the committed change.
+        Coordinator().Recover();
+    }
+
+    [Fact]
+    public async Task A_crash_right_after_disabling_leaves_the_mod_off_with_its_files_gone()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        await CrashAfterTheFilesAreCommitted(LifecycleAction.Disable, id);
+
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.False(Mod(id).Enabled);
+    }
+
+    [Fact]
+    public async Task A_crash_right_after_enabling_leaves_the_mod_on_with_its_files_in_place()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Disable, id);
+
+        await CrashAfterTheFilesAreCommitted(LifecycleAction.Enable, id);
+
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.True(Mod(id).Enabled);
+    }
+
+    [Fact]
+    public async Task After_a_crash_while_disabling_a_repair_never_puts_the_mod_back()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await CrashAfterTheFilesAreCommitted(LifecycleAction.Disable, id);
+
+        var repair = await Lifecycle().PlanAsync(Game(), LifecycleAction.Repair, [id], CancellationToken.None);
+
+        Assert.DoesNotContain(repair.Changes, c => c.Action == LifecycleAction.Repair && c.Refusal is null && c.Skip is null);
+        Assert.False(Exists("Cool_P.pak"));
+    }
+
     [Fact]
     public async Task Disable_removes_files_but_keeps_registration_and_archive_then_enable_restores_them()
     {
