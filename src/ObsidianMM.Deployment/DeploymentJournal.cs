@@ -235,6 +235,15 @@ public sealed class DeploymentJournal
         }
 
         Directory.CreateDirectory(CompletedDirectory);
-        File.Move(path, Path.Combine(CompletedDirectory, Path.GetFileName(path)), overwrite: true);
+
+        // BUG-033: after a database restore a number can come back; an earlier completed journal is never replaced.
+        var destination = Path.Combine(CompletedDirectory, Path.GetFileName(path));
+        if (File.Exists(destination))
+        {
+            destination = Path.Combine(CompletedDirectory,
+                Path.GetFileNameWithoutExtension(path) + "-" + Guid.NewGuid().ToString("N") + Path.GetExtension(path));
+        }
+
+        File.Move(path, destination);
     }
 }
