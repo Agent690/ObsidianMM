@@ -1,5 +1,15 @@
 # Test matrix
 
+## Design V2 step 3: shared page patterns
+
+| Test | Project | Before-run 48392911467 | After-run 48394700941 |
+|---|---|---|---|
+| `ControlLibraryXamlTests.Each_named_control_exists` (14 new styles) | Integration | Failed (14) | Passed |
+| `ControlLibraryXamlTests.The_screenshot_gallery_shows_every_control` (6 new) | Integration | Failed (6) | Passed |
+| `ControlLibraryXamlTests.The_action_bar_and_current_step_use_the_forward_action_colours` | Integration | Failed | Passed |
+| `ControlLibraryXamlTests.Every_brush_the_control_library_uses_exists_in_every_theme` | Integration | Passed (guard: no misspelt brushes today) | Passed |
+| `ReadabilityTests` (text at least 14) | Integration | Passed | Passed |
+
 ## BUG-042 Field outlines
 
 | Test | Project | Before-run 48387495148 | After-run 48389009264 |

@@ -111,6 +111,73 @@
       <ctl:Banner Kind="Info" Title="Changes to the game folder always show a plan first." />
     </StackPanel>
 
+    <!-- Design V2 shared patterns: status strip, stat tiles, table rows, stepper, keyboard key and the action bar. -->
+    <Border Style="{StaticResource StatusStrip}" Margin="0,16,0,12">
+      <TextBlock Text="Status strip · 3 mods enabled · last change 12:20 · example data" Style="{StaticResource CaptionText}" />
+    </Border>
+    <WrapPanel Margin="0,0,0,12">
+      <Border Style="{StaticResource StatTile}" Margin="0,0,12,0" MinWidth="160">
+        <StackPanel>
+          <TextBlock Text="12" Style="{StaticResource StatNumberText}" />
+          <TextBlock Text="Mods installed" Style="{StaticResource CaptionText}" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource StatTile}" MinWidth="160">
+        <StackPanel>
+          <TextBlock Text="2" Style="{StaticResource StatNumberText}" />
+          <TextBlock Text="Need review" Style="{StaticResource CaptionText}" />
+        </StackPanel>
+      </Border>
+    </WrapPanel>
+    <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12">
+      <StackPanel>
+        <Border Style="{StaticResource TableHeaderRow}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2*" />
+              <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="File" Style="{StaticResource TableHeaderText}" />
+            <TextBlock Grid.Column="1" Text="SHA-256" Style="{StaticResource TableHeaderText}" />
+          </Grid>
+        </Border>
+        <Border Style="{StaticResource TableRow}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2*" />
+              <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Example_P.pak" Style="{StaticResource MonoText}" />
+            <TextBlock Grid.Column="1" Text="c2e9…04ab" Style="{StaticResource MonoText}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+    <WrapPanel Margin="0,0,0,12">
+      <Border Style="{StaticResource StepDotDone}" Margin="0,0,8,0" />
+      <TextBlock Text="Checked" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <Border Style="{StaticResource StepDotCurrent}" Margin="0,0,8,0" />
+      <TextBlock Text="Review" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <Border Style="{StaticResource StepDot}" Margin="0,0,8,0" />
+      <TextBlock Text="Install" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <Border Style="{StaticResource StepDotFailed}" Margin="0,0,8,0" />
+      <TextBlock Text="Failed step" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,16,0" />
+      <Border Style="{StaticResource KeyCap}" Margin="0,0,4,0">
+        <TextBlock Text="Ctrl" Style="{StaticResource CaptionText}" />
+      </Border>
+      <Border Style="{StaticResource KeyCap}">
+        <TextBlock Text="K" Style="{StaticResource CaptionText}" />
+      </Border>
+    </WrapPanel>
+    <TextBlock Text="Mods" Style="{StaticResource GroupLabelText}" Margin="0,0,0,4" />
+    <Border Style="{StaticResource ActionBar}" Margin="0,0,0,12">
+      <DockPanel LastChildFill="False">
+        <TextBlock Text="3 files will be added. Nothing is removed." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+        <Button DockPanel.Dock="Right" Content="Install" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" />
+        <Button DockPanel.Dock="Right" Content="Back" Style="{StaticResource SubtleButton}" />
+      </DockPanel>
+    </Border>
+
     <!-- U05: the Safety Confirmation, ready and refused. -->
     <Grid Margin="0,16,0,0">
       <Grid.ColumnDefinitions>

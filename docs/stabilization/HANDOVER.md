@@ -1,5 +1,12 @@
 # Handover
 
+## Design V2 step 3: shared page patterns
+
+- **Branch:** `design/shared-patterns` from `ee0bb11`. [PR #158](https://github.com/Agent690/ObsidianMM/pull/158). Step 3 of the Violet Unified design kit order (theme, then shared styles, then one page per PR).
+- **Changed:** `Themes/Controls.xaml` gains the kit patterns the app lacked: `StatusStrip`, `ActionBar`, `StatTile` and `StatNumberText`, `TableRow`, `TableHeaderRow` and `TableHeaderText`, `MonoText`, `KeyCap`, `StepDot` (plus `Done`, `Current`, `Failed`) and `GroupLabelText`. They use this app's theme brushes, not the kit's `OMM.*` keys, so they follow all nine themes. The kit's 12 and 13 point text is raised to 14 (`ReadabilityTests`). Buttons, chips, banners and status pills already existed and are kept. `Harness/ControlGallery.xaml` draws each new pattern with example data. No page uses them yet; that starts with the page PRs.
+- **Evidence:** before-run [48392911467](https://github.com/Agent690/ObsidianMM/actions/runs/48392911467) failed the 21 new cases; after-run [48394700941](https://github.com/Agent690/ObsidianMM/actions/runs/48394700941) passed Core 250, Desktop 358, Integration 899 and the self-check. A new guard checks that every brush named in `Controls.xaml` is defined by `ThemeService`; it passed on the existing styles too.
+- **Not verified:** the gallery screenshot itself. The `ui-screenshots` artifact of run 48394700941 could not be downloaded from this session (artifact storage host not reachable).
+
 ## BUG-042 Field outlines
 
 - **Branch:** `fix/field-border-contrast` from `7581e69`. [PR #157](https://github.com/Agent690/ObsidianMM/pull/157). Design V2 step 2, found in step 1 (PR #156).
