@@ -65,10 +65,19 @@ public sealed partial class SingleInstance : IDisposable
                     await using var server = new NamedPipeServerStream(_pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte,
                         PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                     await server.WaitForConnectionAsync(_stop.Token).ConfigureAwait(false);
+
+                    // One sender gets a short time to send and close (BUG-041). The pipe takes one connection at a time,
+                    // so a sender that never finishes would otherwise block every later link until ObsidianMM restarts.
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                    limit.CancelAfter(_readLimit);
                     using var reader = new StreamReader(server, Encoding.UTF8);
                     var buffer = new char[MaxMessageChars];
-                    var read = await reader.ReadBlockAsync(buffer.AsMemory(), _stop.Token).ConfigureAwait(false);
+                    var read = await reader.ReadBlockAsync(buffer.AsMemory(), limit.Token).ConfigureAwait(false);
                     received(new string(buffer, 0, read));
+                }
+                catch (OperationCanceledException) when (!_stop.IsCancellationRequested)
+                {
+                    // Too slow: drop this sender and whatever it sent, and wait for the next one.
                 }
                 catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
                 {
