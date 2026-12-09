@@ -367,6 +367,12 @@
                              Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
                   <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
+                  <!-- Design V2: confirming in game lives in the details panel, both answers side by side. -->
+                  <WrapPanel Margin="0,8,0,0" Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="In game:" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button Content="It works in game" Command="{Binding WorksCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" />
+                    <Button Content="Doesn't work in game" Command="{Binding BrokenCommand}" Style="{StaticResource SubtleButton}" />
+                  </WrapPanel>
                 </StackPanel>
                 <!-- Compatibility: every check of this mod, with what to do (DetailsCompatibility lives on the list, not the row). -->
                 <StackPanel Visibility="{Binding HasDetailsCompatibility, Converter={StaticResource BoolToVisibility}}">
