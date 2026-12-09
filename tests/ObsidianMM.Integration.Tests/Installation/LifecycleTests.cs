@@ -87,9 +87,9 @@ public sealed class LifecycleTests : DeploymentFixture
     // BUG-032: the file change and the mod's on/off state were saved separately. A crash between them left the database
     // saying "on" with the files gone (Mod Doctor then offered a Repair that undid the Disable), or the reverse for Enable.
 
-    private async Task CrashAfterTheFilesAreCommitted(LifecycleAction action, long id)
+    private async Task CrashAfterTheFilesAreCommitted(LifecycleAction action, long id, int commit = 1)
     {
-        var lifecycle = Lifecycle(new CrashAt(FaultPoint.AfterDatabaseCommit));
+        var lifecycle = Lifecycle(new AfterCommit(commit, () => throw new SimulatedCrashException(FaultPoint.AfterDatabaseCommit, commit)));
         var plan = await lifecycle.PlanAsync(Game(), action, [id], CancellationToken.None);
         Assert.True(plan.CanApply);
         await Assert.ThrowsAsync<SimulatedCrashException>(() => lifecycle.ApplyAsync(plan, CancellationToken.None));
@@ -119,6 +119,57 @@ public sealed class LifecycleTests : DeploymentFixture
 
         Assert.Equal("cool", Read("Cool_P.pak"));
         Assert.True(Mod(id).Enabled);
+    }
+
+    // Follow-up to BUG-032: Uninstall, Reinstall and undoing an uninstall saved the on/off state after the files too.
+
+    [Fact]
+    public async Task A_crash_right_after_uninstalling_never_leaves_the_mod_on_with_its_files_gone()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        await CrashAfterTheFilesAreCommitted(LifecycleAction.Uninstall, id);
+
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.DoesNotContain(_mods.ListInstalled(Installation.Id), m => m.ModVersionId == id && m.Enabled);
+    }
+
+    [Fact]
+    public async Task A_crash_while_reinstalling_after_the_removal_leaves_the_mod_off()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        await CrashAfterTheFilesAreCommitted(LifecycleAction.Reinstall, id, commit: 1);
+
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.False(Mod(id).Enabled);
+    }
+
+    [Fact]
+    public async Task A_crash_right_after_reinstalling_leaves_the_mod_on_with_its_files_in_place()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        await CrashAfterTheFilesAreCommitted(LifecycleAction.Reinstall, id, commit: 2);
+
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.True(Mod(id).Enabled);
+    }
+
+    [Fact]
+    public async Task A_crash_right_after_undoing_an_uninstall_leaves_the_mod_on_with_its_files_in_place()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        await Run(LifecycleAction.Uninstall, id);
+        var lifecycle = Lifecycle(new CrashAt(FaultPoint.AfterDatabaseCommit));
+        var undo = await lifecycle.PlanUndoAsync(Game(), CancellationToken.None);
+        Assert.True(undo.CanApply);
+
+        await Assert.ThrowsAsync<SimulatedCrashException>(() => lifecycle.ApplyAsync(undo, CancellationToken.None));
+        Coordinator().Recover();
+
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.True(Assert.Single(_mods.ListInstalled(Installation.Id)).Enabled);
     }
 
     [Fact]
