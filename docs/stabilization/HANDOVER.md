@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-037 Archive worker report checked against disk
+
+- **Branch:** `fix/verify-staged-files` from `3564057`. [PR #143](https://github.com/Agent690/ObsidianMM/pull/143). The owner's patch `fix1-verify-staged-files.patch`, applied unchanged and split test-first.
+- **Changed:** `StagedFolderVerifier` (Infrastructure) lists the staging folder in the main process without following links and requires the worker's file list to match it exactly. Every record is rebuilt from disk (path rules, risk from `FileTypePolicy`, size, SHA-256). Links and blocked types refuse the archive. `ArchiveStager` runs it before the virus scan.
+- **Also on this branch:** the lock-file fix from [PR #144](https://github.com/Agent690/ObsidianMM/pull/144) (SharpCompress 0.50.12), without which nothing on `main` restores. The same commit is in #144.
+- **Evidence:** before-run [48299760279](https://github.com/Agent690/ObsidianMM/actions/runs/48299760279) failed the 5 new tests only; after-run [48301319646](https://github.com/Agent690/ObsidianMM/actions/runs/48301319646) passed Core 238, Desktop 338, Integration 849, self-check and the release job, which stages real archives through the real worker.
+- **Not verified:** speed on very large archives (every file is hashed a second time in the main process).
+
 ## BUG-031 Maximum security after install
 
 - **Branch:** `fix/bug-031-maximum-everywhere` from `3fe0523`. [PR #138](https://github.com/Agent690/ObsidianMM/pull/138). Claude Code brief, finding 5.

@@ -1,5 +1,15 @@
 # Test matrix
 
+## BUG-037 Archive worker report checked against disk
+
+| Test | Project | Before-run 48299760279 | After-run 48301319646 |
+|---|---|---|---|
+| `StagedFolderVerificationTests.A_dll_the_worker_labels_as_data_is_still_treated_as_game_loaded_code` | Integration | Failed | Passed |
+| `StagedFolderVerificationTests.A_file_the_worker_reports_that_is_not_on_disk_refuses_the_archive` | Integration | Failed | Passed |
+| `StagedFolderVerificationTests.A_file_on_disk_the_worker_did_not_report_refuses_the_archive` | Integration | Failed | Passed |
+| `StagedFolderVerificationTests.A_wrong_hash_from_the_worker_is_replaced_with_the_hash_of_the_file_on_disk` | Integration | Failed | Passed |
+| `StagedFolderVerificationTests.An_installer_the_worker_reports_as_data_refuses_the_archive` | Integration | Failed | Passed |
+
 ## BUG-031 Maximum security after install
 
 | Test | Project | Before-run 47505406775 | After-run 47506039207 |

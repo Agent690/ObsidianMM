@@ -98,6 +98,9 @@ public sealed class ArchiveStager : IArchiveStager
                 throw new ArchiveRejectedException(RejectReason.TimedOut, "Unpacking took too long and was stopped.");
             }
 
+            // The worker's report is checked against the folder on disk before anything relies on it.
+            var files = StagedFolderVerifier.Verify(stagingDir, extraction.Files);
+
             var scan = await _scanner.ScanAsync(stagingDir, cancellationToken).ConfigureAwait(false);
             if (scan.Verdict == ScanVerdict.ThreatDetected)
             {
@@ -105,7 +108,7 @@ public sealed class ArchiveStager : IArchiveStager
                     $"{scan.Scanner} reported a threat in this archive. Nothing was kept. {scan.Detail}".Trim());
             }
 
-            return new StagingResult(id, stagingDir, extraction.Format, extraction.Files, extraction.Excluded, scan);
+            return new StagingResult(id, stagingDir, extraction.Format, files, extraction.Excluded, scan);
         }
         catch (ArchiveRejectedException ex) when (ex.StagingInUse)
         {
