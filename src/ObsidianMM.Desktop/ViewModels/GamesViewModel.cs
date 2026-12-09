@@ -273,6 +273,12 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
             return;
         }
 
+        if (OtherInstallationAt(validation.RootPath, exceptId: null) is { } existing)
+        {
+            StatusMessage = $"This game folder is already added, as {existing.RootPath}. Nothing was changed.";
+            return;
+        }
+
         try
         {
             _repository.AddInstallation(profile, validation.RootPath, candidate.Sources.Count > 0 ? candidate.Sources[0] : DetectionSource.Manual, candidate.BuildId);
@@ -304,10 +310,23 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
             return;
         }
 
+        if (OtherInstallationAt(validation.RootPath, installationId) is { } other)
+        {
+            StatusMessage = $"That folder is already added, as {other.RootPath}. The folder for {profile.DisplayName} was not changed.";
+            return;
+        }
+
         _repository.UpdateRoot(installationId, validation.RootPath);
         RefreshInstalled();
         StatusMessage = $"Updated the folder for {profile.DisplayName}.";
     }
+
+    /// <summary>
+    /// Another stored installation that is the same folder on disk, whatever the spelling (BUG-040): two installations
+    /// of one folder would each have their own lock and file ownership, and could undo each other's changes.
+    /// </summary>
+    private KnownInstallation? OtherInstallationAt(string root, long? exceptId) =>
+        _repository.ListInstallations().FirstOrDefault(i => i.Id != exceptId && FolderIdentity.IsSameFolder(i.RootPath, root));
 
     internal void OpenGameFolder(string adapterId, string path)
     {
