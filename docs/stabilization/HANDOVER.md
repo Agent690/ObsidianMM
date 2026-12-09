@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-032 On/off state saved with the files
+
+- **Branch:** `fix/bug-032-commit-enabled-state` from `eea261c`. [PR #146](https://github.com/Agent690/ObsidianMM/pull/146). Claude Code brief, finding 8.
+- **Changed:** `EnabledChange` (Core) carries a mod's new on/off state. `SqliteDeploymentStore.Commit` saves it in the same database transaction as ownership and the committed state; `DeploymentCoordinator.Execute` passes it through; Disable and Enable in `ModLifecycleService` use it instead of a separate `SetEnabled`.
+- **Evidence:** before-run [48312217712](https://github.com/Agent690/ObsidianMM/actions/runs/48312217712) failed the two crash tests; after-run [48313871012](https://github.com/Agent690/ObsidianMM/actions/runs/48313871012) passed Core 238, Desktop 338, Integration 859, self-check and the release jobs.
+- **Did not reproduce:** the audit said Mod Doctor's Repair would put a disabled mod back after such a crash. `LifecycleTests.After_a_crash_while_disabling_a_repair_never_puts_the_mod_back` passed before the fix too; it stays as a guard.
+- **Not in this PR:** Uninstall and Reinstall still save the mod record separately from the file commit (`RemoveInstalled`, `SetEnabled` after redeploy).
+
 ## BUG-038 LICENSE and similar files
 
 - **Branch:** `fix/bug-038-license-files` from `70733e7`. [PR #145](https://github.com/Agent690/ObsidianMM/pull/145). Found while checking the owner's Nexus downloads on 5 Dec 2026.

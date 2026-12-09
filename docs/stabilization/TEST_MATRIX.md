@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-032 On/off state saved with the files
+
+| Test | Project | Before-run 48312217712 | After-run 48313871012 |
+|---|---|---|---|
+| `LifecycleTests.A_crash_right_after_disabling_leaves_the_mod_off_with_its_files_gone` | Integration | Failed | Passed |
+| `LifecycleTests.A_crash_right_after_enabling_leaves_the_mod_on_with_its_files_in_place` | Integration | Failed | Passed |
+| `LifecycleTests.After_a_crash_while_disabling_a_repair_never_puts_the_mod_back` | Integration | Passed (did not reproduce) | Passed |
+
 ## BUG-038 LICENSE and similar files
 
 | Test | Project | Before-run 48307172884 | After-run 48308652474 |

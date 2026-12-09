@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- If ObsidianMM or Windows stops right after a mod is turned on or off, the mod list now matches the game folder at the next start.
 - Mods and frameworks that include a LICENSE, COPYING, NOTICE or README file without an extension are no longer refused. The B1CSharpLoader 1.2.0 release from Nexus Mods now installs as the C# loader.
 - ObsidianMM now checks the archive checker's report against the files it actually unpacked. A mismatch, a hidden extra file, a link or an installer stops the archive, and code is always marked as code.
 - Maximum security now keeps mods that contain code out of the game on every action, not only at install: enabling, reinstalling, repairing, switching versions, leaving Vanilla Mode, switching profiles and undo. Turning such a mod off or uninstalling it still works.
