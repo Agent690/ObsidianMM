@@ -117,8 +117,12 @@ public interface IDeploymentStore
 
     long BeginTransaction(long installationId, PlanKind kind, string planHash);
 
-    /// <summary>Applies ownership changes and marks the transaction committed, in one database transaction.</summary>
-    void Commit(long transactionId, long installationId, IReadOnlyList<(string RelativePath, FileOwner Owner)> added, IReadOnlyList<(string RelativePath, long ModFileId)> removed);
+    /// <summary>
+    /// Records ownership and marks the transaction committed in one database transaction. <paramref name="enabled"/>, when
+    /// given, saves the mod's new on/off state in that same transaction (BUG-032).
+    /// </summary>
+    void Commit(long transactionId, long installationId, IReadOnlyList<(string RelativePath, FileOwner Owner)> added, IReadOnlyList<(string RelativePath, long ModFileId)> removed,
+        EnabledChange? enabled = null);
 
     void SetState(long transactionId, TransactionState state);
 
@@ -138,3 +142,6 @@ public interface IGameRunningProbe
 {
     bool IsRunning(string gameRoot);
 }
+
+/// <summary>A mod's on/off state in the active profile, saved together with the file change that makes it true (BUG-032).</summary>
+public sealed record EnabledChange(long ModVersionId, bool Enabled);

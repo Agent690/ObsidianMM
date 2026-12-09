@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-032 On/off state saved with the files
+
+- Disable and Enable committed the file change, then saved the mod's on/off state in a separate call (`ModLifecycleService.cs:421-428`). A crash between them left the database saying the opposite of the game folder, and startup recovery saw a committed change and did nothing more.
+- Fixed with `EnabledChange` saved inside the commit transaction. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-032-onoff-state-saved-with-the-files). Uninstall and Reinstall are not covered yet.
+
 ## BUG-038 LICENSE and similar files
 
 - Documentation was recognised by extension only (`FrameworkLayouts.cs:19`, `UnrealPackageClassifier.cs:27`). The B1CSharpLoader 1.2.0 release ships `LICENSE` with no extension, so the framework was refused as having unknown files; pak mods with `LICENSE`, `COPYING` and similar files were refused the same way.
