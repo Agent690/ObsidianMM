@@ -1,5 +1,16 @@
 # Handover
 
+## Design V2 My Mods, part 2: needs-review chip and status strip
+
+- **Branch:** `design/my-mods-status`, built on `design/my-mods-rows` (PR #159, itself on #158). [PR #160](https://github.com/Agent690/ObsidianMM/pull/160). Merge order: #158, #159, #160.
+- **Changed:**
+  - **Needs review chip.** New filter `InstalledModFilter.NeedsReview` keeps mods whose compatibility check found a warning or a block (`InstalledModRow.NeedsReview`, now also what triggers the row's "Why?"). Like Updates and Pinned, the chip appears only when it has mods.
+  - **Status strip.** `InstalledModsViewModel.StatusStripText` gives one line: "3 mods · 2 on · 1 off · 1 needs review". The review part is left out when nothing needs review. It counts every installed mod, whatever the search or filter shows. It sits above the search box in the shared `StatusStrip` style and is read out politely when it changes.
+  - The chip labels Enabled and Disabled are kept; the kit's On and Off wording is used in the strip only.
+- **Evidence:** before-run [48406234224](https://github.com/Agent690/ObsidianMM/actions/runs/48406234224) failed the 5 new cases, with 2 guards passing; after-run [48408004333](https://github.com/Agent690/ObsidianMM/actions/runs/48408004333) passed Core 250, Desktop 373, Integration 906 and the self-check.
+- **Not verified:** the look on the owner's screen.
+- **Next:** My Mods part 3, the details panel as the kit lays it out (checks, details and in-game confirmation as sections).
+
 ## Design V2 My Mods, part 1: rows
 
 - **Branch:** `design/my-mods-rows`, built on `design/shared-patterns` (PR #158). [PR #159](https://github.com/Agent690/ObsidianMM/pull/159). Merge #158 first; if #159 goes first, #158 becomes empty.

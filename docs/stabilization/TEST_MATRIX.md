@@ -1,5 +1,16 @@
 # Test matrix
 
+## Design V2 My Mods, part 2: needs-review chip and status strip
+
+| Test | Project | Before-run 48406234224 | After-run 48408004333 |
+|---|---|---|---|
+| `CompatibilityViewTests.Mods_with_a_warning_or_block_get_a_needs_review_chip` | Desktop | Failed | Passed |
+| `CompatibilityViewTests.Without_problems_there_is_no_needs_review_chip` | Desktop | Passed (guard) | Passed |
+| `CompatibilityViewTests.The_status_strip_says_where_things_stand`, `…counts_problems_in_plain_words`, `One_mod_and_nothing_to_review_reads_simply` | Desktop | Failed (3) | Passed |
+| `CompatibilityViewTests.A_game_without_mods_has_no_status_strip` | Desktop | Passed (guard) | Passed |
+| `MyModsRowXamlTests.The_status_strip_sits_above_the_list_and_is_read_out_when_it_changes` | Integration | Failed | Passed |
+| `MyModsFilterTests` (existing chip order and counts) | Desktop | Passed | Passed |
+
 ## Design V2 My Mods, part 1: rows
 
 | Test | Project | Before-run 48399101558 | After-run 48402231153 |
