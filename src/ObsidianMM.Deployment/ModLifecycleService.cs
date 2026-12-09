@@ -434,7 +434,8 @@ public sealed partial class ModLifecycleService(
 
                 try
                 {
-                    snapshots.Add(mods.RemoveInstalled(game.InstallationId, id));
+                    // The removal above already saved the mod as off, so Undo is told how it was before the uninstall.
+                    snapshots.Add(mods.RemoveInstalled(game.InstallationId, id) with { WasEnabled = change.Mod.Enabled });
                 }
                 catch (InvalidOperationException) when (change.Plan is { Steps.Count: > 0 })
                 {
