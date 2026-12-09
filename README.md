@@ -45,7 +45,7 @@
 | **Nexus Mods** | Opt-in with your personal API key; "Mod Manager Download" links; resumable, MD5-verified downloads (tested only with simulated Nexus responses) |
 | **Downloads and updates** | Persistent queue with retries and resume; optional watched download folders; opt-in update checks (off by default); new versions added disabled, switched with a preview and rollback |
 | **Diagnostics** | Mod Doctor, save snapshots with restore, storage overview, redacted logs and reports |
-| **App** | Ten pages, keyboard navigation, <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette, task panel, eight themes with automated WCAG 2.2 AA text contrast checks, and a reduced-effects mode |
+| **App** | Ten pages, keyboard navigation, <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette, task panel, nine themes with automated WCAG 2.2 AA text contrast checks, and a reduced-effects mode |
 | **Storage** | SQLite with safe migrations and a startup integrity check, an immutable SHA-256 mod library, private folders, DPAPI-encrypted secrets |
 
 <table>
@@ -183,7 +183,7 @@ ObsidianMM/
 │     ├─ Composition/             Dependency wiring, one *Services.cs file per area
 │     ├─ Views/                   One XAML view per page (MyModsView, ProfilesView, …)
 │     ├─ ViewModels/              Page view models (no WPF types; fully unit-tested)
-│     ├─ Themes/                  Control styles and eight themes
+│     ├─ Themes/                  Control styles and nine themes
 │     ├─ Platform/                Windows adapters: file dialogs, nxm protocol, single instance
 │     └─ Harness/                 CI-only self-check, screenshots and measurements on synthetic fixtures
 ├─ tests/
@@ -210,7 +210,7 @@ Layering is enforced by tests: Core never references WPF or packages, and only t
 | [Stabilization](docs/stabilization/HANDOVER.md) | The current hardening track: status, bug tracker, decisions, test matrix |
 | [Release policy](docs/RELEASE.md) | Packages, signing, the release folder and the owner's steps |
 | [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) | Architecture, data model, deployment workflow, scope |
-| [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, eight themes, accessibility |
+| [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, nine themes, accessibility |
 | [Smart Mod Engine](docs/SMART_MOD_ENGINE.md) | Detection, classification, install modes, task queue |
 | [Threat model](docs/THREAT_MODEL.md) | Obsidian Shield security policies and residual risks |
 | [Test plan](docs/TEST_PLAN.md) | Acceptance gates for every phase |

@@ -19,6 +19,9 @@ public static class ThemeCatalog
         Create("celestial", "Celestial Dynasty", "Black stone, antique gold and imperial red.", "#0C0907", "#211A14", "#C6A15B", "#B91C1C"),
         Create("obsidian-pro", "Obsidian Pro", "Dark glass with cyan selection and gold primary actions.", "#0B1117", "#141C24", "#1CE8EA", "#F5B82E")
             with { PrimaryActionOverride = ColorRgb.Parse("#F5B82E") },
+        // ObsidianMM V2 Violet Unified design kit (06_Design_Tokens/tokens.json): solid violet primary actions with dark text.
+        Create("violet", "Violet Unified", "Deep indigo with soft violet accents and violet primary actions.", "#0C0D15", "#171925", "#B9A1FF", "#9370F5")
+            with { PrimaryActionOverride = ColorRgb.Parse("#9370F5") },
     ];
 
     public static ThemePalette Default => Find(DefaultId)!;

@@ -5,11 +5,11 @@ using ObsidianMM.Desktop.Themes;
 namespace ObsidianMM.Desktop.Tests;
 
 /// <summary>
-/// The original themes use their accent and Obsidian Pro uses a separate primary action colour.
+/// The original themes use their accent; Obsidian Pro and Violet Unified use a separate primary action colour.
 /// </summary>
 public class PrimaryActionBrushTests
 {
-    public static TheoryData<string> OriginalThemeIds => new(ThemeCatalog.All.Where(t => t.Id != "obsidian-pro").Select(t => t.Id));
+    public static TheoryData<string> OriginalThemeIds => new(ThemeCatalog.All.Where(t => t.PrimaryActionOverride is null).Select(t => t.Id));
 
     [Theory]
     [MemberData(nameof(OriginalThemeIds))]
@@ -44,5 +44,19 @@ public class PrimaryActionBrushTests
         Assert.Equal(Color.FromRgb(0x0B, 0x11, 0x17), foreground.Color);
         Assert.NotEqual(primary.Color, hover.Color);
         Assert.Equal(Color.FromRgb(0x1C, 0xE8, 0xEA), Assert.IsType<SolidColorBrush>(dict["FocusBrush"]).Color);
+    }
+
+    [Fact]
+    public void Violet_Unified_uses_a_solid_violet_primary_button_with_dark_text_and_a_lighter_focus()
+    {
+        var theme = Assert.IsType<ThemePalette>(ThemeCatalog.Find("violet"));
+        var dict = ThemeService.BuildDictionary(theme.Derive(), AppearanceSettings.Default with { ThemeId = theme.Id });
+        var primary = Assert.IsType<SolidColorBrush>(dict["PrimaryActionBrush"]);
+        var focus = Assert.IsType<SolidColorBrush>(dict["FocusBrush"]);
+
+        Assert.Equal(Color.FromRgb(0x93, 0x70, 0xF5), primary.Color);
+        Assert.Equal(Color.FromRgb(0x0C, 0x0D, 0x15), Assert.IsType<SolidColorBrush>(dict["OnPrimaryActionBrush"]).Color);
+        Assert.NotEqual(primary.Color, Assert.IsType<SolidColorBrush>(dict["PrimaryActionHoverBrush"]).Color);
+        Assert.NotEqual(primary.Color, focus.Color); // the focus ring stays visible around a focused primary button
     }
 }
