@@ -51,10 +51,10 @@ public class ThemeCatalogTests(ITestOutputHelper output)
     public static TheoryData<string> ThemeIds => new(ThemeCatalog.All.Select(t => t.Id));
 
     [Fact]
-    public void Contains_eight_themes_with_cyan_as_default()
+    public void Contains_nine_themes_with_cyan_as_default()
     {
         Assert.Equal(
-            new[] { "cyan", "neon", "crimson", "phantom", "imperial", "titanium", "celestial", "obsidian-pro" },
+            new[] { "cyan", "neon", "crimson", "phantom", "imperial", "titanium", "celestial", "obsidian-pro", "violet" },
             ThemeCatalog.All.Select(t => t.Id));
         Assert.Equal("cyan", ThemeCatalog.Default.Id);
     }
@@ -77,6 +77,26 @@ public class ThemeCatalogTests(ITestOutputHelper output)
         Assert.Equal("#0B1117", tokens.OnPrimaryAction.ToHex());
         Assert.True(ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryAction) >= ThemePalette.MinimumTextContrast);
         Assert.True(ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryActionHover) >= ThemePalette.MinimumTextContrast);
+    }
+
+    [Fact]
+    public void Violet_Unified_uses_the_design_kit_colours_with_a_readable_primary_action()
+    {
+        // ObsidianMM V2 Violet Unified design kit, 06_Design_Tokens/tokens.json: Window, Surface, Violet and Primary.
+        var theme = Assert.IsType<ThemePalette>(ThemeCatalog.Find("violet"));
+        Assert.Equal("Violet Unified", theme.Name);
+        Assert.Equal("#0C0D15", theme.Canvas.ToHex());
+        Assert.Equal("#171925", theme.Panel.ToHex());
+        Assert.Equal("#B9A1FF", theme.Accent.ToHex());
+
+        var tokens = theme.Derive();
+        Assert.Equal("#9370F5", tokens.PrimaryAction.ToHex());
+        Assert.Equal("#0C0D15", tokens.OnPrimaryAction.ToHex());
+        var normal = ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryAction);
+        var hover = ColorRgb.ContrastRatio(tokens.OnPrimaryAction, tokens.PrimaryActionHover);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"PRIMARY CONTRAST violet normal={normal:0.00}:1 hover={hover:0.00}:1"));
+        Assert.True(normal >= ThemePalette.MinimumTextContrast);
+        Assert.True(hover >= normal, "Hover must not make the label harder to read.");
     }
 
     [Theory]
