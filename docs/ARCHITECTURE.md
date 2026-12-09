@@ -285,7 +285,7 @@ Sources: [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), DECISIONS D-002;
 2. Add `src/ObsidianMM.Games/Profiles/<Game>Profile.cs` with a static `Profile` (and frameworks, if any have been reviewed), using `StellarBladeProfile.cs` as the model. Keep `IsVerified = false`.
 3. List it in `GameProfiles.All` and, if useful, add a shortcut property next to the existing ones.
 4. `GameProfilesTests` now checks it automatically: unique ids, no overlap with other games, and paths inside its own project folder.
-5. Add fixture tests modelled on `StellarBladeTests`: detection, validation, classification, the verification check and the full lifecycle on a temporary copy of the layout. Also add `docs/SMOKE_TEST_<GAME>.md` for the owner.
+5. Add fixture tests modelled on `StellarBladeTests`: detection, validation, classification, the verification check and the full lifecycle on a temporary copy of the layout. Also add `docs/guides/SMOKE_TEST_<GAME>.md` for the owner.
 6. If the game's mods are not Unreal `~mods` PAKs, add a classifier for it under `Games/Classification`. Today a single `UnrealPackageClassifier` serves every game, so this also means choosing the classifier by profile in `ModServices`. Do not stretch the Unreal rules to fit.
 
 ### Adding a page

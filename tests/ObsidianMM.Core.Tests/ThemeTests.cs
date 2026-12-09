@@ -125,7 +125,7 @@ public class ThemeCatalogTests(ITestOutputHelper output)
         foreach (var (name, color, minimum) in report)
         {
             var actual = tokens.MinimumContrast(color);
-            // Printed so CI logs carry the measured evidence for docs/PROGRESS.md.
+            // Printed so CI logs carry the measured evidence for docs/history/PROGRESS.md.
             output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"CONTRAST {id} {name} {color} min {actual:0.00}:1 (required {minimum:0.0})"));
             Assert.True(actual >= minimum, $"{id}.{name} {color} is {actual:0.00}:1, needs {minimum}:1");
         }
