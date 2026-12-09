@@ -131,10 +131,13 @@ public sealed class InstalledModRow : ObservableObject
     private (string Text, ICommand? Command) RowAction =>
         Info.SwitchFromVersionId is not null ? ("Switch to this version", SwitchCommand)
         : Info.Update?.Status == UpdateStatus.UpdateAvailable ? ("Get update", GetUpdateCommand)
-        : Info.Compatibility?.Level is CompatibilityLevel.Warning or CompatibilityLevel.Blocked ? ("Why?", ShowDetailsCommand)
+        : NeedsReview ? ("Why?", ShowDetailsCommand)
         : (string.Empty, null);
 
     public bool HasRowAction => RowAction.Command is not null;
+
+    /// <summary>The compatibility check found a warning or a block for this mod (Design V2 "Needs review").</summary>
+    public bool NeedsReview => Info.Compatibility?.Level is CompatibilityLevel.Warning or CompatibilityLevel.Blocked;
 
     public string RowActionText => RowAction.Text;
 

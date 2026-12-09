@@ -71,7 +71,7 @@ public static class InstalledModFilters
             InstalledModFilter.Disabled => !row.IsEnabled,
             InstalledModFilter.Updates => row.HasUpdate,
             InstalledModFilter.Pinned => row.Mod.Pinned,
-            InstalledModFilter.NeedsReview => false,
+            InstalledModFilter.NeedsReview => row.NeedsReview,
             _ => true,
         };
     }
@@ -81,6 +81,7 @@ public static class InstalledModFilters
         InstalledModFilter.Enabled => "Enabled",
         InstalledModFilter.Disabled => "Disabled",
         InstalledModFilter.Updates => "Updates",
+        InstalledModFilter.NeedsReview => "Needs review",
         InstalledModFilter.Pinned => "Pinned",
         _ => "All",
     };
@@ -91,6 +92,7 @@ public static class InstalledModFilters
         InstalledModFilter.Enabled => "enabled",
         InstalledModFilter.Disabled => "disabled",
         InstalledModFilter.Updates => "with an update",
+        InstalledModFilter.NeedsReview => "that need review",
         InstalledModFilter.Pinned => "pinned",
         _ => "all",
     };
@@ -100,6 +102,7 @@ public static class InstalledModFilters
         InstalledModFilter.Enabled => "No installed mod is enabled.",
         InstalledModFilter.Disabled => "No installed mod is disabled.",
         InstalledModFilter.Updates => "No installed mod has an update.",
+        InstalledModFilter.NeedsReview => "No installed mod needs review.",
         InstalledModFilter.Pinned => "No installed mod is pinned.",
         _ => "No mods installed in this game yet.",
     };

@@ -406,9 +406,33 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool HasShownSummary => ShownSummary.Length > 0;
 
-    public string StatusStripText => string.Empty;
+    /// <summary>
+    /// Design V2 status strip: where this game's mods stand, in one line ("3 mods · 2 on · 1 off · 1 needs review").
+    /// Counts every installed mod, whatever the search or filter shows.
+    /// </summary>
+    public string StatusStripText
+    {
+        get
+        {
+            var total = InstalledMods.Count;
+            if (total == 0)
+            {
+                return string.Empty;
+            }
 
-    public bool HasStatusStrip => false;
+            var on = InstalledMods.Count(r => r.IsEnabled);
+            var text = string.Create(CultureInfo.CurrentCulture, $"{total:N0} {(total == 1 ? "mod" : "mods")} · {on:N0} on · {total - on:N0} off");
+            var review = InstalledMods.Count(r => r.NeedsReview);
+            if (review > 0)
+            {
+                text += string.Create(CultureInfo.CurrentCulture, $" · {review:N0} {(review == 1 ? "needs" : "need")} review");
+            }
+
+            return text;
+        }
+    }
+
+    public bool HasStatusStrip => InstalledMods.Count > 0;
 
     public ObservableCollection<string> PendingLines { get; } = [];
 
@@ -614,6 +638,8 @@ public sealed class InstalledModsViewModel : ObservableObject
 
         var total = InstalledMods.Count;
         UpdateFilterOptions();
+        OnPropertyChanged(nameof(StatusStripText));
+        OnPropertyChanged(nameof(HasStatusStrip));
         UpdateSortOptions();
         if (ClearSelectionCommand is not null)
         {

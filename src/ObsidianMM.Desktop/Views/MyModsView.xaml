@@ -173,6 +173,11 @@
             </ItemsControl>
 
             <!-- S09: search appears once a game has ten or more installed mods; the list shows at most 200 rows -->
+            <!-- Design V2 status strip: where this game's mods stand, in one line. -->
+            <Border Style="{StaticResource StatusStrip}" Margin="0,10,0,0" AutomationProperties.Name="Mod status"
+                    Visibility="{Binding HasStatusStrip, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding StatusStripText}" Style="{StaticResource CaptionText}" AutomationProperties.LiveSetting="Polite" />
+            </Border>
             <TextBox Style="{StaticResource InputTextBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
                      AutomationProperties.Name="Search installed mods by name, version or archive file name"
                      ToolTip="Search installed mods by name, version or archive file name"
