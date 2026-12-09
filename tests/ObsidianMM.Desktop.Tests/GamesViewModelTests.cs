@@ -340,4 +340,59 @@ public sealed class GamesViewModelTests : IDisposable
     {
         public long? ActiveInstallationId { get; set; }
     }
+
+    [Fact]
+    public void Same_folder_through_a_junction_is_not_added_twice()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var game = CreateGame(Path.Combine("Real", "BlackMythWukong"));
+        var link = Junction("Link", Path.Combine(_root, "Real"));
+        var repo = new InMemoryGameRepository();
+        var vm = TestShell.CreateGames(repo);
+
+        vm.AddManual(game);
+        vm.AddManual(Path.Combine(link, "BlackMythWukong"));
+
+        Assert.Equal(game, Assert.Single(repo.ListInstallations()).RootPath);
+        Assert.Contains("already added", vm.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_move_onto_a_folder_another_installation_uses_is_refused()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var game = CreateGame(Path.Combine("Real", "BlackMythWukong"));
+        var link = Junction("Link", Path.Combine(_root, "Real"));
+        var repo = new InMemoryGameRepository();
+        repo.AddInstallation(GameProfiles.BlackMythWukong, game, DetectionSource.Manual, null);
+        var old = Path.Combine(_root, "OldDrive", "BlackMythWukong");
+        var moved = repo.AddInstallation(GameProfiles.BlackMythWukong, old, DetectionSource.Manual, null);
+        var vm = TestShell.CreateGames(repo);
+
+        vm.ConfirmMove(moved.Id, Path.Combine(link, "BlackMythWukong"));
+
+        Assert.Equal(old, repo.ListInstallations().Single(i => i.Id == moved.Id).RootPath);
+        Assert.Contains("already added", vm.StatusMessage, StringComparison.Ordinal);
+    }
+
+    private string Junction(string name, string target)
+    {
+        var link = Path.Combine(_root, name);
+        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false };
+        using (var p = System.Diagnostics.Process.Start(psi)!)
+        {
+            p.WaitForExit();
+            Assert.Equal(0, p.ExitCode);
+        }
+
+        return link;
+    }
 }
