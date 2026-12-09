@@ -62,7 +62,7 @@ public sealed record ThemePalette(
     }
 
     /// <summary>Mixes towards white in small steps until the colour reaches <paramref name="minimum"/> on every surface.</summary>
-    private static ColorRgb LightenUntil(ColorRgb color, IReadOnlyList<ColorRgb> surfaces, double minimum)
+    internal static ColorRgb LightenUntil(ColorRgb color, IReadOnlyList<ColorRgb> surfaces, double minimum)
     {
         for (var step = 0; step <= 20; step++)
         {
@@ -117,8 +117,11 @@ public sealed record ThemeTokens(
 
     public IReadOnlyList<ColorRgb> Surfaces => [Canvas, Secondary, Panel, Elevated];
 
-    /// <summary>Outline of text boxes, password boxes and list boxes.</summary>
-    public ColorRgb ControlBorder => Elevated;
+    /// <summary>
+    /// Outline of text boxes, password boxes and list boxes: the elevated surface colour, lightened only as far as it
+    /// takes to reach 3:1 on every surface (WCAG 2.2 SC 1.4.11), so a field's edge is visible without looking loud.
+    /// </summary>
+    public ColorRgb ControlBorder => ThemePalette.LightenUntil(Elevated, Surfaces, ThemePalette.MinimumUiContrast);
 
     /// <summary>Lowest contrast of a foreground colour against any surface the UI draws it on.</summary>
     public double MinimumContrast(ColorRgb foreground) =>
