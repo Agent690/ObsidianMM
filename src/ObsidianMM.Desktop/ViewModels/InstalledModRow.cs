@@ -120,6 +120,19 @@ public sealed class InstalledModRow : ObservableObject
 
     public string ToggleText => Mod.Enabled ? "Disable" : "Enable";
 
+    // Design V2 row parts (placeholders until the redesign lands).
+    public string SwitchName => string.Empty;
+
+    public bool HasRowAction => false;
+
+    public string RowActionText => string.Empty;
+
+    public string RowActionName => string.Empty;
+
+    public System.Windows.Input.ICommand? RowActionCommand => null;
+
+    public string MoreActionsName => string.Empty;
+
     public bool IsSelected
     {
         get => _isSelected;
