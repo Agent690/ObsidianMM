@@ -117,6 +117,9 @@ public sealed record ThemeTokens(
 
     public IReadOnlyList<ColorRgb> Surfaces => [Canvas, Secondary, Panel, Elevated];
 
+    /// <summary>Outline of text boxes, password boxes and list boxes.</summary>
+    public ColorRgb ControlBorder => Elevated;
+
     /// <summary>Lowest contrast of a foreground colour against any surface the UI draws it on.</summary>
     public double MinimumContrast(ColorRgb foreground) =>
         Surfaces.Min(s => ColorRgb.ContrastRatio(foreground, s));

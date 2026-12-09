@@ -126,6 +126,18 @@ public class ThemeCatalogTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(ThemeIds))]
+    public void Every_theme_outlines_input_fields_with_ui_contrast_on_every_surface(string id)
+    {
+        // WCAG 2.2 SC 1.4.11: the edge that shows where a text box or list box is needs 3:1 against what is next to it.
+        var tokens = ThemeCatalog.Find(id)!.Derive();
+
+        var actual = tokens.MinimumContrast(tokens.ControlBorder);
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"CONTRAST {id} ControlBorder {tokens.ControlBorder} min {actual:0.00}:1 (required 3.0)"));
+        Assert.True(actual >= ThemePalette.MinimumUiContrast, $"{id} field outline {tokens.ControlBorder} is {actual:0.00}:1, needs 3:1");
+    }
+
+    [Theory]
+    [MemberData(nameof(ThemeIds))]
     public void Every_theme_meets_wcag_aa_on_every_surface(string id)
     {
         var tokens = ThemeCatalog.Find(id)!.Derive();
