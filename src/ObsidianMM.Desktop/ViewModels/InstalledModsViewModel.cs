@@ -406,6 +406,10 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     public bool HasShownSummary => ShownSummary.Length > 0;
 
+    public string StatusStripText => string.Empty;
+
+    public bool HasStatusStrip => false;
+
     public ObservableCollection<string> PendingLines { get; } = [];
 
     public ObservableCollection<string> PendingBlockers { get; } = [];

@@ -11,6 +11,7 @@ public enum InstalledModFilter
     Enabled,
     Disabled,
     Updates,
+    NeedsReview,
     Pinned,
 }
 
@@ -70,6 +71,7 @@ public static class InstalledModFilters
             InstalledModFilter.Disabled => !row.IsEnabled,
             InstalledModFilter.Updates => row.HasUpdate,
             InstalledModFilter.Pinned => row.Mod.Pinned,
+            InstalledModFilter.NeedsReview => false,
             _ => true,
         };
     }
