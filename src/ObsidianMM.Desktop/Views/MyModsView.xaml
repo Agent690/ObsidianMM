@@ -338,6 +338,8 @@
             <!-- Details pane: read only; every change still goes through the row's actions and their plan. -->
             <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" BorderBrush="{DynamicResource FocusBrush}"
                     Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Mod details">
+              <!-- Design V2 (kit screen 03): the mod and where it stands, then Checks, Details, In game and Files, and
+                   Uninstall in an action bar at the bottom. Read only: every change still goes through its plan. -->
               <StackPanel>
                 <StackPanel DataContext="{Binding DetailsRow}">
                   <DockPanel>
@@ -347,82 +349,97 @@
                     <TextBlock Text="{Binding Mod.Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level3" />
                   </DockPanel>
-                  <Grid Margin="0,10,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                      <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="Version" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VersionText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="1" Text="Status" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="2" Text="Archive" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Mod.OriginalFileName}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="3" Text="SHA-256" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Mod.ArchiveSha256}" FontFamily="Cascadia Mono, Consolas" FontSize="14"
-                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                  </Grid>
-                  <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
-                             Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
+                  <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- Checks: every compatibility check of this mod with what to do (DetailsCompatibility lives on the list). -->
+                <TextBlock Text="Checks" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level4" Margin="0,14,0,2" />
+                <TextBlock Text="Not checked yet. Choose Check compatibility to check this mod against the game build and your other mods."
+                           Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                           Visibility="{Binding HasDetailsCompatibility, Converter={StaticResource InverseBoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding DetailsCompatibility}" Focusable="False" AutomationProperties.Name="Compatibility checks of this mod"
+                              Visibility="{Binding HasDetailsCompatibility, Converter={StaticResource BoolToVisibility}}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:CompatibilityLine}">
+                      <DockPanel Margin="0,3">
+                        <ctl:StatusPill DockPanel.Dock="Left" Kind="{Binding Kind}" Text="{Binding Label}" Margin="0,0,8,0" VerticalAlignment="Top" />
+                        <StackPanel>
+                          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                          <TextBlock Text="{Binding Fix}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                     Visibility="{Binding HasFix, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel DataContext="{Binding DetailsRow}">
                   <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0"
                              Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" />
-                  <!-- Design V2: confirming in game lives in the details panel, both answers side by side. -->
-                  <WrapPanel Margin="0,8,0,0" Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="In game:" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                             Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+
+                <!-- Details -->
+                <TextBlock Text="Details" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level4" Margin="0,14,0,2" />
+                <Grid DataContext="{Binding DetailsRow}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Text="Version" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding VersionText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="1" Text="Status" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="2" Text="Archive" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Mod.OriginalFileName}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="3" Text="SHA-256" Style="{StaticResource CaptionText}" Margin="0,0,16,4" />
+                  <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Mod.ArchiveSha256}" Style="{StaticResource MonoText}" TextWrapping="Wrap"
+                             TextTrimming="None" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Grid>
+
+                <!-- In game: what to do, then both answers side by side. -->
+                <StackPanel DataContext="{Binding DetailsRow}" Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="In game" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level4" Margin="0,14,0,2" />
+                  <TextBlock Text="Launch the game once, then say whether this mod worked." Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                  <WrapPanel Margin="0,6,0,0">
                     <Button Content="It works in game" Command="{Binding WorksCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" />
                     <Button Content="Doesn't work in game" Command="{Binding BrokenCommand}" Style="{StaticResource SubtleButton}" />
                   </WrapPanel>
                 </StackPanel>
-                <!-- Compatibility: every check of this mod, with what to do (DetailsCompatibility lives on the list, not the row). -->
-                <StackPanel Visibility="{Binding HasDetailsCompatibility, Converter={StaticResource BoolToVisibility}}">
-                  <TextBlock Text="Compatibility" Style="{StaticResource SectionTitleText}" Margin="0,10,0,2" />
-                  <ItemsControl ItemsSource="{Binding DetailsCompatibility}" Focusable="False" AutomationProperties.Name="Compatibility checks of this mod">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate DataType="{x:Type vm:CompatibilityLine}">
-                        <DockPanel Margin="0,3">
-                          <ctl:StatusPill DockPanel.Dock="Left" Kind="{Binding Kind}" Text="{Binding Label}" Margin="0,0,8,0" VerticalAlignment="Top" />
-                          <StackPanel>
-                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <TextBlock Text="{Binding Fix}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                       Visibility="{Binding HasFix, Converter={StaticResource BoolToVisibility}}" />
-                          </StackPanel>
-                        </DockPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-                <!-- The files of this mod, inside the card (DetailsFiles lives on the list, not the row). -->
-                <StackPanel>
-                  <TextBlock Text="Files in the game folder" Style="{StaticResource SectionTitleText}" Margin="0,10,0,2" />
-                  <TextBlock Text="{Binding DetailsFilesSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                  <ItemsControl ItemsSource="{Binding DetailsFiles}" Focusable="False" Margin="0,4,0,0" MaxHeight="320"
-                                AutomationProperties.Name="Files of this mod in the game folder">
-                    <ItemsControl.Template>
-                      <ControlTemplate TargetType="ItemsControl">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                          <ItemsPresenter />
-                        </ScrollViewer>
-                      </ControlTemplate>
-                    </ItemsControl.Template>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <TextBlock Text="{Binding}" FontFamily="Cascadia Mono, Consolas" FontSize="14" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-                <DockPanel Margin="0,12,0,0" LastChildFill="False">
-                  <Button DockPanel.Dock="Right" Content="Uninstall" Command="{Binding DetailsRow.UninstallCommand}" Style="{StaticResource DangerButton}"
-                          AutomationProperties.Name="{Binding DetailsRow.Name, StringFormat=Uninstall {0}}" />
-                  <TextBlock Text="Shows the plan first. The archive stays in your library." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                </DockPanel>
+
+                <!-- Files of this mod in the game folder (DetailsFiles lives on the list, not the row). -->
+                <TextBlock Text="Files in the game folder" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level4" Margin="0,14,0,2" />
+                <TextBlock Text="{Binding DetailsFilesSummary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding DetailsFiles}" Focusable="False" Margin="0,4,0,0" MaxHeight="320"
+                              AutomationProperties.Name="Files of this mod in the game folder">
+                  <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsPresenter />
+                      </ScrollViewer>
+                    </ControlTemplate>
+                  </ItemsControl.Template>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" Style="{StaticResource MonoText}" TextWrapping="Wrap" TextTrimming="None"
+                                 Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Style="{StaticResource ActionBar}" Margin="0,14,0,0">
+                  <DockPanel LastChildFill="False">
+                    <Button DockPanel.Dock="Right" Content="Uninstall" Command="{Binding DetailsRow.UninstallCommand}" Style="{StaticResource DangerButton}"
+                            AutomationProperties.Name="{Binding DetailsRow.Name, StringFormat=Uninstall {0}}" />
+                    <TextBlock Text="Shows the plan first. The archive stays in your library." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                  </DockPanel>
+                </Border>
               </StackPanel>
             </Border>
 
