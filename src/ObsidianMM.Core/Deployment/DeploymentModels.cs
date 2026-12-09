@@ -128,6 +128,9 @@ public interface IDeploymentStore
 
     TransactionState? GetState(long transactionId);
 
+    /// <summary>The plan hash recorded when the transaction began, or null if the database has no such transaction (BUG-033).</summary>
+    string? GetPlanHash(long transactionId);
+
     /// <summary>Transactions still marked running, e.g. after a crash.</summary>
     IReadOnlyList<long> GetRunningTransactionIds();
 

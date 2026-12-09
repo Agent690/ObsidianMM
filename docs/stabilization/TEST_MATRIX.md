@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-033 Reused transaction numbers
+
+| Test | Project | Before-run 48317764661 | After-run 48319431070 |
+|---|---|---|---|
+| `ReusedTransactionNumberTests.An_old_backup_folder_with_the_same_number_does_not_break_an_uninstall` | Integration | Failed (backup file existed) | Passed |
+| `ReusedTransactionNumberTests.A_finished_journal_never_replaces_an_earlier_one_with_the_same_number` | Integration | Failed (overwritten) | Passed |
+| `ReusedTransactionNumberTests.Recovery_does_not_take_the_database_word_for_a_different_change_with_the_same_number` | Integration | Failed (rolled forward) | Passed |
+
 ## BUG-032 On/off state saved with the files
 
 | Test | Project | Before-run 48312217712 | After-run 48313871012 |

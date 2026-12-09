@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-033 Reused transaction numbers
+
+- **Branch:** `fix/bug-033-unique-tx-artifacts` from `7d97104`. [PR #147](https://github.com/Agent690/ObsidianMM/pull/147). Claude Code brief, finding 9.
+- **Changed, no schema change:** each `Execute` gets a run id and writes backups to `tx-{id}-{run}` (older `tx-{id}` folders stay readable, because undo reads the full path from the journal). `DeploymentJournal.Complete` never overwrites an earlier completed journal. `IDeploymentStore.GetPlanHash`: `Recover` trusts the database's state for change N only when the plan hashes match; otherwise it undoes the journal by its own records and leaves the other change's row alone. Journals without a plan hash keep the old behaviour.
+- **Why not AUTOINCREMENT:** a restored database brings back its own `sqlite_sequence`, so numbers would still repeat, and rebuilding `Transactions` under foreign keys is a migration risk.
+- **Evidence:** before-run [48317764661](https://github.com/Agent690/ObsidianMM/actions/runs/48317764661) failed the 3 new tests; after-run [48319431070](https://github.com/Agent690/ObsidianMM/actions/runs/48319431070) passed Core 238, Desktop 338, Integration 862 (all crash-recovery tests included), self-check and the release jobs.
+- **Not verified:** a real database restore on the owner's PC.
+
 ## BUG-032 On/off state saved with the files
 
 - **Branch:** `fix/bug-032-commit-enabled-state` from `eea261c`. [PR #146](https://github.com/Agent690/ObsidianMM/pull/146). Claude Code brief, finding 8.

@@ -237,6 +237,9 @@ public sealed class DeploymentCoordinator
         Revalidate(plan);
 
         var tx = _store.BeginTransaction(plan.InstallationId, plan.Kind, plan.PlanHash);
+
+        // BUG-033: transaction numbers can come back after a database restore, so this change's backups get a folder of their own.
+        var run = Guid.NewGuid();
         _journal.Append(tx, new JournalRecord
         {
             Type = DeploymentJournal.Begin,
@@ -257,7 +260,7 @@ public sealed class DeploymentCoordinator
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 EnsureGameClosed(plan.GameRoot);
-                RunStep(plan, tx, step);
+                RunStep(plan, tx, run, step);
 
                 switch (step.Action)
                 {
@@ -303,7 +306,7 @@ public sealed class DeploymentCoordinator
         return new DeploymentResult(tx, plan.FilesWritten, plan.FilesRemoved, plan.Steps.Count);
     }
 
-    private void RunStep(DeploymentPlan plan, long tx, PlannedStep step)
+    private void RunStep(DeploymentPlan plan, long tx, Guid run, PlannedStep step)
     {
         var target = SafeFiles.ResolveTarget(plan.GameRoot, plan.DeployRootRelative, step.RelativePath);
 
@@ -337,7 +340,7 @@ public sealed class DeploymentCoordinator
                 break;
 
             case StepAction.Remove:
-                var backup = BackupPathFor(tx, step.Seq);
+                var backup = BackupPathFor(tx, run, step.Seq);
                 Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
                 SafeFiles.CopyVerified(target, backup, step.ExpectedSha256!);
                 _faults.Hit(FaultPoint.AfterBackup, step.Seq);
@@ -365,7 +368,7 @@ public sealed class DeploymentCoordinator
                 if (step.ExpectedSha256 is not null)
                 {
                     // The changed copy is kept, never discarded.
-                    restoreBackup = BackupPathFor(tx, step.Seq);
+                    restoreBackup = BackupPathFor(tx, run, step.Seq);
                     Directory.CreateDirectory(Path.GetDirectoryName(restoreBackup)!);
                     SafeFiles.CopyVerified(target, restoreBackup, step.ExpectedSha256);
                     _faults.Hit(FaultPoint.AfterBackup, step.Seq);
@@ -481,7 +484,11 @@ public sealed class DeploymentCoordinator
                 continue;
             }
 
-            if (_store.GetState(tx) == TransactionState.Committed)
+            // BUG-033: after a database restore, number N may belong to a different change. The database's word counts only
+            // when it recorded the same plan; otherwise this journal is a change that database never committed.
+            // A journal without a plan hash (written before hashes were journaled) keeps the earlier behaviour.
+            var sameChange = state.Begin.PlanHash is null || _store.GetPlanHash(tx) == state.Begin.PlanHash;
+            if (sameChange && _store.GetState(tx) == TransactionState.Committed)
             {
                 if (state.Terminal != DeploymentJournal.Commit)
                 {
@@ -499,13 +506,13 @@ public sealed class DeploymentCoordinator
                 // Never replay an already finished undo, including when the game is running.
                 if (state.DamagedRecords == 0)
                 {
-                    _store.SetState(tx, TransactionState.RolledBack);
+                    SetStateIf(sameChange, tx, TransactionState.RolledBack);
                     _journal.Complete(tx);
                     rolledBack++;
                 }
                 else
                 {
-                    _store.SetState(tx, TransactionState.RecoveryBlocked);
+                    SetStateIf(sameChange, tx, TransactionState.RecoveryBlocked);
                     blocked++;
                     problems.Add($"The rollback journal for change #{tx} is damaged. Review it in Diagnostics.");
                 }
@@ -523,7 +530,7 @@ public sealed class DeploymentCoordinator
             if (issues.Count == 0)
             {
                 _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.RolledBack });
-                _store.SetState(tx, TransactionState.RolledBack);
+                SetStateIf(sameChange, tx, TransactionState.RolledBack);
                 _journal.Complete(tx);
                 rolledBack++;
             }
@@ -534,13 +541,22 @@ public sealed class DeploymentCoordinator
                     _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Blocked, Note = string.Join(" | ", issues) });
                 }
 
-                _store.SetState(tx, TransactionState.RecoveryBlocked);
+                SetStateIf(sameChange, tx, TransactionState.RecoveryBlocked);
                 blocked++;
                 problems.AddRange(issues);
             }
         }
 
         return new RecoveryReport(rolledBack, rolledForward, blocked, problems);
+    }
+
+    /// <summary>Records a recovery outcome in the database only when the database's transaction is this journal's change (BUG-033).</summary>
+    private void SetStateIf(bool sameChange, long tx, TransactionState state)
+    {
+        if (sameChange)
+        {
+            _store.SetState(tx, state);
+        }
     }
 
     private bool UndoAndClose(long tx)
@@ -902,6 +918,10 @@ public sealed class DeploymentCoordinator
     private static string TempPathFor(string target, Guid id) =>
         Path.Combine(Path.GetDirectoryName(target)!, $".omm-{id:N}.tmp");
 
-    private string BackupPathFor(long tx, int seq) =>
-        Path.Combine(_backupsDirectory, string.Create(CultureInfo.InvariantCulture, $"tx-{tx:D10}"), string.Create(CultureInfo.InvariantCulture, $"{seq:D5}.bak"));
+    /// <summary>
+    /// A backup path no other change can have, even one with the same transaction number from before a database restore
+    /// (BUG-033). Undo reads the full path from the journal, so older <c>tx-NNNNNNNNNN</c> folders stay readable.
+    /// </summary>
+    private string BackupPathFor(long tx, Guid run, int seq) =>
+        Path.Combine(_backupsDirectory, string.Create(CultureInfo.InvariantCulture, $"tx-{tx:D10}-{run:N}"), string.Create(CultureInfo.InvariantCulture, $"{seq:D5}.bak"));
 }

@@ -167,6 +167,15 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
         return command.ExecuteScalar() is string s ? FromDb(s) : null;
     }
 
+    public string? GetPlanHash(long transactionId)
+    {
+        using var connection = database.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT plan_hash FROM Transactions WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", transactionId);
+        return command.ExecuteScalar() as string;
+    }
+
     public IReadOnlyList<long> GetRunningTransactionIds()
     {
         using var connection = database.Open();
