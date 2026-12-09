@@ -596,10 +596,11 @@ public sealed partial class ModLifecycleService(
 
                     // BUG-039: show the files that will be put back, and keep them so the rebuilt plan can be checked against them.
                     (staging, var reinstallFiles) = await StageAsync(mod.ModVersionId, files, cancellationToken).ConfigureAwait(false);
-                    return Change(mod, action, coordinator.PlanUninstall(game.Target, root, ids), staging,
-                        ["After these files are removed, these files are deployed again from the verified library copy: "
-                            + string.Join(", ", reinstallFiles.Select(f => f.RelativePath).Take(20))
-                            + (reinstallFiles.Count > 20 ? $" and {reinstallFiles.Count - 20} more." : ".")]) with { Files = reinstallFiles };
+                    var putBack = string.Join(", ", reinstallFiles.Select(f => f.RelativePath).Take(20))
+                        + (reinstallFiles.Count > 20 ? $" and {reinstallFiles.Count - 20} more." : ".");
+                    var reinstall = Change(mod, action, coordinator.PlanUninstall(game.Target, root, ids), staging,
+                        ["After these files are removed, these files are deployed again from the verified library copy: " + putBack]);
+                    return reinstall with { Files = reinstallFiles };
 
                 default: // Repair
                     if (!mod.Enabled)
