@@ -813,6 +813,14 @@ public sealed class InstalledModsViewModel : ObservableObject
         foreach (var restore in plan.Restores)
         {
             PendingLines.Add(restore.ModName + (restore.WasEnabled ? " — register again and deploy from the library" : " — register again (disabled)"));
+            if (restore.WasEnabled)
+            {
+                // Exactly these files are put back: each is matched by content in the library copy, or nothing is deployed.
+                foreach (var file in restore.Files)
+                {
+                    PendingLines.Add("    Add  " + file.TargetRelativePath);
+                }
+            }
         }
 
         if (plan.VanillaAfter == true && plan.Changes.Count == 0)
