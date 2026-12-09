@@ -246,7 +246,7 @@ internal static class FrameworkLayouts
     private static Match Refuse(PackageKind kind, ClassificationStatus status, params string[] problems) =>
         new(kind, status, [], [], [], problems, []);
 
-    private static bool IsDocumentation(string path) => Documentation.Contains(Path.GetExtension(path));
+    private static bool IsDocumentation(string path) => Documentation.Contains(Path.GetExtension(path)) || DocumentationNames.IsNamedDocument(path);
 
     private static string Name(string path) => path[(path.LastIndexOf('\\') + 1)..];
 

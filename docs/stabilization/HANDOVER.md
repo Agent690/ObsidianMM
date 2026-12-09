@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-038 LICENSE and similar files
+
+- **Branch:** `fix/bug-038-license-files` from `70733e7`. [PR #145](https://github.com/Agent690/ObsidianMM/pull/145). Found while checking the owner's Nexus downloads on 5 Dec 2026.
+- **Changed:** `DocumentationNames` (Games) matches LICENSE, LICENCE, COPYING, NOTICE, README, CHANGELOG, CHANGES, AUTHORS and CREDITS without an extension by exact name. `FrameworkLayouts` and `UnrealPackageClassifier` list them as ignored and never install them. Any other file without an extension still stops the install.
+- **Effect:** the B1CSharpLoader 1.2.0 release from Nexus (which ships `LICENSE`) is recognised as the C# loader framework instead of being refused.
+- **Evidence:** before-run [48307172884](https://github.com/Agent690/ObsidianMM/actions/runs/48307172884) failed the 6 new cases (the guard passed); after-run [48308652474](https://github.com/Agent690/ObsidianMM/actions/runs/48308652474) passed Core 238, Desktop 338, Integration 856, self-check and the release jobs.
+- **Not verified:** installing the real B1CSharpLoader 1.2.0 archive in ObsidianMM on the owner's PC.
+
 ## BUG-037 Archive worker report checked against disk
 
 - **Branch:** `fix/verify-staged-files` from `3564057`. [PR #143](https://github.com/Agent690/ObsidianMM/pull/143). The owner's patch `fix1-verify-staged-files.patch`, applied unchanged and split test-first.
