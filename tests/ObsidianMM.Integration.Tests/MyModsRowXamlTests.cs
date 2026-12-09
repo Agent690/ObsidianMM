@@ -69,6 +69,19 @@ public class MyModsRowXamlTests
         Assert.Equal("{Binding DetailsRow.UninstallCommand}", (string?)uninstall.Attribute("Command"));
     }
 
+    [Fact]
+    public void The_status_strip_sits_above_the_list_and_is_read_out_when_it_changes()
+    {
+        var view = XDocument.Parse(Read("Views", "MyModsView.xaml"));
+        var strip = Assert.Single(view.Descendants(Presentation + "Border"), b => (string?)b.Attribute("Style") == "{StaticResource StatusStrip}");
+        var text = Assert.Single(strip.Descendants(Presentation + "TextBlock"));
+
+        Assert.Equal("{Binding HasStatusStrip, Converter={StaticResource BoolToVisibility}}", (string?)strip.Attribute("Visibility"));
+        Assert.Equal("{Binding StatusStripText}", (string?)text.Attribute("Text"));
+        Assert.Equal("Polite", (string?)text.Attribute("AutomationProperties.LiveSetting"));
+        Assert.True(strip.IsBefore(view.Descendants(Presentation + "ListBox").Single(l => (string?)l.Attribute(Xaml + "Name") == "ModList")));
+    }
+
     [Theory]
     [InlineData("ctl:PlanSwitch")]
     [InlineData("ctl:MenuButton")]

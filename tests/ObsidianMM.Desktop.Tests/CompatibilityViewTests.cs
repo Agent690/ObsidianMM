@@ -81,6 +81,68 @@ public class CompatibilityViewTests
         Assert.Equal("1 file is missing or changed.", vm.Installed.InstalledMods.Single(r => r.Mod.ModVersionId == 1).CompatibilityText);
     }
 
+    // Design V2 My Mods, part 2: a "Needs review" chip and a status strip.
+
+    private static ModCompatibility Problem(long id, CompatibilityLevel level) =>
+        new(id, "M" + id, [Check("needs-ue4ss", CompatibilityArea.Requirements, level, "Needs UE4SS, which is not enabled.")]);
+
+    private static ModCompatibility Fine(long id) =>
+        new(id, "M" + id, [Check("build-confirmed", CompatibilityArea.GameBuild, CompatibilityLevel.Ok, "Fine.")]);
+
+    [Fact]
+    public void Mods_with_a_warning_or_block_get_a_needs_review_chip()
+    {
+        var vm = Vm(new FakeChecker(Report(Problem(1, CompatibilityLevel.Blocked), Fine(2), Problem(3, CompatibilityLevel.Warning))),
+            Mod(1, "A"), Mod(2, "B"), Mod(3, "C"));
+
+        var chip = Assert.Single(vm.Installed.FilterOptions, o => o.Filter == InstalledModFilter.NeedsReview);
+        Assert.Equal("Needs review", chip.Label);
+        Assert.Equal(2, chip.Count);
+
+        chip.SelectCommand.Execute(null);
+
+        Assert.Equal(new[] { 1L, 3L }, vm.Installed.ShownMods.Select(r => r.Mod.ModVersionId).ToArray());
+    }
+
+    [Fact]
+    public void Without_problems_there_is_no_needs_review_chip() =>
+        Assert.DoesNotContain(Vm(new FakeChecker(Report(Fine(1), Fine(2))), Mod(1, "A"), Mod(2, "B")).Installed.FilterOptions,
+            o => o.Filter == InstalledModFilter.NeedsReview);
+
+    [Fact]
+    public void The_status_strip_says_where_things_stand()
+    {
+        var vm = Vm(new FakeChecker(Report(Problem(3, CompatibilityLevel.Blocked))), Mod(1, "A"), Mod(2, "B", enabled: false), Mod(3, "C"));
+
+        Assert.True(vm.Installed.HasStatusStrip);
+        Assert.Equal("3 mods · 2 on · 1 off · 1 needs review", vm.Installed.StatusStripText);
+    }
+
+    [Fact]
+    public void The_status_strip_counts_problems_in_plain_words()
+    {
+        var vm = Vm(new FakeChecker(Report(Problem(1, CompatibilityLevel.Warning), Problem(2, CompatibilityLevel.Blocked))), Mod(1, "A"), Mod(2, "B"));
+
+        Assert.Equal("2 mods · 2 on · 0 off · 2 need review", vm.Installed.StatusStripText);
+    }
+
+    [Fact]
+    public void One_mod_and_nothing_to_review_reads_simply()
+    {
+        var vm = Vm(new FakeChecker(Report(Fine(1))), Mod(1, "A"));
+
+        Assert.Equal("1 mod · 1 on · 0 off", vm.Installed.StatusStripText);
+    }
+
+    [Fact]
+    public void A_game_without_mods_has_no_status_strip()
+    {
+        var vm = Vm(new FakeChecker(Report()));
+
+        Assert.False(vm.Installed.HasStatusStrip);
+        Assert.Equal(string.Empty, vm.Installed.StatusStripText);
+    }
+
     [Fact]
     public void The_check_button_needs_a_checker_and_a_game()
     {
