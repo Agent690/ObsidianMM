@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-033 Reused transaction numbers
+
+- After a database restore, transaction numbers repeat (`Schema.cs:119`). Backup folders `tx-{id}` collided (`SafeFiles.cs:116` CreateNew), so an uninstall failed; `DeploymentJournal.Complete` overwrote the earlier completed journal; and `Recover` could roll an interrupted change forward because a different change with the same number had committed.
+- Fixed with per-run backup folders, non-overwriting journal completion and a plan-hash check in recovery. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-033-reused-transaction-numbers).
+
 ## BUG-032 On/off state saved with the files
 
 - Disable and Enable committed the file change, then saved the mod's on/off state in a separate call (`ModLifecycleService.cs:421-428`). A crash between them left the database saying the opposite of the game folder, and startup recovery saw a committed change and did nothing more.
