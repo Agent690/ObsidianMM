@@ -1,5 +1,19 @@
 # Handover
 
+## Design V2 My Mods, part 3: details panel
+
+- **Branch:** `design/my-mods-details`, built on `design/my-mods-status` (PR #160). [PR #161](https://github.com/Agent690/ObsidianMM/pull/161). Merge order: #158, #159, #160, #161.
+- **Changed:** the details panel follows kit screen 03, with sections in this order:
+  1. The mod's name and status line.
+  2. **Checks:** every compatibility check with what to do, or "Not checked yet. Choose Check compatibility…".
+  3. **Details:** version, status, archive and SHA-256 in the monospace style.
+  4. **In game:** "Launch the game once, then say whether this mod worked." and both answers.
+  5. **Files in the game folder,** in monospace.
+  Each section heading is a level-4 heading for screen readers. Uninstall sits in an `ActionBar` at the bottom with "Shows the plan first." All bindings and commands are unchanged; this is layout only.
+- **Evidence:** before-run [48412844627](https://github.com/Agent690/ObsidianMM/actions/runs/48412844627) failed the 5 new tests; after-run [48414441547](https://github.com/Agent690/ObsidianMM/actions/runs/48414441547) failed one of them because the test compared two separate parses (a test bug, fixed without changing what it checks); after-run [48416107645](https://github.com/Agent690/ObsidianMM/actions/runs/48416107645) passed Core 250, Desktop 373, Integration 911 and the self-check.
+- **Not verified:** the look on the owner's screen.
+- **My Mods redesign done** with this PR (rows, chips and strip, details). Next page, if the owner wants it: Overview.
+
 ## Design V2 My Mods, part 2: needs-review chip and status strip
 
 - **Branch:** `design/my-mods-status`, built on `design/my-mods-rows` (PR #159, itself on #158). [PR #160](https://github.com/Agent690/ObsidianMM/pull/160). Merge order: #158, #159, #160.
