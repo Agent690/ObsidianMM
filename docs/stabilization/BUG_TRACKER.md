@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-042 Field outlines
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-042 | Medium | Text boxes, password boxes and list boxes drew their edge with `BorderSubtleBrush`, the elevated surface colour (`ThemeService.cs:148`, `Controls.xaml:398,442,590`), so the edge did not show on raised panels and was faint elsewhere in all nine themes. WCAG 2.2 SC 1.4.11 asks for 3:1. Found while checking the V2 design kit. | Fixed in PR #157 (`ThemeTokens.ControlBorder`, `ControlBorderBrush`; after-run 48389009264) |
+
 ## BUG-040 and BUG-041 (from AUDIT-01)
 
 | ID | Sev. | Finding | Status |

@@ -1,5 +1,14 @@
 # Test matrix
 
+## BUG-042 Field outlines
+
+| Test | Project | Before-run 48387495148 | After-run 48389009264 |
+|---|---|---|---|
+| `ThemeCatalogTests.Every_theme_outlines_input_fields_with_ui_contrast_on_every_surface` (9 themes) | Core | Failed (9) | Passed, 3.01:1 (neon) to 3.18:1 (phantom) |
+| `PrimaryActionBrushTests.Every_theme_dictionary_has_the_field_outline_brush` (9 themes) | Desktop | Failed (9) | Passed |
+| `ControlLibraryXamlTests.Input_fields_are_outlined_with_the_control_border` (text box, password box) | Integration | Failed (2) | Passed |
+| `ControlLibraryXamlTests.Combo_boxes_are_outlined_with_the_control_border` | Integration | Failed | Passed |
+
 ## Design V2 step 1: Violet Unified theme
 
 | Test | Project | Before-run 48377756610 | After-run 48379546374 |
