@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-032 follow-up: Uninstall, Reinstall and undo uninstall
+
+- **Branch:** `fix/bug-032-uninstall-reinstall-commit` from `main` after #152. [PR #153](https://github.com/Agent690/ObsidianMM/pull/153).
+- **Changed:** Uninstall's file removal, both commits of a Reinstall, and the deployment of an undone uninstall pass the on/off state to the same database commit as the files (`EnabledChange`), as Enable and Disable do since BUG-032; the separate `SetEnabled` calls after them are gone. Because the removal now saves the mod as off first, the uninstall snapshot keeps the state from before the uninstall (`WasEnabled = change.Mod.Enabled`), so Undo still deploys a mod that was on.
+- **Evidence:** before-run [48359855954](https://github.com/Agent690/ObsidianMM/actions/runs/48359855954) failed the 4 new tests; after-run [48361338333](https://github.com/Agent690/ObsidianMM/actions/runs/48361338333) passed them but broke undo of an uninstall in 3 existing tests (the snapshot took the new "off" state), fixed in the next commit; after-run [48362885749](https://github.com/Agent690/ObsidianMM/actions/runs/48362885749) passed Core 238, Desktop 344, Integration 874 and the self-check.
+- **Not in this PR:** the version-switch rollback (`ModLifecycleService`, `DeployFromLibraryAsync(..., rollback: true)` followed by `SetEnabled`) still saves the on/off state separately. It needs a crash test inside a failed switch first.
+
 ## Undo uninstall preview (follow-up to BUG-039)
 
 - **Branch:** `fix/undo-uninstall-plan-check` from `a6c2fd3`. [PR #152](https://github.com/Agent690/ObsidianMM/pull/152).

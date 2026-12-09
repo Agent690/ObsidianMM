@@ -1,5 +1,15 @@
 # Test matrix
 
+## BUG-032 follow-up: Uninstall, Reinstall and undo uninstall
+
+| Test | Project | Before-run 48359855954 | After-run 48362885749 |
+|---|---|---|---|
+| `LifecycleTests.A_crash_right_after_uninstalling_never_leaves_the_mod_on_with_its_files_gone` | Integration | Failed | Passed |
+| `LifecycleTests.A_crash_while_reinstalling_after_the_removal_leaves_the_mod_off` | Integration | Failed | Passed |
+| `LifecycleTests.A_crash_right_after_reinstalling_leaves_the_mod_on_with_its_files_in_place` | Integration | Failed | Passed |
+| `LifecycleTests.A_crash_right_after_undoing_an_uninstall_leaves_the_mod_on_with_its_files_in_place` | Integration | Failed | Passed |
+| `WukongWorkflowTests`, `StellarBladeTests` full workflows; `FrameworkTests.Uninstalling_a_framework_removes_only_its_own_files_and_undo_puts_it_back` (existing) | Integration | Passed | Failed in 48361338333 (regression, fixed), Passed |
+
 ## Undo uninstall preview (follow-up to BUG-039)
 
 | Test | Project | Before-run 48352540362 | After-run 48354960643 |
