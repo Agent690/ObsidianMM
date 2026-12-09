@@ -273,8 +273,8 @@
               </ListBox.ItemsPanel>
               <ListBox.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:InstalledModRow}">
-                  <Border Margin="{DynamicResource RowMargin}" Padding="{DynamicResource RowPadding}" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
-                    <!-- Right-click: the same actions as the buttons, plus Details. Each still shows its plan first. -->
+                  <Border x:Name="RowCard" Margin="{DynamicResource RowMargin}" Padding="{DynamicResource RowPadding}" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
+                    <!-- Right-click or the ⋯ button: every action of the row, plus Details. Each still shows its plan first. -->
                     <Border.ContextMenu>
                       <ContextMenu Style="{StaticResource DarkContextMenu}">
                         <MenuItem Header="Details" Command="{Binding ShowDetailsCommand}" FontWeight="SemiBold" />
@@ -299,20 +299,19 @@
                         <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource DangerMenuItem}" />
                       </ContextMenu>
                     </Border.ContextMenu>
+                    <!-- Design V2 row: select, the on/off switch (prepares the plan), name and status in words, at most one
+                         action that fits, and ⋯ for the rest. -->
                     <DockPanel>
                       <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                                 AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                      <ctl:PlanSwitch DockPanel.Dock="Left" Command="{Binding ToggleCommand}" IsOn="{Binding IsEnabled}" Margin="0,0,12,0"
+                                      AutomationProperties.Name="{Binding SwitchName}" ToolTip="{Binding SwitchName}" />
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="Switch to this version" Command="{Binding SwitchCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
-                                Visibility="{Binding CanSwitch, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Get update" Command="{Binding GetUpdateCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
-                                Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource SubtleButton}" MinWidth="80" Margin="4,0,0,0" />
-                        <Button Content="Repair" Command="{Binding RepairCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
-                                Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Reinstall" Command="{Binding ReinstallCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
-                                Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Uninstall" Command="{Binding UninstallCommand}" Style="{StaticResource DangerButton}" Margin="4,0,0,0" />
+                        <Button Content="{Binding RowActionText}" Command="{Binding RowActionCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                AutomationProperties.Name="{Binding RowActionName}"
+                                Visibility="{Binding HasRowAction, Converter={StaticResource BoolToVisibility}}" />
+                        <ctl:MenuButton Menu="{Binding ContextMenu, ElementName=RowCard}" Margin="4,0,0,0"
+                                        AutomationProperties.Name="{Binding MoreActionsName}" />
                       </StackPanel>
                       <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
@@ -324,17 +323,6 @@
                                           VerticalAlignment="Center" Visibility="{Binding HasCompatibilityLevel, Converter={StaticResource BoolToVisibility}}" />
                           <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
-                        <WrapPanel Margin="0,2,0,0">
-                          <Button Content="Details" Command="{Binding ShowDetailsCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
-                                  AutomationProperties.Name="{Binding Name, StringFormat=Details of {0}}" />
-                          <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0" />
-                          <Button Content="It works in game" Command="{Binding WorksCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
-                                  Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
-                          <Button Content="Doesn't work in game" Command="{Binding BrokenCommand}" Style="{StaticResource LinkButton}" Margin="0,0,12,0"
-                                  Visibility="{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}" />
-                          <Button Content="Mod page" Command="{Binding OpenPageCommand}" Style="{StaticResource LinkButton}"
-                                  Visibility="{Binding HasPage, Converter={StaticResource BoolToVisibility}}" />
-                        </WrapPanel>
                       </StackPanel>
                     </DockPanel>
                   </Border>
@@ -419,6 +407,11 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </StackPanel>
+                <DockPanel Margin="0,12,0,0" LastChildFill="False">
+                  <Button DockPanel.Dock="Right" Content="Uninstall" Command="{Binding DetailsRow.UninstallCommand}" Style="{StaticResource DangerButton}"
+                          AutomationProperties.Name="{Binding DetailsRow.Name, StringFormat=Uninstall {0}}" />
+                  <TextBlock Text="Shows the plan first. The archive stays in your library." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                </DockPanel>
               </StackPanel>
             </Border>
 
