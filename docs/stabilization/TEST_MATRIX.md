@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-039 Reinstall preview
+
+| Test | Project | Before-run 48323637197 | After-run 48326738931 |
+|---|---|---|---|
+| `LifecycleTests.The_reinstall_preview_lists_the_files_it_will_put_back` | Integration | Failed | Passed |
+| `LifecycleTests.Reinstall_puts_back_only_what_the_preview_showed` | Integration | Failed | Passed |
+| `LifecycleTests.Reinstall_still_works_when_nothing_changed_since_the_preview` | Integration | Passed (guard) | Passed |
+
 ## BUG-033 Reused transaction numbers
 
 | Test | Project | Before-run 48317764661 | After-run 48319431070 |

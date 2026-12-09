@@ -448,7 +448,7 @@ public sealed partial class ModLifecycleService(
                 mods.SetEnabled(game.InstallationId, id, false);
                 try
                 {
-                    await DeployFromLibraryAsync(game, id, mods.GetFiles(id), cancellationToken).ConfigureAwait(false);
+                    await DeployFromLibraryAsync(game, id, mods.GetFiles(id), cancellationToken, shown: change.Files).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (IsExpected(ex))
                 {
@@ -494,8 +494,9 @@ public sealed partial class ModLifecycleService(
         return (registration.ModVersionId, "Installed again from the library copy.");
     }
 
+    /// <param name="shown">The files the preview showed (BUG-039). When given, the plan built now must put back exactly those.</param>
     private async Task DeployFromLibraryAsync(LifecycleGame game, long versionId, IReadOnlyList<ModFileRecord> files, CancellationToken cancellationToken,
-        bool rollback = false)
+        bool rollback = false, IReadOnlyList<DeploymentFile>? shown = null)
     {
         RequireVerified(game);
         var (staging, deployment) = await StageAsync(versionId, files, cancellationToken).ConfigureAwait(false);
@@ -507,6 +508,11 @@ public sealed partial class ModLifecycleService(
             }
 
             var plan = coordinator.PlanInstall(game.Target, Root(game, files), deployment);
+            if (shown is not null && DifferenceFromFiles(shown, plan) is { } difference)
+            {
+                throw new PreviewMismatchException($"Nothing was put back because it no longer matches what you reviewed: {difference}. Review the mod and enable it again.");
+            }
+
             coordinator.Execute(plan, cancellationToken);
         }
         finally
@@ -583,10 +589,18 @@ public sealed partial class ModLifecycleService(
                         null, ["The archive stays in the library, so this can be undone."]);
 
                 case LifecycleAction.Reinstall:
-                    return mod.Enabled
-                        ? Change(mod, action, coordinator.PlanUninstall(game.Target, root, ids), null,
-                            ["After these files are removed, they are deployed again from the verified library copy."])
-                        : Refused(mod, action, "Reinstall needs an enabled mod. Enable it instead.");
+                    if (!mod.Enabled)
+                    {
+                        return Refused(mod, action, "Reinstall needs an enabled mod. Enable it instead.");
+                    }
+
+                    // BUG-039: show the files that will be put back, and keep them so the rebuilt plan can be checked against them.
+                    (staging, var reinstallFiles) = await StageAsync(mod.ModVersionId, files, cancellationToken).ConfigureAwait(false);
+                    var putBack = string.Join(", ", reinstallFiles.Select(f => f.RelativePath).Take(20))
+                        + (reinstallFiles.Count > 20 ? $" and {reinstallFiles.Count - 20} more." : ".");
+                    var reinstall = Change(mod, action, coordinator.PlanUninstall(game.Target, root, ids), staging,
+                        ["After these files are removed, these files are deployed again from the verified library copy: " + putBack]);
+                    return reinstall with { Files = reinstallFiles };
 
                 default: // Repair
                     if (!mod.Enabled)

@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-039 Reinstall preview
+
+- Reinstall's preview showed only the removal (`ModLifecycleService.cs:592-596`); after the removal a new install plan was built and run (`:510`) without being compared with anything the user saw.
+- Fixed: the preview lists the files to put back, and the rebuilt plan must match them. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-039-reinstall-preview).
+
 ## BUG-033 Reused transaction numbers
 
 - After a database restore, transaction numbers repeat (`Schema.cs:119`). Backup folders `tx-{id}` collided (`SafeFiles.cs:116` CreateNew), so an uninstall failed; `DeploymentJournal.Complete` overwrote the earlier completed journal; and `Recover` could roll an interrupted change forward because a different change with the same number had committed.
