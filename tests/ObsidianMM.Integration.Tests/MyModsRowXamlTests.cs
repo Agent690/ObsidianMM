@@ -136,10 +136,11 @@ public class MyModsRowXamlTests
     [Fact]
     public void Uninstall_sits_in_an_action_bar_at_the_bottom_of_the_details()
     {
-        var bar = Assert.Single(DetailsPanel().Descendants(Presentation + "Border"), b => (string?)b.Attribute("Style") == "{StaticResource ActionBar}");
+        var panel = DetailsPanel();
+        var bar = Assert.Single(panel.Descendants(Presentation + "Border"), b => (string?)b.Attribute("Style") == "{StaticResource ActionBar}");
 
         Assert.Contains(bar.Descendants(Presentation + "Button"), b => (string?)b.Attribute("Content") == "Uninstall");
-        Assert.Same(bar, DetailsPanel().Descendants(Presentation + "Border").Last(b => b.Attribute("Style") is not null));
+        Assert.Same(bar, panel.Descendants(Presentation + "Border").Last(b => b.Attribute("Style") is not null));
     }
 
     [Theory]
