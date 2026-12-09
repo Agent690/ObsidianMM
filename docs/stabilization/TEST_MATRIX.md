@@ -1,5 +1,12 @@
 # Test matrix
 
+## Undo uninstall preview (follow-up to BUG-039)
+
+| Test | Project | Before-run 48352540362 | After-run 48354960643 |
+|---|---|---|---|
+| `LifecycleFlowTests.Undo_uninstall_preview_lists_the_files_it_will_put_back` | Desktop | Failed | Passed |
+| `LifecycleTests.Undo_uninstall_registers_and_deploys_the_mod_again_from_the_library` (existing) | Integration | Passed | Passed |
+
 ## BUG-041 Pipe held open by a stalled sender
 
 | Test | Project | Before-run 48346162826 | After-run 48347781456 |
