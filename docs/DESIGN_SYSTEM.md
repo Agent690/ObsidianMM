@@ -31,6 +31,8 @@ Stable palette IDs; columns: canvas, panel, primary accent, secondary accent (no
 
 Obsidian Pro uses gold `#F5B82E` for primary actions with dark text `#0B1117`. Cyan remains the selection and focus accent.
 
+Text boxes, password boxes and list boxes are outlined with `ControlBorderBrush`, derived per theme to reach 3:1 on every surface (WCAG 2.2 SC 1.4.11, BUG-042). Decorative edges keep `BorderSubtleBrush`.
+
 Violet Unified comes from the ObsidianMM V2 Violet Unified design kit (`06_Design_Tokens/tokens.json`). Primary actions are solid `#9370F5` with dark text `#0C0D15` (5.42:1, hover 7.23:1); the lighter violet `#B9A1FF` is the accent and focus colour. Measured in CI run 48379546374.
 
 Use shared templates and DynamicResource semantic brushes; atomic palette replacement, live preview/apply/cancel/reset, persisted global and optional per-game preference, adjustable glow and reduced effects. Text colors must be contrast-tested independently of accents. No licensed game art without permission. Sidebar 220–260 DIP, top 56–64, right rail 280–340 collapsible; adapt before clipping. Simple/Advanced/Expert are progressive disclosure, not separate apps. Ctrl+K command palette, global search, quick game switch, details pane, saved filters, density, context menus, task history and notification center. Security settings inside Settings; Mod Doctor inside Diagnostics. Never expose unsupported actions. All destructive actions show exact consequences; mandatory safety controls locked.

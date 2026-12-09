@@ -139,6 +139,7 @@ public sealed class ThemeService : IThemeApplier
         Add("PrimaryAction", tokens.PrimaryAction);
         Add("PrimaryActionHover", tokens.PrimaryActionHover);
         Add("OnPrimaryAction", tokens.OnPrimaryAction);
+        Add("ControlBorder", tokens.ControlBorder);
 
         // Panels and the palette backdrop are solid colours, never see-through, so text on them is drawn sharply
         // and nothing behind shows through it (D-023). With effects on, glass is the colour that 80 % panel over the

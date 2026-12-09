@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-042 Field outlines
+
+- **Branch:** `fix/field-border-contrast` from `7581e69`. [PR #157](https://github.com/Agent690/ObsidianMM/pull/157). Design V2 step 2, found in step 1 (PR #156).
+- **Changed:** new `ThemeTokens.ControlBorder`: the elevated surface colour lightened only until it reaches 3:1 on every surface (`ThemePalette.LightenUntil`, now internal). `ThemeService` adds `ControlBorderBrush`; `InputTextBox`, `InputPasswordBox` and the implicit `ComboBox` style use it. Panels, chips and other decorative edges keep `BorderSubtleBrush`.
+- **Evidence:** before-run [48387495148](https://github.com/Agent690/ObsidianMM/actions/runs/48387495148) failed all 21 new cases; after-run [48389009264](https://github.com/Agent690/ObsidianMM/actions/runs/48389009264) passed Core 250, Desktop 358, Integration 877 and the self-check. Measured outlines: 3.01:1 (Neon Protocol) to 3.18:1 (Phantom Blood).
+- **Not verified:** the look on the owner's screen. Checkboxes already use `TextSecondaryBrush` (above 4.5:1) and were not changed.
+
 ## Design V2 step 1: Violet Unified theme
 
 - **Branch:** `design/violet-unified-theme` from `2a179c3`. [PR #156](https://github.com/Agent690/ObsidianMM/pull/156). Started on the owner's instruction (2026-12-10) to apply the ObsidianMM V2 Violet Unified design kit, following the kit's own order: theme first, then shared styles, then one page per PR.

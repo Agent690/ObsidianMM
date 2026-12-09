@@ -45,6 +45,19 @@ public class ControlLibraryXamlTests
         Assert.Equal(targetType, (string?)KeyedStyle(key).Attribute("TargetType"));
 
     [Theory]
+    [InlineData("InputTextBox")]
+    [InlineData("InputPasswordBox")]
+    public void Input_fields_are_outlined_with_the_control_border(string key) =>
+        Assert.Equal("{DynamicResource ControlBorderBrush}", BorderBrushSetter(KeyedStyle(key)));
+
+    [Fact]
+    public void Combo_boxes_are_outlined_with_the_control_border() =>
+        Assert.Equal("{DynamicResource ControlBorderBrush}", BorderBrushSetter(ImplicitStyle("ComboBox")));
+
+    private static string? BorderBrushSetter(XElement style) =>
+        (string?)style.Elements(Presentation + "Setter").SingleOrDefault(s => (string?)s.Attribute("Property") == "BorderBrush")?.Attribute("Value");
+
+    [Theory]
     [InlineData("CheckBox")]
     [InlineData("ProgressBar")]
     [InlineData("ctl:SplitButton")]

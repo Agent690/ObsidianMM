@@ -59,4 +59,18 @@ public class PrimaryActionBrushTests
         Assert.NotEqual(primary.Color, Assert.IsType<SolidColorBrush>(dict["PrimaryActionHoverBrush"]).Color);
         Assert.NotEqual(primary.Color, focus.Color); // the focus ring stays visible around a focused primary button
     }
+
+    [Theory]
+    [MemberData(nameof(AllThemeIds))]
+    public void Every_theme_dictionary_has_the_field_outline_brush(string themeId)
+    {
+        var tokens = ThemeCatalog.Find(themeId)!.Derive();
+        var dict = ThemeService.BuildDictionary(tokens, AppearanceSettings.Default with { ThemeId = themeId });
+
+        var brush = Assert.IsType<SolidColorBrush>(dict["ControlBorderBrush"]);
+        Assert.Equal(Color.FromRgb(tokens.ControlBorder.R, tokens.ControlBorder.G, tokens.ControlBorder.B), brush.Color);
+        Assert.True(brush.IsFrozen);
+    }
+
+    public static TheoryData<string> AllThemeIds => new(ThemeCatalog.All.Select(t => t.Id));
 }
