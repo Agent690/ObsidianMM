@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace ObsidianMM.Integration.Tests;
@@ -7,7 +8,7 @@ namespace ObsidianMM.Integration.Tests;
 /// with its states (hover, pressed, focus, disabled, selected, error where they apply), the views use the named styles,
 /// and the screenshot harness draws a gallery of them. Reads the XAML sources.
 /// </summary>
-public class ControlLibraryXamlTests
+public partial class ControlLibraryXamlTests
 {
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -41,6 +42,20 @@ public class ControlLibraryXamlTests
     [InlineData("RequiredBadge", "ContentControl")]
     [InlineData("SegmentedControl", "ListBox")]
     [InlineData("SegmentedItem", "ListBoxItem")]
+    [InlineData("StatusStrip", "Border")] // Design V2 shared patterns (Violet Unified kit, Themes/Patterns.xaml)
+    [InlineData("ActionBar", "Border")]
+    [InlineData("StatTile", "Border")]
+    [InlineData("StatNumberText", "TextBlock")]
+    [InlineData("TableHeaderRow", "Border")]
+    [InlineData("TableRow", "Border")]
+    [InlineData("TableHeaderText", "TextBlock")]
+    [InlineData("MonoText", "TextBlock")]
+    [InlineData("KeyCap", "Border")]
+    [InlineData("StepDot", "Border")]
+    [InlineData("StepDotDone", "Border")]
+    [InlineData("StepDotCurrent", "Border")]
+    [InlineData("StepDotFailed", "Border")]
+    [InlineData("GroupLabelText", "TextBlock")]
     public void Each_named_control_exists(string key, string targetType) =>
         Assert.Equal(targetType, (string?)KeyedStyle(key).Attribute("TargetType"));
 
@@ -53,6 +68,52 @@ public class ControlLibraryXamlTests
     [Fact]
     public void Combo_boxes_are_outlined_with_the_control_border() =>
         Assert.Equal("{DynamicResource ControlBorderBrush}", BorderBrushSetter(ImplicitStyle("ComboBox")));
+
+    [Fact]
+    public void The_action_bar_and_current_step_use_the_forward_action_colours()
+    {
+        // One forward action per screen: the action bar is outlined like a control, and the current step of a stepper
+        // is filled like the primary button, so both read as "the way forward" in every theme.
+        Assert.Equal("{DynamicResource ControlBorderBrush}", BorderBrushSetter(KeyedStyle("ActionBar")));
+        Assert.Equal("{DynamicResource PrimaryActionBrush}", Setter(KeyedStyle("StepDotCurrent"), "Background"));
+        Assert.Equal("{DynamicResource ErrorBrush}", BorderBrushSetter(KeyedStyle("StepDotFailed")));
+    }
+
+    [Fact]
+    public void Every_brush_the_control_library_uses_exists_in_every_theme()
+    {
+        // A misspelt DynamicResource fails silently at run time (the control just draws nothing), so check the names.
+        var service = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "ObsidianMM.Desktop", "Themes", "ThemeService.cs"));
+        var built = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match m in ThemeAddCalls().Matches(service))
+        {
+            built.Add(m.Groups["n"].Value + "Brush");
+        }
+
+        foreach (Match m in ThemeDictionaryBrushes().Matches(service))
+        {
+            built.Add(m.Groups["n"].Value);
+        }
+
+        var used = DynamicBrushes().Matches(Read("Themes", "Controls.xaml"))
+            .Select(m => m.Groups["n"].Value).Distinct().ToList();
+        var missing = used.Where(n => !built.Contains(n)).ToList();
+
+        Assert.NotEmpty(used);
+        Assert.True(missing.Count == 0, "Not defined by ThemeService: " + string.Join(", ", missing));
+    }
+
+    [GeneratedRegex("Add\\(\"(?<n>[A-Za-z]+)\"")]
+    private static partial Regex ThemeAddCalls();
+
+    [GeneratedRegex("dict\\[\"(?<n>[A-Za-z]+Brush)\"\\]")]
+    private static partial Regex ThemeDictionaryBrushes();
+
+    [GeneratedRegex("\\{DynamicResource (?<n>[A-Za-z]+Brush)\\}")]
+    private static partial Regex DynamicBrushes();
+
+    private static string? Setter(XElement style, string property) =>
+        (string?)style.Elements(Presentation + "Setter").SingleOrDefault(s => (string?)s.Attribute("Property") == property)?.Attribute("Value");
 
     private static string? BorderBrushSetter(XElement style) =>
         (string?)style.Elements(Presentation + "Setter").SingleOrDefault(s => (string?)s.Attribute("Property") == "BorderBrush")?.Attribute("Value");
@@ -248,6 +309,12 @@ public class ControlLibraryXamlTests
     [InlineData("ProgressBar")]
     [InlineData("CheckBox")]
     [InlineData("InputTextBox")]
+    [InlineData("StatusStrip")]
+    [InlineData("ActionBar")]
+    [InlineData("StatTile")]
+    [InlineData("TableHeaderRow")]
+    [InlineData("KeyCap")]
+    [InlineData("StepDotCurrent")]
     public void The_screenshot_gallery_shows_every_control(string control) =>
         Assert.Contains(control.StartsWith("ctl:", StringComparison.Ordinal) ? "<" + control : control,
             Read("Harness", "ControlGallery.xaml"), StringComparison.Ordinal);
