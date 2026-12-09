@@ -13,6 +13,13 @@ public sealed class GamesViewModelTests : IDisposable
 
     public void Dispose()
     {
+        // Junctions made by the BUG-040 tests are removed first, so the recursive delete never meets one.
+        var link = Path.Combine(_root, "Link");
+        if (Directory.Exists(link))
+        {
+            Directory.Delete(link);
+        }
+
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);
