@@ -60,7 +60,7 @@ public sealed class UnrealPackageClassifier : IPackageClassifier
             {
                 code.Add(file);
             }
-            else if (Documentation.Contains(ext))
+            else if (Documentation.Contains(ext) || DocumentationNames.IsNamedDocument(file.RelativePath))
             {
                 ignored.Add(file.RelativePath);
             }
