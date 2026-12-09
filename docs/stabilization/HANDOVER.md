@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-040 One game folder added twice
+
+- **Branch:** `fix/bug-040-same-folder-twice` from `cf1e565`, with `audit/edge-inputs` merged in (PR #149, where BUG-040 was found). [PR #150](https://github.com/Agent690/ObsidianMM/pull/150).
+- **Changed:** new `FolderIdentity.IsSameFolder` (`src/ObsidianMM.Games/FolderIdentity.cs`) compares the volume serial number and file id on Windows, so 8.3 short names, `subst` drives and junctions on the way resolve to one folder; missing folders fall back to comparing full paths. `GamesViewModel.Add` and `ConfirmMove` check every stored installation first and say which one already uses the folder. Stored paths keep the spelling the user chose. `ObsidianMM.Games` now allows unsafe blocks for the `LibraryImport` generator, as `ObsidianMM.Deployment` already does.
+- **Evidence:** before-run [48337603945](https://github.com/Agent690/ObsidianMM/actions/runs/48337603945) failed the 3 new junction tests; after-run [48339483179](https://github.com/Agent690/ObsidianMM/actions/runs/48339483179) passed them but failed the 2 view-model tests' clean-up (the recursive delete met the junction), fixed in the next commit; after-run [48341379597](https://github.com/Agent690/ObsidianMM/actions/runs/48341379597) passed Core 238, Desktop 340, Integration 870 and the self-check.
+- **Not verified:** the 8.3 case (short names are off on the CI volume, so the test returns early) and `subst` drives (not tested, because it would change a machine-wide drive mapping). Both go through the same file-id check as the junction case.
+
 ## AUDIT-01 Edge inputs
 
 - **Branch:** `audit/edge-inputs` from `cf1e565`. Documents only. Last item of the Claude Code fix brief.

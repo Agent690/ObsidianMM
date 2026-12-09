@@ -1,5 +1,17 @@
 # Test matrix
 
+## BUG-040 One game folder added twice
+
+| Test | Project | Before-run 48337603945 | After-run 48341379597 |
+|---|---|---|---|
+| `FolderIdentityTests.A_junction_on_the_way_names_the_same_folder` | Integration | Failed | Passed |
+| `FolderIdentityTests.A_short_8dot3_name_names_the_same_folder` | Integration | Passed (short names off on the CI volume; **not verified**) | Passed (same) |
+| `FolderIdentityTests.Same_spelling_and_letter_case_are_the_same_folder` | Integration | Passed (guard) | Passed |
+| `FolderIdentityTests.Different_folders_are_not_the_same` | Integration | Passed (guard) | Passed |
+| `FolderIdentityTests.Missing_folders_fall_back_to_comparing_paths` | Integration | Passed (guard) | Passed |
+| `GamesViewModelTests.Same_folder_through_a_junction_is_not_added_twice` | Desktop | Failed | Passed |
+| `GamesViewModelTests.A_move_onto_a_folder_another_installation_uses_is_refused` | Desktop | Failed | Passed |
+
 ## BUG-039 Reinstall preview
 
 | Test | Project | Before-run 48323637197 | After-run 48326738931 |
