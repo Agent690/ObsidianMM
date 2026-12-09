@@ -1,5 +1,12 @@
 # Handover
 
+## AUDIT-01 Edge inputs
+
+- **Branch:** `audit/edge-inputs` from `cf1e565`. Documents only. Last item of the Claude Code fix brief.
+- **Result:** archive names, archive links (zip), archive size and shape, the worker report, junctions inside the game folder, the named pipe and nxm:// links hold, each with code and test evidence in [SECURITY_AUDIT.md section 11](SECURITY_AUDIT.md#11-edge-inputs-audit-01-2026-12-09).
+- **Findings:** BUG-040 (Medium, one game folder registered twice) and BUG-041 (Low, pipe can be held open by a same-user process). Both open.
+- **Not verified:** RAR and 7z link entries have no test; a link that reached disk is still refused by `StagedFolderVerifier`.
+
 ## BUG-039 Reinstall preview
 
 - **Branch:** `fix/bug-039-rebuilt-plan-check` from `84c2f49`. [PR #148](https://github.com/Agent690/ObsidianMM/pull/148). Claude Code brief, finding 6.
