@@ -5,7 +5,7 @@
 | ID | Sev. | Finding | Status |
 |---|---|---|---|
 | BUG-040 | Medium | One game folder can be registered as two installations through an 8.3 short name, a `subst` drive or a junction (`InstallValidator.cs:31`, `Schema.cs:38`). Each gets its own lock and ownership table. See [SECURITY_AUDIT.md](SECURITY_AUDIT.md#11-edge-inputs-audit-01-2026-12-09), A1. | Fixed in PR #150 (`FolderIdentityTests`, `GamesViewModelTests`; after-run 48341379597) |
-| BUG-041 | Low | A process running as the same user can hold the single-instance pipe open with no time limit, blocking link hand-over until restart (`SingleInstance.cs:53`). A2 in the same section. | Open |
+| BUG-041 | Low | A process running as the same user can hold the single-instance pipe open with no time limit, blocking link hand-over until restart (`SingleInstance.cs:53`). A2 in the same section. | Fixed in PR #151 (`SingleInstanceTests`; after-run 48347781456) |
 
 ## BUG-039 Reinstall preview
 

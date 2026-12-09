@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-041 Pipe held open by a stalled sender
+
+| Test | Project | Before-run 48346162826 | After-run 48347781456 |
+|---|---|---|---|
+| `SingleInstanceTests.A_sender_that_never_finishes_does_not_block_the_next_one` | Desktop | Failed | Passed |
+| `SingleInstanceTests.Part_of_a_message_from_a_stalled_sender_is_not_delivered` | Desktop | Failed | Passed |
+| `SingleInstanceTests.A_message_is_delivered` | Desktop | Passed (guard) | Passed |
+
 ## BUG-040 One game folder added twice
 
 | Test | Project | Before-run 48337603945 | After-run 48341379597 |
