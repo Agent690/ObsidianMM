@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-041 Pipe held open by a stalled sender
+
+- **Branch:** `fix/bug-041-pipe-read-timeout` from `b162264`. [PR #151](https://github.com/Agent690/ObsidianMM/pull/151). Last finding from AUDIT-01.
+- **Changed:** `SingleInstance.Listen` gives each connection 2 seconds to send and close (a linked token with `CancelAfter`). A sender that runs out of time is dropped with whatever it sent, and the listener waits for the next one. An internal constructor (pipe name, read limit) and `TrySend(pipeName, message)` let tests use their own pipe; the app still uses the per-user pipe name.
+- **Evidence:** before-run [48346162826](https://github.com/Agent690/ObsidianMM/actions/runs/48346162826) failed the 2 stalled-sender tests (the guard passed); after-run [48347781456](https://github.com/Agent690/ObsidianMM/actions/runs/48347781456) passed Core 238, Desktop 343, Integration 870 and the self-check.
+- **Not verified:** a real second launch handing a link over on the owner's PC; the tests use the same pipe code with a test pipe name.
+
 ## BUG-040 One game folder added twice
 
 - **Branch:** `fix/bug-040-same-folder-twice` from `cf1e565`, with `audit/edge-inputs` merged in (PR #149, where BUG-040 was found). [PR #150](https://github.com/Agent690/ObsidianMM/pull/150).

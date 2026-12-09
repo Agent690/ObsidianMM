@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- Another program can no longer stop Nexus links from reaching an open ObsidianMM by connecting to it and never finishing.
 - A game folder that is already added can no longer be added a second time under another spelling, such as a short name or a path through a junction.
 - Reinstall now lists the files it will put back before you apply it, and puts back nothing if that no longer matches what you reviewed.
 - After ObsidianMM restores its database from a backup, uninstalling a mod no longer fails, earlier change logs are kept, and an interrupted change is undone instead of being mistaken for a different, finished one.
