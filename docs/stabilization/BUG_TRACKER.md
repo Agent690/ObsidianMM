@@ -1,5 +1,12 @@
 # Bug tracker (stabilization)
 
+## BUG-040 and BUG-041 (from AUDIT-01)
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-040 | Medium | One game folder can be registered as two installations through an 8.3 short name, a `subst` drive or a junction (`InstallValidator.cs:31`, `Schema.cs:38`). Each gets its own lock and ownership table. See [SECURITY_AUDIT.md](SECURITY_AUDIT.md#11-edge-inputs-audit-01-2026-12-09), A1. | Open |
+| BUG-041 | Low | A process running as the same user can hold the single-instance pipe open with no time limit, blocking link hand-over until restart (`SingleInstance.cs:53`). A2 in the same section. | Open |
+
 ## BUG-039 Reinstall preview
 
 - Reinstall's preview showed only the removal (`ModLifecycleService.cs:592-596`); after the removal a new install plan was built and run (`:510`) without being compared with anything the user saw.
