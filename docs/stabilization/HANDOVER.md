@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-039 Reinstall preview
+
+- **Branch:** `fix/bug-039-rebuilt-plan-check` from `84c2f49`. [PR #148](https://github.com/Agent690/ObsidianMM/pull/148). Claude Code brief, finding 6.
+- **Changed:** the Reinstall preview stages the library copy, lists the files it will put back in a note and keeps them in `ModChange.Files`. After the removal, `DeployFromLibraryAsync` compares the rebuilt install plan with them (`DifferenceFromFiles`, as for version switches); on a difference nothing is put back, the mod stays disabled and the message says to review it again. Switch rollback stays exempt.
+- **Evidence:** before-run [48323637197](https://github.com/Agent690/ObsidianMM/actions/runs/48323637197) failed the 2 new tests (the guard passed); after-run 48325104327 failed only on `dotnet format` (a long line, split in the next commit); after-run [48326738931](https://github.com/Agent690/ObsidianMM/actions/runs/48326738931) passed Core 238, Desktop 338, Integration 865, self-check and the release jobs.
+- **Not in this PR:** undo of an uninstall re-registers the mod and deploys from its snapshot without the same check; its preview already lists the snapshot's files.
+
 ## BUG-033 Reused transaction numbers
 
 - **Branch:** `fix/bug-033-unique-tx-artifacts` from `7d97104`. [PR #147](https://github.com/Agent690/ObsidianMM/pull/147). Claude Code brief, finding 9.
