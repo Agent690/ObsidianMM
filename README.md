@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> **Pre-alpha.** Owner diagnostics record installation and lifecycle operations on a real Black Myth: Wukong installation. Confirmation that a mod loads in game and full Windows release validation are pending. [Smoke test](docs/guides/SMOKE_TEST_WUKONG.md) · [Release checklist](docs/stabilization/RELEASE_CHECKLIST.md)
+> **Pre-alpha.** Owner diagnostics record installation and lifecycle operations on a real Black Myth: Wukong installation. Confirmation that a mod loads in game and full Windows release validation are pending. The only published build (pre-alpha build 1, 2 December 2026) does not include the December fixes listed in the [changelog](CHANGELOG.md). [Smoke test](docs/guides/SMOKE_TEST_WUKONG.md) · [Release checklist](docs/stabilization/RELEASE_CHECKLIST.md)
 
 ## Contents
 
@@ -69,7 +69,10 @@
 
 ## Install the Windows pre-alpha
 
-[⬇️ Download the Windows x64 installer](https://github.com/Agent690/ObsidianMM/releases/download/v0.1.0-prealpha-build.1/ObsidianMM-Setup-x64.exe) for **pre-alpha build 1**, the public test release. The [release page](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1) includes the ZIP, MSI, checksums, SBOM and licence notices.
+[⬇️ Download the Windows x64 installer](https://github.com/Agent690/ObsidianMM/releases/download/v0.1.0-prealpha-build.1/ObsidianMM-Setup-x64.exe) for **pre-alpha build 1**, the only published test release (2 December 2026). The [release page](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1) includes the ZIP, MSI, checksums, SBOM and licence notices.
+
+> [!NOTE]
+> Build 1 was made before the fixes under **Unreleased** in [CHANGELOG.md](CHANGELOG.md). Those reach users with the next published build.
 
 | Package | Use it for |
 |---|---|
@@ -162,6 +165,8 @@ internet connection unless you use Nexus Mods.
 | S09 | Performance | ✅ Merged · ⏸ measurement on the reference PC (owner) |
 | S10 | Real-world testing | ⏸ Partial Wukong diagnostics recorded. Formal smoke test and Windows install checks pending. |
 | S11 | Independent final audit | Not started |
+
+**December 2026 fixes:** a review of the whole app found defects in starting a second copy, network time-outs, security levels after install, crash consistency, transaction numbers after a database restore, the Reinstall preview, and edge inputs (one game folder added twice, a stalled link hand-over). They are fixed and merged, each with a test written first: BUG-029 to BUG-034 and BUG-036 to BUG-041 in the [bug tracker](docs/stabilization/BUG_TRACKER.md), and section 11 of the [security audit](docs/stabilization/SECURITY_AUDIT.md).
 
 ## Repository layout
 
