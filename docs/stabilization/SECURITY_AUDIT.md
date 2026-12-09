@@ -176,6 +176,25 @@ These remain by design or because nothing can remove them. Each is stated in THR
 - **Builds are unsigned** until the owner provides a certificate (MISS-003).
 - **No real-game run** (MISS-001), and **no independent review** yet (S11).
 
+## 11. Edge inputs (AUDIT-01, 2026-12-09)
+
+Code read at `main` `cf1e565`; nothing was run against a real game. Each area lists the evidence that it holds, or a finding.
+
+| Area | What was checked | Evidence | Result |
+|---|---|---|---|
+| Archive entry names | `..`, absolute and UNC paths, drive letters, alternate data streams, reserved device names (including COM0/LPT0), 8.3 short names, trailing dots and spaces, invalid characters, Unicode forms, collisions | `ArchivePathRules`; 75 data rows in `ObsidianMM.Core.Tests/ArchiveRulesTests.cs` | Holds |
+| Archive link entries | Unix symlink type in zip attributes, Windows reparse attribute, `LinkTarget` from SharpCompress | `ArchiveStager.IsLinkEntry` (`ArchiveStager.cs:505`); `ArchiveStagerTests.Symlink_entries_are_rejected`, `Windows_reparse_point_entries_are_rejected` | Holds for zip. RAR and 7z links rely on `LinkTarget` and have no test (**not verified**); any link that reached disk is still refused by `StagedFolderVerifier` (BUG-037) |
+| Archive size and shape | Nesting depth, entry count, lying sizes, overlapping blocks, decoder memory | `ArchiveCorpusTests` (hostile corpus), `ArchiveStagerTests` | Holds |
+| Worker report | File list, risk labels, hashes, links and blocked types re-checked on disk | `StagedFolderVerificationTests` (BUG-037) | Holds |
+| Junctions inside the game folder | Every folder from the game root to the target is opened without following reparse points and held against rename while writing | `SafeFiles.HoldFolders` (`SafeFiles.FolderHold.cs`), used at `DeploymentCoordinator.cs:321,351,380,618` | Holds |
+| Same game folder registered twice | Game roots are stored after `Path.GetFullPath` only (`InstallValidator.cs:31`); `root_path` is unique case-insensitively (`Schema.cs:38`) | Code read | **Finding A1** |
+| Named pipe | `PipeOptions.CurrentUserOnly` on both ends, one message per connection read to the end, 4096-character cap; messages are either "activate" or an nxm link that the user still reviews | `SingleInstance.cs:26,49-55`; `StartupGateTests` (BUG-029) | Holds, with **finding A2** |
+| nxm:// links | Strict shape (game, mod and file ids), 2048-character cap, regex time-outs, duplicate parameters, key and expiry together, unsupported games refused before any request | `NxmLink.TryParse`; `NexusTests` (15 rejected shapes, `NexusTests.cs:121-135`), `Unsupported_game_links_are_not_opened` | Holds |
+
+**A1 (Medium): one game folder can be registered as two installations.** `GetFullPath` does not resolve 8.3 short names (`C:\PROGRA~2\…`), `subst` drive letters or junctions, so the same folder can be added twice under different spellings. Each installation has its own lock and its own file-ownership table, so one could remove or overwrite a file the other owns. Proposed fix: store and compare the canonical path from `GetFinalPathNameByHandle`, and refuse a second installation that resolves to an existing one. Ticket BUG-040.
+
+**A2 (Low): a process running as the same Windows user can hold the pipe open.** The listener reads until the client closes (`ReadBlockAsync`), with no time limit, and accepts one connection at a time. A client that connects and never closes blocks link hand-over until ObsidianMM restarts; a second launch then shows "ObsidianMM is already open". Only a program already running as the user can do this. Proposed fix: a short read time-out per connection. Ticket BUG-041.
+
 ## Threat-model coverage
 
 | THREAT_MODEL control | Status |
