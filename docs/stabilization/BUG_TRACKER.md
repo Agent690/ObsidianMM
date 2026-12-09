@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-037 Archive worker report checked against disk
+
+- The main process used the sandboxed archive worker's report as given (`ArchiveStager.cs:108`): file list, risk labels, sizes and hashes. A compromised or buggy worker could label a DLL as data, hide an extra file in staging, report a wrong hash, or report an installer as data.
+- Fixed with `StagedFolderVerifier` (owner's patch). Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-037-archive-worker-report-checked-against-disk).
+
 ## BUG-031 Maximum security after install
 
 - Maximum security refused code only at install (`InstallPolicy.cs:119`). Enable, Reinstall, Repair, version switch, Vanilla Mode, profile switches and undo checked only `FrameworksAllowed` (`ModLifecycleService.cs:195,505,558`), so code installed under Balanced could be put back after switching to Maximum.

@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- ObsidianMM now checks the archive checker's report against the files it actually unpacked. A mismatch, a hidden extra file, a link or an installer stops the archive, and code is always marked as code.
 - Maximum security now keeps mods that contain code out of the game on every action, not only at install: enabling, reinstalling, repairing, switching versions, leaving Vanilla Mode, switching profiles and undo. Turning such a mod off or uninstalling it still works.
 - The update check and Frameworks page now report network timeouts without closing ObsidianMM.
 - A download that times out is retried automatically instead of showing as cancelled, and one unexpected error no longer stops later downloads.
