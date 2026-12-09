@@ -1076,4 +1076,101 @@
       </DataTrigger>
     </DataTemplate.Triggers>
   </DataTemplate>
+
+  <!-- ═══ Design V2 shared patterns (Violet Unified design kit, Themes/Patterns.xaml), mapped onto this app's brushes.
+       Text is never smaller than 14 (ReadabilityTests). Status still uses ctl:StatusPill and ctl:Banner: colour, icon
+       and words together. -->
+
+  <!-- Status strip: one line under a page title that says where things stand. -->
+  <Style x:Key="StatusStrip" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Margin" Value="0,0,0,12" />
+  </Style>
+
+  <!-- Action bar: the bottom bar that holds a screen's one forward action (PrimaryButton) and its secondary actions. -->
+  <Style x:Key="ActionBar" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource ElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <!-- Stat tile: a number and what it counts. -->
+  <Style x:Key="StatTile" TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+    <Setter Property="Padding" Value="16,12" />
+  </Style>
+  <Style x:Key="StatNumberText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <!-- Tables built from rows: a header row, then rows separated by a hairline. -->
+  <Style x:Key="TableRow" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="MinHeight" Value="44" />
+  </Style>
+  <Style x:Key="TableHeaderRow" TargetType="Border" BasedOn="{StaticResource TableRow}">
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="MinHeight" Value="32" />
+  </Style>
+  <Style x:Key="TableHeaderText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- File paths, hashes and versions. -->
+  <Style x:Key="MonoText" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- A keyboard key, for shortcuts such as Ctrl+K. -->
+  <Style x:Key="KeyCap" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Stepper dots: to do, done, current (filled like the forward action) and failed. Always with a label next to it. -->
+  <Style x:Key="StepDot" TargetType="Border">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style x:Key="StepDotDone" TargetType="Border" BasedOn="{StaticResource StepDot}">
+    <Setter Property="Background" Value="{DynamicResource ElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+  </Style>
+  <Style x:Key="StepDotCurrent" TargetType="Border" BasedOn="{StaticResource StepDot}">
+    <Setter Property="Background" Value="{DynamicResource PrimaryActionBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryActionHoverBrush}" />
+  </Style>
+  <Style x:Key="StepDotFailed" TargetType="Border" BasedOn="{StaticResource StepDot}">
+    <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+  </Style>
+
+  <!-- Sidebar group label: Workspace, Mods, Safety, Settings. -->
+  <Style x:Key="GroupLabelText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="Margin" Value="12,12,0,4" />
+  </Style>
 </ResourceDictionary>
