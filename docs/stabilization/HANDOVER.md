@@ -1,5 +1,17 @@
 # Handover
 
+## Design V2 My Mods, part 1: rows
+
+- **Branch:** `design/my-mods-rows`, built on `design/shared-patterns` (PR #158). [PR #159](https://github.com/Agent690/ObsidianMM/pull/159). Merge #158 first; if #159 goes first, #158 becomes empty.
+- **Changed:** each installed-mod row follows the kit's screen 03: select box, an on/off switch, name with the status in words, at most one action, and a ⋯ button.
+  - The switch is the new `ctl:PlanSwitch`, a button that runs `ToggleCommand` and shows `IsEnabled`. It never switches by itself: the plan still appears first and nothing changes until Apply. Its accessible name says what it will prepare ("Turn off Cool").
+  - The one action comes from `InstalledModRow.RowAction`: Switch to this version, then Get update, then "Why?" for a compatibility warning or block (opens the details). Otherwise there is none.
+  - The ⋯ button is the new `ctl:MenuButton`. It opens the row's existing right-click menu, which still has Details, Disable or Enable, Repair, Reinstall, Pin, the in-game answers, Mod page and Uninstall.
+  - The details panel gains "It works in game" and "Doesn't work in game" side by side, and Uninstall as its danger button. The Delete key still prepares an uninstall.
+- **Evidence:** before-run [48399101558](https://github.com/Agent690/ObsidianMM/actions/runs/48399101558) failed 13 new cases; after-run [48400509397](https://github.com/Agent690/ObsidianMM/actions/runs/48400509397) failed one existing test (the in-game buttons had left the row), fixed by putting them in the details panel; after-run [48402231153](https://github.com/Agent690/ObsidianMM/actions/runs/48402231153) passed Core 250, Desktop 367, Integration 905 and the self-check.
+- **Not verified:** the look and the ⋯ menu opening under the button, on the owner's screen. `MenuButton` opening its menu has no automated test (no UI-thread test harness for controls in this repo).
+- **Next:** My Mods part 2, filter chips with counts and the status strip.
+
 ## Design V2 step 3: shared page patterns
 
 - **Branch:** `design/shared-patterns` from `ee0bb11`. [PR #158](https://github.com/Agent690/ObsidianMM/pull/158). Step 3 of the Violet Unified design kit order (theme, then shared styles, then one page per PR).

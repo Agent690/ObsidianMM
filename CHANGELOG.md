@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- My Mods rows are simpler: an on/off switch, the status in words, only the one action that fits, and a ⋯ button for the rest. The switch still shows the plan first; nothing changes until you apply it.
 - A ninth theme, Violet Unified, from the V2 design kit: deep indigo with a solid violet main button and dark text.
 
 ### Fixed
