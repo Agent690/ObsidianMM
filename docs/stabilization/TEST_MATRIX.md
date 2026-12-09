@@ -1,5 +1,14 @@
 # Test matrix
 
+## Design V2 My Mods, part 1: rows
+
+| Test | Project | Before-run 48399101558 | After-run 48402231153 |
+|---|---|---|---|
+| `InstalledModRowActionTests` (switch name, row action priority, ⋯ name; 10 cases) | Desktop | Failed 7, guards passed 3 | Passed |
+| `MyModsRowXamlTests` (one switch, at most one action button, ⋯ opens the row menu, Uninstall in details, control styles; 6 cases) | Integration | Failed | Passed |
+| `CompatibilityXamlTests.Doesnt_work_in_game_is_offered_next_to_it_works(Button)` (existing) | Integration | Passed | Failed in 48400509397 (buttons left the row), Passed after they moved to the details panel |
+| `MyModsListXamlTests`, `MyModsViewTests` (keys, right-click menu, details pane; existing) | Integration | Passed | Passed |
+
 ## Design V2 step 3: shared page patterns
 
 | Test | Project | Before-run 48392911467 | After-run 48394700941 |

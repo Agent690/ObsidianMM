@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Compatibility;
@@ -119,6 +120,30 @@ public sealed class InstalledModRow : ObservableObject
     public bool IsEnabled => Mod.Enabled;
 
     public string ToggleText => Mod.Enabled ? "Disable" : "Enable";
+
+    /// <summary>What the row's on/off switch will prepare (Design V2): "Turn off Cool 1.2". Nothing changes until Apply.</summary>
+    public string SwitchName => (Mod.Enabled ? "Turn off " : "Turn on ") + Name;
+
+    /// <summary>
+    /// The one action that fits this row, or none (Design V2: one action per row, the rest in the ⋯ menu): switching to
+    /// this version, then getting an update, then "Why?" for a compatibility problem, which opens the details.
+    /// </summary>
+    private (string Text, ICommand? Command) RowAction =>
+        Info.SwitchFromVersionId is not null ? ("Switch to this version", SwitchCommand)
+        : Info.Update?.Status == UpdateStatus.UpdateAvailable ? ("Get update", GetUpdateCommand)
+        : Info.Compatibility?.Level is CompatibilityLevel.Warning or CompatibilityLevel.Blocked ? ("Why?", ShowDetailsCommand)
+        : (string.Empty, null);
+
+    public bool HasRowAction => RowAction.Command is not null;
+
+    public string RowActionText => RowAction.Text;
+
+    /// <summary>The action with the mod's name, for screen readers ("Why? Cool").</summary>
+    public string RowActionName => HasRowAction ? RowActionText + " " + Name : string.Empty;
+
+    public ICommand? RowActionCommand => RowAction.Command;
+
+    public string MoreActionsName => "More actions for " + Name;
 
     public bool IsSelected
     {
