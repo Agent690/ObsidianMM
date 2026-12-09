@@ -82,6 +82,66 @@ public class MyModsRowXamlTests
         Assert.True(strip.IsBefore(view.Descendants(Presentation + "ListBox").Single(l => (string?)l.Attribute(Xaml + "Name") == "ModList")));
     }
 
+    // Design V2 My Mods, part 3: the details panel in sections (kit screen 03): Checks, Details, In game, Files, then
+    // Uninstall in an action bar.
+
+    private static XElement DetailsPanel() =>
+        XDocument.Parse(Read("Views", "MyModsView.xaml")).Descendants(Presentation + "Border")
+            .Single(b => (string?)b.Attribute("AutomationProperties.Name") == "Mod details");
+
+    [Fact]
+    public void The_details_panel_is_in_sections_in_the_kits_order()
+    {
+        var headings = DetailsPanel().Descendants(Presentation + "TextBlock")
+            .Where(t => (string?)t.Attribute("Style") == "{StaticResource SectionTitleText}")
+            .Select(t => (string?)t.Attribute("Text")).ToList();
+
+        Assert.Equal(new[] { "Checks", "Details", "In game", "Files in the game folder" }, headings);
+        Assert.All(DetailsPanel().Descendants(Presentation + "TextBlock").Where(t => (string?)t.Attribute("Style") == "{StaticResource SectionTitleText}"),
+            t => Assert.Equal("Level4", (string?)t.Attribute("AutomationProperties.HeadingLevel")));
+    }
+
+    [Fact]
+    public void Checks_say_plainly_when_the_mod_has_not_been_checked()
+    {
+        var none = Assert.Single(DetailsPanel().Descendants(Presentation + "TextBlock"),
+            t => ((string?)t.Attribute("Text"))?.StartsWith("Not checked yet", StringComparison.Ordinal) == true);
+
+        Assert.Equal("{Binding HasDetailsCompatibility, Converter={StaticResource InverseBoolToVisibility}}", (string?)none.Attribute("Visibility"));
+    }
+
+    [Fact]
+    public void Hashes_and_file_paths_use_the_monospace_style()
+    {
+        var mono = DetailsPanel().Descendants(Presentation + "TextBlock").Where(t => (string?)t.Attribute("Style") == "{StaticResource MonoText}")
+            .Select(t => (string?)t.Attribute("Text")).ToList();
+
+        Assert.Contains("{Binding Mod.ArchiveSha256}", mono);
+        Assert.Contains("{Binding}", mono);
+        Assert.DoesNotContain(DetailsPanel().Descendants(Presentation + "TextBlock"), t => t.Attribute("FontFamily") is not null);
+    }
+
+    [Fact]
+    public void In_game_explains_what_to_do_before_the_two_answers()
+    {
+        var section = DetailsPanel().Descendants(Presentation + "StackPanel")
+            .Single(p => p.Elements(Presentation + "TextBlock").Any(t => (string?)t.Attribute("Text") == "In game"));
+
+        Assert.Equal("{Binding CanMarkWorks, Converter={StaticResource BoolToVisibility}}", (string?)section.Attribute("Visibility"));
+        Assert.Contains(section.Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "Launch the game once, then say whether this mod worked.");
+        Assert.Equal(new[] { "It works in game", "Doesn't work in game" },
+            section.Descendants(Presentation + "Button").Select(b => (string?)b.Attribute("Content")).ToArray());
+    }
+
+    [Fact]
+    public void Uninstall_sits_in_an_action_bar_at_the_bottom_of_the_details()
+    {
+        var bar = Assert.Single(DetailsPanel().Descendants(Presentation + "Border"), b => (string?)b.Attribute("Style") == "{StaticResource ActionBar}");
+
+        Assert.Contains(bar.Descendants(Presentation + "Button"), b => (string?)b.Attribute("Content") == "Uninstall");
+        Assert.Same(bar, DetailsPanel().Descendants(Presentation + "Border").Last(b => b.Attribute("Style") is not null));
+    }
+
     [Theory]
     [InlineData("ctl:PlanSwitch")]
     [InlineData("ctl:MenuButton")]
