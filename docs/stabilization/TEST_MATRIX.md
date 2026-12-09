@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-038 LICENSE and similar files
+
+| Test | Project | Before-run 48307172884 | After-run 48308652474 |
+|---|---|---|---|
+| `ClassifierTests.CSharpLoader_release_with_a_LICENSE_file_is_a_framework` | Integration | Failed | Passed |
+| `ClassifierTests.Common_documentation_files_without_an_extension_do_not_stop_a_pak_mod` (LICENSE, LICENCE, COPYING, NOTICE, README) | Integration | Failed (5 cases) | Passed |
+| `ClassifierTests.Other_files_without_an_extension_still_stop_the_install` | Integration | Passed (guard) | Passed |
+
 ## BUG-037 Archive worker report checked against disk
 
 | Test | Project | Before-run 48299760279 | After-run 48301319646 |

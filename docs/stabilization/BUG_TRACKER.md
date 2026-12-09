@@ -1,5 +1,10 @@
 # Bug tracker (stabilization)
 
+## BUG-038 LICENSE and similar files
+
+- Documentation was recognised by extension only (`FrameworkLayouts.cs:19`, `UnrealPackageClassifier.cs:27`). The B1CSharpLoader 1.2.0 release ships `LICENSE` with no extension, so the framework was refused as having unknown files; pak mods with `LICENSE`, `COPYING` and similar files were refused the same way.
+- Fixed with `DocumentationNames`. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-038-license-and-similar-files).
+
 ## BUG-037 Archive worker report checked against disk
 
 - The main process used the sandboxed archive worker's report as given (`ArchiveStager.cs:108`): file list, risk labels, sizes and hashes. A compromised or buggy worker could label a DLL as data, hide an extra file in staging, report a wrong hash, or report an installer as data.
