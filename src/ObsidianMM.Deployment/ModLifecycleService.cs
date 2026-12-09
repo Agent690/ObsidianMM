@@ -428,7 +428,8 @@ public sealed partial class ModLifecycleService(
             case LifecycleAction.Uninstall:
                 if (change.Plan is { Steps.Count: > 0 } plan)
                 {
-                    coordinator.Execute(plan, cancellationToken);
+                    // Saved with the file removal, so a crash before the registration is removed leaves it off, not on.
+                    coordinator.Execute(plan, cancellationToken, new EnabledChange(id, false));
                 }
 
                 try
@@ -444,18 +445,16 @@ public sealed partial class ModLifecycleService(
                 return "Uninstalled. The archive is still in the library.";
 
             case LifecycleAction.Reinstall:
-                coordinator.Execute(change.Plan!, cancellationToken);
-                mods.SetEnabled(game.InstallationId, id, false);
+                coordinator.Execute(change.Plan!, cancellationToken, new EnabledChange(id, false));
                 try
                 {
-                    await DeployFromLibraryAsync(game, id, mods.GetFiles(id), cancellationToken, shown: change.Files).ConfigureAwait(false);
+                    await DeployFromLibraryAsync(game, id, mods.GetFiles(id), cancellationToken, shown: change.Files, enabled: new EnabledChange(id, true)).ConfigureAwait(false);
                 }
                 catch (Exception ex) when (IsExpected(ex))
                 {
                     throw new InvalidOperationException("Its files were removed, but deploying them again failed, so the mod is now disabled. " + Describe(ex), ex);
                 }
 
-                mods.SetEnabled(game.InstallationId, id, true);
                 return "Reinstalled from the library copy.";
 
             default: // Repair
@@ -483,20 +482,21 @@ public sealed partial class ModLifecycleService(
 
         try
         {
-            await DeployFromLibraryAsync(game, registration.ModVersionId, mods.GetFiles(registration.ModVersionId), cancellationToken).ConfigureAwait(false);
+            await DeployFromLibraryAsync(game, registration.ModVersionId, mods.GetFiles(registration.ModVersionId), cancellationToken,
+                enabled: new EnabledChange(registration.ModVersionId, true)).ConfigureAwait(false);
         }
         catch (Exception ex) when (IsExpected(ex))
         {
             throw new InvalidOperationException("Registered again, but its files could not be deployed, so it is disabled. " + Describe(ex), ex);
         }
 
-        mods.SetEnabled(game.InstallationId, registration.ModVersionId, true);
         return (registration.ModVersionId, "Installed again from the library copy.");
     }
 
     /// <param name="shown">The files the preview showed (BUG-039). When given, the plan built now must put back exactly those.</param>
+    /// <param name="enabled">The on/off state to save in the same commit as the files (BUG-032).</param>
     private async Task DeployFromLibraryAsync(LifecycleGame game, long versionId, IReadOnlyList<ModFileRecord> files, CancellationToken cancellationToken,
-        bool rollback = false, IReadOnlyList<DeploymentFile>? shown = null)
+        bool rollback = false, IReadOnlyList<DeploymentFile>? shown = null, EnabledChange? enabled = null)
     {
         RequireVerified(game);
         var (staging, deployment) = await StageAsync(versionId, files, cancellationToken).ConfigureAwait(false);
@@ -513,7 +513,7 @@ public sealed partial class ModLifecycleService(
                 throw new PreviewMismatchException($"Nothing was put back because it no longer matches what you reviewed: {difference}. Review the mod and enable it again.");
             }
 
-            coordinator.Execute(plan, cancellationToken);
+            coordinator.Execute(plan, cancellationToken, enabled);
         }
         finally
         {
