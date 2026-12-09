@@ -1,5 +1,13 @@
 # Handover
 
+## Design V2 step 1: Violet Unified theme
+
+- **Branch:** `design/violet-unified-theme` from `2a179c3`. [PR #156](https://github.com/Agent690/ObsidianMM/pull/156). Started on the owner's instruction (2026-12-10) to apply the ObsidianMM V2 Violet Unified design kit, following the kit's own order: theme first, then shared styles, then one page per PR.
+- **Changed:** `ThemeCatalog` gains `violet` ("Violet Unified"): canvas `#0C0D15`, panel `#171925`, accent `#B9A1FF`, primary action `#9370F5` with dark text. Cyan stays the default. `PrimaryActionBrushTests` now picks the "original" themes as those without a primary-action override, so it keeps checking the same seven.
+- **Evidence:** before-run [48377756610](https://github.com/Agent690/ObsidianMM/actions/runs/48377756610) failed the 3 new tests; after-run [48379546374](https://github.com/Agent690/ObsidianMM/actions/runs/48379546374) passed Core 241, Desktop 349, Integration 874 and the self-check.
+- **Not verified:** how the theme looks on the owner's screen. The kit's WPF preview was not built (the kit says so itself).
+- **Found, not fixed here:** text fields in every theme draw their edge with `BorderSubtleBrush`, which is the elevated surface colour (`ThemeService.cs:148`, `Controls.xaml:398`), so a field's outline is barely visible against the panel. WCAG 2.2 asks for 3:1 for the parts that identify a control. This is separate from the theme and needs its own test-first fix.
+
 ## BUG-032 follow-up: Uninstall, Reinstall and undo uninstall
 
 - **Branch:** `fix/bug-032-uninstall-reinstall-commit` from `main` after #152. [PR #153](https://github.com/Agent690/ObsidianMM/pull/153).

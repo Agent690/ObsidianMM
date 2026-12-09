@@ -4,6 +4,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Added
+- A ninth theme, Violet Unified, from the V2 design kit: deep indigo with a solid violet main button and dark text.
+
 ### Fixed
 - If ObsidianMM stops in the middle of an uninstall, a reinstall or an undone uninstall, a mod is no longer shown as on while its files are gone, or the other way round.
 - Undoing an uninstall now lists the files it will put back before you apply it.

@@ -1,5 +1,14 @@
 # Test matrix
 
+## Design V2 step 1: Violet Unified theme
+
+| Test | Project | Before-run 48377756610 | After-run 48379546374 |
+|---|---|---|---|
+| `ThemeCatalogTests.Contains_nine_themes_with_cyan_as_default` | Core | Failed | Passed |
+| `ThemeCatalogTests.Violet_Unified_uses_the_design_kit_colours_with_a_readable_primary_action` | Core | Failed | Passed (5.42:1, hover 7.23:1) |
+| `PrimaryActionBrushTests.Violet_Unified_uses_a_solid_violet_primary_button_with_dark_text_and_a_lighter_focus` | Desktop | Failed | Passed |
+| `ThemeCatalogTests.Every_theme_meets_wcag_aa_on_every_surface(violet)`, `Enabled_primary_button_text_meets_aa_on_normal_and_hover_fills(violet)` | Core | Not run (no theme) | Passed (lowest text 5.76:1) |
+
 ## BUG-032 follow-up: Uninstall, Reinstall and undo uninstall
 
 | Test | Project | Before-run 48359855954 | After-run 48362885749 |
