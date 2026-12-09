@@ -224,7 +224,8 @@ public sealed class DeploymentCoordinator
 
     // ───────────────────────────── Execution ─────────────────────────────
 
-    public DeploymentResult Execute(DeploymentPlan plan, CancellationToken cancellationToken = default)
+    /// <param name="enabled">When given, the mod's new on/off state is saved in the same database commit as the files (BUG-032).</param>
+    public DeploymentResult Execute(DeploymentPlan plan, CancellationToken cancellationToken = default, EnabledChange? enabled = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
 
@@ -272,7 +273,7 @@ public sealed class DeploymentCoordinator
             }
 
             _faults.Hit(FaultPoint.BeforeDatabaseCommit, -1);
-            _store.Commit(tx, plan.InstallationId, added, removed);
+            _store.Commit(tx, plan.InstallationId, added, removed, enabled);
             _faults.Hit(FaultPoint.AfterDatabaseCommit, -1);
 
             _journal.Append(tx, new JournalRecord { Type = DeploymentJournal.Commit });

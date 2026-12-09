@@ -418,13 +418,11 @@ public sealed partial class ModLifecycleService(
         switch (change.Action)
         {
             case LifecycleAction.Disable:
-                coordinator.Execute(change.Plan!, cancellationToken);
-                mods.SetEnabled(game.InstallationId, id, false);
+                coordinator.Execute(change.Plan!, cancellationToken, new EnabledChange(id, false));
                 return "Disabled. Its files were removed from the game; shared files stay while another mod uses them.";
 
             case LifecycleAction.Enable:
-                coordinator.Execute(change.Plan!, cancellationToken);
-                mods.SetEnabled(game.InstallationId, id, true);
+                coordinator.Execute(change.Plan!, cancellationToken, new EnabledChange(id, true));
                 return "Enabled from the library copy.";
 
             case LifecycleAction.Uninstall:

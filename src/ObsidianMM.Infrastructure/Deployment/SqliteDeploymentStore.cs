@@ -72,7 +72,8 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    public void Commit(long transactionId, long installationId, IReadOnlyList<(string RelativePath, FileOwner Owner)> added, IReadOnlyList<(string RelativePath, long ModFileId)> removed)
+    public void Commit(long transactionId, long installationId, IReadOnlyList<(string RelativePath, FileOwner Owner)> added, IReadOnlyList<(string RelativePath, long ModFileId)> removed,
+        EnabledChange? enabled = null)
     {
         ArgumentNullException.ThrowIfNull(added);
         ArgumentNullException.ThrowIfNull(removed);
@@ -121,6 +122,25 @@ public sealed class SqliteDeploymentStore(ObsidianDatabase database, TimeProvide
             if (mark.ExecuteNonQuery() != 1)
             {
                 throw new InvalidOperationException($"Transaction {transactionId} is not running.");
+            }
+        }
+
+        if (enabled is not null)
+        {
+            // Same statement as SqliteModRepository.SetEnabled, inside this transaction (BUG-032).
+            using var state = connection.CreateCommand();
+            state.Transaction = tx;
+            state.CommandText = """
+                UPDATE ProfileMods SET enabled = $e
+                 WHERE mod_version_id = $v
+                   AND profile_id = (SELECT id FROM Profiles WHERE installation_id = $i AND is_active = 1);
+                """;
+            state.Parameters.AddWithValue("$e", enabled.Enabled ? 1 : 0);
+            state.Parameters.AddWithValue("$v", enabled.ModVersionId);
+            state.Parameters.AddWithValue("$i", installationId);
+            if (state.ExecuteNonQuery() != 1)
+            {
+                throw new InvalidOperationException("This mod is not installed in this game.");
             }
         }
 
