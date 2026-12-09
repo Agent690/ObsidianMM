@@ -133,6 +133,51 @@ public sealed class LifecycleTests : DeploymentFixture
         Assert.False(Exists("Cool_P.pak"));
     }
 
+    // BUG-039: Reinstall previewed only the removal; the files it put back came from a plan built later and never shown.
+
+    [Fact]
+    public async Task The_reinstall_preview_lists_the_files_it_will_put_back()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        var plan = await Lifecycle().PlanAsync(Game(), LifecycleAction.Reinstall, [id], CancellationToken.None);
+
+        var change = Assert.Single(plan.Changes);
+        var file = Assert.Single(change.Files);
+        Assert.EndsWith("Cool_P.pak", file.RelativePath, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(change.Notes, n => n.Contains("Cool_P.pak", StringComparison.OrdinalIgnoreCase));
+        await Lifecycle().ApplyAsync(plan, CancellationToken.None); // releases the preview's staging
+    }
+
+    [Fact]
+    public async Task Reinstall_puts_back_only_what_the_preview_showed()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        var lifecycle = Lifecycle();
+        var plan = await lifecycle.PlanAsync(Game(), LifecycleAction.Reinstall, [id], CancellationToken.None);
+        var change = Assert.Single(plan.Changes);
+
+        // What gets applied no longer matches what was shown (here: a different expected content for the file).
+        var shown = change.Files.Select(f => f with { Sha256 = new string('0', 64) }).ToList();
+        var result = await lifecycle.ApplyAsync(plan with { Changes = [change with { Files = shown }] }, CancellationToken.None);
+
+        Assert.False(result.AllSucceeded);
+        Assert.False(Exists("Cool_P.pak"));
+        Assert.False(Mod(id).Enabled);
+    }
+
+    [Fact]
+    public async Task Reinstall_still_works_when_nothing_changed_since_the_preview()
+    {
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+
+        var result = await Run(LifecycleAction.Reinstall, id);
+
+        Assert.True(result.AllSucceeded);
+        Assert.Equal("cool", Read("Cool_P.pak"));
+        Assert.True(Mod(id).Enabled);
+    }
+
     [Fact]
     public async Task Disable_removes_files_but_keeps_registration_and_archive_then_enable_restores_them()
     {
