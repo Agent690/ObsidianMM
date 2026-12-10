@@ -1,5 +1,10 @@
 # Handover
 
+## S10 owner gameplay evidence
+
+- The owner reported that a Wukong mod worked in game on Steam build `21393610` on 2026-12-10. This records the owner result and updates the release checklist, roadmap, bug tracker, compatibility notes, release guide, and README.
+- The [test matrix](TEST_MATRIX.md#s10-wukong-gameplay-and-consumer-windows) identifies the CI-tested Windows candidate and the remaining consumer clean-install and upgrade tests. S10 stays on HOLD for the outstanding checks.
+
 ## BUG-044 Mod Doctor after a pre-launch save backup
 
 - Branch: `fix/diagnostics-after-save-backup`, based on `b28daec`.

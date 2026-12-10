@@ -1,6 +1,6 @@
 # Game compatibility
 
-Owner diagnostics record the per-PC verification check and mod operations on Black Myth: Wukong. Confirmation that a mod loads in game remains pending. Stellar Blade has fixture coverage. Each real installation still needs the per-PC verification check for its current build. [Wukong smoke test](guides/SMOKE_TEST_WUKONG.md)
+The owner reported a working Black Myth: Wukong mod on Steam build `21393610` on 2026-12-10. Diagnostics record the per-PC verification check and mod operations. See the [test matrix](stabilization/TEST_MATRIX.md#s10-wukong-gameplay-and-consumer-windows) for the evidence and remaining checks. Stellar Blade has fixture coverage. Each real installation still needs the per-PC verification check for its current build. [Wukong smoke test](guides/SMOKE_TEST_WUKONG.md)
 
 ## Rules for every adapter
 

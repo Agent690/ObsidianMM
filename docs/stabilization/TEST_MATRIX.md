@@ -1,5 +1,14 @@
 # Test matrix
 
+## S10 Wukong gameplay and consumer Windows
+
+| Check | Evidence | Status |
+|---|---|---|
+| Wukong mod gameplay on Steam build `21393610` | On 2026-12-10 the owner reported installing mods and observing a working mod in game. The four diagnostics exports record staged additions, verified six-file save backups, and game process detection. The 03:14 export and screenshot show five enabled mods with per-mod confirmation still unrecorded. The owner did not specify the observed mod by name. | Owner-reported gameplay pass |
+| Full Wukong smoke checklist | [Owner smoke test](../guides/SMOKE_TEST_WUKONG.md) includes additional lifecycle checks. | Pending |
+| Automated installer coverage | [Windows CI for `0065ba2`](https://github.com/Agent690/ObsidianMM/actions/runs/48535797246) passed ZIP clean-install, EXE setup lifecycle, and MSI lifecycle checks. The [ObsidianMM artifact](https://github.com/Agent690/ObsidianMM/actions/runs/48535797246/artifacts/16402320323) contains the unsigned test packages and checksums. | Pass in CI |
+| Consumer Windows clean install and upgrade | Use a clean Windows 10 or 11 test VM or a spare account with a disposable ObsidianMM profile. For the upgrade, install the prior build using the same package type first, create a disposable library entry and setting, and verify both after upgrading. Record Windows edition/build, both app versions, package type, and result. | Pending |
+
 ## BUG-044 Stale Mod Doctor save-backup finding
 
 | Test | Project | Evidence |

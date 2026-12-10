@@ -17,7 +17,7 @@ A local-first Windows mod manager for offline single-player PC games. Preview fi
 </div>
 
 > [!IMPORTANT]
-> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). In-game mod confirmation and consumer Windows validation are pending.
+> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). The owner reported a working Wukong mod. Consumer Windows validation is pending.
 
 ## Contents
 
@@ -123,12 +123,12 @@ internet connection unless you use Nexus Mods.
 
 | Game | Status |
 |---|---|
-| Black Myth: Wukong | Adapter bundled; PAK and IoStore mods, UE4SS and CSharpLoader. **Owner diagnostics show mod operations. In-game confirmation pending.** |
+| Black Myth: Wukong | Adapter bundled; PAK and IoStore mods, UE4SS and CSharpLoader. **Owner reported working gameplay with a mod on Steam build `21393610`.** |
 | Stellar Blade | Adapter bundled; PAK and IoStore mods only. **Tested on synthetic folders only** |
 | Others | Not supported; candidates are listed in [GAME_COMPATIBILITY.md](docs/GAME_COMPATIBILITY.md) |
 
 **Known limitations:**
-- The Wukong in-game smoke test, clean consumer Windows installation checks and reference-PC measurements are pending.
+- The full Wukong smoke checklist, consumer Windows installation and upgrade checks, and reference-PC measurements are pending.
 - Builds are unsigned, so SmartScreen warns; there are no automatic updates.
 - Nexus Mods needs your personal API key; the app isn't registered with Nexus Mods yet.
 - No independent security review yet (stabilization phase S11).
