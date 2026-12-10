@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- A mod's details in My Mods are grouped into Checks, Details, In game and Files, with Uninstall at the bottom.
 - My Mods shows where your mods stand in one line ("3 mods · 2 on · 1 off · 1 needs review"), and a Needs review filter appears when the compatibility check finds a problem.
 - My Mods rows are simpler: an on/off switch, the status in words, only the one action that fits, and a ⋯ button for the rest. The switch still shows the plan first; nothing changes until you apply it.
 - A ninth theme, Violet Unified, from the V2 design kit: deep indigo with a solid violet main button and dark text.

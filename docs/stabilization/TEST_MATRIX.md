@@ -1,5 +1,16 @@
 # Test matrix
 
+## Design V2 My Mods, part 3: details panel
+
+| Test | Project | Before-run 48412844627 | After-run 48416107645 |
+|---|---|---|---|
+| `MyModsRowXamlTests.The_details_panel_is_in_sections_in_the_kits_order` | Integration | Failed | Passed |
+| `MyModsRowXamlTests.Checks_say_plainly_when_the_mod_has_not_been_checked` | Integration | Failed | Passed |
+| `MyModsRowXamlTests.Hashes_and_file_paths_use_the_monospace_style` | Integration | Failed | Passed |
+| `MyModsRowXamlTests.In_game_explains_what_to_do_before_the_two_answers` | Integration | Failed | Passed |
+| `MyModsRowXamlTests.Uninstall_sits_in_an_action_bar_at_the_bottom_of_the_details` | Integration | Failed | Failed in 48414441547 (test compared two parses; fixed), Passed |
+| `UiAuditXamlTests.The_mod_details_card_holds_its_file_list`, `CompatibilityXamlTests` (existing) | Integration | Passed | Passed |
+
 ## Design V2 My Mods, part 2: needs-review chip and status strip
 
 | Test | Project | Before-run 48406234224 | After-run 48408004333 |
