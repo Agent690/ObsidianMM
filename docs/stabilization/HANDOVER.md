@@ -1,5 +1,17 @@
 # Handover
 
+## Design V2 Overview
+
+- **Branch:** `design/overview` from `ae44d46`. [PR #162](https://github.com/Agent690/ObsidianMM/pull/162).
+- **Changed:** following kit screen 01:
+  - "Quick actions" becomes **"Needs you · N"** (`OverviewViewModel.NeedsYouTitle`, read out politely when it changes). It is a table with an Item/Why header row and one row per step: what, why, and the action button.
+  - Each action button is named with its item for screen readers (`OverviewStep.ActionName`, "Verify game: Verify Black Myth: Wukong").
+  - Summary tiles use the shared `StatTile` and `StatNumberText` styles and keep their warning and good colours.
+  - The active-game card and "Check and launch" are unchanged.
+- **Not in this PR:** the kit's Recent activity list. ObsidianMM has no activity feed to show yet; it needs a data source first.
+- **Evidence:** before-run [48483724833](https://github.com/Agent690/ObsidianMM/actions/runs/48483724833) failed the 6 new tests; after-run [48484935317](https://github.com/Agent690/ObsidianMM/actions/runs/48484935317) passed Core 250, Desktop 376, Integration 914 and the self-check.
+- **Not verified:** the look on the owner's screen.
+
 ## Design V2 My Mods, part 3: details panel
 
 - **Branch:** `design/my-mods-details`, built on `design/my-mods-status` (PR #160). [PR #161](https://github.com/Agent690/ObsidianMM/pull/161). Merge order: #158, #159, #160, #161.

@@ -64,6 +64,23 @@ public class OverviewViewModelTests
     }
 
     [Fact]
+    public void Needs_you_counts_what_is_waiting()
+    {
+        var (overview, _, _, _) = Create(Game);
+
+        Assert.True(overview.Steps.Count >= 2);
+        Assert.Equal($"Needs you · {overview.Steps.Count}", overview.NeedsYouTitle);
+    }
+
+    [Fact]
+    public void Without_a_game_needs_you_counts_the_one_step()
+    {
+        var (overview, _, _, _) = Create(null);
+
+        Assert.Equal("Needs you · 1", overview.NeedsYouTitle);
+    }
+
+    [Fact]
     public void A_game_without_mods_suggests_checking_an_archive()
     {
         var (overview, _, _, _) = Create(Game);
