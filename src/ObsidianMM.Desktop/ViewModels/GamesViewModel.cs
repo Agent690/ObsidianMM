@@ -42,6 +42,8 @@ public sealed class InstalledGameItem(GamesViewModel owner, KnownInstallation in
 
     public string RootPath => Installation.RootPath;
 
+    public string Initials => string.Empty;
+
     public string SourceText => $"Added from {Installation.Source}" + (Installation.BuildId is null ? string.Empty : $" · build {Installation.BuildId}");
 
     public InstallationStatus Status { get; } = status;
@@ -81,6 +83,8 @@ public sealed class CandidateItem(GamesViewModel owner, GameCandidate candidate)
     public string Name => GameProfiles.Find(Candidate.AdapterId)?.DisplayName ?? Candidate.AdapterId;
 
     public string RootPath => Candidate.RootPath;
+
+    public string Initials => string.Empty;
 
     public string SourcesText =>
         "Found by " + string.Join(" and ", Candidate.Sources) + (Candidate.BuildId is null ? string.Empty : $" · build {Candidate.BuildId}");
