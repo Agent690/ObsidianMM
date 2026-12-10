@@ -1,5 +1,11 @@
 # Handover
 
+## Nexus Mods primary action
+
+- The Nexus Mods page now highlights key setup while disconnected. After connection, it highlights Add to queue until an external link needs confirmation, then highlights Confirm external download.
+- The change uses existing account and link state bindings. Download commands and consent checks are unchanged. See [the test matrix](TEST_MATRIX.md#nexus-mods-primary-action).
+
+
 ## Glass design reference screenshots
 
 - The Windows screenshot harness captures every app page and the open My Mods details panel in Violet Unified at 2048 × 1152. The `glass-reference/` folder is included in the `ui-screenshots` CI artifact.
