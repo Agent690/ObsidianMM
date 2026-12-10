@@ -23,7 +23,10 @@ public enum OverviewTone
 }
 
 /// <summary>One summary tile on the Overview page.</summary>
-public sealed record OverviewTile(string Label, string Value, string Detail, OverviewTone Tone = OverviewTone.Normal);
+public sealed record OverviewTile(string Label, string Value, string Detail, OverviewTone Tone = OverviewTone.Normal)
+{
+    public string Icon => string.Empty;
+}
 
 /// <summary>
 /// The Overview page: the active game and whether it is verified, a summary of mods, updates, save backups and
@@ -108,6 +111,8 @@ public sealed class OverviewViewModel : ObservableObject
     public string GameName => _activeGame.ActiveInstallation is { } game
         ? GameProfiles.Find(game.AdapterId)?.DisplayName ?? game.AdapterId
         : string.Empty;
+
+    public string GameInitials => string.Empty;
 
     public string GameDetails
     {
