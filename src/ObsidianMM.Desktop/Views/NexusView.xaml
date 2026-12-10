@@ -49,7 +49,7 @@
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,6"
                        Text="With a personal key configured, use Mod Manager Download on the mod’s Files tab or paste its nxm:// link. For a manual download, open Nexus Mods in your browser and use the Files tab." />
             <DockPanel>
-              <Button DockPanel.Dock="Right" Content="Add to queue" Command="{Binding DownloadLinkCommand}" Style="{StaticResource PrimaryButton}" MinWidth="110" Margin="8,0,0,0" />
+              <Button x:Name="QueueDownload" DockPanel.Dock="Right" Content="Add to queue" Command="{Binding DownloadLinkCommand}" Style="{StaticResource SubtleButton}" MinWidth="110" Margin="8,0,0,0" />
               <TextBox Style="{StaticResource InputTextBox}" Text="{Binding LinkInput, UpdateSourceTrigger=PropertyChanged}"
                        AutomationProperties.Name="Nexus Mods download link" />
             </DockPanel>
@@ -57,8 +57,8 @@
               <TextBlock Text="{Binding ExternalLinkText}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
                          AutomationProperties.LiveSetting="Polite" />
               <WrapPanel Margin="0,6,0,0">
-                <Button Content="Confirm external download" Command="{Binding ConfirmExternalLinkCommand}"
-                        Style="{StaticResource PrimaryButton}" Margin="0,0,8,4" />
+                <Button x:Name="ConfirmExternalDownload" Content="Confirm external download" Command="{Binding ConfirmExternalLinkCommand}"
+                        Style="{StaticResource SubtleButton}" Margin="0,0,8,4" />
                 <Button Content="Dismiss" Command="{Binding DismissExternalLinkCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,0,4" />
               </WrapPanel>
             </StackPanel>
@@ -78,5 +78,21 @@
         </Border>
       </StackPanel>
     </ScrollViewer>
+    <DataTemplate.Triggers>
+      <MultiDataTrigger>
+        <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsConnected}" Value="True" />
+          <Condition Binding="{Binding HasExternalLink}" Value="False" />
+        </MultiDataTrigger.Conditions>
+        <Setter TargetName="QueueDownload" Property="Style" Value="{StaticResource PrimaryButton}" />
+      </MultiDataTrigger>
+      <MultiDataTrigger>
+        <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsConnected}" Value="True" />
+          <Condition Binding="{Binding HasExternalLink}" Value="True" />
+        </MultiDataTrigger.Conditions>
+        <Setter TargetName="ConfirmExternalDownload" Property="Style" Value="{StaticResource PrimaryButton}" />
+      </MultiDataTrigger>
+    </DataTemplate.Triggers>
   </DataTemplate>
 </ResourceDictionary>

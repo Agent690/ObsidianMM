@@ -1,5 +1,15 @@
 # Test matrix
 
+## Nexus Mods primary action
+
+| Account and link state | Expected primary action |
+|---|---|
+| Disconnected, with or without an external link | Check and save key |
+| Connected, with no pending external link | Add to queue |
+| Connected, with a pending external link | Confirm external download |
+
+The XAML regression cases verify both download actions select the primary style only in their connected state. [Windows CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Aui%2Fnexus-primary-action).
+
 ## BUG-045 Mod names from Nexus file names
 
 | Test | Project | Before-run 48548317665 | After-run 48549924860 |

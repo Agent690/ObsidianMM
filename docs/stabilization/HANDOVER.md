@@ -1,5 +1,10 @@
 # Handover
 
+## Nexus Mods primary action
+
+- The Nexus Mods page now highlights key setup while disconnected. After connection, it highlights Add to queue until an external link needs confirmation, then highlights Confirm external download.
+- The change uses existing account and link state bindings. Download commands and consent checks are unchanged. See [the test matrix](TEST_MATRIX.md#nexus-mods-primary-action).
+
 ## BUG-045 Mod names from Nexus file names
 
 - **Branch:** `fix/bug-044-mod-names` from `ea1e147`. The branch name says 044 because BUG-044 turned out to be taken by #168; the bug is BUG-045. [PR #171](https://github.com/Agent690/ObsidianMM/pull/171).

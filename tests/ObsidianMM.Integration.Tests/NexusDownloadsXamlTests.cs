@@ -14,6 +14,28 @@ public sealed class NexusDownloadsXamlTests
         Assert.Contains(view.Descendants(Wpf + "Button"), element => (string?)element.Attribute("Command") == "{Binding BrowseNexusCommand}");
     }
 
+    [Theory]
+    [InlineData("DownloadLinkCommand", false)]
+    [InlineData("ConfirmExternalLinkCommand", true)]
+    public void A_download_action_is_primary_only_in_its_connected_state(string command, bool hasExternalLink)
+    {
+        var view = ReadView("NexusView.xaml");
+        var button = Assert.Single(view.Descendants(Wpf + "Button"), b => (string?)b.Attribute("Command") == $"{{Binding {command}}}");
+        Assert.Equal("{StaticResource SubtleButton}", (string?)button.Attribute("Style"));
+
+        var xaml = (XNamespace)"http://schemas.microsoft.com/winfx/2006/xaml";
+        var name = (string?)button.Attribute(xaml + "Name");
+        Assert.NotNull(name);
+        var setter = Assert.Single(view.Descendants(Wpf + "Setter"), e =>
+            (string?)e.Attribute("TargetName") == name && (string?)e.Attribute("Property") == "Style");
+        Assert.Equal("{StaticResource PrimaryButton}", (string?)setter.Attribute("Value"));
+        var conditions = setter.Parent!.Element(Wpf + "MultiDataTrigger.Conditions")!.Elements().ToArray();
+        Assert.Equal(2, conditions.Length);
+        Assert.Contains(conditions, e => (string?)e.Attribute("Binding") == "{Binding IsConnected}" && (string?)e.Attribute("Value") == "True");
+        Assert.Contains(conditions, e => (string?)e.Attribute("Binding") == "{Binding HasExternalLink}"
+            && (string?)e.Attribute("Value") == (hasExternalLink ? "True" : "False"));
+    }
+
     [Fact]
     public void A_download_shows_real_progress_and_its_recorded_issue()
     {
