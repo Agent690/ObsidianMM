@@ -293,7 +293,7 @@ in each row above and in [TEST_MATRIX.md](TEST_MATRIX.md).
 
 | ID | Area | What is missing | Owner input needed | Phase |
 |---|---|---|---|---|
-| MISS-001 | Real-world | Owner diagnostics record mod operations on a real Wukong installation. A confirmed in-game mod load and the full smoke checklist are pending. Stellar Blade remains fixture-tested. | Run [SMOKE_TEST_WUKONG.md](../guides/SMOKE_TEST_WUKONG.md) | S10 |
+| MISS-001 | Real-world | The owner reported a working mod on Wukong Steam build `21393610` on 2026-12-10. The full smoke checklist remains pending. Stellar Blade remains fixture-tested. | Run [SMOKE_TEST_WUKONG.md](../guides/SMOKE_TEST_WUKONG.md) | S10 |
 | MISS-002 | Nexus | Public app registration and SSO. The app uses a personal API key, which is fine for testing only. | Register with Nexus Mods, or decide "testing only" **S04:** design note written: `NEXUS_SIGN_IN_DESIGN.md` (OAuth with PKCE after registration) | S04 (prep) / release |
 | MISS-003 | Release | Code signing: releases are unsigned, with visible notice. **S07:** signing path built; it runs only with owner-provided secrets and only accepts signatures Windows reports Valid; self-tested with a throwaway certificate (run 46641886712). No real certificate tested | Decide: stay unsigned, or provide a certificate | Release |
 | MISS-004 | Branding | **Closed in S08.** The owner merged the original cyan shard and Obsidian Pro in PR #100. All nine icon sizes were verified in the app EXE, setup EXE and MSI. Eight themes passed Windows contrast tests in run 47140244795. | — | S08 |

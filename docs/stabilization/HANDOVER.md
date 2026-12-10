@@ -10,6 +10,10 @@
   - `SqliteModRepository.ListInstalled` applies `ModNames.Tidy` when reading, so mods installed by earlier builds show tidy names. What is stored is not changed, and the original file name stays in the details.
 - **Evidence:** before-run [48548317665](https://github.com/Agent690/ObsidianMM/actions/runs/48548317665) failed the 9 Nexus cases, with 7 guards passing; after-run [48549924860](https://github.com/Agent690/ObsidianMM/actions/runs/48549924860) passed Core 265, Desktop 388, Integration 929 and the self-check.
 - **Not verified:** the owner's exact original file names. The newer pattern was inferred from the name shown in the screenshot, which came from the file name with underscores replaced by spaces. If a real name differs, it stays as it was rather than being cut wrongly.
+## S10 owner gameplay evidence
+
+- The owner reported that a Wukong mod worked in game on Steam build `21393610` on 2026-12-10. This records the owner result and updates the release checklist, roadmap, bug tracker, compatibility notes, release guide, and README.
+- The [test matrix](TEST_MATRIX.md#s10-wukong-gameplay-and-consumer-windows) identifies the CI-tested Windows candidate and the remaining consumer clean-install and upgrade tests. S10 stays on HOLD for the outstanding checks.
 
 ## My Mods: Original Glass cover tile in the details header
 
