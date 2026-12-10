@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- Game cards on the Games page have a cover tile with the game's initials, matching the new Overview header.
 
 - A ninth theme, Violet Unified, from the V2 design kit: deep indigo with a solid violet main button and dark text.
 - On the Frameworks page, Download… lists the stable releases of UE4SS and CSharpLoader from their official GitHub pages, with the installed version marked.
