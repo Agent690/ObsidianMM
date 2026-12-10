@@ -4,7 +4,7 @@
   <!-- Overview: the active game and its status, a summary, launch, and the next steps. Actions go to their own pages. -->
   <DataTemplate DataType="{x:Type vm:OverviewViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <Grid MaxWidth="1100" Margin="0,0,12,0">
+      <Grid MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="3*" />
           <ColumnDefinition Width="2*" />
