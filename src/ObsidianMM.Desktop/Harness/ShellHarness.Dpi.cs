@@ -1,4 +1,6 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
 using ObsidianMM.Desktop.Navigation;
 
 namespace ObsidianMM.Desktop.Harness;
@@ -68,9 +70,18 @@ internal sealed partial class ShellHarness
         var row = installed.InstalledMods.FirstOrDefault()
             ?? throw new InvalidOperationException("My Mods has no installed fixture to capture in the details panel.");
         row.ShowDetailsCommand.Execute(null);
-        if (!installed.HasDetails)
+        Flush();
+        if (FindNamedElement(_window.PageHost, "MyModsScroll") is not ScrollViewer scroll
+            || FindNamedElement(scroll, "ModDetailsHeader") is not { } header
+            || !header.IsVisible)
         {
             throw new InvalidOperationException("My Mods did not open the fixture details panel for capture.");
+        }
+
+        var headerBounds = header.TransformToAncestor(scroll).TransformBounds(new Rect(header.RenderSize));
+        if (headerBounds.Top < -1 || headerBounds.Bottom > scroll.ViewportHeight + 1)
+        {
+            throw new InvalidOperationException("Opening mod details did not bring the header into view.");
         }
 
         written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0));

@@ -3,6 +3,7 @@
 ## Glass design reference screenshots
 
 - The Windows screenshot harness captures every app page and the open My Mods details panel in Violet Unified at 2048 × 1152. The `glass-reference/` folder is included in the `ui-screenshots` CI artifact.
+- Opening Mod Details scrolls its header into view. The Windows harness verifies that the revealed header fits inside the page viewport.
 - Captures use the existing fixture game and mod. The owner’s display and a direct comparison with the source-kit images remain separate checks.
 - [Windows verification for this branch](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Aui%2Fglass-reference-captures).
 

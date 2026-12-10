@@ -5,7 +5,7 @@
 | Check | Expected evidence |
 |---|---|
 | App pages at the reference viewport | The Windows screenshot harness renders a 2048 × 1152 PNG for each page using Violet Unified and the fixture game. |
-| My Mods details | `glass-reference/mymods-details-2048x1152.png` shows the details panel open on a fixture mod. |
+| My Mods details | `glass-reference/mymods-details-2048x1152.png` shows the details panel open on a fixture mod. The harness verifies the details header is visible after opening it. |
 | Previous screenshot coverage | The same CI run continues to render the theme gallery, page baselines, and small-window DPI captures. |
 
 
