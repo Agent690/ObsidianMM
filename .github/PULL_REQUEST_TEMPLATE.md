@@ -1,30 +1,19 @@
 ## Summary
 
-<!-- What does this change and why? One or two sentences. -->
+<!-- Describe the change, why it is needed, and the issue or phase it addresses. -->
 
-**Phase:** <!-- e.g. S01 — Deployment safety, or "not phase work" -->
+## Verification
 
-## Changes
-
--
-
-## Evidence
-
-<!-- Real results only. Paste the CI run number and test counts. -->
-
-- CI run:
-- Tests: passed / failed / skipped
-- Screenshots (UI changes): see the `ui-screenshots` artifact
-
-## Checklist
-
-- [ ] One phase or one fix; no unrelated changes
-- [ ] Tests added or updated, using synthetic fixtures in temp folders (no real game folders)
-- [ ] `dotnet format ObsidianMM.slnx` run; CI green
-- [ ] New packages pinned in `Directory.Packages.props`, lock files committed, license recorded in `NOTICE.md`
-- [ ] Stabilization docs updated with the CI run, results and risks (HANDOVER, BUG_TRACKER, TEST_MATRIX; phase work)
-- [ ] No security control weakened, no downloaded code executed, no unverified claims
+<!-- List the checks you ran and their results. Link the CI run and screenshots when relevant. -->
 
 ## Risks and follow-ups
 
-<!-- What is not verified yet? What should the reviewer try on a real PC? -->
+<!-- Note any remaining verification or follow-up work. -->
+
+## Checklist
+
+- [ ] The changes match the stated scope.
+- [ ] Tests, when applicable, use temporary fixtures. Documentation changes pass the link check.
+- [ ] Applicable build, format, and test checks pass.
+- [ ] New dependencies, if any, are pinned, locked, and listed in `NOTICE.md`.
+- [ ] Stabilization changes record evidence and open risks in the handover, bug tracker, and test matrix.

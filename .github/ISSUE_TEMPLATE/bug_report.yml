@@ -45,8 +45,9 @@ body:
     id: game
     attributes:
       label: Game and store (if relevant)
-      placeholder: Black Myth: Wukong, Steam, build 123456
+      placeholder: "Black Myth: Wukong, Steam, build 123456"
   - type: textarea
     id: extra
     attributes:
-      label: Screenshots or extra details
+      label: Diagnostics or screenshots
+      description: In ObsidianMM, open Diagnostics and choose Save a report. Review the exported file before attaching it. For a launch problem, list enabled mods and frameworks.

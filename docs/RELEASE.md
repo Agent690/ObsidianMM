@@ -95,7 +95,7 @@ Each step runs on a fresh Windows runner, on every push and pull request:
 2. **Nexus Mods:** a public app must be registered with Nexus Mods (API Acceptable Use Policy). Choose one:
    - register ObsidianMM and get its SSO slug; supporting SSO in the app then needs a small follow-up phase;
    - or release with the Nexus Mods features marked "personal API key, testing only".
-3. **Signing:** decide whether to stay unsigned (current policy) or to sign.
+3. **Signing:** verify production signatures for the stable candidate. Keep the current unsigned testing draft private as recorded in the [release checklist](stabilization/RELEASE_CHECKLIST.md).
 4. **Windows check:** on a clean Windows 10 and/or 11 PC or VM (CI uses Windows Server):
    - unpack the release-candidate zip;
    - run `tools/release/test-clean-install.ps1` (it deletes `%LOCALAPPDATA%\ObsidianMM`, so use a spare account or VM);

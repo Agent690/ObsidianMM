@@ -11,9 +11,7 @@ A hardening track that follows the 20 build phases (00–19). Baseline: `main` a
 
 ## Phases and gates
 
-Status on 2026-12-04. **PASS** means merged into `main` with before/after CI evidence and nothing left open for
-that phase. **HOLD** means something is still open, and the gate column says what. Every phase is done by Claude
-Code except S11 (DECISIONS D-002). The "Plan" sections below are kept as written at S00.
+The [release checklist](RELEASE_CHECKLIST.md) tracks current release readiness. **PASS** requires merged changes and recorded verification. **HOLD** means the phase still has an open gate. The phase assignments and original plans are recorded below and in [Decisions](DECISIONS.md).
 
 | Phase | Objective | Prerequisites | Affected components | Main risks | Required tests | Acceptance | Gate and evidence |
 |---|---|---|---|---|---|---|---|
@@ -27,8 +25,8 @@ Code except S11 (DECISIONS D-002). The "Plan" sections below are kept as written
 | S07 Installer | Three packages from one build; pinned tools; clean upgrades | S06 | `installer/`, `tools/release/`, workflows | Unpinned compiler; stale files after upgrade | Install, repair, upgrade, conflicts, uninstall, data kept | RISK-007 and RISK-008 closed | **Installer work complete. Release HOLD** pending production signing. The icon is included via #100. |
 | S08 Logo and eighth theme | The app's own identity and an eighth theme | Owner review of original artwork and the palette | `Themes/`, `branding/`, `installer/` | Unlicensed artwork; contrast failures | Contrast tests for the new theme; screenshots | MISS-004 closed | **PASS**: owner merged #100 at `8ae79c3`. Windows checks passed in run 47140244795. |
 | S09 Performance | Search across installed mods within 200 ms on 10,000 records | S07 | `InstalledModsViewModel`, `FrameworksViewModel`, `IModRepository`, harness | Freezes with large libraries | 10,000-record `--measure`; search tests | MISS-006, BUG-007, MAINT-002 closed | **HOLD**: `--measure` on the owner's reference PC. Merged: #55 (87b027e); before 46738279783, after 46746668270 |
-| S10 Real-world testing | Behaviour on a real game and consumer Windows | S01–S09; **owner's PC and games** | All | Real layouts differ from fixtures | Smoke tests; install scripts on Windows 10 and 11 | MISS-001 and MISS-008 closed | **HOLD**: partial evidence. Owner diagnostics record mod operations on Wukong build `21393610`. A confirmed in-game mod load and the consumer Windows install and upgrade checks are pending. |
-| S11 Independent final audit | A reviewer other than Claude re-checks S01–S10 | S10 | All | Self-review blind spots | Re-run the evidence; SECURITY_AUDIT as the checklist | Sign-off, or findings filed | **HOLD**: not started (Codex or a human, D-002, D-004) |
+| S10 Real-world testing | Behaviour on a real game and consumer Windows | S01–S09; **owner's PC and games** | All | Real layouts differ from fixtures | Smoke tests; install scripts on Windows 10 and 11 | MISS-001 and MISS-008 closed | **HOLD**: partial evidence. December 10 diagnostics record mod operations, verified save backups, and a running Wukong process on build `21393610`. In-game mod confirmation and consumer Windows install and upgrade checks are pending. |
+| S11 Independent final audit | A reviewer other than Claude re-checks S01–S10 | S10 | All | Self-review blind spots | Re-run the evidence; SECURITY_AUDIT as the checklist | Sign-off, or findings filed | **HOLD**: final independent sign-off pending (Codex or a human, D-002, D-004) |
 
 ## Plans as written at S00
 

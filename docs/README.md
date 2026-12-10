@@ -4,7 +4,8 @@
 
 | Document | |
 |---|---|
-| [Stabilization handover](stabilization/HANDOVER.md) | **Current work:** where the S00–S11 hardening track stands and what comes next |
+| [User guide](guides/USER_GUIDE.md) | Install the app, add a game, and manage mods and saves |
+| [Release checklist](stabilization/RELEASE_CHECKLIST.md) | Current release gates and evidence required for sign-off |
 | [Architecture](ARCHITECTURE.md) | How the code is organised, ten diagrams drawn from the code, and recipes for adding a game, page, setting, migration or provider |
 | [Release policy](RELEASE.md) | The three packages, the release folder, signing, the draft-release workflow and the owner's steps |
 
@@ -13,12 +14,12 @@
 | Document | |
 |---|---|
 | [Roadmap](stabilization/ROADMAP.md) | What each phase must close |
-| [Next-phase roadmap](stabilization/NEXT_PHASE_ROADMAP.md) | Project status after CQA-02, the ordered plan to a V1 release candidate, and the Codex / Claude Code split |
+| [Next-phase roadmap](stabilization/NEXT_PHASE_ROADMAP.md) | Earlier CQA follow-up plan and repair evidence |
 | [Bug tracker](stabilization/BUG_TRACKER.md) | Defects, risks, missing items, each with its evidence and target phase |
 | [Security audit](stabilization/SECURITY_AUDIT.md) | S00 self-review of every control against the threat model |
 | [Test matrix](stabilization/TEST_MATRIX.md) | Real CI results per phase, and test coverage by area |
 | [Decisions](stabilization/DECISIONS.md) | Owner and design decisions (D-001 onward) |
-| [Release checklist](stabilization/RELEASE_CHECKLIST.md) | Everything that must be ticked, with evidence, before a release |
+| [Stabilization handover](stabilization/HANDOVER.md) | Implementation notes, validation evidence, and unresolved follow-ups |
 | [Nexus sign-in design](stabilization/NEXUS_SIGN_IN_DESIGN.md) | S04 design note: registering ObsidianMM and signing in with OAuth |
 
 ## Specifications
@@ -26,7 +27,7 @@
 | Document | |
 |---|---|
 | [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, data model, deployment workflow |
-| [Design system](DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, seven themes, layout and accessibility rules |
+| [Design system](DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, themes, layout, and accessibility rules |
 | [Smart Mod Engine](SMART_MOD_ENGINE.md) | Detection, classification, Safe Install / Smart Auto / Manual, task queue; implementation status |
 | [Threat model](THREAT_MODEL.md) | Obsidian Shield: assets, trust boundaries, mandatory controls; implementation status |
 | [Test plan](TEST_PLAN.md) | Required tests and release gates |
@@ -36,13 +37,14 @@
 
 | Document | |
 |---|---|
-| [User guide](guides/USER_GUIDE.md) | How to use ObsidianMM, page by page |
 | [Support](../SUPPORT.md) | Where to get help and how to report a problem |
 
 ## Development
 
 | Document | |
 |---|---|
+| [Contribution guide](../CONTRIBUTING.md) | Set up a development environment and open a pull request |
+| [Tools index](../tools/README.md) | Local development and release scripts |
 | [GitHub workflow](development/GITHUB_WORKFLOW.md) | Branches, pull requests, required checks, commits, dependencies, releases and rollback |
 | [Working with coding agents](development/AGENT_WORKFLOW.md) | Roles (D-002), rules that keep agents apart, the handover template |
 | [Documentation plan](history/DOCUMENTATION_PLAN.md) | The 2026-12-02 inventory, findings and migration map behind this layout |

@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
     url: https://github.com/Agent690/ObsidianMM/security/advisories/new
-    about: Please report security problems privately, not as a public issue.
+    about: Send a private report to the maintainer through GitHub Security.

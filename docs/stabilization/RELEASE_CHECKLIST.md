@@ -1,6 +1,8 @@
-# Release checklist (after stabilization)
+# Release readiness checklist
 
-Tick an item only with evidence: a run id, a PR or a file. It complements [RELEASE.md](../RELEASE.md) (process) and [RELEASE_AUDIT.md](../history/RELEASE_AUDIT.md) (Phase 19 gate audit).
+**Stable release: HOLD as of 2026-12-10.** Production signing (S07), reference-PC validation (S09), real-world testing (S10), and independent sign-off (S11) remain open. The public download is [pre-alpha build 1](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). Build 12 is a private unsigned testing draft, built before the latest Overview and Games changes.
+
+Record a run ID, pull request, or evidence file before checking an item. The [release policy](../RELEASE.md) describes packaging and publication. The [Phase 19 release audit](../history/RELEASE_AUDIT.md) records the earlier review.
 
 ## Stabilization phases
 
@@ -14,8 +16,8 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 - [ ] **S07** distribution: setup, ZIP and MSI from one build. Inno Setup is pinned and the upgrade cleanup passed tests (PR #53, run 46727776356). The final shared icon was verified in both installers (PR #100, run 47140244795). **Still open:** production signing. The [signed-only draft workflow](https://github.com/Agent690/ObsidianMM/actions/runs/47148324937) stopped at the required signing configuration check.
 - [x] **S08** branding: the original cyan shard and eighth theme, Obsidian Pro, were merged by the owner in PR #100 at `8ae79c3`. Windows contrast, screenshots and installer checks passed (run 47140244795).
 - [ ] **S09** performance: search target measured on CI (57 ms with 10,000 mods, run 46746668270); BUG-007 fixed; MAINT-002 done (PR #55, merged as 87b027e). **Still open:** `--measure` on the owner's reference PC
-- [ ] **S10** real-world: verify that one Wukong mod loads in game and complete clean install and upgrade checks on supported consumer Windows configurations. Owner diagnostics provide partial evidence of mod operations and save backups.
-- [ ] **S11** independent audit signed off. CQA-01 repairs require Windows verification.
+- [ ] **S10** real-world: verify that one Wukong mod loads in game and complete clean install and upgrade checks on supported consumer Windows configurations. Owner diagnostics from 2026-12-10 record successful mod operations, verified save backups, and detection of the Wukong process on build `21393610`. The latest report still shows all five enabled mods as unconfirmed. Follow the [Wukong smoke test](../guides/SMOKE_TEST_WUKONG.md) for gameplay evidence.
+- [ ] **S11** record independent sign-off for the final candidate, including Windows verification of the CQA-01 repairs.
 
 ## Every release candidate (automated in CI; record the run id)
 
@@ -34,7 +36,7 @@ Tick an item only with evidence: a run id, a PR or a file. It complements [RELEA
 
 - [ ] No open Critical or High item in BUG_TRACKER.md
 - [ ] Nexus Mods: app registered, **or** Nexus features released as personal-key / testing only, and stated in the release notes
-- [ ] Signing decided: signed, **or** unsigned with visible notice (current policy)
+- [ ] Production signatures verified for the stable candidate. The owner chose to keep the current unsigned draft private.
 - [ ] Version set in `Directory.Build.props`; CHANGELOG "Unreleased" moved under it
 - [ ] Owner approval recorded in the release PR
 - [ ] The GitHub release is created by the owner (draft first). The assistant never publishes.

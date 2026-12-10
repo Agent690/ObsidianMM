@@ -12,7 +12,7 @@ Instructions for Claude Code in this repository. AGENTS.md is the binding contra
 
 ## Current track
 
-**Stabilization S00–S11.** Where each phase stands is in the gate table of [ROADMAP.md](docs/stabilization/ROADMAP.md) and at the top of [HANDOVER.md](docs/stabilization/HANDOVER.md); read them rather than relying on this file. On 2026-12-02, S00–S06 had passed, and S07, S08, S09, S10 and S11 were on hold, each for a stated reason. **Do not start a phase until the owner says so.**
+**Stabilization S00–S11.** Start with the [release checklist](docs/stabilization/RELEASE_CHECKLIST.md) and [roadmap](docs/stabilization/ROADMAP.md) for current gates. Use the [handover](docs/stabilization/HANDOVER.md) for change history and evidence. **Start a phase only after the owner approves it.**
 
 ## Non-negotiables
 

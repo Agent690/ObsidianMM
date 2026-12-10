@@ -34,4 +34,5 @@ body:
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives you considered
+      label: Current workaround or alternatives
+      description: If you found a workaround, describe how it works and where it falls short.
