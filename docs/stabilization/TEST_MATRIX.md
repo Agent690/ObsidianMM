@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-043 download queue fixture cleanup
+
+| Integration test | Expected result | Evidence |
+|---|---|---|
+| `Cancelling_a_queued_download_removes_it_from_the_queue` | The first job finishes, the queued job remains cancelled and the provider receives one request. Teardown waits for the work to finish. | [Previous cleanup failure](https://github.com/Agent690/ObsidianMM/actions/runs/48510081765/attempts/1) · [Fix-branch Windows runs](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdownload-queue-test-cleanup) |
+| `Queue_is_bounded` | The queue refuses overflow and drains accepted fixture jobs before teardown. | [Fix-branch Windows runs](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdownload-queue-test-cleanup) |
+
+
 ## Games: Original Glass cover tiles
 
 | Test | Project | Before-run 48508801952 | After-run 48510081765 |
