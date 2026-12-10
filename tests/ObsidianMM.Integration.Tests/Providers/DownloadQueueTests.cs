@@ -124,13 +124,14 @@ public sealed class DownloadQueueTests : StorageFixture
     }
 
     [Fact]
-    public void Queue_is_bounded()
+    public async Task Queue_is_bounded()
     {
         _nexus.Gate = new SemaphoreSlim(0);
         var queue = Queue(maxQueued: 2);
 
         var results = Enumerable.Range(1, 5).Select(i => queue.Enqueue(Link(file: i))).ToList();
         _nexus.Gate.Release(10);
+        await Idle(queue);
 
         Assert.Contains(results, r => r.Outcome == EnqueueOutcome.QueueFull);
         Assert.True(results.Count(r => r.Outcome == EnqueueOutcome.Queued) <= 3); // 1 running + 2 waiting
@@ -269,19 +270,29 @@ public sealed class DownloadQueueTests : StorageFixture
     }
 
     [Fact]
-    public void Cancelling_a_queued_download_removes_it_from_the_queue()
+    public async Task Cancelling_a_queued_download_removes_it_from_the_queue()
     {
         _nexus.Gate = new SemaphoreSlim(0);
         var queue = Queue();
-        queue.Enqueue(Link(file: 1));
+        var first = queue.Enqueue(Link(file: 1));
         var second = queue.Enqueue(Link(file: 2));
 
-        Assert.True(queue.CanCancel(second.JobId!.Value));
-        Assert.True(queue.Cancel(second.JobId.Value));
-        Assert.False(queue.CanCancel(second.JobId.Value));
+        try
+        {
+            Assert.True(queue.CanCancel(second.JobId!.Value));
+            Assert.True(queue.Cancel(second.JobId.Value));
+            Assert.False(queue.CanCancel(second.JobId.Value));
+        }
+        finally
+        {
+            // Finish the released download before StorageFixture removes the temporary database.
+            _nexus.Gate.Release(10);
+            await Idle(queue);
+        }
 
-        Assert.Equal(DownloadState.Cancelled, _jobs.Get(second.JobId.Value)!.State);
-        _nexus.Gate.Release(10);
+        Assert.Equal(DownloadState.Completed, _jobs.Get(first.JobId!.Value)!.State);
+        Assert.Equal(DownloadState.Cancelled, _jobs.Get(second.JobId!.Value)!.State);
+        Assert.Equal(1, _nexus.Calls);
     }
 
     [Fact]

@@ -4,7 +4,7 @@
 
 | ID | Sev. | Finding | Status |
 |---|---|---|---|
-| BUG-043 | Low (tests only) | `DownloadQueueTests.Cancelling_a_queued_download_removes_it_from_the_queue` releases the download gate and returns without waiting for the queue's worker, so `StorageFixture.Dispose` (line 52) can try to delete the database while the worker still has it open: `IOException: The process cannot access the file 'obsidianmm.db'`. Seen once in run 48510081765 attempt 1; attempt 2 passed. Not related to the change under test. | Open |
+| BUG-043 | Low (tests only) | `DownloadQueueTests.Cancelling_a_queued_download_removes_it_from_the_queue` releases the download gate and returns without waiting for the queue's worker, so `StorageFixture.Dispose` (line 52) can try to delete the database while the worker still has it open: `IOException: The process cannot access the file 'obsidianmm.db'`. Seen once in run 48510081765 attempt 1; attempt 2 passed. The queue-capacity test had the same teardown pattern. | Both tests now await an idle queue before cleanup. [Windows verification](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdownload-queue-test-cleanup) |
 
 ## BUG-042 Field outlines
 

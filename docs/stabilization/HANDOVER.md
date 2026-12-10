@@ -1,5 +1,14 @@
 # Handover
 
+## BUG-043 download queue test cleanup
+
+- Branch: `fix/download-queue-test-cleanup` from `67e2384`.
+- The cancellation and queue-capacity tests now wait for the queue to drain before fixture teardown. The cancellation test also checks that the first download completes and the cancelled job never reaches the provider.
+- Changes: `DownloadQueueTests.cs`, this handover, the bug tracker, and the test matrix.
+- The [original Windows run](https://github.com/Agent690/ObsidianMM/actions/runs/48510081765/attempts/1) failed in temporary database cleanup. The [Windows verification runs](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdownload-queue-test-cleanup) execute `dotnet build ObsidianMM.slnx --configuration Release --no-restore` and `dotnet test ObsidianMM.slnx --configuration Release --no-build` on this branch.
+- Release gates are tracked in the [release checklist](RELEASE_CHECKLIST.md).
+
+
 ## Games: Original Glass cover tiles
 
 - **Branch:** `design/games-glass` from `ee859a5`. [PR #166](https://github.com/Agent690/ObsidianMM/pull/166). Combined kit rules: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#two-design-kits-combined-owner-decision-2026-12-10).
