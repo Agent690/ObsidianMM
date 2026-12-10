@@ -124,19 +124,7 @@ public sealed class OverviewViewModel : ObservableObject
     /// What the cover tile shows: the first letters of the game's first and last words ("BW" for Black Myth: Wukong).
     /// No game art ships with ObsidianMM (Original Glass kit: licensed images need permission).
     /// </summary>
-    public string GameInitials
-    {
-        get
-        {
-            var words = GameName.Split([' ', ':', '-'], StringSplitOptions.RemoveEmptyEntries).Where(w => char.IsLetterOrDigit(w[0])).ToList();
-            return words.Count switch
-            {
-                0 => string.Empty,
-                1 => char.ToUpperInvariant(words[0][0]).ToString(),
-                _ => string.Concat(char.ToUpperInvariant(words[0][0]), char.ToUpperInvariant(words[^1][0])),
-            };
-        }
-    }
+    public string GameInitials => ViewModels.GameInitials.Of(GameName);
 
     public string GameDetails
     {

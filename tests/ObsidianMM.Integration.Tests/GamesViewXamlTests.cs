@@ -24,6 +24,22 @@ public sealed class GamesViewXamlTests
 
     // Design V2 Games (kit screen 02).
 
+    // Original Glass kit (combined with the Violet rules): every game card has a cover tile with the initials, no game art.
+
+    [Theory]
+    [InlineData("{x:Type vm:InstalledGameItem}", "{Binding Installed}")]
+    [InlineData("{x:Type vm:CandidateItem}", "{Binding Found}")]
+    [InlineData("{x:Type vm:CandidateItem}", "{Binding Rejected}")]
+    public void Every_game_card_has_a_cover_tile_with_the_initials(string type, string source)
+    {
+        var list = ReadView().Descendants(Wpf + "ItemsControl").Single(i => (string?)i.Attribute("ItemsSource") == source);
+        var template = list.Descendants(Wpf + "DataTemplate").Single(t => (string?)t.Attribute("DataType") == type);
+        var cover = Assert.Single(template.Descendants(Wpf + "Border"), b => (string?)b.Attribute("AutomationProperties.Name") == "Game cover");
+
+        Assert.Contains(cover.Descendants(Wpf + "TextBlock"), t => (string?)t.Attribute("Text") == "{Binding Initials}");
+        Assert.DoesNotContain(template.Descendants(), e => e.Name.LocalName == "Image");
+    }
+
     [Fact]
     public void Scan_for_games_is_the_one_primary_button()
     {

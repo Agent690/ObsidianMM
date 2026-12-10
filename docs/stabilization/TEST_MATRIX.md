@@ -1,5 +1,15 @@
 # Test matrix
 
+## Games: Original Glass cover tiles
+
+| Test | Project | Before-run 48508801952 | After-run 48510081765 |
+|---|---|---|---|
+| `GameInitialsTests.Initials_are_the_first_letters_of_the_first_and_last_words` (5 cases) | Desktop | Failed 3, guards passed 2 | Passed |
+| `GamesViewModelTests.Game_cards_show_the_games_initials_on_their_cover_tile` | Desktop | Failed | Passed |
+| `GamesViewXamlTests.Every_game_card_has_a_cover_tile_with_the_initials` (3 lists) | Integration | Failed (3) | Passed |
+| `OverviewViewModelTests.The_cover_tile_shows_the_games_initials_instead_of_licensed_art` (existing, now uses the shared helper) | Desktop | Passed | Passed |
+| `DownloadQueueTests.Cancelling_a_queued_download_removes_it_from_the_queue` (unrelated) | Integration | Passed | Failed in attempt 1 (BUG-043, cleanup race), Passed in attempt 2 |
+
 ## Overview: Original Glass header and tile icons
 
 | Test | Project | Before-run 48495607001 | After-run 48496778235 |

@@ -1,5 +1,16 @@
 # Handover
 
+## Games: Original Glass cover tiles
+
+- **Branch:** `design/games-glass` from `ee859a5`. [PR #166](https://github.com/Agent690/ObsidianMM/pull/166). Combined kit rules: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#two-design-kits-combined-owner-decision-2026-12-10).
+- **Changed:**
+  - Every card in Your games, Found on this PC and Found but not usable gets a cover tile with the game's initials beside its details, as in the Glass reference `02_Games.png`. No game art is shipped.
+  - `GameInitials.Of` is now one shared helper, used by `InstalledGameItem`, `CandidateItem` and `OverviewViewModel`.
+  - Copy path, Open folder, all bindings and the single primary button are unchanged.
+- **Not taken from Glass:** game art and logos, store and engine filters, "Supported (High)" ratings, engine names, mod counts per card, the adapter table and Manage Adapters. ObsidianMM has no data or feature behind them.
+- **Evidence:** before-run [48508801952](https://github.com/Agent690/ObsidianMM/actions/runs/48508801952) failed the 7 new cases (2 guards passed). After-run [48510081765](https://github.com/Agent690/ObsidianMM/actions/runs/48510081765) attempt 1 failed only the unrelated BUG-043; attempt 2 passed Core 250, Desktop 385, Integration 926 and the self-check.
+- **Not verified:** the look on the owner's screen.
+
 Check the [release checklist](RELEASE_CHECKLIST.md) for current gates. The entries below record implementation and validation at the time of each change.
 
 ## Repository documentation refresh

@@ -393,6 +393,19 @@ public sealed class GamesViewModelTests : IDisposable
     // Design V2 Games (kit screen 02): section headings carry their counts.
 
     [Fact]
+    public async Task Game_cards_show_the_games_initials_on_their_cover_tile()
+    {
+        var (scanner, _) = CreateSteamFixture();
+        var vm = TestShell.CreateGames(new InMemoryGameRepository(), scanner);
+        await vm.ScanAsync();
+        Assert.Equal("BW", vm.Found[0].Initials);
+
+        vm.Found[0].AddCommand.Execute(null);
+
+        Assert.Equal("BW", Assert.Single(vm.Installed).Initials);
+    }
+
+    [Fact]
     public async Task Section_headings_count_their_games()
     {
         var (scanner, _) = CreateSteamFixture();
