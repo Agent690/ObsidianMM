@@ -162,6 +162,12 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
 
     public bool HasInstalled => Installed.Count > 0;
 
+    public string YourGamesTitle => string.Empty;
+
+    public string FoundTitle => string.Empty;
+
+    public string RejectedTitle => string.Empty;
+
     public bool HasFound => Found.Count > 0;
 
     public bool HasRejected => Rejected.Count > 0;
