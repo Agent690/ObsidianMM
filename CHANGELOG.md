@@ -50,6 +50,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
 
 ### Fixed
+- Mods downloaded from Nexus Mods now show a tidy name, such as "Wukong Gun Mod 0.11.1", instead of the full download file name with its id, date and code. Mods you already installed are shown the same way.
 
 - Mod Doctor clears the missing or old save-backup note after a verified pre-launch backup, including in exported findings.
 - Text boxes and drop-down lists now have an outline you can see in every theme.

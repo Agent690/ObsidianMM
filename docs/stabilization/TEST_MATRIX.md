@@ -1,5 +1,14 @@
 # Test matrix
 
+## BUG-045 Mod names from Nexus file names
+
+| Test | Project | Before-run 48548317665 | After-run 48549924860 |
+|---|---|---|---|
+| `ModNamesTests.Names_from_archives_drop_nexus_ids_timestamps_and_suffixes` (11 cases) | Core | Failed 5 Nexus cases, guards passed 6 | Passed |
+| `ModNamesTests.Stored_names_are_tidied_the_same_way` (3 cases) | Core | Failed 2, guard passed 1 | Passed |
+| `ModNamesTests.Very_long_names_are_cut_to_120_characters` | Core | Passed (guard) | Passed |
+| `LifecycleTests.A_nexus_download_installs_under_a_tidy_name` | Integration | Failed | Passed |
+| `LifecycleTests.A_name_stored_by_an_earlier_build_is_shown_tidy_and_left_unchanged_in_storage` | Integration | Failed | Passed |
 ## Glass design reference screenshots
 
 | Check | Expected evidence |
