@@ -473,6 +473,16 @@ Totals after: Core 209, Desktop 283, Integration 778, all three jobs green, star
 - Windows CI exercises the code-consent guard and verifies that the active profile only changes after the fixture plan is applied. Browser tests check the built-in URL allowlist without opening external sites.
 - The screenshot harness covers framework consent with Install disabled, the installed framework, and profile preview and narrow layouts. It uses synthetic game fixtures.
 
+### Profiles primary action
+
+| State | Expected primary action |
+|---|---|
+| Normal profile | New profile |
+| Test profile | Preview return |
+
+The XAML regression covers both modes and the row-level switch style. The Windows harness captures both states and checks that returning from a test profile still opens the plan. [Windows verification](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Aui%2Fprofiles-primary-action)
+
+
 ## U09 Backups and Diagnostics
 
 - Both U09 XAML tests failed locally before implementation at `5c0a724`. [Baseline Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47298695360) was superseded by the implementation push.

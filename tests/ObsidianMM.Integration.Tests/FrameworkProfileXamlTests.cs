@@ -31,6 +31,31 @@ public sealed class FrameworkProfileXamlTests
             (string?)element.Attribute("Content") == "Delete" && (string?)element.Attribute("Style") == "{StaticResource DangerButton}");
     }
 
+    [Fact]
+    public void Profiles_prioritize_creation_or_return_without_highlighting_every_switch()
+    {
+        var view = ReadView("ProfilesView.xaml");
+        var buttons = view.Descendants(Wpf + "Button").ToArray();
+        XElement Action(string command) => Assert.Single(buttons, button => (string?)button.Attribute("Command") == $"{{Binding {command}}}");
+
+        Assert.Equal("{StaticResource SubtleButton}", (string?)Action("SwitchCommand").Attribute("Style"));
+        var create = Action("CreateCommand");
+        Assert.Equal("{StaticResource PrimaryButton}", (string?)create.Attribute("Style"));
+
+        var xaml = (XNamespace)"http://schemas.microsoft.com/winfx/2006/xaml";
+        var name = (string?)create.Attribute(xaml + "Name");
+        Assert.NotNull(name);
+        var trigger = Assert.Single(view.Descendants(Wpf + "DataTrigger"), element =>
+            (string?)element.Attribute("Binding") == "{Binding InTestProfile}" && (string?)element.Attribute("Value") == "True");
+        Assert.Contains(trigger.Elements(Wpf + "Setter"), setter => (string?)setter.Attribute("TargetName") == name
+            && (string?)setter.Attribute("Property") == "Style" && (string?)setter.Attribute("Value") == "{StaticResource SubtleButton}");
+
+        var previewReturn = Action("ReturnCommand");
+        Assert.Equal("{StaticResource PrimaryButton}", (string?)previewReturn.Attribute("Style"));
+        Assert.Contains(previewReturn.Ancestors(), parent =>
+            (string?)parent.Attribute("Visibility") == "{Binding InTestProfile, Converter={StaticResource BoolToVisibility}}");
+    }
+
     [Theory]
     [InlineData("ProfilesView.xaml")]
     [InlineData("BackupsView.xaml")]
