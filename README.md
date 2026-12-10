@@ -2,7 +2,7 @@
 
 # ObsidianMM
 
-**Obsidian Mod Manager**: a local-first, safety-first mod manager for offline single-player PC games on Windows.
+A local-first Windows mod manager for offline single-player PC games. Preview file changes, manage mod profiles, and back up saves.
 
 [![CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml)
 ![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)
@@ -10,12 +10,14 @@
 ![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
+[Get the Windows pre-alpha](#install-the-windows-pre-alpha) · [User guide](docs/guides/USER_GUIDE.md) · [Release readiness](docs/stabilization/RELEASE_CHECKLIST.md)
+
 <img src="docs/images/settings-themes.png" alt="ObsidianMM Settings page with theme previews in Imperial Gold" width="860">
 
 </div>
 
 > [!IMPORTANT]
-> **Pre-alpha.** Owner diagnostics record installation and lifecycle operations on a real Black Myth: Wukong installation. Confirmation that a mod loads in game and full Windows release validation are pending. The only published build (pre-alpha build 1, 2 December 2026) does not include the December fixes listed in the [changelog](CHANGELOG.md). [Smoke test](docs/guides/SMOKE_TEST_WUKONG.md) · [Release checklist](docs/stabilization/RELEASE_CHECKLIST.md)
+> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). In-game mod confirmation and consumer Windows validation are pending.
 
 ## Contents
 
@@ -33,20 +35,16 @@
 
 ## What it does
 
-| Area | What works today |
-|---|---|
-| **Games** | Black Myth: Wukong and Stellar Blade, found via Steam, Epic or a folder you choose. Detects moved and missing installs and never guesses between two |
-| **Checking archives** | ZIP, 7z and RAR unpacked into a private folder with size, memory and time limits and a Microsoft Defender scan, then classified (PAK/IoStore, options, frameworks and their mods in known layouts only) |
-| **Installing** | Exact plan preview and approval; Safe Install, opt-in Smart Auto and Advanced Manual modes; journaled, crash-safe deployment with backups and file ownership |
-| **Managing mods** | Enable, disable, uninstall, reinstall, repair, bulk actions, Vanilla Mode and undo; search by name, version or archive name |
-| **Real game** | Off until the per-PC verification check passes on the current game build |
-| **Frameworks** | UE4SS and CSharpLoader plus their Lua, C++ and C# mods, in exact known layouts only; separate consent for code, never auto-approved |
-| **Profiles** | Several setups per game, test profiles with "Go back", Last Known Good, "needs/conflicts" relationships, metadata-only export and import |
-| **Nexus Mods** | Opt-in with your personal API key; "Mod Manager Download" links; resumable, MD5-verified downloads (tested only with simulated Nexus responses) |
-| **Downloads and updates** | Persistent queue with retries and resume; optional watched download folders; opt-in update checks (off by default); new versions added disabled, switched with a preview and rollback |
-| **Diagnostics** | Mod Doctor, save snapshots with restore, storage overview, redacted logs and reports |
-| **App** | Ten pages, keyboard navigation, <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette, task panel, nine themes with automated WCAG 2.2 AA text contrast checks, and a reduced-effects mode |
-| **Storage** | SQLite with safe migrations and a startup integrity check, an immutable SHA-256 mod library, private folders, DPAPI-encrypted secrets |
+- Detect Black Myth: Wukong and Stellar Blade installations from Steam, Epic, or a folder you choose.
+- Inspect ZIP, 7z, and RAR archives and preview exact file changes before installation.
+- Manage mods and profiles with journaled deployment, backups, repair, undo, and Vanilla Mode.
+- Check file health with Mod Doctor, back up saves, and export redacted diagnostics.
+- Connect to Nexus Mods with a personal API key for downloads and optional update checks. Provider behavior has been tested with simulated responses.
+- Navigate with the keyboard and command palette, and choose from nine themes.
+
+### Screenshots
+
+These screenshots show CI test fixtures.
 
 <table>
   <tr>
@@ -111,7 +109,7 @@ Newer commits can be tested through [GitHub Actions](https://github.com/Agent690
 The same steps by hand:
 
 ```powershell
-dotnet restore ObsidianMM.slnx
+dotnet restore ObsidianMM.slnx --locked-mode
 dotnet build ObsidianMM.slnx -c Release --no-restore
 dotnet test ObsidianMM.slnx -c Release --no-build
 ```
@@ -147,75 +145,28 @@ internet connection unless you use Nexus Mods.
 
 ## Project status
 
-**Features (phases 00–19):** all merged. The phase list is in [docs/CODEX_PHASES.md](docs/CODEX_PHASES.md) and the evidence for each in [docs/history/PROGRESS.md](docs/history/PROGRESS.md).
-
-**Stabilization (S00–S11):** hardening before any release. Status, bugs, decisions and test results are in [docs/stabilization/](docs/stabilization/HANDOVER.md).
-
-| Phase | Scope | State |
-|---|---|---|
-| S00 | Baseline audit | ✅ Merged |
-| S01 | Deployment safety | ✅ Merged |
-| S02 | Crash recovery | ✅ Merged |
-| S03 | Archive security | ✅ Merged |
-| S04 | Nexus reliability | ✅ Merged · ⏸ Nexus app registration (owner decision) |
-| S05 | Database reliability | ✅ Merged |
-| S06 | Mod lifecycle | ✅ Merged |
-| S07 | Distribution and installer repairs | ✅ Merged · ⏸ production signing |
-| S08 | Logo and eighth theme | ✅ Merged |
-| S09 | Performance | ✅ Merged · ⏸ measurement on the reference PC (owner) |
-| S10 | Real-world testing | ⏸ Partial Wukong diagnostics recorded. Formal smoke test and Windows install checks pending. |
-| S11 | Independent final audit | Not started |
-
-**December 2026 fixes:** a review of the whole app found defects in starting a second copy, network time-outs, security levels after install, crash consistency, transaction numbers after a database restore, the Reinstall preview, and edge inputs (one game folder added twice, a stalled link hand-over). They are fixed and merged, each with a test written first: BUG-029 to BUG-034 and BUG-036 to BUG-041 in the [bug tracker](docs/stabilization/BUG_TRACKER.md), and section 11 of the [security audit](docs/stabilization/SECURITY_AUDIT.md).
+The original feature phases 00–19 are recorded in the [phase roadmap](docs/CODEX_PHASES.md) and [progress ledger](docs/history/PROGRESS.md). The [release checklist](docs/stabilization/RELEASE_CHECKLIST.md) tracks the remaining stabilization gates, including production signing, reference-PC measurements, real-game and consumer Windows testing, and independent sign-off.
 
 ## Repository layout
 
-```text
-ObsidianMM/
-├─ src/
-│  ├─ ObsidianMM.Core/            Domain models, ports and policies (no WPF, no I/O)
-│  ├─ ObsidianMM.Application/     Startup self-check (reserved for use cases)
-│  ├─ ObsidianMM.Infrastructure/  SQLite, library, DPAPI, ACLs, settings
-│  ├─ ObsidianMM.Deployment/      Deployment engine, install, lifecycle, verification, profiles
-│  ├─ ObsidianMM.Games/           Game profiles (one class per game in Profiles/), validation, Steam/Epic detection
-│  ├─ ObsidianMM.Providers/       Nexus Mods API client, nxm links, download queue, update checks
-│  └─ ObsidianMM.Desktop/         WPF app
-│     ├─ Composition/             Dependency wiring, one *Services.cs file per area
-│     ├─ Views/                   One XAML view per page (MyModsView, ProfilesView, …)
-│     ├─ ViewModels/              Page view models (no WPF types; fully unit-tested)
-│     ├─ Themes/                  Control styles and nine themes
-│     ├─ Platform/                Windows adapters: file dialogs, nxm protocol, single instance
-│     └─ Harness/                 CI-only self-check, screenshots and measurements on synthetic fixtures
-├─ tests/
-│  ├─ ObsidianMM.Core.Tests/
-│  ├─ ObsidianMM.Integration.Tests/   Storage, archives, deployment, crash recovery, Nexus (mocked)
-│  └─ ObsidianMM.Desktop.Tests/
-├─ docs/                          Architecture, specs, release policy, stabilization track (index: docs/README.md)
-├─ installer/                     Inno Setup script and WiX MSI source
-├─ branding/                      Current icon artwork and archived placeholders
-├─ tools/                         dev/ (setup, doc-link check) and release/ (packaging, signing, install tests); see tools/README.md
-├─ build.bat                      Local build + test + self-check
-└─ ObsidianMM.slnx                Solution
-```
+| Path | Contents |
+|---|---|
+| [`src/`](src/) | Seven .NET projects, including the WPF desktop app, deployment engine, and provider integrations |
+| [`tests/`](tests/) | Core, Desktop, and Integration tests |
+| [`docs/`](docs/) | User guides, architecture, release policy, and stabilization evidence |
+| [`installer/`](installer/) | Inno Setup and WiX installer source |
+| [`branding/`](branding/) | App artwork and branding history |
+| [`tools/`](tools/) | Developer setup, documentation checks, and release tooling |
+| [`.github/`](.github/) | GitHub Actions, contribution templates, and repository automation |
 
-Layering is enforced by tests: Core never references WPF or packages, and only the deployment coordinator writes mod files into game folders. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers and has step-by-step recipes for adding a game, a page, a setting, a database change or a provider.
+The [architecture guide](docs/ARCHITECTURE.md) covers project boundaries and recipes for extending the app.
 
 ## Documentation
 
-| Document | What it covers |
-|---|---|
-| [Documentation index](docs/README.md) | Every document, grouped by purpose |
-| [User guide](docs/guides/USER_GUIDE.md) | How to use ObsidianMM, page by page |
-| [Architecture](docs/ARCHITECTURE.md) | Projects and layering, ten diagrams drawn from the code, recipes for extending the app |
-| [Stabilization](docs/stabilization/HANDOVER.md) | The current hardening track: status, bug tracker, decisions, test matrix |
-| [Release policy](docs/RELEASE.md) | Packages, signing, the release folder and the owner's steps |
-| [Development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) | Architecture, data model, deployment workflow, scope |
-| [Design system](docs/DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, nine themes, accessibility |
-| [Smart Mod Engine](docs/SMART_MOD_ENGINE.md) | Detection, classification, install modes, task queue |
-| [Threat model](docs/THREAT_MODEL.md) | Obsidian Shield security policies and residual risks |
-| [Test plan](docs/TEST_PLAN.md) | Acceptance gates for every phase |
-| [Game compatibility](docs/GAME_COMPATIBILITY.md) | Supported and candidate games |
-| [Wukong smoke test](docs/guides/SMOKE_TEST_WUKONG.md) | Step-by-step owner check on a real, backed-up install |
+- [Documentation index](docs/README.md)
+- [User guide](docs/guides/USER_GUIDE.md) and [game compatibility](docs/GAME_COMPATIBILITY.md)
+- [Architecture](docs/ARCHITECTURE.md), [design system](docs/DESIGN_SYSTEM.md), and [threat model](docs/THREAT_MODEL.md)
+- [Release policy](docs/RELEASE.md) and [release checklist](docs/stabilization/RELEASE_CHECKLIST.md)
 
 ## Contributing and security
 

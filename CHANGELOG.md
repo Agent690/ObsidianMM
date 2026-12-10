@@ -5,15 +5,50 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+
+- A ninth theme, Violet Unified, from the V2 design kit: deep indigo with a solid violet main button and dark text.
+- On the Frameworks page, Download… lists the stable releases of UE4SS and CSharpLoader from their official GitHub pages, with the installed version marked.
+- Download and check keeps a file only if it matches the SHA-256 GitHub publishes for it, then opens it in My Mods' check. Installing still needs the preview, your consent to code and Apply.
+- My Mods shows, for each mod, whether it is confirmed on this game build, what it needs (its framework or other mods), and, for frameworks, which version is confirmed on this build.
+- "Check compatibility" also checks every enabled mod's files and this PC (64-bit Windows 10 or 11, the verification check, free space).
+- New "Doesn't work in game" note next to "It works in game". Diagnostics warns about enabled mods marked as not working and about a framework version other than the confirmed one.
+- The install preview and the planned change say what the check found. Nothing is enabled, disabled or blocked by the check itself.
+- A Tasks button in the top bar opens the Task Center: downloads and changes being applied, in Active, Queued, Completed and Failed tabs. Cancel and Retry appear where a task allows them.
+- Settings → Appearance can keep a theme for the game in use only. Other games keep the shared theme, and the theme changes when you switch games. Size, spacing and effects stay the same for every game.
+- Click the game name in the top bar to see your added games and switch to another one. Ctrl+K also offers "Switch to" each other game. Switching waits while a change is being applied.
+- Settings → Appearance → Size has a "Compact spacing" option. Panels, buttons, the sidebar and list rows sit closer together so more fits on screen; text stays the same size. It is off by default.
+- With two or more installed mods, you can sort the list by load order (the default), name, enabled first, or updates first. Sorting only changes how the list is shown; the load order the game uses stays the same.
+- Each installed mod has a Details link that shows its version, status, archive and the files it put in your game folder.
+- Right-click an installed mod for the same actions as its buttons, plus Details. Every change still shows its plan first.
+- With two or more installed mods, chips above the list show All, Enabled, Disabled, and Updates or Pinned when there are any, each with its count. They work together with the search.
+
+### Changed
+
 - Overview has a new game header (a cover tile with the game's initials, the status in one strip, one main button) and icons on its summary tiles.
 - Games shows the last scan in a status line, counts each section ("Your games · 2"), and has a single main button, Scan for games.
 - Overview lists what needs you as a short table ("Needs you · 3": item, why, action), and its summary tiles match the new design.
 - A mod's details in My Mods are grouped into Checks, Details, In game and Files, with Uninstall at the bottom.
 - My Mods shows where your mods stand in one line ("3 mods · 2 on · 1 off · 1 needs review"), and a Needs review filter appears when the compatibility check finds a problem.
 - My Mods rows are simpler: an on/off switch, the status in words, only the one action that fits, and a ⋯ button for the rest. The switch still shows the plan first; nothing changes until you apply it.
-- A ninth theme, Violet Unified, from the V2 design kit: deep indigo with a solid violet main button and dark text.
+- Before an install, update, uninstall, profile switch or save restore, one summary says what changes, what was checked and what is backed up first.
+- When a change can't go ahead, the message says what happened, what it means and what to do. Nothing changes until you confirm.
+- The arrow keys move through the list: Enter opens a mod's details, Space selects it, and Delete shows its uninstall plan. Nothing changes until you choose Apply.
+- Column headers with a select-all box, and a bar with the selected count and bulk actions while mods are selected.
+- The planned change stays at the bottom of the page with Apply and Cancel, however far you scroll.
+- The sidebar shows the logo, and in a narrow window it shows icons only.
+- The top bar has labelled Game and Profile drop-downs. Choosing a profile shows its changes on My Mods first, as on the Profiles page.
+- A status bar along the bottom shows the game, profile, installed mods, tasks, downloads and whether the game is verified.
+- Uninstall and Delete buttons are red, so they stand out from actions that change nothing.
+- Check boxes and text boxes match the theme, with clear hover, focus, disabled and error states.
+- Each game's filter and sort on My Mods are kept when you close ObsidianMM, and come back the next time you open that game.
+- The Overview page now shows your game, whether it is verified on this PC, your installed mods, updates, the latest save backup and Mod Doctor, a "Check and launch" button, and what to do next.
+- The right panel's Quick actions list the same next steps, and the top bar shows whether the game is verified.
+- Text, buttons and spacing are 15 % larger by default. Settings → Appearance → Size changes this from 100 % (the original size) to 150 %.
+- The smallest text is larger, and disabled buttons are easier to read.
+- Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
 
 ### Fixed
+
 - Text boxes and drop-down lists now have an outline you can see in every theme.
 - If ObsidianMM stops in the middle of an uninstall, a reinstall or an undone uninstall, a mod is no longer shown as on while its files are gone, or the other way round.
 - Undoing an uninstall now lists the files it will put back before you apply it.
@@ -23,101 +58,34 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - After ObsidianMM restores its database from a backup, uninstalling a mod no longer fails, earlier change logs are kept, and an interrupted change is undone instead of being mistaken for a different, finished one.
 - If ObsidianMM or Windows stops right after a mod is turned on or off, the mod list now matches the game folder at the next start.
 - Mods and frameworks that include a LICENSE, COPYING, NOTICE or README file without an extension are no longer refused. The B1CSharpLoader 1.2.0 release from Nexus Mods now installs as the C# loader.
-- ObsidianMM now checks the archive checker's report against the files it actually unpacked. A mismatch, a hidden extra file, a link or an installer stops the archive, and code is always marked as code.
-- Maximum security now keeps mods that contain code out of the game on every action, not only at install: enabling, reinstalling, repairing, switching versions, leaving Vanilla Mode, switching profiles and undo. Turning such a mod off or uninstalling it still works.
 - The update check and Frameworks page now report network timeouts without closing ObsidianMM.
 - A download that times out is retried automatically instead of showing as cancelled, and one unexpected error no longer stops later downloads.
 - Opening ObsidianMM a second time now brings the open window to the front instead of starting a second copy that could stop its downloads, cancel an import in progress, or crash while it was changing game files.
 - A Mod Manager Download link clicked while ObsidianMM is still starting is kept and shown once the window is ready.
 - Profiles now confirm deletion before removing a profile’s mod choices and load order. Downloads also confirm before stopping a folder watch.
 - Diagnostics: the Check and launch card no longer has an empty band under its buttons before you launch.
-
-### Safer archive checks
-- The process that unpacks archives now runs restricted: it can write only into its own temporary folder, cannot start other programs or use the clipboard, has a memory cap, and ends with ObsidianMM. If Windows can't restrict it, nothing is unpacked.
-
-### Framework download
-- On the Frameworks page, Download… lists the stable releases of UE4SS and CSharpLoader from their official GitHub pages, with the installed version marked.
-- Download and check keeps a file only if it matches the SHA-256 GitHub publishes for it, then opens it in My Mods' check. Installing still needs the preview, your consent to code and Apply.
-
-### Compatibility check
-- My Mods shows, for each mod, whether it is confirmed on this game build, what it needs (its framework or other mods), and, for frameworks, which version is confirmed on this build.
-- "Check compatibility" also checks every enabled mod's files and this PC (64-bit Windows 10 or 11, the verification check, free space).
-- New "Doesn't work in game" note next to "It works in game". Diagnostics warns about enabled mods marked as not working and about a framework version other than the confirmed one.
-- The install preview and the planned change say what the check found. Nothing is enabled, disabled or blocked by the check itself.
-
-### Safety confirmation
-- Before an install, update, uninstall, profile switch or save restore, one summary says what changes, what was checked and what is backed up first.
-- When a change can't go ahead, the message says what happened, what it means and what to do. Nothing changes until you confirm.
-
-### My Mods list
-- The arrow keys move through the list: Enter opens a mod's details, Space selects it, and Delete shows its uninstall plan. Nothing changes until you choose Apply.
-- Column headers with a select-all box, and a bar with the selected count and bulk actions while mods are selected.
-- The planned change stays at the bottom of the page with Apply and Cancel, however far you scroll.
-
-### Task Center
-- A Tasks button in the top bar opens the Task Center: downloads and changes being applied, in Active, Queued, Completed and Failed tabs. Cancel and Retry appear where a task allows them.
-
-### Window frame
-- The sidebar shows the logo, and in a narrow window it shows icons only.
-- The top bar has labelled Game and Profile drop-downs. Choosing a profile shows its changes on My Mods first, as on the Profiles page.
-- A status bar along the bottom shows the game, profile, installed mods, tasks, downloads and whether the game is verified.
-
-### Controls
-- Uninstall and Delete buttons are red, so they stand out from actions that change nothing.
-- Check boxes and text boxes match the theme, with clear hover, focus, disabled and error states.
-
-### Save recovery
 - Save recovery keeps interrupted restore records and the snapshots they need. Backups asks before permanently deleting a snapshot.
-
-### Diagnostics
 - Mod Doctor findings that block launching are shown in red again, and the finding cards and the log have their borders back.
-### Easier to read
 - Text is larger: captions and small labels are 14, normal text 15 and section titles 15, so headings stand out from the text under them.
 - The sidebar keeps its spacing after compact spacing is turned off.
 - A mod's file list stays inside its details card, drop-down lists use the dark theme, and long log lines wrap.
-
-### Appearance reliability
 - If a game's theme cannot be read, the app shows the shared theme and keeps the saved game preference. If a game theme fails to save, Apply reports whether the shared settings were saved, and Cancel restores the latest saved appearance.
-
-### Theme per game
-- Settings → Appearance can keep a theme for the game in use only. Other games keep the shared theme, and the theme changes when you switch games. Size, spacing and effects stay the same for every game.
-
-### Quick game switch
-- Click the game name in the top bar to see your added games and switch to another one. Ctrl+K also offers "Switch to" each other game. Switching waits while a change is being applied.
-
-### Compact spacing
-- Settings → Appearance → Size has a "Compact spacing" option. Panels, buttons, the sidebar and list rows sit closer together so more fits on screen; text stays the same size. It is off by default.
-
-### My Mods remembers your view
-- Each game's filter and sort on My Mods are kept when you close ObsidianMM, and come back the next time you open that game.
-
-### My Mods sorting
-- With two or more installed mods, you can sort the list by load order (the default), name, enabled first, or updates first. Sorting only changes how the list is shown; the load order the game uses stays the same.
-
-### My Mods details
-- Each installed mod has a Details link that shows its version, status, archive and the files it put in your game folder.
-- Right-click an installed mod for the same actions as its buttons, plus Details. Every change still shows its plan first.
-
-### Overview page
-- The Overview page now shows your game, whether it is verified on this PC, your installed mods, updates, the latest save backup and Mod Doctor, a "Check and launch" button, and what to do next.
-- The right panel's Quick actions list the same next steps, and the top bar shows whether the game is verified.
-
-### My Mods filters
-- With two or more installed mods, chips above the list show All, Enabled, Disabled, and Updates or Pinned when there are any, each with its count. They work together with the search.
-
-### Readability
-- Text, buttons and spacing are 15 % larger by default. Settings → Appearance → Size changes this from 100 % (the original size) to 150 %.
-- The smallest text is larger, and disabled buttons are easier to read.
-- Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
-
-### Recovery (CQA-03)
 - If ObsidianMM stops while it is copying a mod file into the game folder, the next start now removes the hidden temporary file it was writing. Before, it could be left in the mods folder.
-
-### Fixes and hardening (CQA-02)
 - Checking an archive from the Downloads or Nexus page while My Mods is busy no longer closes ObsidianMM. That check is not started, My Mods says so, and a running install keeps its busy state; check it again from Downloads once My Mods is free.
 - If Windows or security software blocks the archive checker from starting, the archive is refused with a clear message instead of closing ObsidianMM.
-- Download links, profile files and stored-secret names with a hidden trailing line break are now refused.
 - When ObsidianMM is opened from a "Mod Manager Download" link, it ignores every other command-line option.
+
+### Security
+
+- Release CI fails when the NuGet vulnerability scanner exits with an error or returns an invalid report.
+- ObsidianMM now checks the archive checker's report against the files it actually unpacked. A mismatch, a hidden extra file, a link or an installer stops the archive, and code is always marked as code.
+- Maximum security now keeps mods that contain code out of the game on every action, not only at install: enabling, reinstalling, repairing, switching versions, leaving Vanilla Mode, switching profiles and undo. Turning such a mod off or uninstalling it still works.
+- The process that unpacks archives now runs restricted: it can write only into its own temporary folder, cannot start other programs or use the clipboard, has a memory cap, and ends with ObsidianMM. If Windows can't restrict it, nothing is unpacked.
+- Download links, profile files and stored-secret names with a hidden trailing line break are now refused.
+
+## [0.1.0-prealpha-build.1](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1) · 2026-12-02
+
+Package and development history through the first published Windows pre-alpha.
 
 ### Documentation
 - New user guide, support page, GitHub and coding-agent workflow guides, per-game compatibility tables, and ten architecture diagrams drawn from the code.
@@ -130,7 +98,6 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - "Enable selected", "Disable selected" and "Uninstall selected" act only on selected mods that are shown in the list.
 
 ### Installer repairs (stabilization S07)
-- Release CI fails when the NuGet vulnerability scanner exits with an error or returns an invalid report.
 - Upgrading with the setup now removes program files the previous version installed that the new version no longer ships, if they are unchanged. Files you changed or added are kept.
 - The setup is always built with the same, verified version of Inno Setup (6.7.4).
 

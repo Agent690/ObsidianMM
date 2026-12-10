@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security problems **privately**: on GitHub, open **Security → Report a vulnerability** for this repository. If that option isn't available, contact the maintainer privately through GitHub. Do not open a public issue.
+Please report security problems **privately**: use the [private vulnerability report form](https://github.com/Agent690/ObsidianMM/security/advisories/new). If that option isn't available, contact the maintainer privately through GitHub. Do not open a public issue.
 
 A useful report includes:
 
@@ -28,7 +28,7 @@ and the next pre-release; older pre-releases are not updated.
 ObsidianMM is **pre-alpha**. It installs, enables, disables and removes mods through one journaled, backed-up deployment path, and it is being hardened in the stabilization track (S00–S11).
 
 - **Self-review:** [SECURITY_AUDIT.md](docs/stabilization/SECURITY_AUDIT.md) maps each control below to its code and tests. Every bug and risk found so far is recorded in [BUG_TRACKER.md](docs/stabilization/BUG_TRACKER.md), with how it was confirmed and fixed.
-- **Not independently reviewed yet:** that review was written by the same assistant that wrote much of the code. An independent audit (S11) is required before a stable release.
+- **Independent sign-off pending:** the stable release requires S11 approval on the candidate. See the [release checklist](docs/stabilization/RELEASE_CHECKLIST.md).
 - **Not code-signed yet:** the public pre-alpha and regular CI test builds are unsigned. Verify downloaded files against the checksum list shipped with the same build.
 
 ## Security design

@@ -22,13 +22,13 @@ Thanks for helping. ObsidianMM changes files inside people's game folders, so ev
 ## Set up
 
 1. Read the [architecture guide](docs/ARCHITECTURE.md) (layers, conventions and recipes) and the [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md). Coding agents also follow [AGENTS.md](AGENTS.md).
-2. Install the tools with [`setup-dev.bat`](setup-dev.bat), then run [`build.bat`](build.bat) once to confirm everything passes.
+2. On Windows x64, install the tools with [`setup-dev.bat`](setup-dev.bat), then run [`build.bat`](build.bat) to build, test, and run the startup self-check. For documentation changes, run `pwsh -File tools/dev/test-doc-links.ps1`.
 
 ## Branches and pull requests
 
 - **One phase or one fix per branch**, named `stabilization/sNN-name`, `fix/short-name` or `chore/short-name`. Never commit directly to `main`.
 - **Open the pull request against `main`.** CI runs automatically for pull requests into `main`. A pull request into another branch gets no CI unless it is started by hand (Actions → CI → Run workflow).
-- **Keep it small and reviewable.** Fill in the pull request template, and keep unrelated changes out.
+- **Keep it small and reviewable.** Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) with the scope and checks that apply.
 - **CI must be green.** It runs a locked restore, a Release build with warnings as errors, `dotnet format --verify-no-changes`, all tests, the startup self-check, UI screenshots, and the release-candidate checks (packages, scans and install tests) on `windows-latest`.
 - **The owner merges.** Every change is reviewed first ([CODEOWNERS](.github/CODEOWNERS)).
 

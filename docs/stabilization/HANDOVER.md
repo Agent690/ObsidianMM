@@ -1,5 +1,13 @@
 # Handover
 
+Check the [release checklist](RELEASE_CHECKLIST.md) for current gates. The entries below record implementation and validation at the time of each change.
+
+## Repository documentation refresh
+
+- **Branch:** `chore/repo-cleanup-and-docs-refresh`, based on `5921ff4`.
+- **Scope:** Landing page, documentation index, changelog, release-status references, and contribution and support guidance. Existing paths and project configuration are retained.
+- **Release evidence:** The December 10 Wukong diagnostics add process detection and verified save snapshots to S10. Gameplay and consumer Windows validation remain open.
+
 ## Overview: Original Glass header and tile icons
 
 - **Branch:** `design/overview-glass`, built on `design/overview` (PR #162). [PR #164](https://github.com/Agent690/ObsidianMM/pull/164). Merge #162 first.
