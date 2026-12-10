@@ -246,6 +246,7 @@ internal sealed partial class ShellHarness : IDisposable
         GalleryScreens(directory, written);
         BaselineScreens(directory, written);
         DpiScreens(directory, written);
+        GlassReferenceScreens(directory, written);
 
         return written;
     }
@@ -309,16 +310,16 @@ internal sealed partial class ShellHarness : IDisposable
         }
     }
 
-    private static FrameworkElement? FindPageBody(DependencyObject element)
+    private static FrameworkElement? FindNamedElement(DependencyObject element, string name)
     {
-        if (element is FrameworkElement { Name: "PageBody" } body)
+        if (element is FrameworkElement body && body.Name == name)
         {
             return body;
         }
 
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
         {
-            if (FindPageBody(VisualTreeHelper.GetChild(element, index)) is { } child)
+            if (FindNamedElement(VisualTreeHelper.GetChild(element, index), name) is { } child)
             {
                 return child;
             }
@@ -341,7 +342,7 @@ internal sealed partial class ShellHarness : IDisposable
         root.Arrange(new Rect(size));
         CheckSidebarItems(name);
         CheckShellFits(root, name);
-        if (Path.GetFileName(directory) == "dpi" && FindPageBody(_window.PageHost) is not { ActualHeight: >= 32 })
+        if (Path.GetFileName(directory) == "dpi" && FindNamedElement(_window.PageHost, "PageBody") is not { ActualHeight: >= 32 })
         {
             throw new InvalidOperationException($"The page body has less than 32 DIPs of usable height in {name}.");
         }
