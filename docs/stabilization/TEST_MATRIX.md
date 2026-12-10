@@ -1,5 +1,16 @@
 # Test matrix
 
+## Design V2 Games
+
+| Test | Project | Before-run 48488325752 | After-run 48489502811 |
+|---|---|---|---|
+| `GamesViewModelTests.Section_headings_count_their_games` | Desktop | Failed | Passed |
+| `GamesViewXamlTests.Scan_for_games_is_the_one_primary_button` | Integration | Failed | Passed |
+| `GamesViewXamlTests.The_last_scan_sits_in_a_status_strip` | Integration | Failed | Passed |
+| `GamesViewXamlTests.Section_headings_show_their_counts` (3 sections) | Integration | Failed (3) | Passed |
+| `GamesViewXamlTests.Folder_paths_use_the_monospace_style` | Integration | Failed | Passed |
+| `GamesViewXamlTests.Game_cards_truncate_paths_and_keep_the_full_path_available` (existing: Copy path and Open folder stay visible) | Integration | Passed | Passed |
+
 ## Design V2 Overview
 
 | Test | Project | Before-run 48483724833 | After-run 48484935317 |

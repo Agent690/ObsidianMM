@@ -390,6 +390,26 @@ public sealed class GamesViewModelTests : IDisposable
         Assert.Contains("already added", vm.StatusMessage, StringComparison.Ordinal);
     }
 
+    // Design V2 Games (kit screen 02): section headings carry their counts.
+
+    [Fact]
+    public async Task Section_headings_count_their_games()
+    {
+        var (scanner, _) = CreateSteamFixture();
+        var vm = TestShell.CreateGames(new InMemoryGameRepository(), scanner);
+        Assert.Equal("Your games", vm.YourGamesTitle);
+
+        await vm.ScanAsync();
+
+        Assert.Equal("Found on this PC · 1", vm.FoundTitle);
+
+        vm.Found[0].AddCommand.Execute(null);
+
+        Assert.Equal("Your games · 1", vm.YourGamesTitle);
+        Assert.Equal("Found on this PC", vm.FoundTitle);
+        Assert.Equal("Found but not usable", vm.RejectedTitle);
+    }
+
     private string Junction(string name, string target)
     {
         var link = Path.Combine(_root, name);

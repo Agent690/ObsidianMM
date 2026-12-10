@@ -14,7 +14,10 @@
         </WrapPanel>
         <ProgressBar IsIndeterminate="True" Margin="0,8,0,0" AutomationProperties.Name="Scanning for games"
                      Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}" />
-        <TextBlock Text="{Binding LastScanText}" Style="{StaticResource CaptionText}" Margin="0,10,0,0" />
+        <!-- Design V2 status strip: when the last scan ran and what it read. -->
+        <Border Style="{StaticResource StatusStrip}" Margin="0,10,0,0" AutomationProperties.Name="Last scan">
+          <TextBlock Text="{Binding LastScanText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+        </Border>
         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
                    Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
         <Button Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource SubtleButton}"
@@ -23,7 +26,7 @@
 
         <!-- Confirmed games -->
         <StackPanel Margin="0,24,0,0" Visibility="{Binding HasInstalled, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="Your games" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+          <TextBlock Text="{Binding YourGamesTitle}" Style="{StaticResource SectionTitleText}"
                      AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
           <ItemsControl ItemsSource="{Binding Installed}" Focusable="False">
             <ItemsControl.ItemTemplate>
@@ -37,7 +40,7 @@
                       <ctl:StatusPill Text="In use" Kind="Neutral" Margin="0,0,0,4"
                                       Visibility="{Binding ShowActiveChip, Converter={StaticResource BoolToVisibility}}" />
                     </WrapPanel>
-                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
                              TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
                     <TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
                     <TextBlock Text="{Binding Details}" Style="{StaticResource BodyText}" Margin="0,6,0,0" />
@@ -54,13 +57,13 @@
                     </WrapPanel>
                     <StackPanel Margin="0,8,0,0" Visibility="{Binding CanConfirmMove, Converter={StaticResource BoolToVisibility}}">
                       <TextBlock Text="New folder" Style="{StaticResource CaptionText}" />
-                      <TextBlock Text="{Binding NewRootPath}" Style="{StaticResource BodyText}" TextWrapping="NoWrap"
+                      <TextBlock Text="{Binding NewRootPath}" Style="{StaticResource MonoText}" TextWrapping="NoWrap"
                                  TextTrimming="CharacterEllipsis" ToolTip="{Binding NewRootPath}" />
                       <WrapPanel Margin="0,8,0,0">
                         <Button Content="Copy new path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
                                 Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding NewRootPath}" />
-                        <Button Content="Use new folder" Style="{StaticResource PrimaryButton}" Margin="0,0,0,4"
+                        <Button Content="Use new folder" Style="{StaticResource SubtleButton}" Margin="0,0,0,4"
                                 Command="{Binding ConfirmMoveCommand}" />
                       </WrapPanel>
                     </StackPanel>
@@ -73,7 +76,7 @@
 
         <!-- New candidates -->
         <StackPanel Margin="0,24,0,0" Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="Found on this PC" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+          <TextBlock Text="{Binding FoundTitle}" Style="{StaticResource SectionTitleText}"
                      AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
           <ItemsControl ItemsSource="{Binding Found}" Focusable="False">
             <ItemsControl.ItemTemplate>
@@ -85,11 +88,11 @@
                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
                       <ctl:StatusPill Text="Ready to add" Kind="Neutral" Margin="0,0,0,4" />
                     </WrapPanel>
-                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
                              TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
                     <TextBlock Text="{Binding SourcesText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
                     <WrapPanel Margin="0,10,0,0">
-                      <Button Content="Add game" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4"
+                      <Button Content="Add game" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
                               Command="{Binding AddCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Add {0}'}" />
                       <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
                               Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -107,7 +110,7 @@
 
         <!-- Rejected candidates -->
         <StackPanel Margin="0,24,0,0" Visibility="{Binding HasRejected, Converter={StaticResource BoolToVisibility}}">
-          <TextBlock Text="Found but not usable" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+          <TextBlock Text="{Binding RejectedTitle}" Style="{StaticResource SectionTitleText}"
                      AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,8" />
           <ItemsControl ItemsSource="{Binding Rejected}" Focusable="False">
             <ItemsControl.ItemTemplate>
@@ -119,7 +122,7 @@
                                  Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
                       <ctl:StatusPill Text="Needs attention" Kind="Warning" Margin="0,0,0,4" />
                     </WrapPanel>
-                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
                              TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
                     <TextBlock Text="{Binding ProblemsText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
                     <WrapPanel Margin="0,10,0,0">
