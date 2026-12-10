@@ -383,11 +383,7 @@ public sealed class InstallService(
         }
     }
 
-    internal static string ModName(string fileName)
-    {
-        var name = Path.GetFileNameWithoutExtension(fileName).Replace('_', ' ').Trim();
-        return name.Length == 0 ? "Unnamed mod" : name.Length > 120 ? name[..120] : name;
-    }
+    internal static string ModName(string fileName) => ModNames.FromArchive(fileName);
 
     public static string Describe(DeploymentPlan plan) => string.Create(CultureInfo.CurrentCulture,
         $"{plan.FilesWritten} file(s) added, {plan.Steps.Count(s => s.Action == StepAction.AddOwner)} shared");

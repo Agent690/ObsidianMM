@@ -161,7 +161,8 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         var list = new List<InstalledMod>();
         while (reader.Read())
         {
-            list.Add(new InstalledMod(reader.GetInt64(0), reader.GetInt64(1), reader.GetString(2), reader.GetString(3),
+            // BUG-045: names stored by earlier builds kept the whole Nexus file name; show them tidy, store them as they are.
+            list.Add(new InstalledMod(reader.GetInt64(0), reader.GetInt64(1), ModNames.Tidy(reader.GetString(2)), reader.GetString(3),
                 reader.GetString(4), reader.GetInt64(5) == 1, reader.GetInt32(6))
             {
                 VersionLabel = reader.IsDBNull(7) ? null : reader.GetString(7),

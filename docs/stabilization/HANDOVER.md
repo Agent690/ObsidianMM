@@ -5,7 +5,16 @@
 - The Nexus Mods page now highlights key setup while disconnected. After connection, it highlights Add to queue until an external link needs confirmation, then highlights Confirm external download.
 - The change uses existing account and link state bindings. Download commands and consent checks are unchanged. See [the test matrix](TEST_MATRIX.md#nexus-mods-primary-action).
 
+## BUG-045 Mod names from Nexus file names
 
+- **Branch:** `fix/bug-044-mod-names` from `ea1e147`. The branch name says 044 because BUG-044 turned out to be taken by #168; the bug is BUG-045. [PR #171](https://github.com/Agent690/ObsidianMM/pull/171).
+- **Found by:** the owner's build 14 screenshot of Frameworks, where an installed mod showed as "Wukong Gun Mod 0.11.1 1586 0.11.1 2026-12-01T16-09Z DjwWjVVWX".
+- **Changed:**
+  - New `ModNames` in Core. `FromArchive` drops the mod id, the repeated version, the upload time and the random suffix from Nexus download names, in both the classic `name-modid-version-unixtime` form and the newer `name modid version 2026-12-01T16-09Z suffix` form, and keeps the version once. Any other name is unchanged, with underscores still read as spaces.
+  - `InstallService.ModName` uses it for new installs.
+  - `SqliteModRepository.ListInstalled` applies `ModNames.Tidy` when reading, so mods installed by earlier builds show tidy names. What is stored is not changed, and the original file name stays in the details.
+- **Evidence:** before-run [48548317665](https://github.com/Agent690/ObsidianMM/actions/runs/48548317665) failed the 9 Nexus cases, with 7 guards passing; after-run [48549924860](https://github.com/Agent690/ObsidianMM/actions/runs/48549924860) passed Core 265, Desktop 388, Integration 929 and the self-check.
+- **Not verified:** the owner's exact original file names. The newer pattern was inferred from the name shown in the screenshot, which came from the file name with underscores replaced by spaces. If a real name differs, it stays as it was rather than being cut wrongly.
 ## Glass design reference screenshots
 
 - The Windows screenshot harness captures every app page and the open My Mods details panel in Violet Unified at 2048 × 1152. The `glass-reference/` folder is included in the `ui-screenshots` CI artifact.
