@@ -63,6 +63,27 @@ public class OverviewViewModelTests
         Assert.Equal(PageKey.MyMods, Assert.Single(visited));
     }
 
+    // Original Glass kit (mixed with Violet Unified rules): a game header with a cover tile, and tiles with icons.
+
+    [Fact]
+    public void The_cover_tile_shows_the_games_initials_instead_of_licensed_art()
+    {
+        var (overview, _, _, _) = Create(Game);
+
+        Assert.Equal("BW", overview.GameInitials);
+        Assert.Equal(string.Empty, Create(null).Overview.GameInitials);
+    }
+
+    [Fact]
+    public void Every_summary_tile_has_an_icon()
+    {
+        var (overview, _, _, _) = Create(Game);
+
+        Assert.NotEmpty(overview.Tiles);
+        Assert.All(overview.Tiles, t => Assert.False(string.IsNullOrEmpty(t.Icon)));
+        Assert.Equal("\uE7B8", overview.Tiles.Single(t => t.Label == "Installed mods").Icon);
+    }
+
     [Fact]
     public void Needs_you_counts_what_is_waiting()
     {

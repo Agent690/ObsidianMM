@@ -53,6 +53,41 @@ public class OverviewXamlTests
         Assert.Contains(valueStyle.Descendants(Presentation + "DataTrigger"), t => (string?)t.Attribute("Value") == "Warning");
     }
 
+    // Original Glass kit, mixed with the Violet Unified rules.
+
+    private static XElement GameHeader(XDocument view) =>
+        view.Descendants(Presentation + "Border").Single(b => (string?)b.Attribute("AutomationProperties.Name") == "Active game");
+
+    [Fact]
+    public void The_game_header_has_a_cover_tile_with_the_initials()
+    {
+        var cover = Assert.Single(GameHeader(View()).Descendants(Presentation + "Border"), b => (string?)b.Attribute("AutomationProperties.Name") == "Game cover");
+
+        Assert.Contains(cover.Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "{Binding GameInitials}");
+        Assert.DoesNotContain(cover.Descendants(), e => e.Name.LocalName == "Image"); // no game art is shipped
+    }
+
+    [Fact]
+    public void The_game_header_shows_the_status_in_a_strip_and_has_one_primary_button()
+    {
+        var header = GameHeader(View());
+        var strip = Assert.Single(header.Descendants(Presentation + "Border"), b => (string?)b.Attribute("Style") == "{StaticResource StatusStrip}");
+        Assert.Contains(strip.Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "{Binding StatusText}");
+        Assert.Contains(header.Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "CURRENT GAME");
+
+        var primary = View().Descendants(Presentation + "Button").Where(b => (string?)b.Attribute("Style") == "{StaticResource PrimaryButton}");
+        Assert.Equal("{Binding Diagnostics.LaunchCommand}", (string?)Assert.Single(primary).Attribute("Command"));
+    }
+
+    [Fact]
+    public void Summary_tiles_show_their_icon()
+    {
+        var template = View().Descendants(Presentation + "DataTemplate").Single(t => (string?)t.Attribute("DataType") == "{x:Type vm:OverviewTile}");
+
+        var icon = Assert.Single(template.Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "{Binding Icon}");
+        Assert.Equal("{StaticResource IconFont}", (string?)icon.Attribute("FontFamily"));
+    }
+
     private static string FindRepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

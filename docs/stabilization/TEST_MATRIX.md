@@ -1,5 +1,14 @@
 # Test matrix
 
+## Overview: Original Glass header and tile icons
+
+| Test | Project | Before-run 48495607001 | After-run 48496778235 |
+|---|---|---|---|
+| `OverviewViewModelTests.The_cover_tile_shows_the_games_initials_instead_of_licensed_art` | Desktop | Failed | Passed |
+| `OverviewViewModelTests.Every_summary_tile_has_an_icon` | Desktop | Failed | Passed |
+| `OverviewXamlTests.The_game_header_has_a_cover_tile_with_the_initials` | Integration | Failed | Passed |
+| `OverviewXamlTests.The_game_header_shows_the_status_in_a_strip_and_has_one_primary_button` | Integration | Failed | Passed |
+| `OverviewXamlTests.Summary_tiles_show_their_icon` | Integration | Failed | Passed |
 ## Design V2 Games
 
 | Test | Project | Before-run 48488325752 | After-run 48489502811 |
