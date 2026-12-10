@@ -1,5 +1,17 @@
 # Handover
 
+## Design V2 Games
+
+- **Branch:** `design/games` from `777f177`. [PR #163](https://github.com/Agent690/ObsidianMM/pull/163).
+- **Changed:** following kit screen 02:
+  - The last scan sits in a `StatusStrip`.
+  - "Your games", "Found on this PC" and "Found but not usable" show their counts in level-2 `SectionTitleText` headings (`GamesViewModel.YourGamesTitle`, `FoundTitle`, `RejectedTitle`).
+  - Folder paths use `MonoText`, still trimmed with the full path in the tooltip.
+  - **Scan for games** is the one primary button; "Add game" and "Use new folder" become normal buttons.
+- **Kept on purpose:** Copy path and Open folder stay as visible buttons on every card. An existing test (`Game_cards_truncate_paths_and_keep_the_full_path_available`) requires them, and the kit's ⋯ menu would have meant loosening it.
+- **Evidence:** before-run [48488325752](https://github.com/Agent690/ObsidianMM/actions/runs/48488325752) failed the 7 new cases; after-run [48489502811](https://github.com/Agent690/ObsidianMM/actions/runs/48489502811) passed Core 250, Desktop 377, Integration 920 and the self-check.
+- **Not verified:** the look on the owner's screen.
+
 ## Design V2 Overview
 
 - **Branch:** `design/overview` from `ae44d46`. [PR #162](https://github.com/Agent690/ObsidianMM/pull/162).
