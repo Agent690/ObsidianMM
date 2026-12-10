@@ -162,6 +162,16 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
 
     public bool HasInstalled => Installed.Count > 0;
 
+    // Design V2 section headings with their counts ("Your games · 2"), or just the name when the section is empty.
+    public string YourGamesTitle => Titled("Your games", Installed.Count);
+
+    public string FoundTitle => Titled("Found on this PC", Found.Count);
+
+    public string RejectedTitle => Titled("Found but not usable", Rejected.Count);
+
+    private static string Titled(string name, int count) =>
+        count == 0 ? name : string.Create(CultureInfo.CurrentCulture, $"{name} · {count:N0}");
+
     public bool HasFound => Found.Count > 0;
 
     public bool HasRejected => Rejected.Count > 0;
@@ -492,6 +502,9 @@ public sealed class GamesViewModel : ObservableObject, IActiveGame
         OnPropertyChanged(nameof(HasInstalled));
         OnPropertyChanged(nameof(HasFound));
         OnPropertyChanged(nameof(HasRejected));
+        OnPropertyChanged(nameof(YourGamesTitle));
+        OnPropertyChanged(nameof(FoundTitle));
+        OnPropertyChanged(nameof(RejectedTitle));
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(ActiveGameName));
         OnPropertyChanged(nameof(ActiveInstallation));
