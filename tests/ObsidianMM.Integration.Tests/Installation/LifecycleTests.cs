@@ -84,6 +84,38 @@ public sealed class LifecycleTests : DeploymentFixture
 
     // ───────────────────────────── Enable / disable / uninstall / reinstall ─────────────────────────────
 
+    // BUG-044: installed mods show a tidy name, for new installs and for names stored by an earlier build.
+
+    [Fact]
+    public async Task A_nexus_download_installs_under_a_tidy_name()
+    {
+        var id = await Install("Wukong_Gun_Mod_0.11.1_1586_0.11.1_2026-12-01T16-09Z_DjwWjVVWX.zip", ("Gun_P.pak", "gun"));
+
+        Assert.Equal("Wukong Gun Mod 0.11.1", Mod(id).Name);
+    }
+
+    [Fact]
+    public async Task A_name_stored_by_an_earlier_build_is_shown_tidy_and_left_unchanged_in_storage()
+    {
+        var id = await Install("Gun.zip", ("Gun_P.pak", "gun"));
+        const string Stored = "Wukong Gun Mod 0.11.1 1586 0.11.1 2026-12-01T16-09Z DjwWjVVWX";
+        using (var connection = Database.Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "UPDATE Mods SET name = $n WHERE id = (SELECT mod_id FROM ModVersions WHERE id = $v);";
+            command.Parameters.AddWithValue("$n", Stored);
+            command.Parameters.AddWithValue("$v", id);
+            command.ExecuteNonQuery();
+        }
+
+        Assert.Equal("Wukong Gun Mod 0.11.1", Mod(id).Name);
+        using var check = Database.Open();
+        using var read = check.CreateCommand();
+        read.CommandText = "SELECT name FROM Mods WHERE id = (SELECT mod_id FROM ModVersions WHERE id = $v);";
+        read.Parameters.AddWithValue("$v", id);
+        Assert.Equal(Stored, (string?)read.ExecuteScalar());
+    }
+
     // BUG-032: the file change and the mod's on/off state were saved separately. A crash between them left the database
     // saying "on" with the files gone (Mod Doctor then offered a Repair that undid the Disable), or the reverse for Enable.
 
