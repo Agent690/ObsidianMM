@@ -320,26 +320,32 @@ public sealed class DiagnosticsViewModel : ObservableObject
         SetBusy(true);
         try
         {
-            _report = await _doctor.ExamineAsync(game, installation, _myMods.Installed.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
-            Findings.Clear();
-            foreach (var finding in _report.Findings)
-            {
-                Findings.Add(new FindingRow(finding, this));
-            }
-
-            OnPropertyChanged(nameof(FindingGroups));
-            var blockers = _report.Findings.Count(f => f.Severity == FindingSeverity.Blocker);
-            var warnings = _report.Findings.Count(f => f.Severity == FindingSeverity.Warning);
-            var notes = _report.Findings.Count - blockers - warnings;
-            Summary = string.Create(CultureInfo.CurrentCulture, $"Checked {_report.CheckedUtc.ToLocalTime():t}: ")
-                + (blockers == 0 ? "nothing blocks launching" : $"{blockers} problem(s) block launching")
-                + string.Create(CultureInfo.CurrentCulture, $", {warnings} warning(s), {notes} note(s).");
-            _log.Info("doctor", Summary + " " + string.Join("; ", _report.Findings.Select(f => $"{f.Severity}: {f.Title}")));
+            var report = await _doctor.ExamineAsync(game, installation, _myMods.Installed.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
+            ShowReport(report);
+            _log.Info("doctor", Summary + " " + string.Join("; ", report.Findings.Select(f => $"{f.Severity}: {f.Title}")));
         }
         finally
         {
             SetBusy(false);
         }
+    }
+
+    private void ShowReport(DoctorReport report)
+    {
+        _report = report;
+        Findings.Clear();
+        foreach (var finding in report.Findings)
+        {
+            Findings.Add(new FindingRow(finding, this));
+        }
+
+        OnPropertyChanged(nameof(FindingGroups));
+        var blockers = report.Findings.Count(f => f.Severity == FindingSeverity.Blocker);
+        var warnings = report.Findings.Count(f => f.Severity == FindingSeverity.Warning);
+        var notes = report.Findings.Count - blockers - warnings;
+        Summary = string.Create(CultureInfo.CurrentCulture, $"Checked {report.CheckedUtc.ToLocalTime():t}: ")
+            + (blockers == 0 ? "nothing blocks launching" : $"{blockers} problem(s) block launching")
+            + string.Create(CultureInfo.CurrentCulture, $", {warnings} warning(s), {notes} note(s).");
     }
 
     internal void Act(DoctorFinding finding)
@@ -390,12 +396,12 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
         LaunchLines.Clear();
         await RunChecksAsync().ConfigureAwait(true);
-        if (_report is null)
+        if (_report is not { } report)
         {
             return;
         }
 
-        var result = PreLaunch.Evaluate(_report, _probe.IsRunning(installation.RootPath));
+        var result = PreLaunch.Evaluate(report, _probe.IsRunning(installation.RootPath));
         foreach (var blocker in result.Blockers)
         {
             LaunchLines.Add("Blocked: " + blocker);
@@ -423,6 +429,16 @@ public sealed class DiagnosticsViewModel : ObservableObject
                 {
                     var snapshot = await _saves.CreateAsync(installation, "Before launch", SnapshotKind.BeforeLaunch, CancellationToken.None).ConfigureAwait(true);
                     LaunchLines.Add(string.Create(CultureInfo.CurrentCulture, $"Saves backed up first: {snapshot.FileCount} file(s), verified."));
+                    if (ReferenceEquals(_report, report))
+                    {
+                        var findings = report.Findings
+                            .Where(f => f is not { Id: ModDoctor.SaveBackupFindingId, Severity: FindingSeverity.Info })
+                            .ToList();
+                        if (findings.Count != report.Findings.Count)
+                        {
+                            ShowReport(report with { Findings = findings });
+                        }
+                    }
                 }
                 catch (SaveBackupException ex)
                 {

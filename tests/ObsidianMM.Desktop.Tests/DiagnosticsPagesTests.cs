@@ -222,17 +222,44 @@ public sealed class DiagnosticsPagesTests : IDisposable
         Assert.Contains("starting", s.Vm.LaunchStatus, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Your saves have never been backed up")]
+    [InlineData("Your last save backup is more than a week old")]
+    public async Task A_verified_launch_backup_clears_only_the_save_finding(string backupFinding)
+    {
+        var path = Path.Combine(_dir, "report.txt");
+        var s = Create(path);
+        s.Vm.BackupBeforeLaunch = true;
+        s.Doctor.Findings =
+        [
+            Finding(FindingSeverity.Info, backupFinding, FindingAction.OpenBackups) with { Id = "saves" },
+            Finding(FindingSeverity.Warning, "Low space"),
+        ];
+
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+        await s.Vm.ExportReportCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, s.Shell.Launches);
+        Assert.Equal("Low space", Assert.Single(s.Vm.Findings).Title);
+        Assert.Contains("1 warning(s), 0 note(s)", s.Vm.Summary, StringComparison.Ordinal);
+        var findings = File.ReadAllText(path).Split("Recent log:", StringSplitOptions.None)[0];
+        Assert.Contains("Low space", findings, StringComparison.Ordinal);
+        Assert.DoesNotContain(backupFinding, findings, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task If_saves_cannot_be_backed_up_first_the_game_is_not_launched()
     {
         var s = Create();
         s.Vm.BackupBeforeLaunch = true;
         s.Saves.Fail = true;
+        s.Doctor.Findings = [Finding(FindingSeverity.Info, "Your saves have never been backed up") with { Id = "saves" }];
 
         await s.Vm.LaunchCommand.ExecuteAsync(null);
 
         Assert.Equal(0, s.Shell.Launches);
         Assert.Contains("could not be backed up", s.Vm.LaunchStatus, StringComparison.Ordinal);
+        Assert.Equal("saves", Assert.Single(s.Vm.Findings).Finding.Id);
     }
 
     [Fact]

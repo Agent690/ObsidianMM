@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-044 Stale Mod Doctor save-backup finding
+
+- The 2026-12-10 02:20 Wukong diagnostics listed “Your saves have never been backed up” in Mod Doctor and recorded a verified six-file pre-launch backup in the same export. `CheckAndLaunchAsync` kept the report it built before the backup.
+- After a verified launch backup, the current report drops its informational save-backup finding. Other findings and the original check time are retained. See the [test matrix](TEST_MATRIX.md#bug-044-stale-mod-doctor-save-backup-finding).
+
+
 ## BUG-043 Download queue test cleanup race
 
 | ID | Sev. | Finding | Status |

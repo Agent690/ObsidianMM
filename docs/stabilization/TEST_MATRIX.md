@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-044 Stale Mod Doctor save-backup finding
+
+| Test | Project | Evidence |
+|---|---|---|
+| `A_verified_launch_backup_clears_only_the_save_finding` (missing and old backup) | Desktop | A fresh backup removes the stale note from the findings, count, and exported findings while retaining an unrelated warning. [Test-only baseline](https://github.com/Agent690/ObsidianMM/actions/runs/48533999371) · [Fix CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdiagnostics-after-save-backup) |
+| `If_saves_cannot_be_backed_up_first_the_game_is_not_launched` | Desktop | A backup failure keeps the existing note and refuses launch. [Fix CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdiagnostics-after-save-backup) |
+
+
 ## BUG-043 download queue fixture cleanup
 
 | Integration test | Expected result | Evidence |
