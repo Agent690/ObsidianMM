@@ -49,4 +49,32 @@ internal sealed partial class ShellHarness
         Resize(2560 / 2d, 1440 / 2d);
         written.Add(Save(dpi, "overview-2560x1440-dpi200.png", 2));
     }
+
+    private void GlassReferenceScreens(string directory, List<string> written)
+    {
+        var reference = Path.Combine(directory, "glass-reference");
+        Directory.CreateDirectory(reference);
+        Resize(2048, 1152);
+        Shell.Appearance.SelectedTheme = Shell.Appearance.Themes.Single(theme => theme.Id == "violet");
+
+        foreach (var page in Shell.Pages)
+        {
+            Shell.NavigateTo(page.Key);
+            written.Add(Save(reference, $"{PageName(page.Key)}-2048x1152.png", 1.0));
+        }
+
+        Shell.NavigateTo(PageKey.MyMods);
+        var installed = Shell.MyMods.Installed;
+        var row = installed.InstalledMods.FirstOrDefault()
+            ?? throw new InvalidOperationException("My Mods has no installed fixture to capture in the details panel.");
+        row.ShowDetailsCommand.Execute(null);
+        if (!installed.HasDetails)
+        {
+            throw new InvalidOperationException("My Mods did not open the fixture details panel for capture.");
+        }
+
+        written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0));
+        installed.CloseDetailsCommand.Execute(null);
+        Shell.Appearance.Cancel();
+    }
 }

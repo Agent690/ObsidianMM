@@ -246,6 +246,7 @@ internal sealed partial class ShellHarness : IDisposable
         GalleryScreens(directory, written);
         BaselineScreens(directory, written);
         DpiScreens(directory, written);
+        GlassReferenceScreens(directory, written);
 
         return written;
     }

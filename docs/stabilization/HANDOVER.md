@@ -1,5 +1,12 @@
 # Handover
 
+## Glass design reference screenshots
+
+- The Windows screenshot harness captures every app page and the open My Mods details panel in Violet Unified at 2048 × 1152. The `glass-reference/` folder is included in the `ui-screenshots` CI artifact.
+- Captures use the existing fixture game and mod. The owner’s display and a direct comparison with the source-kit images remain separate checks.
+- [Windows verification for this branch](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Aui%2Fglass-reference-captures).
+
+
 ## S10 owner gameplay evidence
 
 - The owner reported that a Wukong mod worked in game on Steam build `21393610` on 2026-12-10. This records the owner result and updates the release checklist, roadmap, bug tracker, compatibility notes, release guide, and README.
