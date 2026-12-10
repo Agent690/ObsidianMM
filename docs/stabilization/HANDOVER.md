@@ -464,6 +464,11 @@ Read this first when continuing stabilization, whether you are Claude Code, Code
 - **Status:** HOLD for Windows verification and owner review. See [TEST_MATRIX.md](TEST_MATRIX.md#u08-frameworks-and-profiles).
 - **Merged:** [PR #108](https://github.com/Agent690/ObsidianMM/pull/108) as `9ae02af` on 2026-12-04; the HOLD above is cleared.
 
+### Profiles primary action follow-up
+
+The Profiles page highlights New profile in normal mode and Preview return while a test profile is active. Row-level Preview switch actions use the secondary style and still open the existing review plan. [Windows verification](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Aui%2Fprofiles-primary-action)
+
+
 ## Obsidian Glass V2 — U09 Backups and Diagnostics
 
 - **Agent and branch:** Codex, `ui/u09-backups-diagnostics` from `9ae02af`, [PR #109](https://github.com/Agent690/ObsidianMM/pull/109). U05 and U08 are merged.
