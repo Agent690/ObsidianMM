@@ -8,7 +8,10 @@ using ObsidianMM.Games;
 namespace ObsidianMM.Desktop.ViewModels;
 
 /// <summary>One suggested next step on the Overview page and in the right panel's quick actions.</summary>
-public sealed record OverviewStep(string Title, string Detail, string ActionText, IRelayCommand Command);
+public sealed record OverviewStep(string Title, string Detail, string ActionText, IRelayCommand Command)
+{
+    public string ActionName => string.Empty;
+}
 
 /// <summary>How a summary tile's value is coloured.</summary>
 public enum OverviewTone
@@ -88,6 +91,8 @@ public sealed class OverviewViewModel : ObservableObject
     public ObservableCollection<OverviewTile> Tiles { get; } = [];
 
     public bool HasSteps => Steps.Count > 0;
+
+    public string NeedsYouTitle => string.Empty;
 
     public bool HasGame => _activeGame.ActiveInstallation is not null;
 
