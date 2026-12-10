@@ -32,42 +32,50 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:InstalledGameItem}">
                 <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
-                  <StackPanel>
-                    <WrapPanel>
-                      <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
-                      <ctl:StatusPill Text="{Binding StatusText}" Kind="{Binding StatusKind}" Margin="0,0,8,4" />
-                      <ctl:StatusPill Text="In use" Kind="Neutral" Margin="0,0,0,4"
-                                      Visibility="{Binding ShowActiveChip, Converter={StaticResource BoolToVisibility}}" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
-                             TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
-                    <TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                    <TextBlock Text="{Binding Details}" Style="{StaticResource BodyText}" Margin="0,6,0,0" />
-                    <WrapPanel Margin="0,10,0,0">
-                      <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                              Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                              CommandParameter="{Binding RootPath}" />
-                      <Button Content="Open folder" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                              Command="{Binding OpenFolderCommand}"
-                              Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolToVisibility}}" />
-                      <Button Content="Use this game" Style="{StaticResource SubtleButton}" Margin="0,0,0,4"
-                              Command="{Binding UseCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Use {0}'}"
-                              Visibility="{Binding CanUse, Converter={StaticResource BoolToVisibility}}" />
-                    </WrapPanel>
-                    <StackPanel Margin="0,8,0,0" Visibility="{Binding CanConfirmMove, Converter={StaticResource BoolToVisibility}}">
-                      <TextBlock Text="New folder" Style="{StaticResource CaptionText}" />
-                      <TextBlock Text="{Binding NewRootPath}" Style="{StaticResource MonoText}" TextWrapping="NoWrap"
-                                 TextTrimming="CharacterEllipsis" ToolTip="{Binding NewRootPath}" />
-                      <WrapPanel Margin="0,8,0,0">
-                        <Button Content="Copy new path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                                Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                CommandParameter="{Binding NewRootPath}" />
-                        <Button Content="Use new folder" Style="{StaticResource SubtleButton}" Margin="0,0,0,4"
-                                Command="{Binding ConfirmMoveCommand}" />
+                  <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="64" Height="80" CornerRadius="10" Margin="0,0,14,0" VerticalAlignment="Top"
+                            Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                            AutomationProperties.Name="Game cover">
+                      <TextBlock Text="{Binding Initials}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <StackPanel>
+                      <WrapPanel>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
+                        <ctl:StatusPill Text="{Binding StatusText}" Kind="{Binding StatusKind}" Margin="0,0,8,4" />
+                        <ctl:StatusPill Text="In use" Kind="Neutral" Margin="0,0,0,4"
+                                        Visibility="{Binding ShowActiveChip, Converter={StaticResource BoolToVisibility}}" />
                       </WrapPanel>
+                      <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
+                      <TextBlock Text="{Binding SourceText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                      <TextBlock Text="{Binding Details}" Style="{StaticResource BodyText}" Margin="0,6,0,0" />
+                      <WrapPanel Margin="0,10,0,0">
+                        <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding RootPath}" />
+                        <Button Content="Open folder" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                Command="{Binding OpenFolderCommand}"
+                                Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Use this game" Style="{StaticResource SubtleButton}" Margin="0,0,0,4"
+                                Command="{Binding UseCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Use {0}'}"
+                                Visibility="{Binding CanUse, Converter={StaticResource BoolToVisibility}}" />
+                      </WrapPanel>
+                      <StackPanel Margin="0,8,0,0" Visibility="{Binding CanConfirmMove, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="New folder" Style="{StaticResource CaptionText}" />
+                        <TextBlock Text="{Binding NewRootPath}" Style="{StaticResource MonoText}" TextWrapping="NoWrap"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding NewRootPath}" />
+                        <WrapPanel Margin="0,8,0,0">
+                          <Button Content="Copy new path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                  Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                  CommandParameter="{Binding NewRootPath}" />
+                          <Button Content="Use new folder" Style="{StaticResource SubtleButton}" Margin="0,0,0,4"
+                                  Command="{Binding ConfirmMoveCommand}" />
+                        </WrapPanel>
+                      </StackPanel>
                     </StackPanel>
-                  </StackPanel>
+                  </DockPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -82,26 +90,34 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:CandidateItem}">
                 <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
-                  <StackPanel>
-                    <WrapPanel>
-                      <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
-                      <ctl:StatusPill Text="Ready to add" Kind="Neutral" Margin="0,0,0,4" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
-                             TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
-                    <TextBlock Text="{Binding SourcesText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                    <WrapPanel Margin="0,10,0,0">
-                      <Button Content="Add game" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                              Command="{Binding AddCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Add {0}'}" />
-                      <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                              Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                              CommandParameter="{Binding RootPath}" />
-                      <Button Content="Open folder" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                              Command="{Binding OpenFolderCommand}"
-                              Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolToVisibility}}" />
-                    </WrapPanel>
-                  </StackPanel>
+                  <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="64" Height="80" CornerRadius="10" Margin="0,0,14,0" VerticalAlignment="Top"
+                            Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                            AutomationProperties.Name="Game cover">
+                      <TextBlock Text="{Binding Initials}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <StackPanel>
+                      <WrapPanel>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
+                        <ctl:StatusPill Text="Ready to add" Kind="Neutral" Margin="0,0,0,4" />
+                      </WrapPanel>
+                      <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
+                      <TextBlock Text="{Binding SourcesText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                      <WrapPanel Margin="0,10,0,0">
+                        <Button Content="Add game" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                Command="{Binding AddCommand}" AutomationProperties.Name="{Binding Name, StringFormat='Add {0}'}" />
+                        <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding RootPath}" />
+                        <Button Content="Open folder" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                Command="{Binding OpenFolderCommand}"
+                                Visibility="{Binding CanOpenFolder, Converter={StaticResource BoolToVisibility}}" />
+                      </WrapPanel>
+                    </StackPanel>
+                  </DockPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -116,21 +132,29 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:CandidateItem}">
                 <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,10">
-                  <StackPanel>
-                    <WrapPanel>
-                      <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
-                      <ctl:StatusPill Text="Needs attention" Kind="Warning" Margin="0,0,0,4" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
-                             TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
-                    <TextBlock Text="{Binding ProblemsText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
-                    <WrapPanel Margin="0,10,0,0">
-                      <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                              Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                              CommandParameter="{Binding RootPath}" />
-                    </WrapPanel>
-                  </StackPanel>
+                  <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="64" Height="80" CornerRadius="10" Margin="0,0,14,0" VerticalAlignment="Top"
+                            Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                            AutomationProperties.Name="Game cover">
+                      <TextBlock Text="{Binding Initials}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <StackPanel>
+                      <WrapPanel>
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,4" />
+                        <ctl:StatusPill Text="Needs attention" Kind="Warning" Margin="0,0,0,4" />
+                      </WrapPanel>
+                      <TextBlock Text="{Binding RootPath}" Style="{StaticResource MonoText}" Margin="0,4,0,0"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding RootPath}" />
+                      <TextBlock Text="{Binding ProblemsText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                      <WrapPanel Margin="0,10,0,0">
+                        <Button Content="Copy path" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                Command="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding RootPath}" />
+                      </WrapPanel>
+                    </StackPanel>
+                  </DockPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

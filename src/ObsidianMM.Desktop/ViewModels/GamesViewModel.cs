@@ -42,7 +42,8 @@ public sealed class InstalledGameItem(GamesViewModel owner, KnownInstallation in
 
     public string RootPath => Installation.RootPath;
 
-    public string Initials => string.Empty;
+    /// <summary>For the card's cover tile (no game art ships).</summary>
+    public string Initials => GameInitials.Of(Name);
 
     public string SourceText => $"Added from {Installation.Source}" + (Installation.BuildId is null ? string.Empty : $" · build {Installation.BuildId}");
 
@@ -84,7 +85,8 @@ public sealed class CandidateItem(GamesViewModel owner, GameCandidate candidate)
 
     public string RootPath => Candidate.RootPath;
 
-    public string Initials => string.Empty;
+    /// <summary>For the card's cover tile (no game art ships).</summary>
+    public string Initials => GameInitials.Of(Name);
 
     public string SourcesText =>
         "Found by " + string.Join(" and ", Candidate.Sources) + (Candidate.BuildId is null ? string.Empty : $" · build {Candidate.BuildId}");
