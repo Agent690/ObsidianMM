@@ -38,6 +38,7 @@ public sealed class ModDoctor(
     ICompatibilityChecker? checker = null) : IModDoctor
 {
     public const long LowSpaceBytes = 2L * 1024 * 1024 * 1024;
+    public const string SaveBackupFindingId = "saves";
     private const int MaxEvidence = 20;
 
     private readonly Func<string, long> _freeSpace = freeSpace ?? (path => new DriveInfo(Path.GetPathRoot(Path.GetFullPath(path))!).AvailableFreeSpace);
@@ -239,7 +240,7 @@ public sealed class ModDoctor(
             var newest = saves.List(installation).FirstOrDefault();
             if (newest is null || newest.CreatedUtc < _time.GetUtcNow().AddDays(-7))
             {
-                findings.Add(new DoctorFinding("saves", FindingSeverity.Info, newest is null ? "Your saves have never been backed up" : "Your last save backup is more than a week old",
+                findings.Add(new DoctorFinding(SaveBackupFindingId, FindingSeverity.Info, newest is null ? "Your saves have never been backed up" : "Your last save backup is more than a week old",
                     "A save snapshot lets you go back if a mod or an update damages a save.",
                     newest is null ? [] : [$"Last backup: {newest.CreatedUtc.ToLocalTime():g}"], FindingAction.OpenBackups, "Back up your saves on the Backups page."));
             }

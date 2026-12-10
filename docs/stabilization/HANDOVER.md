@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-044 Mod Doctor after a pre-launch save backup
+
+- Branch: `fix/diagnostics-after-save-backup`, based on `b28daec`.
+- Changes: `ModDoctor.cs`, `DiagnosticsViewModel.cs`, `DiagnosticsPagesTests.cs`, changelog, and stabilization records.
+- Windows verification: [test-only baseline](https://github.com/Agent690/ObsidianMM/actions/runs/48533999371) and [fix-branch CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fdiagnostics-after-save-backup). CI runs `dotnet build ObsidianMM.slnx --configuration Release --no-restore` and `dotnet test ObsidianMM.slnx --configuration Release --no-build`.
+- This fix covers a stale diagnostics finding. Wukong gameplay confirmation is still tracked in the [release checklist](RELEASE_CHECKLIST.md).
+
+
 ## BUG-043 download queue test cleanup
 
 - Branch: `fix/download-queue-test-cleanup` from `67e2384`.

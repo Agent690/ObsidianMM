@@ -50,6 +50,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ### Fixed
 
+- Mod Doctor clears the missing or old save-backup note after a verified pre-launch backup, including in exported findings.
 - Text boxes and drop-down lists now have an outline you can see in every theme.
 - If ObsidianMM stops in the middle of an uninstall, a reinstall or an undone uninstall, a mod is no longer shown as on while its files are gone, or the other way round.
 - Undoing an uninstall now lists the files it will put back before you apply it.
