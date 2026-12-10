@@ -11,53 +11,64 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Margin="0,0,12,0" Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
-          <!-- Active game -->
+          <!-- Active game: Original Glass header (cover tile, name, status strip, action bar) with the Violet Unified rules:
+               one primary action, no invented figures, and no game art (the cover shows the initials). -->
           <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Active game">
-            <StackPanel>
-              <TextBlock Text="Active game" Style="{StaticResource SectionTitleText}" Margin="0,0,0,2" />
-              <TextBlock Text="{Binding GameName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
-                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
-              <TextBlock Text="{Binding GameDetails}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-
-              <Border Style="{StaticResource Chip}" HorizontalAlignment="Left" Margin="0,14,0,0">
-                <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap">
-                  <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding NeedsVerification}" Value="True">
-                          <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding IsVerified}" Value="True">
-                          <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </TextBlock.Style>
-                </TextBlock>
+            <DockPanel>
+              <Border DockPanel.Dock="Left" Width="112" Height="140" CornerRadius="12" Margin="0,0,16,0" VerticalAlignment="Top"
+                      Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                      AutomationProperties.Name="Game cover">
+                <TextBlock Text="{Binding GameInitials}" FontSize="36" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource AccentTextBrush}" />
               </Border>
-              <TextBlock Text="{Binding VerificationText}" Style="{StaticResource BodyText}" Margin="0,8,0,0" />
+              <StackPanel>
+                <TextBlock Text="CURRENT GAME" Style="{StaticResource CaptionText}" />
+                <TextBlock Text="{Binding GameName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock Text="{Binding GameDetails}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
 
-              <StackPanel Margin="0,12,0,0" Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVisibility}}">
-                <CheckBox IsChecked="{Binding Diagnostics.BackupBeforeLaunch, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}"
-                          Visibility="{Binding Diagnostics.CanBackUpSaves, Converter={StaticResource BoolToVisibility}}"
-                          FocusVisualStyle="{StaticResource AccentFocusVisual}">
-                  <TextBlock Text="Back up saves before launching" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                </CheckBox>
-                <TextBlock Text="{Binding LaunchStatus}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
-                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
-                           Visibility="{Binding HasLaunchStatus, Converter={StaticResource BoolToVisibility}}" />
+                <Border Style="{StaticResource StatusStrip}" Margin="0,12,0,0" AutomationProperties.Name="Game status">
+                  <StackPanel>
+                    <TextBlock Text="{Binding StatusText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding NeedsVerification}" Value="True">
+                              <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsVerified}" Value="True">
+                              <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding VerificationText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                  </StackPanel>
+                </Border>
+
+                <StackPanel Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVisibility}}">
+                  <CheckBox IsChecked="{Binding Diagnostics.BackupBeforeLaunch, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}"
+                            Visibility="{Binding Diagnostics.CanBackUpSaves, Converter={StaticResource BoolToVisibility}}"
+                            FocusVisualStyle="{StaticResource AccentFocusVisual}">
+                    <TextBlock Text="Back up saves before launching" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  </CheckBox>
+                  <TextBlock Text="{Binding LaunchStatus}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
+                             Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
+                             Visibility="{Binding HasLaunchStatus, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <WrapPanel Margin="0,12,0,0">
+                  <Button Content="Check and launch" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4"
+                          Command="{Binding Diagnostics.LaunchCommand}"
+                          Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVisibility}}"
+                          AutomationProperties.Name="Check and launch the game" />
+                  <Button Content="Open verification" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                          Command="{Binding ShowVerificationCommand}"
+                          Visibility="{Binding NeedsVerification, Converter={StaticResource BoolToVisibility}}" />
+                </WrapPanel>
               </StackPanel>
-              <WrapPanel Margin="0,12,0,0">
-                <Button Content="Open verification" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                        Command="{Binding ShowVerificationCommand}"
-                        Visibility="{Binding NeedsVerification, Converter={StaticResource BoolToVisibility}}" />
-                <Button Content="Check and launch" Style="{StaticResource PrimaryButton}" Margin="0,0,0,4"
-                        Command="{Binding Diagnostics.LaunchCommand}"
-                        Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVisibility}}"
-                        AutomationProperties.Name="Check and launch the game" />
-              </WrapPanel>
-            </StackPanel>
+            </DockPanel>
           </Border>
 
           <!-- Summary -->
@@ -70,24 +81,28 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:OverviewTile}">
                 <Border Style="{StaticResource StatTile}" Margin="0,0,12,12">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding Value}" Margin="0,2,0,2" TextWrapping="Wrap">
-                      <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource StatNumberText}">
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding Tone}" Value="Warning">
-                              <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Tone}" Value="Good">
-                              <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" />
-                  </StackPanel>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="24" Margin="0,2,12,0"
+                               VerticalAlignment="Top" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Label}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Text="{Binding Value}" Margin="0,2,0,2" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock" BasedOn="{StaticResource StatNumberText}">
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Tone}" Value="Warning">
+                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding Tone}" Value="Good">
+                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                      <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" />
+                    </StackPanel>
+                  </DockPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

@@ -25,7 +25,15 @@ public enum OverviewTone
 /// <summary>One summary tile on the Overview page.</summary>
 public sealed record OverviewTile(string Label, string Value, string Detail, OverviewTone Tone = OverviewTone.Normal)
 {
-    public string Icon => string.Empty;
+    /// <summary>The tile's icon from the app's icon font (Original Glass kit: an icon on every summary tile).</summary>
+    public string Icon => Label switch
+    {
+        "Installed mods" => "\uE7B8", // package
+        "Updates" => "\uE895", // sync
+        "Save backups" => "\uE74E", // save
+        "Mod Doctor" => "\uE9D9", // diagnostic
+        _ => "\uE946", // info
+    };
 }
 
 /// <summary>
@@ -112,7 +120,23 @@ public sealed class OverviewViewModel : ObservableObject
         ? GameProfiles.Find(game.AdapterId)?.DisplayName ?? game.AdapterId
         : string.Empty;
 
-    public string GameInitials => string.Empty;
+    /// <summary>
+    /// What the cover tile shows: the first letters of the game's first and last words ("BW" for Black Myth: Wukong).
+    /// No game art ships with ObsidianMM (Original Glass kit: licensed images need permission).
+    /// </summary>
+    public string GameInitials
+    {
+        get
+        {
+            var words = GameName.Split([' ', ':', '-'], StringSplitOptions.RemoveEmptyEntries).Where(w => char.IsLetterOrDigit(w[0])).ToList();
+            return words.Count switch
+            {
+                0 => string.Empty,
+                1 => char.ToUpperInvariant(words[0][0]).ToString(),
+                _ => string.Concat(char.ToUpperInvariant(words[0][0]), char.ToUpperInvariant(words[^1][0])),
+            };
+        }
+    }
 
     public string GameDetails
     {
