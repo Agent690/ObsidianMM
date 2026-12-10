@@ -1,6 +1,6 @@
 namespace ObsidianMM.Core.Installation;
 
-/// <summary>Placeholder (BUG-044 tests first): today's behaviour.</summary>
+/// <summary>Placeholder (BUG-045 tests first): today's behaviour.</summary>
 public static class ModNames
 {
     public static string FromArchive(string fileName)

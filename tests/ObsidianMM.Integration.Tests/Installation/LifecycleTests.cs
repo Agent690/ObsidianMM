@@ -84,7 +84,7 @@ public sealed class LifecycleTests : DeploymentFixture
 
     // ───────────────────────────── Enable / disable / uninstall / reinstall ─────────────────────────────
 
-    // BUG-044: installed mods show a tidy name, for new installs and for names stored by an earlier build.
+    // BUG-045: installed mods show a tidy name, for new installs and for names stored by an earlier build.
 
     [Fact]
     public async Task A_nexus_download_installs_under_a_tidy_name()

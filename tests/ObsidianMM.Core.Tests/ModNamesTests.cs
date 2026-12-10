@@ -3,7 +3,7 @@ using ObsidianMM.Core.Installation;
 namespace ObsidianMM.Core.Tests;
 
 /// <summary>
-/// BUG-044: a mod's name came straight from the archive's file name, so Nexus downloads showed their mod id, the version
+/// BUG-045: a mod's name came straight from the archive's file name, so Nexus downloads showed their mod id, the version
 /// again, an upload timestamp and a random suffix ("Wukong Gun Mod 0.11.1 1586 0.11.1 2026-12-01T16-09Z DjwWjVVWX").
 /// </summary>
 public class ModNamesTests
