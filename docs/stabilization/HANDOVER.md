@@ -1,5 +1,16 @@
 # Handover
 
+## Frameworks primary action and page alignment
+
+- **Branch:** `design/frameworks-alignment` from `a5419d9`. [PR #175](https://github.com/Agent690/ObsidianMM/pull/175).
+- **Found by:** the owner's build 14 screenshot of Frameworks (2560 px wide, 2026-12-10).
+- **Changed:**
+  - **Alignment.** Nine pages (Backups, Diagnostics, Downloads, Frameworks, Games, Nexus Mods, Overview, Profiles, Settings) capped their content at 1100 units without an alignment, so on wide screens it sat centred under a left-aligned title. They now align left, as My Mods already did. `PageAlignmentXamlTests` checks every view.
+  - **Frameworks.** "Download and check" becomes a normal button, so "Check a framework archive…" is the one primary action. "Download…" hides once the release list is showing, so there is one download control at a time.
+- **Evidence:** before-run [48581505444](https://github.com/Agent690/ObsidianMM/actions/runs/48581505444) failed the 9 pages and the 2 Frameworks checks; after-run [48583285129](https://github.com/Agent690/ObsidianMM/actions/runs/48583285129) passed Core 265, Desktop 388, Integration 945 and the self-check.
+- **Not verified:** the look on the owner's screen.
+- **Still open from the same screenshot:** whether generic UE4SS releases should be hidden or flagged for Wukong (owner decision); the status bar cut off at the bottom of the window (not reproduced); and "Quick actions" in the right panel versus "Needs you" on Overview.
+
 ## Nexus Mods primary action
 
 - The Nexus Mods page now highlights key setup while disconnected. After connection, it highlights Add to queue until an external link needs confirmation, then highlights Confirm external download.

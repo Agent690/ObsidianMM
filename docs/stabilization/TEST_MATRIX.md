@@ -1,5 +1,14 @@
 # Test matrix
 
+## Frameworks primary action and page alignment
+
+| Test | Project | Before-run 48581505444 | After-run 48583285129 |
+|---|---|---|---|
+| `PageAlignmentXamlTests.Width_capped_page_content_stays_under_the_page_title` (every `*View.xaml`) | Integration | Failed 9 pages (Backups, Diagnostics, Downloads, Frameworks, Games, Nexus, Overview, Profiles, Settings) | Passed |
+| `FrameworkDownloadXamlTests.Check_a_framework_archive_is_the_one_primary_action` | Integration | Failed | Passed |
+| `FrameworkDownloadXamlTests.Download_hides_once_the_release_list_is_showing` | Integration | Failed | Passed |
+| `FrameworkDownloadXamlTests.Each_framework_card_has_its_download_buttons`, `FrameworkDownloadTests` (existing) | Integration, Desktop | Passed | Passed |
+
 ## Nexus Mods primary action
 
 | Account and link state | Expected primary action |
