@@ -5,7 +5,7 @@
   <!-- Profiles (Phase 16): setups per game, test profiles, Last Known Good, relationships, export/import. -->
   <DataTemplate DataType="{x:Type vm:ProfilesViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <StackPanel MaxWidth="1100" Margin="0,0,12,0">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
         <TextBlock Text="{Binding StatusText}" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
                    AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
 

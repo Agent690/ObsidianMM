@@ -5,7 +5,7 @@
   <!-- Nexus Mods (Phase 12): opt-in account, nxm links, downloads into the library. -->
   <DataTemplate DataType="{x:Type vm:NexusViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <StackPanel MaxWidth="1100" Margin="0,0,12,0">
+      <StackPanel MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Nexus Mods account">
           <StackPanel>
             <TextBlock Text="Account" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />

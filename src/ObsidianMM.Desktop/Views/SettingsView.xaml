@@ -3,7 +3,7 @@
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
   <!-- Settings: appearance preferences and a read-only summary of required protections. -->
   <DataTemplate DataType="{x:Type vm:AppearanceViewModel}">
-    <Grid MaxWidth="1100">
+    <Grid MaxWidth="1100" HorizontalAlignment="Left">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />

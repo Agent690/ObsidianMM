@@ -4,7 +4,7 @@
                     xmlns:vm="clr-namespace:ObsidianMM.Desktop.ViewModels">
   <!-- Backups (Phase 17): verified save snapshots, pins, retention and restore with a preview. -->
   <DataTemplate DataType="{x:Type vm:BackupsViewModel}">
-    <DockPanel MaxWidth="1100">
+    <DockPanel MaxWidth="1100" HorizontalAlignment="Left">
       <Border DockPanel.Dock="Bottom" Style="{StaticResource GlassPanel}" Margin="0,12,12,0"
               BorderBrush="{DynamicResource WarningBrush}" AutomationProperties.Name="Restore preview"
               Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}">
