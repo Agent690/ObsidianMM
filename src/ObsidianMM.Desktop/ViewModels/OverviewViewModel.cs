@@ -10,7 +10,8 @@ namespace ObsidianMM.Desktop.ViewModels;
 /// <summary>One suggested next step on the Overview page and in the right panel's quick actions.</summary>
 public sealed record OverviewStep(string Title, string Detail, string ActionText, IRelayCommand Command)
 {
-    public string ActionName => string.Empty;
+    /// <summary>What a screen reader says for the step's button: the action and the item ("Verify game: Verify Black Myth: Wukong").</summary>
+    public string ActionName => ActionText + ": " + Title;
 }
 
 /// <summary>How a summary tile's value is coloured.</summary>
@@ -92,7 +93,8 @@ public sealed class OverviewViewModel : ObservableObject
 
     public bool HasSteps => Steps.Count > 0;
 
-    public string NeedsYouTitle => string.Empty;
+    /// <summary>Design V2 heading for the steps: "Needs you · 3", or "Needs you" when there is nothing.</summary>
+    public string NeedsYouTitle => HasSteps ? string.Create(CultureInfo.CurrentCulture, $"Needs you · {Steps.Count:N0}") : "Needs you";
 
     public bool HasGame => _activeGame.ActiveInstallation is not null;
 
@@ -226,6 +228,7 @@ public sealed class OverviewViewModel : ObservableObject
             Add("Add your game", "Scan for games or add a game folder. Scanning only reads launcher files.",
                 "Open Games", () => _navigate(PageKey.Games));
             OnPropertyChanged(nameof(HasSteps));
+            OnPropertyChanged(nameof(NeedsYouTitle));
             return;
         }
 
@@ -277,6 +280,7 @@ public sealed class OverviewViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasSteps));
+        OnPropertyChanged(nameof(NeedsYouTitle));
     }
 
     private void Add(string title, string detail, string action, Action run) =>
