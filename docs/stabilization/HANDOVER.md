@@ -1,5 +1,10 @@
 # Handover
 
+## S10 owner gameplay evidence
+
+- The owner reported that a Wukong mod worked in game on Steam build `21393610` on 2026-12-10. This records the owner result and updates the release checklist, roadmap, bug tracker, compatibility notes, release guide, and README.
+- The [test matrix](TEST_MATRIX.md#s10-wukong-gameplay-and-consumer-windows) identifies the CI-tested Windows candidate and the remaining consumer clean-install and upgrade tests. S10 stays on HOLD for the outstanding checks.
+
 ## My Mods: Original Glass cover tile in the details header
 
 - **Branch:** `design/my-mods-glass` from `0065ba2`. [PR #169](https://github.com/Agent690/ObsidianMM/pull/169). Combined kit rules: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#two-design-kits-combined-owner-decision-2026-12-10).

@@ -1,6 +1,6 @@
 # Release policy and process
 
-ObsidianMM has an unsigned [Windows x64 pre-alpha](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). It passed automated Windows build and installer checks. Real-game smoke testing is still pending. See the [release checklist](stabilization/RELEASE_CHECKLIST.md) for open gates.
+ObsidianMM has an unsigned [Windows x64 pre-alpha](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). It passed automated Windows build and installer checks. The owner reported successful Wukong mod gameplay on Steam build `21393610`. The full smoke checklist is pending. See the [release checklist](stabilization/RELEASE_CHECKLIST.md) for open gates.
 
 ## What a release is
 
