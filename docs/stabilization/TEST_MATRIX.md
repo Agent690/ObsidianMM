@@ -1,5 +1,13 @@
 # Test matrix
 
+## My Mods: Original Glass cover tile in the details header
+
+| Test | Project | Before-run 48536324553 | After-run 48537577569 |
+|---|---|---|---|
+| `InstalledModRowActionTests.The_details_cover_tile_shows_the_mods_initials` | Desktop | Failed | Passed |
+| `MyModsRowXamlTests.The_details_header_has_a_cover_tile_with_the_initials` | Integration | Failed | Passed |
+| `MyModsRowXamlTests`, `MyModsListXamlTests`, `CompatibilityViewTests` (existing rows, strip, details) | Desktop, Integration | Passed | Passed |
+
 ## BUG-044 Stale Mod Doctor save-backup finding
 
 | Test | Project | Evidence |
