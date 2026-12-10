@@ -148,7 +148,8 @@ public sealed class InstalledModRow : ObservableObject
 
     public string MoreActionsName => "More actions for " + Name;
 
-    public string Initials => string.Empty;
+    /// <summary>For the details cover tile (Original Glass kit; no mod artwork is shown, so the initials stand in).</summary>
+    public string Initials => GameInitials.Of(Mod.Name);
 
     public bool IsSelected
     {
