@@ -1,5 +1,18 @@
 # Handover
 
+## Overview: Original Glass header and tile icons
+
+- **Branch:** `design/overview-glass`, built on `design/overview` (PR #162). [PR #164](https://github.com/Agent690/ObsidianMM/pull/164). Merge #162 first.
+- **Owner decision (2026-12-10):** apply both kits together, the Original Glass look with the Violet Unified rules. The combined rules are in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#two-design-kits-combined-owner-decision-2026-12-10).
+- **Changed:**
+  - The active game becomes a Glass header: a cover tile with the game's initials (`OverviewViewModel.GameInitials`, "BW"; no game art ships), "CURRENT GAME", the name and details, the status and verification text in a `StatusStrip`, the launch options, then the action bar.
+  - "Check and launch" is the one primary button; "Open verification" is a normal button.
+  - Summary tiles get an icon from `IconFont` (`OverviewTile.Icon`).
+  - No figures were added, and every binding and command is unchanged.
+- **Not taken from Glass:** Skyrim art and logos, Mod Health Score, "Malware Scan: Clean", VFS deployment, storage totals, trends, and pages for features that do not exist.
+- **Evidence:** before-run [48495607001](https://github.com/Agent690/ObsidianMM/actions/runs/48495607001) failed the 5 new tests; after-run [48496778235](https://github.com/Agent690/ObsidianMM/actions/runs/48496778235) passed Core 250, Desktop 379, Integration 923 and the self-check.
+- **Not verified:** the look against the Glass reference `01_Overview.png`; no native screenshot comparison was run. The kit's 2048×1152 screenshot diff needs a Windows capture the CI harness does not take at that size yet.
+
 ## Design V2 Overview
 
 - **Branch:** `design/overview` from `ae44d46`. [PR #162](https://github.com/Agent690/ObsidianMM/pull/162).

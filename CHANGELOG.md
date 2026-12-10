@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- Overview has a new game header (a cover tile with the game's initials, the status in one strip, one main button) and icons on its summary tiles.
 - Overview lists what needs you as a short table ("Needs you · 3": item, why, action), and its summary tiles match the new design.
 - A mod's details in My Mods are grouped into Checks, Details, In game and Files, with Uninstall at the bottom.
 - My Mods shows where your mods stand in one line ("3 mods · 2 on · 1 off · 1 needs review"), and a Needs review filter appears when the compatibility check finds a problem.

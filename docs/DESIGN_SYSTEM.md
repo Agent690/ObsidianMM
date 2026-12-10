@@ -35,6 +35,21 @@ Text boxes, password boxes and list boxes are outlined with `ControlBorderBrush`
 
 Shared page patterns from the same kit live in `Themes/Controls.xaml`: `StatusStrip`, `ActionBar` (holds a screen's one forward action), `StatTile`, table rows and header text, `MonoText`, `KeyCap`, stepper dots and `GroupLabelText`. Text in them is never smaller than 14.
 
+### Two design kits, combined (owner decision, 2026-12-10)
+
+The owner supplied two kits: **ObsidianMM V2 Violet Unified** (calm screens, one forward action) and **ObsidianMM Original Glass** (14 reference screenshots: artwork headers, icon tiles, glass panels). The owner asked for both to be applied together. Pages take the Glass look and keep the Violet rules:
+
+| Area | Taken from | Rule |
+|---|---|---|
+| Page header for a game | Glass | Cover tile, eyebrow label, large name, status in a `StatusStrip`, then an action bar |
+| Summary tiles | Glass | Icon from `IconFont` beside label, number and detail; `StatTile` and `StatNumberText` |
+| Primary actions | Violet | One `PrimaryButton` per screen |
+| Changes to mods | Violet and the product rules | Every change shows its plan first; no switch acts by itself |
+| Text size | Product rule | Never below 14 (`ReadabilityTests`) |
+| Figures and claims | Both kits' own rules | Nothing invented: no health score, no "Clean" scan result, no storage totals or trends ObsidianMM does not measure |
+| Game art and logos | Glass kit's own rule | None shipped; the cover tile shows the game's initials until licensed or owner-made art exists |
+| Pages for features that do not exist (Collections, Conflicts, Load Order, Security, Mod Explorer) | Both | Reference only |
+
 Violet Unified comes from the ObsidianMM V2 Violet Unified design kit (`06_Design_Tokens/tokens.json`). Primary actions are solid `#9370F5` with dark text `#0C0D15` (5.42:1, hover 7.23:1); the lighter violet `#B9A1FF` is the accent and focus colour. Measured in CI run 48379546374.
 
 Use shared templates and DynamicResource semantic brushes; atomic palette replacement, live preview/apply/cancel/reset, persisted global and optional per-game preference, adjustable glow and reduced effects. Text colors must be contrast-tested independently of accents. No licensed game art without permission. Sidebar 220–260 DIP, top 56–64, right rail 280–340 collapsible; adapt before clipping. Simple/Advanced/Expert are progressive disclosure, not separate apps. Ctrl+K command palette, global search, quick game switch, details pane, saved filters, density, context menus, task history and notification center. Security settings inside Settings; Mod Doctor inside Diagnostics. Never expose unsupported actions. All destructive actions show exact consequences; mandatory safety controls locked.
