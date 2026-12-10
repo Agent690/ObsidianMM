@@ -148,6 +148,8 @@ public sealed class InstalledModRow : ObservableObject
 
     public string MoreActionsName => "More actions for " + Name;
 
+    public string Initials => string.Empty;
+
     public bool IsSelected
     {
         get => _isSelected;
