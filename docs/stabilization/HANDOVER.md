@@ -5,6 +5,15 @@
 - The owner reported that a Wukong mod worked in game on Steam build `21393610` on 2026-12-10. This records the owner result and updates the release checklist, roadmap, bug tracker, compatibility notes, release guide, and README.
 - The [test matrix](TEST_MATRIX.md#s10-wukong-gameplay-and-consumer-windows) identifies the CI-tested Windows candidate and the remaining consumer clean-install and upgrade tests. S10 stays on HOLD for the outstanding checks.
 
+## My Mods: Original Glass cover tile in the details header
+
+- **Branch:** `design/my-mods-glass` from `0065ba2`. [PR #169](https://github.com/Agent690/ObsidianMM/pull/169). Combined kit rules: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#two-design-kits-combined-owner-decision-2026-12-10).
+- **Changed:** the details panel header gets a cover tile with the mod's initials beside its name, as in the Glass reference `09_My_Mods.png`. It uses `InstalledModRow.Initials` and the shared `GameInitials` helper, and no artwork is shown.
+- **Decision taken without an answer:** the owner was asked whether to replace the status line with the Glass page counters (Installed, Enabled, Disabled, Updates) and did not choose. The status line is kept, because the counters would repeat the same numbers. This can be revisited.
+- **Not taken from Glass:** mod thumbnails, categories, "Last updated" ages, the Configure button, the Files, Dependencies, Conflicts and Notes tabs, "No conflicts detected" (ObsidianMM does not check file overlaps per mod in the details), and storage totals.
+- **Evidence:** before-run [48536324553](https://github.com/Agent690/ObsidianMM/actions/runs/48536324553) failed the 2 new tests; after-run [48537577569](https://github.com/Agent690/ObsidianMM/actions/runs/48537577569) passed Core 250, Desktop 388, Integration 927 and the self-check.
+- **Not verified:** the look on the owner's screen.
+
 ## BUG-044 Mod Doctor after a pre-launch save backup
 
 - Branch: `fix/diagnostics-after-save-backup`, based on `b28daec`.

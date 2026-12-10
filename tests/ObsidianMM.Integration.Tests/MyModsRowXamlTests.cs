@@ -102,6 +102,18 @@ public class MyModsRowXamlTests
     }
 
     [Fact]
+    public void The_details_header_has_a_cover_tile_with_the_initials()
+    {
+        // Original Glass kit (09_My_Mods.png), combined rules: initials instead of mod artwork.
+        var panel = DetailsPanel();
+        var cover = Assert.Single(panel.Descendants(Presentation + "Border"), b => (string?)b.Attribute("AutomationProperties.Name") == "Mod cover");
+
+        Assert.Contains(cover.Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "{Binding Initials}");
+        Assert.DoesNotContain(panel.Descendants(), e => e.Name.LocalName == "Image");
+        Assert.True(cover.IsBefore(panel.Descendants(Presentation + "TextBlock").Single(t => (string?)t.Attribute("Text") == "Checks")));
+    }
+
+    [Fact]
     public void Checks_say_plainly_when_the_mod_has_not_been_checked()
     {
         var none = Assert.Single(DetailsPanel().Descendants(Presentation + "TextBlock"),

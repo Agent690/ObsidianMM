@@ -346,6 +346,13 @@
                     <Button DockPanel.Dock="Right" Content="Close" Style="{StaticResource SubtleButton}" VerticalAlignment="Top"
                             Command="{Binding DataContext.CloseDetailsCommand, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=1}}"
                             AutomationProperties.Name="Close mod details" />
+                    <!-- Original Glass kit: a cover tile beside the name, with the initials instead of artwork. -->
+                    <Border DockPanel.Dock="Left" Width="48" Height="60" CornerRadius="8" Margin="0,0,12,0" VerticalAlignment="Top"
+                            Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                            AutomationProperties.Name="Mod cover">
+                      <TextBlock Text="{Binding Initials}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                 Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
                     <TextBlock Text="{Binding Mod.Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level3" />
                   </DockPanel>

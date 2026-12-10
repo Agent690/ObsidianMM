@@ -69,6 +69,10 @@ public class InstalledModRowActionTests
         Assert.False(Row(new InstalledRowInfo(null, false, null, null, null, Compatibility(CompatibilityLevel.Ok))).HasRowAction);
 
     [Fact]
+    public void The_details_cover_tile_shows_the_mods_initials() =>
+        Assert.Equal("C", Row().Initials);
+
+    [Fact]
     public void The_more_button_names_the_mod() =>
         Assert.Equal("More actions for Cool", Row().MoreActionsName);
 }
