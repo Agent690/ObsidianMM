@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-045 Mod names from Nexus file names
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-045 | Low | A mod's name came straight from its archive's file name (`InstallService.ModName`, `InstallService.cs:386`), so Nexus downloads showed the mod id, the version twice, an upload time and a random suffix. Owner's screenshot of build 14 (Frameworks page, 2026-12-10): "Wukong Gun Mod 0.11.1 1586 0.11.1 2026-12-01T16-09Z DjwWjVVWX". | Fixed in PR #171 (`ModNamesTests`, `LifecycleTests.A_nexus_download_installs_under_a_tidy_name`, `…shown_tidy_and_left_unchanged_in_storage`; after-run 48549924860) |
+
 ## BUG-044 Stale Mod Doctor save-backup finding
 
 - The 2026-12-10 02:20 Wukong diagnostics listed “Your saves have never been backed up” in Mod Doctor and recorded a verified six-file pre-launch backup in the same export. `CheckAndLaunchAsync` kept the report it built before the backup.
