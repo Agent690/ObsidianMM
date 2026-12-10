@@ -10,6 +10,14 @@
   - `SqliteModRepository.ListInstalled` applies `ModNames.Tidy` when reading, so mods installed by earlier builds show tidy names. What is stored is not changed, and the original file name stays in the details.
 - **Evidence:** before-run [48548317665](https://github.com/Agent690/ObsidianMM/actions/runs/48548317665) failed the 9 Nexus cases, with 7 guards passing; after-run [48549924860](https://github.com/Agent690/ObsidianMM/actions/runs/48549924860) passed Core 265, Desktop 388, Integration 929 and the self-check.
 - **Not verified:** the owner's exact original file names. The newer pattern was inferred from the name shown in the screenshot, which came from the file name with underscores replaced by spaces. If a real name differs, it stays as it was rather than being cut wrongly.
+## Glass design reference screenshots
+
+- The Windows screenshot harness captures every app page and the open My Mods details panel in Violet Unified at 2048 × 1152. The `glass-reference/` folder is included in the `ui-screenshots` CI artifact.
+- Opening Mod Details scrolls its header into view. The Windows harness verifies that the revealed header fits inside the page viewport.
+- Captures use the existing fixture game and mod. The owner’s display and a direct comparison with the source-kit images remain separate checks.
+- [Windows verification for this branch](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Aui%2Fglass-reference-captures).
+
+
 ## S10 owner gameplay evidence
 
 - The owner reported that a Wukong mod worked in game on Steam build `21393610` on 2026-12-10. This records the owner result and updates the release checklist, roadmap, bug tracker, compatibility notes, release guide, and README.

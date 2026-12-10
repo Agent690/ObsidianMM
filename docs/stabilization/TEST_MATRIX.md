@@ -9,6 +9,15 @@
 | `ModNamesTests.Very_long_names_are_cut_to_120_characters` | Core | Passed (guard) | Passed |
 | `LifecycleTests.A_nexus_download_installs_under_a_tidy_name` | Integration | Failed | Passed |
 | `LifecycleTests.A_name_stored_by_an_earlier_build_is_shown_tidy_and_left_unchanged_in_storage` | Integration | Failed | Passed |
+## Glass design reference screenshots
+
+| Check | Expected evidence |
+|---|---|
+| App pages at the reference viewport | The Windows screenshot harness renders a 2048 × 1152 PNG for each page using Violet Unified and the fixture game. |
+| My Mods details | `glass-reference/mymods-details-2048x1152.png` shows the details panel open on a fixture mod. The harness verifies the details header is visible after opening it. |
+| Previous screenshot coverage | The same CI run continues to render the theme gallery, page baselines, and small-window DPI captures. |
+
+
 ## S10 Wukong gameplay and consumer Windows
 
 | Check | Evidence | Status |
