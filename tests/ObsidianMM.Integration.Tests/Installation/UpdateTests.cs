@@ -46,7 +46,7 @@ public sealed class UpdateTests : DeploymentFixture
         _mods.CleanupOrphans();
     }
 
-    private ModLifecycleService Lifecycle() => new(_library, _stager, Coordinator(), _mods, _history, Paths, _updates);
+    private ModLifecycleService Lifecycle(IFaultInjector? faults = null) => new(_library, _stager, Coordinator(faults), _mods, _history, Paths, _updates);
 
     private LifecycleGame Game() => new(Installation.Id, GameRoot, VerifiedProfile);
 
@@ -183,6 +183,55 @@ public sealed class UpdateTests : DeploymentFixture
         Assert.False(Exists("Cool_Extra_P.pak"));
         Assert.True(Mod(v1).Enabled);
         Assert.False(Mod(v2).Enabled);
+    }
+
+    [Theory]
+    [InlineData(FaultPoint.BeforeDatabaseCommit)]
+    [InlineData(FaultPoint.AfterDatabaseCommit)]
+    public async Task Interrupted_switch_rollback_keeps_restored_files_and_enabled_state_in_sync(FaultPoint interruption)
+    {
+        var (previous, update) = await InstallThenRegisterUpdate();
+        using var cancellation = new CancellationTokenSource();
+        var lifecycle = Lifecycle(new InterruptSwitchRollback(cancellation, interruption));
+        var plan = await lifecycle.PlanSwitchAsync(Game(), previous, update, CancellationToken.None);
+        Assert.True(plan.CanApply, string.Join(" ", plan.Blockers));
+
+        await Assert.ThrowsAsync<SimulatedCrashException>(() => lifecycle.ApplyAsync(plan, cancellation.Token));
+        var recovery = Coordinator().Recover();
+        Assert.False(recovery.NeedsAttention, string.Join(" ", recovery.Problems));
+
+        if (interruption == FaultPoint.AfterDatabaseCommit)
+        {
+            Assert.Equal(1, recovery.RolledForward);
+            Assert.Equal("one", Read("Cool_P.pak"));
+            Assert.True(Mod(previous).Enabled);
+        }
+        else
+        {
+            Assert.Equal(1, recovery.RolledBack);
+            Assert.False(Exists("Cool_P.pak"));
+            Assert.False(Mod(previous).Enabled);
+        }
+
+        Assert.False(Mod(update).Enabled);
+        Assert.False(Exists("Cool_Extra_P.pak"));
+    }
+
+    private sealed class InterruptSwitchRollback(CancellationTokenSource cancellation, FaultPoint interruption) : IFaultInjector
+    {
+        public void Hit(FaultPoint point, int seq)
+        {
+            if (point == FaultPoint.AfterDatabaseCommit && !cancellation.IsCancellationRequested)
+            {
+                cancellation.Cancel(); // The old version is disabled. Cancelling the switch now starts its rollback.
+                return;
+            }
+
+            if (cancellation.IsCancellationRequested && point == interruption)
+            {
+                throw new SimulatedCrashException(point, seq);
+            }
+        }
     }
 
     [Fact]

@@ -50,6 +50,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
 
 ### Fixed
+
+- During rollback of a version switch, the restored mod files and enabled state are saved together so an interruption cannot leave the mod listed as disabled with its files deployed.
 - On wide screens, page content now lines up under the page title instead of sitting in the middle.
 - Frameworks has one main button, and shows one way to download at a time.
 - Mods downloaded from Nexus Mods now show a tidy name, such as "Wukong Gun Mod 0.11.1", instead of the full download file name with its id, date and code. Mods you already installed are shown the same way.
