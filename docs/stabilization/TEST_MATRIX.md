@@ -1,5 +1,15 @@
 # Test matrix
 
+## One main button per screen: Downloads, Backups, right panel, framework releases
+
+| Test | Project | Before-run 48772460637 | After-run 48773680168 |
+|---|---|---|---|
+| `HighlightedButtonXamlTests.Download_rows_never_highlight_their_buttons` | Integration | Failed | Passed |
+| `HighlightedButtonXamlTests.Back_up_saves_now_is_the_main_button_only_while_no_restore_waits` | Integration | Failed | Passed |
+| `HighlightedButtonXamlTests.The_right_panel_says_needs_you_like_the_overview` | Integration | Failed | Passed |
+| `FrameworkDownloadXamlTests.The_release_list_explains_what_a_download_does` | Integration | Failed | Passed |
+| `FrameworksViewModelTests.The_release_list_says_a_download_never_replaces_the_installed_copy` | Desktop | Failed | Passed |
+
 ## Frameworks primary action and page alignment
 
 | Test | Project | Before-run 48581505444 | After-run 48583285129 |
