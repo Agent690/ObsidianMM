@@ -526,8 +526,8 @@ public sealed partial class ModLifecycleService(
     {
         try
         {
-            await DeployFromLibraryAsync(game, previous.ModVersionId, mods.GetFiles(previous.ModVersionId), cancellationToken, rollback: true).ConfigureAwait(false);
-            mods.SetEnabled(game.InstallationId, previous.ModVersionId, true);
+            await DeployFromLibraryAsync(game, previous.ModVersionId, mods.GetFiles(previous.ModVersionId), cancellationToken,
+                rollback: true, enabled: new EnabledChange(previous.ModVersionId, true)).ConfigureAwait(false);
             return new ModOutcome(previous.Name, true, "Rolled back: the previous version was put back.");
         }
         catch (Exception ex) when (IsExpected(ex))

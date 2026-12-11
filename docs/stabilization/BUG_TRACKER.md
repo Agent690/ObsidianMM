@@ -44,7 +44,7 @@
 ## BUG-032 On/off state saved with the files
 
 - Disable and Enable committed the file change, then saved the mod's on/off state in a separate call (`ModLifecycleService.cs:421-428`). A crash between them left the database saying the opposite of the game folder, and startup recovery saw a committed change and did nothing more.
-- Fixed with `EnabledChange` saved inside the commit transaction. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-032-onoff-state-saved-with-the-files). Uninstall, Reinstall and undo of an uninstall followed in PR #153 ([tests](TEST_MATRIX.md#bug-032-follow-up-uninstall-reinstall-and-undo-uninstall)); the version-switch rollback is not covered yet.
+- Fixed with `EnabledChange` saved inside the commit transaction. Tests in [TEST_MATRIX.md](TEST_MATRIX.md#bug-032-onoff-state-saved-with-the-files). Uninstall, Reinstall and undo of an uninstall followed in PR #153 ([tests](TEST_MATRIX.md#bug-032-follow-up-uninstall-reinstall-and-undo-uninstall)); version-switch rollback now also uses the deployment commit to save the previous version’s enabled state. See the [Windows interruption cases](TEST_MATRIX.md#bug-032-version-switch-rollback).
 
 ## BUG-038 LICENSE and similar files
 

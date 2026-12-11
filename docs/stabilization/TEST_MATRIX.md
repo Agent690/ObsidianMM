@@ -1,5 +1,14 @@
 # Test matrix
 
+## BUG-032 version-switch rollback
+
+| Interruption in the rollback | Expected after startup recovery |
+|---|---|
+| Before the deployment database commit | Restored files are undone and the previous version remains disabled. |
+| After the deployment database commit | Restored files are retained and the previous version is enabled. |
+
+Both cases use a cancelled version switch and temporary filesystem fixtures in `UpdateTests.Interrupted_switch_rollback_keeps_restored_files_and_enabled_state_in_sync`. The update stays disabled in both cases. [Test-only baseline](https://github.com/Agent690/ObsidianMM/actions/runs/48769998964) · [Windows fix CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fatomic-version-switch-rollback)
+
 ## Frameworks primary action and page alignment
 
 | Test | Project | Before-run 48581505444 | After-run 48583285129 |

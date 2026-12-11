@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-032 version-switch rollback
+
+- Branch: `fix/atomic-version-switch-rollback` from `bf01c2c`.
+- Version-switch rollback commits the previous version’s enabled state with its restored files and ownership. Normal switch and rollback policy retain their existing behavior.
+- The [test-only baseline](https://github.com/Agent690/ObsidianMM/actions/runs/48769998964) and [fix-branch Windows CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fatomic-version-switch-rollback) run `dotnet build ObsidianMM.slnx --configuration Release --no-restore` and `dotnet test ObsidianMM.slnx --configuration Release --no-build`. See the [test matrix](TEST_MATRIX.md#bug-032-version-switch-rollback).
+- This closes the database/file consistency gap in rollback. The release gates remain in the [release checklist](RELEASE_CHECKLIST.md).
+
 ## Frameworks primary action and page alignment
 
 - **Branch:** `design/frameworks-alignment` from `a5419d9`. [PR #175](https://github.com/Agent690/ObsidianMM/pull/175).
