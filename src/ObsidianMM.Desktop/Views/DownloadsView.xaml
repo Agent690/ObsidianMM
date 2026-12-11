@@ -35,7 +35,7 @@
                                  Style="{StaticResource CaptionText}" Margin="0,4,0,0"
                                  Visibility="{Binding NeedsFreshLink, Converter={StaticResource BoolToVisibility}}" />
                       <WrapPanel Margin="0,6,0,0">
-                        <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                        <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0"
                                 AutomationProperties.Name="{Binding Name, StringFormat='Check {0} in My Mods'}"
                                 Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
                         <Button Content="Retry" Command="{Binding RetryCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,0"
@@ -85,7 +85,7 @@
                 <DataTemplate DataType="{x:Type vm:FoundArchiveRow}">
                   <DockPanel Margin="0,3">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                      <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                      <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
                               AutomationProperties.Name="{Binding Name, StringFormat='Check {0} in My Mods'}"
                               Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
                       <Button Content="Dismiss" Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"

@@ -80,7 +80,16 @@ public sealed class FrameworkRow : ObservableObject
 
     public bool IsInstalled { get; }
 
-    public string ReleasesNote => string.Empty;
+    /// <summary>The installed copy's name, when one is installed (enabled first).</summary>
+    public string? InstalledName { get; init; }
+
+    /// <summary>
+    /// What a download does, under the release list: it is only checked and added to the library, and the installed copy
+    /// stays until a change is approved in My Mods (owner's build 14 screenshot: WukongUE4SS installed, UE4SS v4 offered).
+    /// </summary>
+    public string ReleasesNote => IsInstalled
+        ? $"You already have {InstalledName ?? Name}. A download is only checked and added to your library; your installed copy stays until you review and approve a change in My Mods."
+        : "A download is only checked and added to your library. Nothing is installed until you review and approve it in My Mods.";
 
     public IRelayCommand OpenHomepageCommand { get; }
 
@@ -320,7 +329,10 @@ public sealed class FrameworksViewModel : ObservableObject
                 ? null
                 : _myMods.Installed.InstalledMods.FirstOrDefault(r => r.Mod.ModVersionId == enabled.ModVersionId)?.CompatibilityText;
             Frameworks.Add(new FrameworkRow(framework, state, compatibility, dependentsText, versions.Count > 0, _browser,
-                _releases, versions.Select(v => v.OriginalFileName).ToList(), path => CheckRequested?.Invoke(this, path)));
+                _releases, versions.Select(v => v.OriginalFileName).ToList(), path => CheckRequested?.Invoke(this, path))
+            {
+                InstalledName = (enabled ?? versions.FirstOrDefault())?.Name,
+            });
         }
 
         NotifyFrameworkAvailability();
