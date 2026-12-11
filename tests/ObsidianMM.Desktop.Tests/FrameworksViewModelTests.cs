@@ -55,6 +55,20 @@ public class FrameworksViewModelTests
     }
 
     [Fact]
+    public void The_release_list_says_a_download_never_replaces_the_installed_copy()
+    {
+        // Owner's build 14 screenshot: WukongUE4SS 1.3 installed, and the list offered the official UE4SS v4.0.0.
+        var (vm, mods) = Create(Game);
+        mods.Add(1, "WukongUE4SS 1.3", enabled: true, $@"{Win64}\dwmapi.dll", $@"{Win64}\ue4ss\UE4SS.dll");
+        vm.Refresh();
+
+        Assert.Equal("You already have WukongUE4SS 1.3. A download is only checked and added to your library; your installed copy stays until you review and approve a change in My Mods.",
+            vm.Frameworks[0].ReleasesNote);
+        Assert.Equal("A download is only checked and added to your library. Nothing is installed until you review and approve it in My Mods.",
+            vm.Frameworks[1].ReleasesNote);
+    }
+
+    [Fact]
     public void A_game_without_known_frameworks_offers_none()
     {
         var (vm, _) = Create(Game, _ => GameProfiles.BlackMythWukong with { Frameworks = [] });

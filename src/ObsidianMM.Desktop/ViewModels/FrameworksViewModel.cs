@@ -80,6 +80,8 @@ public sealed class FrameworkRow : ObservableObject
 
     public bool IsInstalled { get; }
 
+    public string ReleasesNote => string.Empty;
+
     public IRelayCommand OpenHomepageCommand { get; }
 
     // ---- Download from the framework's official GitHub releases (stable only, verified by GitHub's SHA-256). ----
