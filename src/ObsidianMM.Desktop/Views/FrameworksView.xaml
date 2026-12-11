@@ -79,6 +79,8 @@
                       </ComboBox.ItemTemplate>
                     </ComboBox>
                   </DockPanel>
+                  <TextBlock Text="{Binding ReleasesNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0"
+                             Visibility="{Binding HasReleases, Converter={StaticResource BoolToVisibility}}" />
                   <TextBlock Text="{Binding DownloadStatus}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0"
                              AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasDownloadStatus, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>

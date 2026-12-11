@@ -43,7 +43,11 @@
                          Text="A snapshot copies your save files with the game closed, checks every copy against the original, and only then keeps it. These are separate from the backups of game files that installs make." />
               <TextBlock Text="{Binding LocationsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
               <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Back up saves now" Command="{Binding BackUpCommand}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" />
+                <!-- The page's main button, unless a restore preview is open: then Restore is the main button and this one is plain. -->
+                <Button DockPanel.Dock="Right" Content="Back up saves now" Command="{Binding BackUpCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                        Visibility="{Binding HasPreview, Converter={StaticResource InverseBoolToVisibility}}" />
+                <Button DockPanel.Dock="Right" Content="Back up saves now" Command="{Binding BackUpCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0"
+                        Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" />
                 <TextBox Style="{StaticResource InputTextBox}" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name for the backup (optional)" />
               </DockPanel>
               <CheckBox IsChecked="{Binding BackupBeforeLaunch, Mode=TwoWay}" Margin="0,10,0,0" Foreground="{DynamicResource TextPrimaryBrush}"

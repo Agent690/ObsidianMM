@@ -1,5 +1,18 @@
 # Handover
 
+## One main button per screen: Downloads, Backups, right panel, framework releases
+
+- **Branch:** `fix/one-main-button-sweep` from `bf01c2c`. [PR #177](https://github.com/Agent690/ObsidianMM/pull/177). Owner asked on 2026-12-11 to "find all problems and fix".
+- **Sweep:** every view was checked for highlighted buttons. `AccentButton` is filled with `PrimaryActionBrush`, so on screen it counts as a main button. The sweep also checked for fixed colours and unnamed icon buttons, and found none.
+- **Changed:**
+  - **Downloads.** Each finished download and found-archive row had a filled "Check in My Mods"; the rows now use normal buttons.
+  - **Backups.** "Back up saves now" is the main button only while no restore preview is open; during a preview, Restore is the main button.
+  - **Right panel.** "Quick actions" now reads "Needs you · N" (`OverviewViewModel.NeedsYouTitle`), like the Overview.
+  - **Frameworks.** Under the release list, `FrameworkRow.ReleasesNote` says that a download is only checked and added to the library, and that an installed copy (for example WukongUE4SS 1.3) stays until a change is approved in My Mods.
+- **Owner decision taken as delegated:** generic UE4SS releases are neither hidden nor flagged as wrong for Wukong. The Wukong profile deliberately uses the official RE-UE4SS releases (`BlackMythWukongProfile.cs:10-25`); the note explains instead that nothing replaces the installed copy without review.
+- **Not reproduced:** the status bar cut off at the bottom of the owner's screenshot. The image is 2551 px wide, so it was likely cropped; the status bar row in `MainWindow.xaml` is unchanged.
+- **Evidence:** before-run [48772460637](https://github.com/Agent690/ObsidianMM/actions/runs/48772460637) failed the 5 new tests; after-run [48773680168](https://github.com/Agent690/ObsidianMM/actions/runs/48773680168) passed Core 265, Desktop 389, Integration 951 and the self-check.
+- **Not verified:** the look on the owner's screen.
 ## BUG-032 version-switch rollback
 
 - Branch: `fix/atomic-version-switch-rollback` from `bf01c2c`.

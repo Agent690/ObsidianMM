@@ -50,6 +50,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
 
 ### Fixed
+- Downloads, Backups and the side panel no longer show several main buttons at once, and the side panel says "Needs you" like Overview.
+- The framework download list now says that a download is only checked, and that your installed copy stays until you approve a change.
 
 - During rollback of a version switch, the restored mod files and enabled state are saved together so an interruption cannot leave the mod listed as disabled with its files deployed.
 - On wide screens, page content now lines up under the page title instead of sitting in the middle.
