@@ -13,6 +13,12 @@
 - **Not reproduced:** the status bar cut off at the bottom of the owner's screenshot. The image is 2551 px wide, so it was likely cropped; the status bar row in `MainWindow.xaml` is unchanged.
 - **Evidence:** before-run [48772460637](https://github.com/Agent690/ObsidianMM/actions/runs/48772460637) failed the 5 new tests; after-run [48773680168](https://github.com/Agent690/ObsidianMM/actions/runs/48773680168) passed Core 265, Desktop 389, Integration 951 and the self-check.
 - **Not verified:** the look on the owner's screen.
+## BUG-032 version-switch rollback
+
+- Branch: `fix/atomic-version-switch-rollback` from `bf01c2c`.
+- Version-switch rollback commits the previous version’s enabled state with its restored files and ownership. Normal switch and rollback policy retain their existing behavior.
+- The [test-only baseline](https://github.com/Agent690/ObsidianMM/actions/runs/48769998964) and [fix-branch Windows CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml?query=branch%3Afix%2Fatomic-version-switch-rollback) run `dotnet build ObsidianMM.slnx --configuration Release --no-restore` and `dotnet test ObsidianMM.slnx --configuration Release --no-build`. See the [test matrix](TEST_MATRIX.md#bug-032-version-switch-rollback).
+- This closes the database/file consistency gap in rollback. The release gates remain in the [release checklist](RELEASE_CHECKLIST.md).
 
 ## Frameworks primary action and page alignment
 

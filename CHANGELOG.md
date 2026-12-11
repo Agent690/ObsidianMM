@@ -52,6 +52,8 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ### Fixed
 - Downloads, Backups and the side panel no longer show several main buttons at once, and the side panel says "Needs you" like Overview.
 - The framework download list now says that a download is only checked, and that your installed copy stays until you approve a change.
+
+- During rollback of a version switch, the restored mod files and enabled state are saved together so an interruption cannot leave the mod listed as disabled with its files deployed.
 - On wide screens, page content now lines up under the page title instead of sitting in the middle.
 - Frameworks has one main button, and shows one way to download at a time.
 - Mods downloaded from Nexus Mods now show a tidy name, such as "Wukong Gun Mod 0.11.1", instead of the full download file name with its id, date and code. Mods you already installed are shown the same way.
