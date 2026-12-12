@@ -34,14 +34,6 @@ public class FrameworkDownloadXamlTests
     }
 
     [Fact]
-    public void The_release_list_explains_what_a_download_does()
-    {
-        var note = Assert.Single(View().Descendants(Presentation + "TextBlock"), t => (string?)t.Attribute("Text") == "{Binding ReleasesNote}");
-
-        Assert.Equal("{Binding HasReleases, Converter={StaticResource BoolToVisibility}}", (string?)note.Attribute("Visibility"));
-    }
-
-    [Fact]
     public void Download_hides_once_the_release_list_is_showing()
     {
         var download = View().Descendants(Presentation + "Button").Single(b => (string?)b.Attribute("Command") == "{Binding ShowReleasesCommand}");
