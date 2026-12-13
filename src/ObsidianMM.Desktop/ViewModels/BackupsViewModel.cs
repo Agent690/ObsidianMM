@@ -86,6 +86,11 @@ public sealed class BackupsViewModel : ObservableObject
 
     public bool HasSnapshots => Snapshots.Count > 0;
 
+    /// <summary>Original Glass kit (08_Backups.png): the timeline heading carries the real number of snapshots.</summary>
+    public string SnapshotsTitle => Snapshots.Count == 0
+        ? "Snapshot timeline"
+        : string.Create(CultureInfo.CurrentCulture, $"Snapshot timeline · {Snapshots.Count:N0}");
+
     public bool HasPreview => _preview is not null;
 
     /// <summary>U05: which saves change, what was checked, and that the current saves are kept first.</summary>
@@ -183,6 +188,7 @@ public sealed class BackupsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasSnapshots));
+        OnPropertyChanged(nameof(SnapshotsTitle));
         BackUpCommand.NotifyCanExecuteChanged();
     }
 

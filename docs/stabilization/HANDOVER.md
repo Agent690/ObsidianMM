@@ -1,5 +1,18 @@
 # Handover
 
+## Backups: Original Glass layout
+
+- **Branch:** `design/backups-glass` from `cb9183d`. [PR #180](https://github.com/Agent690/ObsidianMM/pull/180).
+- **Owner decision (2026-12-13):** remaining pages are redesigned as layout only; every button keeps its style.
+- **Changed:**
+  - Save backups and Snapshot timeline each get an icon beside a level-2 `SectionTitleText` heading. The timeline heading carries the real count (`BackupsViewModel.SnapshotsTitle`, "Snapshot timeline · N"), following the Glass reference `08_Backups.png`.
+  - Snapshots are a table: a header row (Snapshot, Created, Size), then `TableRow` rows with the name, kind and Pinned pill, the time, the size, and the actions at the end.
+  - Every button keeps its style; `BackupsGlassXamlTests.Every_button_keeps_its_style` pins them (Restore Primary, Back up saves now Accent, Delete… Danger, the rest Subtle).
+- **Not taken from Glass:** storage totals, coverage, Verify and Cleanup, scheduled backups, scope column, rollback simulation and game art. ObsidianMM has none of these, so showing them would be invented.
+- **Evidence:** before-run [49113301531](https://github.com/Agent690/ObsidianMM/actions/runs/49113301531) failed the 4 new layout cases (the button guard passed); after-run [49114200374](https://github.com/Agent690/ObsidianMM/actions/runs/49114200374) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Next:** Diagnostics, then Settings, in the same way.
+
 ## Downloads: Original Glass layout
 
 - **Branch:** `design/downloads-glass` from `a945fd1`. [PR #179](https://github.com/Agent690/ObsidianMM/pull/179).

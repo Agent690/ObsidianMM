@@ -1,5 +1,14 @@
 # Test matrix
 
+## Backups: Original Glass layout
+
+| Test | Project | Before-run 49113301531 | After-run 49114200374 |
+|---|---|---|---|
+| `DiagnosticsPagesTests.The_snapshot_timeline_heading_counts_the_snapshots` | Desktop | Failed | Passed |
+| `BackupsGlassXamlTests.Section_headings_have_an_icon_and_heading_level` (2 sections) | Integration | Failed (2) | Passed |
+| `BackupsGlassXamlTests.Snapshots_are_a_table_with_a_header_row` | Integration | Failed | Passed |
+| `BackupsGlassXamlTests.Every_button_keeps_its_style` | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## Downloads: Original Glass layout
 
 | Test | Project | Before-run 49110332603 | After-run 49111106090 |
