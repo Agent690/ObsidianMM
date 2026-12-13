@@ -38,7 +38,11 @@
 
           <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Back up saves">
             <StackPanel>
-              <TextBlock Text="Save backups" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+              <!-- Original Glass kit: an icon beside each section heading, and the real count on the timeline. -->
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                <TextBlock Text="Save backups" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+              </StackPanel>
               <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                          Text="A snapshot copies your save files with the game closed, checks every copy against the original, and only then keeps it. These are separate from the backups of game files that installs make." />
               <TextBlock Text="{Binding LocationsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
@@ -56,28 +60,53 @@
 
           <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Save snapshots">
             <StackPanel>
-              <TextBlock Text="Snapshot timeline" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                <TextBlock Text="{Binding SnapshotsTitle}" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+              </StackPanel>
               <ctl:ConfirmButton Prompt="{Binding DeletePrompt}" ConfirmText="Delete snapshot" ConfirmCommand="{Binding ConfirmDeleteCommand}"
                                  KeepCommand="{Binding CancelDeleteCommand}" Margin="0,8,0,8"
                                  Visibility="{Binding HasPendingDelete, Converter={StaticResource BoolToVisibility}}" />
               <TextBlock Text="No save snapshots yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
                          Visibility="{Binding HasSnapshots, Converter={StaticResource InverseBoolToVisibility}}" />
-              <ItemsControl ItemsSource="{Binding Snapshots}" Margin="0,6,0,0">
+              <!-- The snapshots as a table (Glass kit): name and kind, when it was made, its size, then its actions. -->
+              <Border Style="{StaticResource TableHeaderRow}" Margin="0,6,0,0" Visibility="{Binding HasSnapshots, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SnapshotSize" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="SnapshotActions" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Snapshot" Style="{StaticResource TableHeaderText}" />
+                  <TextBlock Grid.Column="1" Text="Created" Style="{StaticResource TableHeaderText}" Margin="12,0,0,0" />
+                  <TextBlock Grid.Column="2" Text="Size" Style="{StaticResource TableHeaderText}" Margin="12,0,0,0" />
+                </Grid>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Snapshots}" Grid.IsSharedSizeScope="True">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
-                      <StackPanel>
-                        <TextBlock Text="{Binding CreatedText}" Style="{StaticResource CaptionText}" />
-                        <DockPanel Margin="0,4,0,0">
-                          <ctl:StatusPill DockPanel.Dock="Right" Text="Pinned" VerticalAlignment="Top" Margin="8,0,0,4"
-                                          Visibility="{Binding Snapshot.Pinned, Converter={StaticResource BoolToVisibility}}" />
-                          <TextBlock Text="{Binding Label}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource CaptionText}">
-                          <Run Text="{Binding KindText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SizeText, Mode=OneWay}" />
-                        </TextBlock>
-                        <WrapPanel Margin="0,8,0,0">
+                    <Border Style="{StaticResource TableRow}">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="2*" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="SnapshotSize" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="SnapshotActions" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                          <DockPanel>
+                            <ctl:StatusPill DockPanel.Dock="Right" Text="Pinned" VerticalAlignment="Top" Margin="8,0,0,0"
+                                            Visibility="{Binding Snapshot.Pinned, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding Label}" Style="{StaticResource BodyText}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                          </DockPanel>
+                          <TextBlock Text="{Binding KindText}" Style="{StaticResource CaptionText}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding CreatedText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <WrapPanel Grid.Column="3" VerticalAlignment="Center" Margin="12,0,0,0">
                           <Button Content="Preview restore" Command="{Binding RestoreCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
                                   AutomationProperties.Name="{Binding Label, StringFormat='Preview restore of {0}'}" />
                           <Button Content="{Binding PinText}" Command="{Binding PinCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
@@ -85,7 +114,7 @@
                           <Button Content="Delete…" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,4"
                                   AutomationProperties.Name="{Binding Label, StringFormat='Review deletion of snapshot {0}'}" />
                         </WrapPanel>
-                      </StackPanel>
+                      </Grid>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
