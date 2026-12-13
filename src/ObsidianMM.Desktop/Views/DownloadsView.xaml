@@ -12,7 +12,11 @@
 
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Download queue">
           <StackPanel>
-            <TextBlock Text="Queue" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <!-- Original Glass kit: an icon and the real count beside each section heading. -->
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="{Binding QueueTitle}" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="One download runs at a time. If a link expires, get a fresh Mod Manager Download link from the mod’s Files tab." />
             <TextBlock Text="No downloads in the queue. Add a download from Nexus Mods to get started." Style="{StaticResource CaptionText}"
@@ -55,7 +59,10 @@
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" AutomationProperties.Name="Watched download folders">
           <StackPanel>
-            <TextBlock Text="Watched folders" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Watched folders" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Optional. Add the folder your browser saves to. When a .zip, .7z or .rar there has finished downloading, ObsidianMM copies it into its library and lists it below. Your file stays where it is, and nothing is installed." />
             <ctl:ConfirmButton Prompt="{Binding RemoveFolderPrompt}" ConfirmText="Stop watching" ConfirmCommand="{Binding ConfirmRemoveFolderCommand}"
@@ -68,7 +75,7 @@
                     <Button DockPanel.Dock="Right" Content="Stop watching…" Style="{StaticResource SubtleButton}"
                             AutomationProperties.Name="{Binding Path, StringFormat='Review stopping watch on {0}'}"
                             Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
-                    <TextBlock Text="{Binding Path}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Path}" Style="{StaticResource MonoText}" ToolTip="{Binding Path}" />
                   </DockPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -78,24 +85,45 @@
               <Button Content="Scan now" Command="{Binding ScanNowCommand}" Style="{StaticResource SubtleButton}" />
             </StackPanel>
 
-            <TextBlock Text="Found archives" Style="{StaticResource SectionTitleText}" Margin="0,14,0,4"
-                       Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}" />
-            <ItemsControl ItemsSource="{Binding Found}">
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,4" Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="{Binding FoundTitle}" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
+            <!-- Found archives as a table (Glass kit): archive, details, then its actions. -->
+            <Border Style="{StaticResource TableHeaderRow}" Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="FoundActions" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Archive" Style="{StaticResource TableHeaderText}" />
+                <TextBlock Grid.Column="1" Text="Details" Style="{StaticResource TableHeaderText}" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Found}" Grid.IsSharedSizeScope="True">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:FoundArchiveRow}">
-                  <DockPanel Margin="0,3">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                      <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
-                              AutomationProperties.Name="{Binding Name, StringFormat='Check {0} in My Mods'}"
-                              Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
-                      <Button Content="Dismiss" Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
-                              AutomationProperties.Name="{Binding Name, StringFormat='Dismiss {0}'}" />
-                    </StackPanel>
-                    <StackPanel>
-                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                  </DockPanel>
+                  <Border Style="{StaticResource TableRow}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="FoundActions" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                 ToolTip="{Binding Name}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" Margin="12,0,0,0" ToolTip="{Binding Detail}" />
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button Content="Check in My Mods" Command="{Binding CheckCommand}" Style="{StaticResource AccentButton}" Margin="4,0,0,0"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Check {0} in My Mods'}"
+                                Visibility="{Binding CanCheck, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="Dismiss" Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Dismiss {0}'}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

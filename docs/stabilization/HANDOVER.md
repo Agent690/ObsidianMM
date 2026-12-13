@@ -1,5 +1,18 @@
 # Handover
 
+## Downloads: Original Glass layout
+
+- **Branch:** `design/downloads-glass` from `a945fd1`. [PR #179](https://github.com/Agent690/ObsidianMM/pull/179).
+- **Owner decisions (2026-12-13):** after reverting #177 (#178), the owner chose to drop the one-main-button idea completely and to redesign the remaining pages (Downloads, Backups, Diagnostics, Settings) as layout only. Highlighted buttons stay where they were. The My Mods button-priority change is cancelled.
+- **Changed:**
+  - Queue, Watched folders and Found archives each get an icon beside a level-2 `SectionTitleText` heading, with real counts (`DownloadsViewModel.QueueTitle`, `FoundTitle`), following the Glass reference `10_Downloads.png`.
+  - Found archives are a table: a header row (Archive, Details), then `TableRow` rows with the actions at the end.
+  - Watched folder paths use `MonoText`, with the full path in the tooltip.
+  - Every button keeps its style; `DownloadsGlassXamlTests.Every_button_keeps_its_style` pins them.
+- **Not taken from Glass:** speeds, bandwidth chart, ETAs, total sizes, pause, Clear completed, Add download, game art, the queue tabs and the download settings (concurrency, speed limit, auto-install). ObsidianMM has no data or feature behind them.
+- **Evidence:** before-run [49110332603](https://github.com/Agent690/ObsidianMM/actions/runs/49110332603) failed the 6 new layout cases (the button guard passed); after-run [49111106090](https://github.com/Agent690/ObsidianMM/actions/runs/49111106090) passed Core 265, Desktop 389, Integration 953 and the self-check.
+- **Not verified:** the look on the owner's screen.
+
 ## BUG-032 version-switch rollback
 
 - Branch: `fix/atomic-version-switch-rollback` from `bf01c2c`.

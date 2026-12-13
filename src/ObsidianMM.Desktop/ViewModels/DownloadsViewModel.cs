@@ -194,6 +194,11 @@ public sealed class DownloadsViewModel : ObservableObject
 
     public bool HasFound => Found.Count > 0;
 
+    // Original Glass kit (10_Downloads.png): section headings carry their real counts, or just the name when empty.
+    public string QueueTitle => Queue.Count == 0 ? "Queue" : string.Create(CultureInfo.CurrentCulture, $"Queue · {Queue.Count:N0}");
+
+    public string FoundTitle => Found.Count == 0 ? "Found archives" : string.Create(CultureInfo.CurrentCulture, $"Found archives · {Found.Count:N0}");
+
     public string StatusText
     {
         get => _statusText;
@@ -266,6 +271,8 @@ public sealed class DownloadsViewModel : ObservableObject
         {
             Queue.Add(new DownloadQueueRow(job, _queue.LibraryPathFor(job), this));
         }
+
+        OnPropertyChanged(nameof(QueueTitle));
     }
 
     private void RefreshFolders()
@@ -290,6 +297,7 @@ public sealed class DownloadsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasFound));
+        OnPropertyChanged(nameof(FoundTitle));
     }
 
     private void AddFolder()

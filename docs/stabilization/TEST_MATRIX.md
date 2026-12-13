@@ -1,5 +1,15 @@
 # Test matrix
 
+## Downloads: Original Glass layout
+
+| Test | Project | Before-run 49110332603 | After-run 49111106090 |
+|---|---|---|---|
+| `DownloadsViewModelTests.Section_headings_count_their_items` | Desktop | Failed | Passed |
+| `DownloadsGlassXamlTests.Section_headings_have_an_icon_and_heading_level` (3 sections) | Integration | Failed (3) | Passed |
+| `DownloadsGlassXamlTests.Found_archives_are_a_table_with_a_header_row` | Integration | Failed | Passed |
+| `DownloadsGlassXamlTests.Watched_folder_paths_use_the_monospace_style` | Integration | Failed | Passed |
+| `DownloadsGlassXamlTests.Every_button_keeps_its_style` | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## BUG-032 version-switch rollback
 
 | Interruption in the rollback | Expected after startup recovery |
