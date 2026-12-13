@@ -143,6 +143,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
             _report = null;
             Findings.Clear();
             OnPropertyChanged(nameof(FindingGroups));
+            OnPropertyChanged(nameof(DoctorTitle));
             Summary = "Not checked yet.";
             RaiseCommands();
         };
@@ -162,7 +163,13 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public ObservableCollection<string> LaunchLines { get; } = [];
 
-    public string DoctorTitle => string.Empty;
+    /// <summary>Original Glass kit (13_Diagnostics.png): the Mod Doctor heading carries the real number of findings.</summary>
+    public string DoctorTitle => Findings.Count switch
+    {
+        0 => "Mod Doctor",
+        1 => "Mod Doctor · 1 finding",
+        _ => string.Create(CultureInfo.CurrentCulture, $"Mod Doctor · {Findings.Count:N0} findings"),
+    };
 
     public ObservableCollection<StorageRow> StorageRows { get; } = [];
 
@@ -292,6 +299,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
             _report = null;
             Findings.Clear();
             OnPropertyChanged(nameof(FindingGroups));
+            OnPropertyChanged(nameof(DoctorTitle));
             Summary = "Run checks to refresh the findings for this game.";
         }
         catch (Exception ex) when (ex is SqliteException or DatabaseDamagedException)
@@ -342,6 +350,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(FindingGroups));
+        OnPropertyChanged(nameof(DoctorTitle));
         var blockers = report.Findings.Count(f => f.Severity == FindingSeverity.Blocker);
         var warnings = report.Findings.Count(f => f.Severity == FindingSeverity.Warning);
         var notes = report.Findings.Count - blockers - warnings;
