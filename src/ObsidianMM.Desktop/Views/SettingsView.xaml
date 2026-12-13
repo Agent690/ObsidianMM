@@ -34,7 +34,11 @@
 
             <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,16">
               <StackPanel>
-                <TextBlock Text="Interface detail" Style="{StaticResource SectionTitleText}" />
+                <!-- Original Glass kit: each settings group is a panel with an icon beside its heading. -->
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE8BA;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                  <TextBlock Text="Interface detail" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level3" VerticalAlignment="Center" />
+                </StackPanel>
                 <ComboBox ItemsSource="{Binding DisplayDetailOptions}" SelectedItem="{Binding DisplayDetail, Mode=TwoWay}"
                           MinWidth="152" HorizontalAlignment="Left" AutomationProperties.Name="Interface detail" />
                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
@@ -42,50 +46,60 @@
               </StackPanel>
             </Border>
 
-            <TextBlock Text="Theme" Style="{StaticResource SectionTitleText}" />
-            <ListBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
-                     ItemContainerStyle="{StaticResource ThemeCard}"
-                     Background="Transparent" BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     KeyboardNavigation.TabNavigation="Once"
-                     AutomationProperties.Name="Theme">
-              <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel />
-                </ItemsPanelTemplate>
-              </ListBox.ItemsPanel>
-              <ListBox.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:ThemeOptionViewModel}">
-                  <StackPanel>
-                    <Border CornerRadius="8" Height="40" ClipToBounds="True" Margin="0,0,24,10">
-                      <UniformGrid Columns="4">
-                        <Rectangle Fill="{Binding CanvasHex}" />
-                        <Rectangle Fill="{Binding PanelHex}" />
-                        <Rectangle Fill="{Binding AccentHex}" />
-                        <Rectangle Fill="{Binding SecondaryAccentHex}" />
-                      </UniformGrid>
-                    </Border>
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                    <TextBlock Text="{Binding ContrastText}" Style="{StaticResource CaptionText}" Margin="0,6,0,0"
-                               Visibility="{Binding DataContext.ShowThemeContrast, RelativeSource={RelativeSource AncestorType=ListBox},
-                                                    Converter={StaticResource BoolToVisibility}}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+            <Border Style="{StaticResource GlassPanel}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                  <TextBlock Text="Theme" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level3" VerticalAlignment="Center" />
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
+                         ItemContainerStyle="{StaticResource ThemeCard}"
+                         Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         KeyboardNavigation.TabNavigation="Once"
+                         AutomationProperties.Name="Theme">
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ThemeOptionViewModel}">
+                      <StackPanel>
+                        <Border CornerRadius="8" Height="40" ClipToBounds="True" Margin="0,0,24,10">
+                          <UniformGrid Columns="4">
+                            <Rectangle Fill="{Binding CanvasHex}" />
+                            <Rectangle Fill="{Binding PanelHex}" />
+                            <Rectangle Fill="{Binding AccentHex}" />
+                            <Rectangle Fill="{Binding SecondaryAccentHex}" />
+                          </UniformGrid>
+                        </Border>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding ContrastText}" Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                                   Visibility="{Binding DataContext.ShowThemeContrast, RelativeSource={RelativeSource AncestorType=ListBox},
+                                                        Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
 
-            <!-- Theme for the game in use only (shown while a game is in use). -->
-            <StackPanel Margin="0,4,0,4" Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
-              <CheckBox IsChecked="{Binding UseThemeForGameOnly, Mode=TwoWay}" Content="{Binding GameThemeText}"
-                        Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
-              <TextBlock Margin="0,4,0,0" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                         Text="Other games keep the shared theme. Size, spacing and effects are the same for every game." />
-            </StackPanel>
+                <!-- Theme for the game in use only (shown while a game is in use). -->
+                <StackPanel Margin="0,4,0,4" Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+                  <CheckBox IsChecked="{Binding UseThemeForGameOnly, Mode=TwoWay}" Content="{Binding GameThemeText}"
+                            Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
+                  <TextBlock Margin="0,4,0,0" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                             Text="Other games keep the shared theme. Size, spacing and effects are the same for every game." />
+                </StackPanel>
+              </StackPanel>
+            </Border>
 
             <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0">
               <StackPanel>
-                <TextBlock Text="Size" Style="{StaticResource SectionTitleText}" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE8E9;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                  <TextBlock Text="Size" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level3" VerticalAlignment="Center" />
+                </StackPanel>
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Left" Text="Text and layout" Width="140" VerticalAlignment="Center"
                              Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -107,7 +121,10 @@
 
             <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0">
               <StackPanel>
-                <TextBlock Text="Effects" Style="{StaticResource SectionTitleText}" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE706;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                  <TextBlock Text="Effects" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level3" VerticalAlignment="Center" />
+                </StackPanel>
                 <DockPanel IsEnabled="{Binding IsGlowAdjustable}"
                            Visibility="{Binding ShowGlowAdjustment, Converter={StaticResource BoolToVisibility}}">
                   <TextBlock DockPanel.Dock="Left" Text="Glow" Width="80" VerticalAlignment="Center"
@@ -147,13 +164,16 @@
                     Visibility="{Binding ShowSafetySection, Converter={StaticResource BoolToVisibility}}">
         <Border Style="{StaticResource GlassPanel}" Margin="0,0,12,0" AutomationProperties.Name="Required protections">
           <StackPanel>
-            <TextBlock Text="Required protections" FontSize="18" FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE83D;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Required protections" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Text="These protections apply at every interface detail level." Style="{StaticResource BodyText}" Margin="0,4,0,10" />
 
             <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10">
               <StackPanel>
                 <WrapPanel>
+                  <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,8,4" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
                   <TextBlock Text="Game verification" Style="{StaticResource BodyText}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
                   <ContentControl Style="{StaticResource RequiredBadge}" Margin="0,0,0,4" />
@@ -166,6 +186,7 @@
             <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10">
               <StackPanel>
                 <WrapPanel>
+                  <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,8,4" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
                   <TextBlock Text="Archive and file checks" Style="{StaticResource BodyText}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
                   <ContentControl Style="{StaticResource RequiredBadge}" Margin="0,0,0,4" />
@@ -178,6 +199,7 @@
             <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10">
               <StackPanel>
                 <WrapPanel>
+                  <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,8,4" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
                   <TextBlock Text="Running game and file ownership" Style="{StaticResource BodyText}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
                   <ContentControl Style="{StaticResource RequiredBadge}" Margin="0,0,0,4" />
@@ -190,6 +212,7 @@
             <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10">
               <StackPanel>
                 <WrapPanel>
+                  <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,8,4" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
                   <TextBlock Text="Approval and recovery" Style="{StaticResource BodyText}" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
                   <ContentControl Style="{StaticResource RequiredBadge}" Margin="0,0,0,4" />
