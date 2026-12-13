@@ -8,7 +8,11 @@
       <StackPanel MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Launch">
           <StackPanel>
-            <TextBlock Text="Check and launch" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <!-- Original Glass kit: an icon beside each section heading, and the real number of findings. -->
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Check and launch" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Runs Mod Doctor first and only starts the game when nothing critical is found: an interrupted change, missing or changed mod files, or mods without what they need. Starting the game from Steam or a shortcut skips these checks." />
             <StackPanel Orientation="Horizontal">
@@ -34,7 +38,10 @@
           <StackPanel>
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="Run checks" Command="{Binding RunChecksCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top" />
-              <TextBlock Text="Mod Doctor" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                <TextBlock Text="{Binding DoctorTitle}" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+              </StackPanel>
             </DockPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,4"
                        Text="Read-only checks that show what was found, the evidence, and what to do. There is no score: each finding stands on its own." />
@@ -89,8 +96,10 @@
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Mod recovery">
           <StackPanel>
-            <TextBlock Text="Mod recovery" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                       AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Mod recovery" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Text="{Binding StartupText}" Style="{StaticResource BodyText}" Margin="0,4,0,6" AutomationProperties.LiveSetting="Polite" />
             <Button Content="Retry mod recovery" Command="{Binding RetryRecoveryCommand}" Style="{StaticResource SubtleButton}"
                     HorizontalAlignment="Left" />
@@ -101,18 +110,40 @@
           <StackPanel>
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="Measure" Command="{Binding MeasureStorageCommand}" Style="{StaticResource SubtleButton}" VerticalAlignment="Top" />
-              <TextBlock Text="Storage" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                <TextBlock Text="Storage" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+              </StackPanel>
             </DockPanel>
             <TextBlock Text="{Binding StorageStatus}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,6" />
-            <ItemsControl ItemsSource="{Binding StorageRows}" Visibility="{Binding HasStorage, Converter={StaticResource BoolToVisibility}}">
+            <!-- Storage as a table (Glass kit): what the space is for, then its size. -->
+            <Border Style="{StaticResource TableHeaderRow}" Visibility="{Binding HasStorage, Converter={StaticResource BoolToVisibility}}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="StorageSize" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Location" Style="{StaticResource TableHeaderText}" />
+                <TextBlock Grid.Column="1" Text="Size" Style="{StaticResource TableHeaderText}" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding StorageRows}" Grid.IsSharedSizeScope="True" Visibility="{Binding HasStorage, Converter={StaticResource BoolToVisibility}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Margin="0,0,0,6">
-                    <TextBlock Foreground="{DynamicResource TextPrimaryBrush}">
-                      <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" · " /><Run Text="{Binding Size, Mode=OneWay}" />
-                    </TextBlock>
-                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                  </StackPanel>
+                  <Border Style="{StaticResource TableRow}">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="StorageSize" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Size}" Style="{StaticResource BodyText}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                 VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                  </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -143,7 +174,10 @@
                 <Button Content="Open log folder" Command="{Binding OpenLogFolderCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
                 <Button Content="Save a report…" Command="{Binding ExportReportCommand}" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" />
               </StackPanel>
-              <TextBlock Text="Log" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                <TextBlock Text="Log" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+              </StackPanel>
             </DockPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,6"
                        Text="Kept on this PC for 14 days. Your user name, PC name, Steam ID, e-mail, keys and signed download links are removed before anything is written. Nothing is ever sent; a report is a file you can read and share yourself." />

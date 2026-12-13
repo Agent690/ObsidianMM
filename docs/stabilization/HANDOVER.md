@@ -12,6 +12,19 @@
 - **Not taken from Glass:** the extra tabs (Games & Mods, Integrations, Advanced, About), accent colour picker, game library view, download, notification, backup and privacy settings, Save Changes, Clear Cache and game art. ObsidianMM has none of these settings, so showing them would be invented.
 - **Evidence:** before-run [49153890031](https://github.com/Agent690/ObsidianMM/actions/runs/49153890031) failed the 7 new layout cases (the button guard passed); after-run [49154706583](https://github.com/Agent690/ObsidianMM/actions/runs/49154706583) passed everything, self-check exit code 0.
 - **Not verified:** the look on the owner's screen.
+## Diagnostics: Original Glass layout
+
+- **Branch:** `design/diagnostics-glass` from `0d29711`. [PR #181](https://github.com/Agent690/ObsidianMM/pull/181).
+- **Owner decision (2026-12-13):** remaining pages are redesigned as layout only; every button keeps its style.
+- **Changed:**
+  - Check and launch, Mod Doctor, Mod recovery, Storage and Log each get an icon beside a level-2 `SectionTitleText` heading, following the Glass reference `13_Diagnostics.png`.
+  - The Mod Doctor heading carries the real number of findings (`DiagnosticsViewModel.DoctorTitle`: "Mod Doctor · 1 finding", "Mod Doctor · N findings"; plain "Mod Doctor" when there are none or checks have not run).
+  - Storage is a table: a header row (Location, Size), then `TableRow` rows with the name and explanation, and the size at the end.
+  - Every button keeps its style; `DiagnosticsGlassXamlTests.Every_button_keeps_its_style` pins them (Check and launch the game Accent, the remove-archives button Danger, the rest Subtle).
+- **Not taken from Glass:** the health score ring, "OK"/"Valid"/"Clean" rows, the stat strip (installed count, disk free, repairable), Quick Scan, Repair Issues, Verify Installations, Clean Cache, scan time and game art. These are either invented numbers or features ObsidianMM does not have.
+- **Evidence:** before-run [49131302904](https://github.com/Agent690/ObsidianMM/actions/runs/49131302904) failed the 7 new layout cases (the button guard passed); after-run [49132139366](https://github.com/Agent690/ObsidianMM/actions/runs/49132139366) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Next:** Settings, in the same way.
 
 ## Backups: Original Glass layout
 
