@@ -1,5 +1,14 @@
 # Test matrix
 
+## Diagnostics: Original Glass layout
+
+| Test | Project | Before-run 49131302904 | After-run 49132139366 |
+|---|---|---|---|
+| `DiagnosticsPagesTests.The_mod_doctor_heading_counts_the_findings` | Desktop | Failed | Passed |
+| `DiagnosticsGlassXamlTests.Section_headings_have_an_icon_and_heading_level` (5 sections) | Integration | Failed (5) | Passed |
+| `DiagnosticsGlassXamlTests.Storage_is_a_table_with_a_header_row` | Integration | Failed | Passed |
+| `DiagnosticsGlassXamlTests.Every_button_keeps_its_style` | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## Backups: Original Glass layout
 
 | Test | Project | Before-run 49113301531 | After-run 49114200374 |
