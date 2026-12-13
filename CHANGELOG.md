@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- Settings shows an icon beside each group, puts the theme list in its own panel, and gives each required protection its own icon.
 - Backups shows an icon beside each section, counts the snapshots in the timeline heading, and lists snapshots as a table.
 - Downloads shows an icon and a count beside each section, lists found archives as a table, and shows watched folder paths in a fixed-width font.
 - A mod's details panel shows a cover tile with the mod's initials beside its name.

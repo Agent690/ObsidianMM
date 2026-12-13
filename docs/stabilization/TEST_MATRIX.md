@@ -1,5 +1,15 @@
 # Test matrix
 
+## Settings: Original Glass layout
+
+| Test | Project | Before-run 49153890031 | After-run 49154706583 |
+|---|---|---|---|
+| `SettingsGlassXamlTests.Group_headings_have_an_icon_and_heading_level` (5 groups) | Integration | Failed (5) | Passed |
+| `SettingsGlassXamlTests.The_theme_list_sits_in_its_own_panel` | Integration | Failed | Passed |
+| `SettingsGlassXamlTests.Each_required_protection_has_an_icon` | Integration | Failed | Passed |
+| `SettingsGlassXamlTests.Every_button_keeps_its_style` | Integration | Passed (guard: pins today's styles) | Passed |
+| `SettingsSectionsXamlTests`, `PerGameThemeXamlTests`, `DensityXamlTests` (existing) | Integration | Passed | Passed |
+
 ## Backups: Original Glass layout
 
 | Test | Project | Before-run 49113301531 | After-run 49114200374 |

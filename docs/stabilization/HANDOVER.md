@@ -1,5 +1,18 @@
 # Handover
 
+## Settings: Original Glass layout
+
+- **Branch:** `design/settings-glass` from `0d29711`. [PR #182](https://github.com/Agent690/ObsidianMM/pull/182).
+- **Owner decision (2026-12-13):** remaining pages are redesigned as layout only; every button keeps its style. This is the last of the four (Downloads #179, Backups #180, Diagnostics #181, Settings).
+- **Changed:**
+  - Interface detail, Theme, Size and Effects each get an icon beside a level-3 `SectionTitleText` heading, following the Glass reference `14_Settings.png`.
+  - The theme list and the per-game theme option now sit in their own panel, like the other groups.
+  - Required protections gets an icon beside its level-2 heading, and each of the four protections has its own icon. It stays read-only.
+  - Every button keeps its style; `SettingsGlassXamlTests.Every_button_keeps_its_style` pins them (Apply Primary, Cancel and Reset to defaults Subtle).
+- **Not taken from Glass:** the extra tabs (Games & Mods, Integrations, Advanced, About), accent colour picker, game library view, download, notification, backup and privacy settings, Save Changes, Clear Cache and game art. ObsidianMM has none of these settings, so showing them would be invented.
+- **Evidence:** before-run [49153890031](https://github.com/Agent690/ObsidianMM/actions/runs/49153890031) failed the 7 new layout cases (the button guard passed); after-run [49154706583](https://github.com/Agent690/ObsidianMM/actions/runs/49154706583) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+
 ## Backups: Original Glass layout
 
 - **Branch:** `design/backups-glass` from `cb9183d`. [PR #180](https://github.com/Agent690/ObsidianMM/pull/180).
