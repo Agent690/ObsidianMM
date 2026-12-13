@@ -40,6 +40,19 @@ public sealed class DiagnosticsPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_snapshot_timeline_heading_counts_the_snapshots()
+    {
+        // Original Glass kit (08_Backups.png): "Restore Points (42)", with the real count only.
+        var saves = new FakeSaves();
+        var vm = new BackupsViewModel(new TestActiveGame(Game), saves);
+        Assert.Equal("Snapshot timeline", vm.SnapshotsTitle);
+
+        await vm.BackUpCommand.ExecuteAsync(null);
+
+        Assert.Equal("Snapshot timeline · 1", vm.SnapshotsTitle);
+    }
+
+    [Fact]
     public async Task A_restore_is_previewed_and_only_runs_after_confirmation()
     {
         var saves = new FakeSaves();

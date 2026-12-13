@@ -86,6 +86,8 @@ public sealed class BackupsViewModel : ObservableObject
 
     public bool HasSnapshots => Snapshots.Count > 0;
 
+    public string SnapshotsTitle => string.Empty;
+
     public bool HasPreview => _preview is not null;
 
     /// <summary>U05: which saves change, what was checked, and that the current saves are kept first.</summary>
