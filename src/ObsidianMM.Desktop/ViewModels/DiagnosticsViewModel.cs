@@ -162,6 +162,8 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public ObservableCollection<string> LaunchLines { get; } = [];
 
+    public string DoctorTitle => string.Empty;
+
     public ObservableCollection<StorageRow> StorageRows { get; } = [];
 
     public ObservableCollection<string> UnusedLines { get; } = [];

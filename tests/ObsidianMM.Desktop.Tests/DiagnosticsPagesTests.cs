@@ -170,6 +170,26 @@ public sealed class DiagnosticsPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_mod_doctor_heading_counts_the_findings()
+    {
+        // Original Glass kit (13_Diagnostics.png) shows "Issues Found: 2"; only the real count is shown.
+        var s = Create();
+        Assert.Equal("Mod Doctor", s.Vm.DoctorTitle);
+
+        s.Doctor.Findings = [Finding(FindingSeverity.Warning, "Low space"), Finding(FindingSeverity.Info, "A note")];
+        await s.Vm.RunChecksCommand.ExecuteAsync(null);
+        Assert.Equal("Mod Doctor · 2 findings", s.Vm.DoctorTitle);
+
+        s.Doctor.Findings = [Finding(FindingSeverity.Info, "A note")];
+        await s.Vm.RunChecksCommand.ExecuteAsync(null);
+        Assert.Equal("Mod Doctor · 1 finding", s.Vm.DoctorTitle);
+
+        s.Doctor.Findings = [];
+        await s.Vm.RunChecksCommand.ExecuteAsync(null);
+        Assert.Equal("Mod Doctor", s.Vm.DoctorTitle);
+    }
+
+    [Fact]
     public async Task Findings_are_grouped_by_severity_without_losing_rows_or_actions()
     {
         var s = Create();
