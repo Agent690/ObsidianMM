@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- Downloads shows an icon and a count beside each section, lists found archives as a table, and shows watched folder paths in a fixed-width font.
 - A mod's details panel shows a cover tile with the mod's initials beside its name.
 - Game cards on the Games page have a cover tile with the game's initials, matching the new Overview header.
 
