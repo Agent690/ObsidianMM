@@ -194,6 +194,10 @@ public sealed class DownloadsViewModel : ObservableObject
 
     public bool HasFound => Found.Count > 0;
 
+    public string QueueTitle => string.Empty;
+
+    public string FoundTitle => string.Empty;
+
     public string StatusText
     {
         get => _statusText;

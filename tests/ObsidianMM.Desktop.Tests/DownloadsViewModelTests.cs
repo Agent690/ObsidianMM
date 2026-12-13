@@ -117,6 +117,19 @@ public class DownloadsViewModelTests
     }
 
     [Fact]
+    public void Section_headings_count_their_items()
+    {
+        // Original Glass kit (10_Downloads.png): "Active Downloads (4)", "Completed Downloads (27)", with real counts only.
+        var vm = new DownloadsViewModel(new FakeQueue(Job(1, DownloadState.Running), Job(2, DownloadState.Completed, sha: new string('a', 64))),
+            new FakeFolders(), null, new FakeFolderPicker());
+        Assert.Equal("Queue · 2", vm.QueueTitle);
+        Assert.Equal("Found archives", vm.FoundTitle);
+
+        var empty = new DownloadsViewModel(new FakeQueue(), new FakeFolders(), null, new FakeFolderPicker());
+        Assert.Equal("Queue", empty.QueueTitle);
+    }
+
+    [Fact]
     public void Adding_and_removing_a_watched_folder()
     {
         var folders = new FakeFolders();
