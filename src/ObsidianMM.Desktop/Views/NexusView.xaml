@@ -8,7 +8,11 @@
       <StackPanel MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Nexus Mods account">
           <StackPanel>
-            <TextBlock Text="Account" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <!-- Original Glass kit: an icon beside each section heading. -->
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Account" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <ctl:StatusPill Text="{Binding AccountStateText}" HorizontalAlignment="Left" Margin="0,6,0,0" />
             <TextBlock Text="{Binding AccountText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
             <TextBlock Text="{Binding QuotaText}" Style="{StaticResource CaptionText}" Margin="0,2,0,0"
@@ -45,7 +49,10 @@
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" AutomationProperties.Name="Download from Nexus Mods">
           <StackPanel>
-            <TextBlock Text="Download" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Download" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,6"
                        Text="With a personal key configured, use Mod Manager Download on the mod’s Files tab or paste its nxm:// link. For a manual download, open Nexus Mods in your browser and use the Files tab." />
             <DockPanel>
