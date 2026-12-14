@@ -16,7 +16,7 @@
 | Archive cleanup | Deletes only plain files inside the archive folder (prefix ends with a separator) | `StorageManager.cs:58`, `:73` |
 | Damaged stored data | Appearance settings, deployment journal, Vanilla Mode list, lifecycle history and partial-download records fall back safely; an undefined display-detail value is replaced | `JsonAppearanceSettingsStore.cs:84-88`, `AppearanceSettings.cs:44`, `DeploymentJournal.cs:173-175`, `SqliteLifecycleHistory.cs:52-58`, `:89-96`, `SafeDownloader.cs:249-261` |
 | Nexus key | Sent only to `api.nexusmods.com`; redirects off; game domain, ids and key validated or escaped before use in a URL | `NexusServices.cs:26`, `NexusApiClient.cs:57`, `:204-211`, `NxmLink.cs:114-119`, `NexusApiClient.cs:175` |
-| Path containment | Prefix checks include the separator | `StorageManager.cs:58`, `SaveBackupService.cs:413`, `FrameworkLayouts.cs:127`, `:264` |
+| Path containment | Prefix checks include the separator | `StorageManager.cs:58`, `SaveBackupService.cs:415`, `FrameworkLayouts.cs:127`, `:264` |
 | Shared files | Removing a mod leaves a file another mod still owns; a file changed outside ObsidianMM is never deleted; owners must agree before repair | `DeploymentCoordinator.cs:141-169`, `:201-210` |
 | Interrupted changes | Recovery only deletes or restores a file whose hash matches what ObsidianMM wrote or backed up; anything else is reported and left | `DeploymentCoordinator.cs:666-740` |
 | Stale plans | A plan is refused if it or any target file changed after the preview | `DeploymentCoordinator.cs:748-779` |
