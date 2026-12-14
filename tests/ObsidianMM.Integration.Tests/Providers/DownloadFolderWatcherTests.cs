@@ -205,6 +205,39 @@ public sealed class DownloadFolderWatcherTests : StorageFixture
     }
 
     [Fact]
+    public async Task An_archive_dated_in_the_future_is_taken_once_it_has_stayed_unchanged()
+    {
+        // BUG-047: a file copied from a PC with a wrong clock can carry a future modified time. Its age was measured
+        // from that time, so it never counted as finished, was never taken and kept the folder rescanning every tick.
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        using var watcher = new DownloadFolderWatcher(_store, _library, Paths, clock, TimeSpan.FromSeconds(3));
+        var path = Write("Skewed.zip", "PK skewed", old: false);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(1));
+
+        var first = await watcher.ReconcileAsync();
+        clock.Now += TimeSpan.FromSeconds(5);
+        var second = await watcher.ReconcileAsync();
+
+        Assert.Equal(1, first.Unstable);
+        Assert.Equal(1, second.Imported);
+        Assert.Equal("Skewed.zip", Assert.Single(_store.ListFound(10)).FileName);
+    }
+
+    [Fact]
+    public async Task A_new_archive_still_waits_the_minimum_age_from_when_it_was_first_seen()
+    {
+        var clock = new ManualClock(DateTimeOffset.UtcNow);
+        using var watcher = new DownloadFolderWatcher(_store, _library, Paths, clock, TimeSpan.FromSeconds(3));
+        var path = Write("Skewed.zip", "PK skewed", old: false);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(1));
+
+        await watcher.ReconcileAsync();
+        clock.Now += TimeSpan.FromSeconds(1);
+
+        Assert.Equal(0, (await watcher.ReconcileAsync()).Imported);
+    }
+
+    [Fact]
     public async Task Folders_are_rescanned_periodically_even_without_events()
     {
         var clock = new ManualClock(DateTimeOffset.UtcNow);

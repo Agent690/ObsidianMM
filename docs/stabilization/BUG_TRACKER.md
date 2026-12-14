@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-047 Watched-folder archives dated in the future
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-047 | Low | `DownloadFolderWatcher.ReconcileAsync` (`DownloadFolderWatcher.cs:153-156`) measured a file's age only from its modified time. An archive with a modified time in the future, for example copied from a PC with a wrong clock or saved by a tool that keeps the server's time, never counted as finished: it was never taken, and because it stayed "unstable" the folder was rescanned every 2 seconds for as long as ObsidianMM ran. Found in the owner-requested code audit (2026-12-14). Not linked to BUG-028: the owner's idle measurement did not record watched folders. | Fixed: age counts from the modified time or from when the file was first seen unchanged, whichever is earlier. A file must still stay unchanged for the minimum age. Tests: `DownloadFolderWatcherTests.An_archive_dated_in_the_future_is_taken_once_it_has_stayed_unchanged`, `…A_new_archive_still_waits_the_minimum_age_from_when_it_was_first_seen`. Before-run [49285989937](https://github.com/Agent690/ObsidianMM/actions/runs/49285989937) failed the first; after-run [49287252463](https://github.com/Agent690/ObsidianMM/actions/runs/49287252463) passed both. |
+
 ## BUG-046 Nexus download names that open Windows devices
 
 | ID | Sev. | Finding | Status |

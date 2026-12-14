@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-047 Watched-folder archives dated in the future
+
+| Test | Project | Before-run 49285989937 | After-run 49287252463 |
+|---|---|---|---|
+| `DownloadFolderWatcherTests.An_archive_dated_in_the_future_is_taken_once_it_has_stayed_unchanged` | Integration | Failed | Passed |
+| `DownloadFolderWatcherTests.A_new_archive_still_waits_the_minimum_age_from_when_it_was_first_seen` (guard) | Integration | Passed | Passed |
+| `DownloadFolderWatcherTests` (existing, including `Too_new_files_wait_for_the_minimum_age`) | Integration | Passed | Passed |
+
 ## BUG-046 Nexus download names that open Windows devices
 
 | Test | Project | Before-run 49280950478 | After-run 49282376478 |
