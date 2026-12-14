@@ -1,5 +1,29 @@
 # Handover
 
+## Code audit, 2026-12-14
+
+- **Why:** the owner chose "Audit the codebase again" on 2026-12-14. Static review only; no code ran against a real game or real saves.
+- **Findings, both fixed and merged:** [BUG-046](BUG_TRACKER.md#bug-046-nexus-download-names-that-open-windows-devices) (Nexus download names that open Windows devices, PR #187) and [BUG-047](BUG_TRACKER.md#bug-047-watched-folder-archives-dated-in-the-future) (watched-folder archives dated in the future, PR #188).
+- **Checked, no defect found:**
+
+| Area | What was checked | Where |
+|---|---|---|
+| Archive unpacking | Unknown and damaged archives become a refusal, not a crash | `ArchiveStager.cs:302-372`, `ArchiveCheckViewModel.cs:256-275` |
+| Window event handlers | The one `async void` handler awaits a method that handles refusal, cancellation and read errors | `ShellViewModel.cs:93-97` |
+| Content library | Links and over-limit files refused before copying; temporary copy removed | `FileContentLibrary.cs:36-110` |
+| Folder watcher | Size limit equals the library's (8 GiB); scans serialised by one semaphore | `DownloadFolderWatcher.cs:16`, `:110`, `:196` |
+| Save snapshot retention | Never removes the new snapshot, a pinned one or the one a restore depends on; runs only after verification | `SaveBackupService.cs:257`, `:275-282` |
+| Archive cleanup | Deletes only plain files inside the archive folder (prefix ends with a separator) | `StorageManager.cs:58`, `:73` |
+| Damaged stored data | Appearance settings, deployment journal, Vanilla Mode list, lifecycle history and partial-download records fall back safely; an undefined display-detail value is replaced | `JsonAppearanceSettingsStore.cs:84-88`, `AppearanceSettings.cs:44`, `DeploymentJournal.cs:173-175`, `SqliteLifecycleHistory.cs:52-58`, `:89-96`, `SafeDownloader.cs:249-261` |
+| Nexus key | Sent only to `api.nexusmods.com`; redirects off; game domain, ids and key validated or escaped before use in a URL | `NexusServices.cs:26`, `NexusApiClient.cs:57`, `:204-211`, `NxmLink.cs:114-119`, `NexusApiClient.cs:175` |
+| Path containment | Prefix checks include the separator | `StorageManager.cs:58`, `SaveBackupService.cs:415`, `FrameworkLayouts.cs:127`, `:264` |
+| Shared files | Removing a mod leaves a file another mod still owns; a file changed outside ObsidianMM is never deleted; owners must agree before repair | `DeploymentCoordinator.cs:141-169`, `:201-210` |
+| Interrupted changes | Recovery only deletes or restores a file whose hash matches what ObsidianMM wrote or backed up; anything else is reported and left | `DeploymentCoordinator.cs:666-740` |
+| Stale plans | A plan is refused if it or any target file changed after the preview | `DeploymentCoordinator.cs:748-779` |
+
+- **Noted, not a defect:** `FileOwners.normalized_path` uses SQLite `NOCASE`, which folds ASCII only (`Schema.cs:151`). Two mods whose file names differ only in non-ASCII letter case are not seen as the same owner, so the second install is refused ("A file that ObsidianMM did not install is already there"). Nothing is overwritten or deleted.
+- **Not verified:** any of this on the owner's PC.
+
 ## BUG-047 Watched-folder archives dated in the future
 
 - **Branch:** `fix/watcher-future-file-times` from `56fe19d`. [PR #188](https://github.com/Agent690/ObsidianMM/pull/188).
