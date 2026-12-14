@@ -58,6 +58,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 - Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
 
 ### Fixed
+- A Nexus file named like a Windows device with more than one dot, such as CON.tar.gz, is saved under a safe name instead.
 
 - During rollback of a version switch, the restored mod files and enabled state are saved together so an interruption cannot leave the mod listed as disabled with its files deployed.
 - On wide screens, page content now lines up under the page title instead of sitting in the middle.

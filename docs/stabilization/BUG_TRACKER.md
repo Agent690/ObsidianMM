@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-046 Nexus download names that open Windows devices
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-046 | Medium | `NexusService.SafeFileName` (`NexusService.cs:272`) checked device names against the name without its last extension, so `CON.tar.gz` and `nul.mod.zip` passed; Windows reads the part before the first dot, so on Windows 10 these open the console or null device instead of a file. `CONIN$`, `CONOUT$`, `COM0`, `LPT0` and the superscript forms were missing, and trimming ran before characters were removed, so `mod.zip .` kept a trailing space. The name comes from the Nexus file list, which the mod's uploader writes. Found in the owner-requested code audit (2026-12-14). Archive entries were not affected: `ArchivePathRules` already reads the part before the first dot. | Fixed: the name is trimmed after characters are removed and must pass `ArchivePathRules.Normalize`, the same rules archive entries use; otherwise the download is saved as `nexus-<mod>-<file>.<ext>`. Tests: `NexusTests.Download_file_names_are_made_safe` (9 new cases). Before-run [49280950478](https://github.com/Agent690/ObsidianMM/actions/runs/49280950478) failed all 9; after-run [49282376478](https://github.com/Agent690/ObsidianMM/actions/runs/49282376478) passed. |
+
 ## BUG-045 Mod names from Nexus file names
 
 | ID | Sev. | Finding | Status |
