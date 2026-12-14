@@ -1,5 +1,15 @@
 # Handover
 
+## BUG-047 Watched-folder archives dated in the future
+
+- **Branch:** `fix/watcher-future-file-times` from `56fe19d`. [PR #188](https://github.com/Agent690/ObsidianMM/pull/188).
+- **Why:** second finding of the owner-requested code audit (2026-12-14); see [BUG-047](BUG_TRACKER.md#bug-047-watched-folder-archives-dated-in-the-future).
+- **Changed:** `DownloadFolderWatcher` remembers when it first saw each file in its current state and counts the minimum age from that time or the modified time, whichever is earlier.
+- **Evidence:** before-run [49285989937](https://github.com/Agent690/ObsidianMM/actions/runs/49285989937) failed the new case; after-run [49287252463](https://github.com/Agent690/ObsidianMM/actions/runs/49287252463) passed everything, self-check exit code 0.
+- **Checked in the audit, no defect found:** the content library refuses links and over-limit files before copying and removes its temporary copy (`FileContentLibrary.cs:36-110`); the watcher's size limit equals the library's (8 GiB), so an oversized file is skipped, not retried; scans are serialised by one semaphore.
+- **Not verified:** a real file with a future time on the owner's PC.
+- **Next:** continue the audit (installing and removing mods, save backups).
+
 ## BUG-046 Nexus download names that open Windows devices
 
 - **Branch:** `fix/nexus-download-device-names` from `0bdc9af`. [PR #187](https://github.com/Agent690/ObsidianMM/pull/187).
