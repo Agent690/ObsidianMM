@@ -1,5 +1,16 @@
 # Handover
 
+## Nexus: Original Glass layout
+
+- **Branch:** `design/nexus-glass` from `1823aa4`. [PR #184](https://github.com/Agent690/ObsidianMM/pull/184).
+- **Why:** continues the owner's 2026-12-13 choice "Redesign remaining pages": layout only, every button keeps its style.
+- **Changed:** Account and Download each get an icon beside a level-2 `SectionTitleText` heading.
+- **Kept:** every button style, and the two triggers that make Add to queue or Confirm external download the main button once a key is saved (from #173). `NexusGlassXamlTests.Every_button_keeps_its_style` pins both.
+- **Not taken from Glass:** an avatar or account picture, and premium or quota badges beyond what the Nexus API reports.
+- **Evidence:** before-run [49233637787](https://github.com/Agent690/ObsidianMM/actions/runs/49233637787) failed the 2 new heading cases (the button guard passed); after-run [49234820272](https://github.com/Agent690/ObsidianMM/actions/runs/49234820272) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Next:** Profiles, then My Mods.
+
 ## Frameworks: Original Glass layout
 
 - **Branch:** `design/frameworks-glass` from `552019f`. [PR #183](https://github.com/Agent690/ObsidianMM/pull/183).

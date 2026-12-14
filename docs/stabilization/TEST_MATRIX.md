@@ -1,5 +1,12 @@
 # Test matrix
 
+## Nexus: Original Glass layout
+
+| Test | Project | Before-run 49233637787 | After-run 49234820272 |
+|---|---|---|---|
+| `NexusGlassXamlTests.Section_headings_have_an_icon_and_heading_level` (Account, Download) | Integration | Failed (2) | Passed |
+| `NexusGlassXamlTests.Every_button_keeps_its_style` (buttons and the two trigger switches) | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## Frameworks: Original Glass layout
 
 | Test | Project | Before-run 49211478971 | After-run 49212484483 |
