@@ -123,6 +123,8 @@ public sealed class ProfilesViewModel : ObservableObject
 
     public ObservableCollection<ProfileRow> Profiles { get; } = [];
 
+    public string ProfilesTitle => string.Empty;
+
     public ObservableCollection<RelationRow> Relations { get; } = [];
 
     public ObservableCollection<ModChoice> ModChoices { get; } = [];
