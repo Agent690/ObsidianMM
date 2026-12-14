@@ -69,8 +69,11 @@
                 Visibility="{Binding VerificationAvailable, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Game verification">
           <StackPanel>
-            <TextBlock Text="Game verification" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                       AutomationProperties.HeadingLevel="Level2" />
+            <!-- Original Glass look: an icon beside each section heading. -->
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Game verification" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock x:Name="VerificationLine" Text="{Binding VerificationStatusText}" Margin="0,4,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
 
@@ -131,8 +134,8 @@
                 AutomationProperties.Name="Installed mods">
           <StackPanel>
             <DockPanel>
-              <TextBlock Text="Installed mods" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                         AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+              <TextBlock Text="&#xE74C;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Installed mods" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
               <Border Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2" VerticalAlignment="Center"
                       Visibility="{Binding IsVanilla, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Vanilla Mode on" FontSize="14" Foreground="{DynamicResource WarningBrush}" />
@@ -488,8 +491,10 @@
                 Visibility="{Binding HasReport, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Archive check result">
           <StackPanel>
-            <TextBlock Text="{Binding ReportTitle}" FontSize="16" FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="{Binding ReportTitle}" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
                        AutomationProperties.LiveSetting="Polite" />
 
