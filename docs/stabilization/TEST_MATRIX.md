@@ -1,5 +1,14 @@
 # Test matrix
 
+## Profiles: Original Glass layout
+
+| Test | Project | Before-run 49237336660 | After-run 49238629584 |
+|---|---|---|---|
+| `ProfilesViewModelTests.The_profiles_heading_counts_the_profiles` | Desktop | Failed | Passed |
+| `ProfilesGlassXamlTests.Section_headings_have_an_icon_and_heading_level` (4 sections) | Integration | Failed (4) | Passed |
+| `ProfilesGlassXamlTests.Each_profile_has_an_icon_tile` | Integration | Failed | Passed |
+| `ProfilesGlassXamlTests.Every_button_keeps_its_style` (buttons and the test-profile trigger) | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## Nexus: Original Glass layout
 
 | Test | Project | Before-run 49233637787 | After-run 49234820272 |

@@ -52,6 +52,19 @@ public sealed class ProfilesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void The_profiles_heading_counts_the_profiles()
+    {
+        // Original Glass look: headings carry the real count.
+        var s = Create();
+        Assert.Equal("Profiles · 1", s.Vm.ProfilesTitle);
+
+        s.Vm.NewName = "Light";
+        s.Vm.CreateCommand.Execute(null);
+
+        Assert.Equal("Profiles · 2", s.Vm.ProfilesTitle);
+    }
+
+    [Fact]
     public void Delete_requires_confirmation_and_keeps_profile_on_cancel()
     {
         var s = Create();

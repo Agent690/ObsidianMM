@@ -1,5 +1,18 @@
 # Handover
 
+## Profiles: Original Glass layout
+
+- **Branch:** `design/profiles-glass` from `c7cddc7`. [PR #185](https://github.com/Agent690/ObsidianMM/pull/185).
+- **Why:** continues the owner's 2026-12-13 choice "Redesign remaining pages": layout only, every button keeps its style.
+- **Changed:**
+  - Profiles, Last Known Good, Mod relationships and Share a profile each get an icon beside a level-2 `SectionTitleText` heading.
+  - The Profiles heading carries the real number of profiles (`ProfilesViewModel.ProfilesTitle`, "Profiles · N").
+  - Each profile row has an icon tile beside its name.
+- **Kept:** every button style, and the trigger that makes New profile plain while a test profile is active (from #174). `ProfilesGlassXamlTests.Every_button_keeps_its_style` pins both.
+- **Evidence:** before-run [49237336660](https://github.com/Agent690/ObsidianMM/actions/runs/49237336660) failed the 6 new cases (the button guard passed); after-run [49238629584](https://github.com/Agent690/ObsidianMM/actions/runs/49238629584) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Next:** My Mods, the last page with the old headings.
+
 ## Nexus: Original Glass layout
 
 - **Branch:** `design/nexus-glass` from `1823aa4`. [PR #184](https://github.com/Agent690/ObsidianMM/pull/184).
