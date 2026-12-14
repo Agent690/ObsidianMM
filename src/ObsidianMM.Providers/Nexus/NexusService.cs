@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
+using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Downloads;
 using ObsidianMM.Core.Storage;
 using ObsidianMM.Providers.Downloads;
@@ -271,11 +272,15 @@ public sealed class NexusService(
     /// <summary>A plain file name: no folders, no characters Windows rejects, never empty, never a device name.</summary>
     public static string SafeFileName(string? name, NxmLink link)
     {
-        var candidate = Path.GetFileName((name ?? string.Empty).Replace('\\', '/').Split('/').Last()).Trim().TrimEnd('.');
+        var candidate = Path.GetFileName((name ?? string.Empty).Replace('\\', '/').Split('/').Last());
         candidate = new string(candidate.Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c) && c is not ':' and not '*' and not '?' and not '"' and not '<' and not '>' and not '|').ToArray());
-        var stem = Path.GetFileNameWithoutExtension(candidate).ToUpperInvariant();
-        string[] reserved = ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"];
-        if (candidate.Length == 0 || reserved.Contains(stem) || candidate.Length > 150)
+
+        // BUG-046: trim after removing characters, so no trailing dot or space is left for Windows to drop silently.
+        candidate = candidate.Trim().TrimEnd('.', ' ');
+
+        // BUG-046: the same rules as archive entries. Windows reads the part before the first dot, so CON.tar.gz and
+        // CONIN$.zip are devices; ArchivePathRules knows every device name.
+        if (candidate.Length is 0 or > 150 || ArchivePathRules.Normalize(candidate, out _) is null)
         {
             var ext = Path.GetExtension(candidate);
             candidate = string.Create(CultureInfo.InvariantCulture, $"nexus-{link.ModId}-{link.FileId}{(ext.Length is > 0 and <= 8 ? ext : ".bin")}");

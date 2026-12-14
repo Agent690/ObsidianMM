@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-046 Nexus download names that open Windows devices
+
+| Test | Project | Before-run 49280950478 | After-run 49282376478 |
+|---|---|---|---|
+| `NexusTests.Download_file_names_are_made_safe` (`CON.tar.gz`, `nul.mod.zip`, `CONIN$.zip`, `conout$.7z`, `COM0.zip`, `LPT¹.zip`, `NUL .zip`) | Integration | Failed (7) | Passed |
+| `NexusTests.Download_file_names_are_made_safe` (`mod.zip .`, `mod.zip. ?`: no trailing dot or space) | Integration | Failed (2) | Passed |
+| `NexusTests.Download_file_names_are_made_safe` (6 existing cases) | Integration | Passed | Passed |
+
 ## My Mods: Original Glass layout
 
 | Test | Project | Before-run 49245526228 | After-run 49246811031 |

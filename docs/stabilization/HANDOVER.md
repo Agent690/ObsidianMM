@@ -1,5 +1,15 @@
 # Handover
 
+## BUG-046 Nexus download names that open Windows devices
+
+- **Branch:** `fix/nexus-download-device-names` from `0bdc9af`. [PR #187](https://github.com/Agent690/ObsidianMM/pull/187).
+- **Why:** the owner asked for a new code audit on 2026-12-14 ("Audit the codebase again"). This is its first finding; see [BUG-046](BUG_TRACKER.md#bug-046-nexus-download-names-that-open-windows-devices).
+- **Changed:** `NexusService.SafeFileName` trims after removing characters and checks the name with `ArchivePathRules.Normalize`, the rules archive entries already use, instead of its own shorter device list.
+- **Evidence:** before-run [49280950478](https://github.com/Agent690/ObsidianMM/actions/runs/49280950478) failed the 9 new cases; after-run [49282376478](https://github.com/Agent690/ObsidianMM/actions/runs/49282376478) passed everything, self-check exit code 0.
+- **Checked in the audit, no defect found:** archive unpacking maps SharpCompress errors to a refusal (`ArchiveStager.cs:302-372`); the one `async void` handler (`ShellViewModel.cs:93`) awaits `CheckAsync`, which handles refusal, cancellation and read errors; GitHub release folders replace dots and spaces (`FrameworkReleases.SafeSegment`); `ModNames` regexes have a 250 ms timeout and bounded input.
+- **Not verified:** a real Nexus download with such a name on Windows 10.
+- **Next:** continue the audit.
+
 ## My Mods: Original Glass layout
 
 - **Branch:** `design/mymods-glass` from `20a34db`. [PR #186](https://github.com/Agent690/ObsidianMM/pull/186).
