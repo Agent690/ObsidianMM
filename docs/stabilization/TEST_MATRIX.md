@@ -1,5 +1,12 @@
 # Test matrix
 
+## My Mods: Original Glass layout
+
+| Test | Project | Before-run 49245526228 | After-run 49246811031 |
+|---|---|---|---|
+| `MyModsGlassXamlTests.Section_headings_have_an_icon_and_heading_level` (3 sections) | Integration | Failed (3) | Passed |
+| `MyModsGlassXamlTests.Every_button_keeps_its_style` (26 buttons, no style triggers) | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## Profiles: Original Glass layout
 
 | Test | Project | Before-run 49237336660 | After-run 49238629584 |

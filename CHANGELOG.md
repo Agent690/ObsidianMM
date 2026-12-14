@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- My Mods shows an icon beside its Game verification, Installed mods and archive check headings.
 - Profiles shows an icon beside each section, counts the profiles in its heading, and gives each profile an icon tile.
 - Nexus shows an icon beside its Account and Download headings.
 - Frameworks shows an icon beside its heading and on each framework card, and shows the file layout in monospace.
