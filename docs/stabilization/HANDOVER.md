@@ -1,5 +1,15 @@
 # Handover
 
+## My Mods: Original Glass layout
+
+- **Branch:** `design/mymods-glass` from `20a34db`. [PR #186](https://github.com/Agent690/ObsidianMM/pull/186).
+- **Why:** completes the owner's 2026-12-13 choice "Redesign remaining pages": layout only, every button keeps its style. After this, no page uses the old plain section headings.
+- **Changed:** Game verification, Installed mods and the archive check result each get an icon beside a level-2 `SectionTitleText` heading. The Vanilla Mode chip stays beside the Installed mods heading.
+- **Kept:** all 26 button styles; `MyModsGlassXamlTests.Every_button_keeps_its_style` pins them and checks that no trigger switches a button's style.
+- **Evidence:** before-run [49245526228](https://github.com/Agent690/ObsidianMM/actions/runs/49245526228) failed the 3 new heading cases (the button guard passed); after-run [49246811031](https://github.com/Agent690/ObsidianMM/actions/runs/49246811031) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Next:** a draft build with all the redesigned pages for the owner to try, once this is merged.
+
 ## Profiles: Original Glass layout
 
 - **Branch:** `design/profiles-glass` from `c7cddc7`. [PR #185](https://github.com/Agent690/ObsidianMM/pull/185).
