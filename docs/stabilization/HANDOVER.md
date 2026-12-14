@@ -1,5 +1,18 @@
 # Handover
 
+## Frameworks: Original Glass layout
+
+- **Branch:** `design/frameworks-glass` from `552019f`. [PR #183](https://github.com/Agent690/ObsidianMM/pull/183).
+- **Why:** after Downloads, Backups, Diagnostics and Settings, Frameworks, Nexus, Profiles and My Mods still used the old plain headings. This continues the owner's 2026-12-13 choice "Redesign remaining pages": layout only, every button keeps its style.
+- **Changed:**
+  - "Framework compatibility" gets an icon beside a level-2 `SectionTitleText` heading.
+  - Each framework card has an icon tile beside its name (a glyph, not art).
+  - The file layout ("Layout: …") is shown in `MonoText`, with the full text as a tooltip.
+  - Every button keeps its style; `FrameworksGlassXamlTests.Every_button_keeps_its_style` pins them (Check a framework archive… Primary, the rest Subtle).
+- **Evidence:** before-run [49211478971](https://github.com/Agent690/ObsidianMM/actions/runs/49211478971) failed the 3 new layout cases (the button guard passed); after-run [49212484483](https://github.com/Agent690/ObsidianMM/actions/runs/49212484483) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Next:** Nexus, Profiles, then My Mods, in the same way.
+
 ## Settings: Original Glass layout
 
 - **Branch:** `design/settings-glass` from `0d29711`. [PR #182](https://github.com/Agent690/ObsidianMM/pull/182).

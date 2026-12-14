@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- Frameworks shows an icon beside its heading and on each framework card, and shows the file layout in monospace.
 - Settings shows an icon beside each group, puts the theme list in its own panel, and gives each required protection its own icon.
 - Diagnostics shows an icon beside each section, counts the findings in the Mod Doctor heading, and lists storage as a table.
 - Backups shows an icon beside each section, counts the snapshots in the timeline heading, and lists snapshots as a table.
