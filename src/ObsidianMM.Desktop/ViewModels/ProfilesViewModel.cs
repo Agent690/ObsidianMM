@@ -123,7 +123,10 @@ public sealed class ProfilesViewModel : ObservableObject
 
     public ObservableCollection<ProfileRow> Profiles { get; } = [];
 
-    public string ProfilesTitle => string.Empty;
+    /// <summary>Original Glass look: the Profiles heading carries the real number of profiles.</summary>
+    public string ProfilesTitle => Profiles.Count == 0
+        ? "Profiles"
+        : string.Create(CultureInfo.CurrentCulture, $"Profiles · {Profiles.Count:N0}");
 
     public ObservableCollection<RelationRow> Relations { get; } = [];
 
@@ -296,6 +299,7 @@ public sealed class ProfilesViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasGame));
+        OnPropertyChanged(nameof(ProfilesTitle));
         OnPropertyChanged(nameof(InTestProfile));
         OnPropertyChanged(nameof(HasRelations));
         CreateCommand.NotifyCanExecuteChanged();

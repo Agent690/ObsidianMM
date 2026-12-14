@@ -19,7 +19,11 @@
 
         <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Profiles">
           <StackPanel>
-            <TextBlock Text="Profiles" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <!-- Original Glass look: an icon beside each section heading, the real number of profiles, and an icon tile per profile. -->
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="{Binding ProfilesTitle}" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Each profile remembers which installed mods are enabled. Preview switch opens the plan on My Mods for review. A test profile also remembers which profile to return to." />
             <ctl:ConfirmButton Prompt="{Binding DeletePrompt}" ConfirmText="Delete profile" ConfirmCommand="{Binding ConfirmDeleteCommand}"
@@ -29,27 +33,35 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Padding="10,8" Margin="0,0,0,6" CornerRadius="8" Background="{DynamicResource SecondaryBrush}">
-                    <StackPanel>
-                      <WrapPanel>
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
-                                   VerticalAlignment="Center" Margin="0,0,8,4" />
-                        <ctl:StatusPill Text="Active" Kind="Neutral" Margin="0,0,8,4"
-                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
-                        <ctl:StatusPill Text="Test profile" Kind="Warning" Margin="0,0,0,4"
-                                        Visibility="{Binding IsTest, Converter={StaticResource BoolToVisibility}}" />
-                      </WrapPanel>
-                      <TextBlock Text="{Binding ModCountText}" Style="{StaticResource CaptionText}" />
-                      <WrapPanel Margin="0,8,0,0">
-                        <Button Content="Preview switch" Command="{Binding SwitchCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Preview switch to {0}'}"
-                                Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
-                        <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Export profile {0}'}" />
-                        <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,4"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Review deletion of profile {0}'}"
-                                Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
-                      </WrapPanel>
-                    </StackPanel>
+                    <DockPanel>
+                      <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="8" Margin="0,0,12,0" VerticalAlignment="Top"
+                              Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                              AutomationProperties.Name="Profile icon">
+                        <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+                      </Border>
+                      <StackPanel>
+                        <WrapPanel>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,8,4" />
+                          <ctl:StatusPill Text="Active" Kind="Neutral" Margin="0,0,8,4"
+                                          Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
+                          <ctl:StatusPill Text="Test profile" Kind="Warning" Margin="0,0,0,4"
+                                          Visibility="{Binding IsTest, Converter={StaticResource BoolToVisibility}}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ModCountText}" Style="{StaticResource CaptionText}" />
+                        <WrapPanel Margin="0,8,0,0">
+                          <Button Content="Preview switch" Command="{Binding SwitchCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Preview switch to {0}'}"
+                                  Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
+                          <Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,8,4"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Export profile {0}'}" />
+                          <Button Content="Delete" Command="{Binding DeleteCommand}" Style="{StaticResource DangerButton}" Margin="0,0,0,4"
+                                  AutomationProperties.Name="{Binding Name, StringFormat='Review deletion of profile {0}'}"
+                                  Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </DockPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -66,7 +78,10 @@
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Last Known Good">
           <StackPanel>
-            <TextBlock Text="Last Known Good" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Last Known Good" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Text="{Binding LastKnownGoodText}" Margin="0,4,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
             <StackPanel Orientation="Horizontal">
               <Button Content="It all works in game: mark as Last Known Good" Command="{Binding MarkGoodCommand}" Style="{StaticResource SubtleButton}" />
@@ -79,7 +94,10 @@
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Mod relationships">
           <StackPanel>
-            <TextBlock Text="Mod relationships" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Mod relationships" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Tell ObsidianMM what a mod needs or conflicts with. Needed mods are enabled first and disabled last; conflicting mods are never enabled together. A requirement that would make a cycle is refused." />
             <WrapPanel>
@@ -109,7 +127,10 @@
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,12,0,0" AutomationProperties.Name="Share profiles">
           <StackPanel>
-            <TextBlock Text="Share a profile" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE72D;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="Share a profile" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
+            </StackPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Export writes a small file that lists mods, versions, archive hashes, Nexus Mods ids and relationships: no archives and nothing from your PC. Import checks the file strictly, matches mods you already have, lists what is missing, and creates a new profile. Nothing is downloaded, installed or switched." />
             <Button Content="Import a profile…" Command="{Binding ImportCommand}" Style="{StaticResource SubtleButton}" HorizontalAlignment="Left" />
