@@ -150,11 +150,16 @@ public sealed class DownloadFolderWatcher : IDownloadFolderScanner, IDisposable
                         continue; // Already imported in this session, unchanged.
                     }
 
-                    var stable = _seen.TryGetValue(key, out var previous)
-                        && previous.Size == file.Length && previous.Modified == file.LastWriteTimeUtc
-                        && now - new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero) >= _minimumAge
-                        && !IsOpenForWriting(file);
-                    _seen[key] = new Observation(file.Length, file.LastWriteTimeUtc);
+                    var unchanged = _seen.TryGetValue(key, out var previous)
+                        && previous.Size == file.Length && previous.Modified == file.LastWriteTimeUtc;
+                    var observation = unchanged ? previous! : new Observation(file.Length, file.LastWriteTimeUtc, now);
+
+                    // BUG-047: age counts from the modified time or from when this state was first seen, whichever is
+                    // earlier, so a file dated in the future (a PC with a wrong clock) still settles.
+                    var modified = new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero);
+                    var since = modified < observation.FirstSeen ? modified : observation.FirstSeen;
+                    var stable = unchanged && now - since >= _minimumAge && !IsOpenForWriting(file);
+                    _seen[key] = observation;
                     if (!stable)
                     {
                         unstable++;
@@ -280,5 +285,5 @@ public sealed class DownloadFolderWatcher : IDownloadFolderScanner, IDisposable
         }
     }
 
-    private sealed record Observation(long Size, DateTime Modified);
+    private sealed record Observation(long Size, DateTime Modified, DateTimeOffset FirstSeen);
 }
