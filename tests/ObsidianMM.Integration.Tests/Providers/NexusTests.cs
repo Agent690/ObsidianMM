@@ -702,6 +702,17 @@ public sealed class NexusTests : StorageFixture
     [InlineData("CON.zip", "nexus-123-456.zip")]
     [InlineData("", "nexus-123-456.bin")]
     [InlineData("bad<name>?.zip", "badname.zip")]
+    // BUG-046: Windows reads the part before the first dot, so CON.tar.gz is the console device on Windows 10.
+    [InlineData("CON.tar.gz", "nexus-123-456.gz")]
+    [InlineData("nul.mod.zip", "nexus-123-456.zip")]
+    [InlineData("CONIN$.zip", "nexus-123-456.zip")]
+    [InlineData("conout$.7z", "nexus-123-456.7z")]
+    [InlineData("COM0.zip", "nexus-123-456.zip")]
+    [InlineData("LPT\u00B9.zip", "nexus-123-456.zip")]
+    [InlineData("NUL .zip", "nexus-123-456.zip")]
+    // BUG-046: removing characters must not leave a trailing dot or space, which Windows drops silently.
+    [InlineData("mod.zip .", "mod.zip")]
+    [InlineData("mod.zip. ?", "mod.zip")]
     public void Download_file_names_are_made_safe(string name, string expected) =>
         Assert.Equal(expected, NexusService.SafeFileName(name, Link()));
 
