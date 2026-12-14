@@ -1,5 +1,14 @@
 # Test matrix
 
+## Frameworks: Original Glass layout
+
+| Test | Project | Before-run 49211478971 | After-run 49212484483 |
+|---|---|---|---|
+| `FrameworksGlassXamlTests.The_compatibility_heading_has_an_icon_and_heading_level` | Integration | Failed | Passed |
+| `FrameworksGlassXamlTests.Each_framework_card_has_an_icon_tile` | Integration | Failed | Passed |
+| `FrameworksGlassXamlTests.The_file_layout_is_shown_in_monospace` | Integration | Failed | Passed |
+| `FrameworksGlassXamlTests.Every_button_keeps_its_style` | Integration | Passed (guard: pins today's styles) | Passed |
+
 ## Settings: Original Glass layout
 
 | Test | Project | Before-run 49153890031 | After-run 49154706583 |
