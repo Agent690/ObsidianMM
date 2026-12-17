@@ -226,7 +226,14 @@ See [the next-phase roadmap](NEXT_PHASE_ROADMAP.md#step-2-close-what-cqa-01-left
 
 ## CQA-01 independent review follow-ups
 
-| Severity | Finding | Repair and evidence still needed |
+**Status: all nine repaired.** The repairs below were made in fd7320c, the same commit that added this table; the
+column describes the repair, not open work. Tested on Linux, then verified on Windows in main run 46868214049 at
+a4465e6: 943 tests passed (Core 198, Desktop 159, Integration 586), the startup self-check, and 51 installer and
+package checks including the S07 upgrade cleanup. See [TEST_MATRIX.md, "CQA-01 repairs"](TEST_MATRIX.md#cqa-01-repairs).
+The remaining real-world installer tests (upgrade over an older install on an ordinary PC) belong to S10 in the
+[release checklist](RELEASE_CHECKLIST.md).
+
+| Severity | Finding | Repair (fd7320c) |
 |---|---|---|
 | High | Save recovery rebuilt its deletion and overwrite set at startup, after saves might have changed. | Persist the approved paths and before/after hashes. Reject unexpected changes. Legacy markers without the original plan require review. Fixture tests cover interrupted restores, new saves and unexpected byte changes. |
 | High | An I/O failure after ownership committed could unwind files while keeping committed owner rows. | Treat the database commit as final. Retry journal finalization at startup. A fixture injects an I/O failure after commit and checks both disk and ownership. |
