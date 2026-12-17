@@ -1054,7 +1054,7 @@
               <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="Frame" Property="Opacity" Value="0.5" />
+              <Setter TargetName="Frame" Property="Opacity" Value="0.6" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
