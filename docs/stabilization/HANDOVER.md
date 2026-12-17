@@ -1,5 +1,22 @@
 # Handover
 
+## Code audit, second pass, 2026-12-17
+
+- **Why:** the owner chose "Second audit pass" on 2026-12-17, to run while they test build 19. It covers areas the [first pass](#code-audit-2026-12-14) did not. Static review only.
+- **Findings:** none.
+- **Checked:**
+
+| Area | What was checked | Where |
+|---|---|---|
+| Background work in view models | Every `Task.Run` is awaited inside a `try`; the one fire-and-forget call is the startup update check, which catches Nexus errors (auth, rate limit and network all derive from `NexusApiException`) and time-outs | `App.xaml.cs:221`, `InstalledModsViewModel.cs:1032-1065`, `NexusApiClient.cs:34-42` |
+| Settings and key files | Written to a temporary file, then moved over the old one | `JsonAppearanceSettingsStore.cs:98-119`, `DpapiSecretStore.cs:54-63` |
+| Files the user picks | Profile export and diagnostics report catch write failures and say so | `ProfilesViewModel.cs:460-468`, `DiagnosticsViewModel.cs:598-607` |
+| Profile import | 1 MB limit before reading and again on the text; JSON depth 8, no comments or trailing commas; damaged JSON becomes a plain refusal | `ProfilesViewModel.cs:483-501`, `ProfileManifest.cs:91-106` |
+| Framework downloads | Offered only with GitHub's SHA-256; kept only if it matches; the repository's release path is checked on the raw and the normalised address; allowlisted hosts; 512 MB limit | `FrameworkReleases.cs:17`, `:43-46`, `:123-141`, `:179`, `:209` |
+
+- **Noted, not a defect:** the app does not mark `DispatcherUnhandledException` as handled (`App.xaml.cs:172`), so an exception a command fails to catch closes the window after logging. Every command reviewed catches its expected errors.
+- **Not verified:** any of this on the owner's PC.
+
 ## Bug tracker: CQA-01 follow-up status
 
 - **Branch:** `docs/cqa01-tracker-status` from `38fe55d`. Docs only.
