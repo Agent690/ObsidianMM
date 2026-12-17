@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- Tooltips and the Settings sliders now follow the app's theme instead of the plain Windows look.
 - My Mods shows an icon beside its Game verification, Installed mods and archive check headings.
 - Profiles shows an icon beside each section, counts the profiles in its heading, and gives each profile an icon tile.
 - Nexus shows an icon beside its Account and Download headings.
