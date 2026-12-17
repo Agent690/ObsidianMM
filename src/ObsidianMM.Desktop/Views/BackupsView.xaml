@@ -33,8 +33,7 @@
 
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel Margin="0,0,12,0">
-          <TextBlock Text="{Binding StatusText}" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                     AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+          <ctl:Notice Text="{Binding StatusText}" />
 
           <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Back up saves">
             <StackPanel>

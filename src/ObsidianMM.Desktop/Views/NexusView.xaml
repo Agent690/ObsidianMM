@@ -33,9 +33,7 @@
               <Button Content="Remove saved key" Command="{Binding DisconnectCommand}" Style="{StaticResource SubtleButton}" />
             </WrapPanel>
 
-            <TextBlock Text="{Binding StatusText}" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite"
-                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+            <ctl:Notice Text="{Binding StatusText}" Margin="0,8,0,0" />
 
             <StackPanel Margin="0,12,0,0" Visibility="{Binding ProtocolAvailable, Converter={StaticResource BoolToVisibility}}">
               <CheckBox IsChecked="{Binding HandlesProtocol, Mode=TwoWay}" Foreground="{DynamicResource TextPrimaryBrush}"

@@ -1112,6 +1112,36 @@
     </Setter>
   </Style>
 
+  <!-- Original Glass kit #22: the result of an action in a small panel with an info icon. Read out politely by screen
+       readers; collapses when there is nothing to say. Results only: it never claims success the app did not check. -->
+  <Style TargetType="ctl:Notice">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Margin" Value="0,0,0,12" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ctl:Notice">
+          <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                  CornerRadius="8" Padding="12,8">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                         Margin="0,1,10,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
+              <TextBlock Text="{TemplateBinding Text}" Style="{StaticResource BodyText}" FontWeight="SemiBold" TextWrapping="Wrap"
+                         Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property="Text" Value="">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+      <Trigger Property="Text" Value="{x:Null}">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
   <Style TargetType="ctl:ConfirmButton">
     <Setter Property="Template">
       <Setter.Value>
