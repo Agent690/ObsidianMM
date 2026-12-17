@@ -1,5 +1,17 @@
 # Test matrix
 
+## Glass search field
+
+| Test | Project | Before-run | After-run 50030558394 |
+|---|---|---|---|
+| `SearchBoxTests.Clear_empties_the_search` | Desktop | Failed (50026203186) | Passed |
+| `SearchBoxTests.Escape_clears_a_search_but_leaves_an_empty_box_alone` | Desktop | Failed (50026203186) | Passed |
+| `SearchBoxTests.The_shortcut_text_becomes_a_key_gesture` | Desktop | Failed (50026203186) | Passed |
+| `SearchFieldXamlTests.The_search_box_shows_an_icon_a_placeholder_a_clear_button_and_its_shortcut` | Integration | Failed (50026203186) | Passed |
+| `SearchFieldXamlTests.My_mods_uses_the_search_box_with_ctrl_f` | Integration | Failed (50026203186) | Passed |
+| `SearchFieldXamlTests.Every_static_resource_in_the_control_library_is_defined_above_its_use` | Integration | Failed (50029216983: "line 452: IconButton is defined below its use") | Passed |
+| Release candidate: zip clean install and `--measure` | CI | Failed (50027678128: "Measurement run 1 failed") | Passed |
+
 ## Glass tooltips and sliders
 
 | Test | Project | Before-run 50017938555 | After-run 50020861798 |

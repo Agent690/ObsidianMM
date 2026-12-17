@@ -1,5 +1,18 @@
 # Handover
 
+## Glass search field
+
+- **Branch:** `design/glass-search-field` from `acd2729`. [PR #196](https://github.com/Agent690/ObsidianMM/pull/196).
+- **Why:** continues the owner's "first complete UI UX design" (2026-12-17). The Glass kit's search field (#06, `05_Component_References/06_Searchfield.png`) has a watermark, icon, clear action and Ctrl+F; My Mods' search was a plain `InputTextBox`.
+- **Changed:**
+  - New `Controls/SearchBox.cs`: a `TextBox` with `Placeholder` and `Shortcut`. `ClearCommand` empties it; Esc clears a search, and an empty box lets Esc reach the window (which closes menus). The shortcut is added to the window's input bindings while the box is loaded and focuses it.
+  - `Themes/Controls.xaml`: implicit `ctl:SearchBox` style based on `InputTextBox`: search icon, placeholder and shortcut while empty, clear button once there is text, same hover, focus and disabled states.
+  - `Views/MyModsView.xaml`: the search uses it ("Search installed mods…", Ctrl+F). The "Showing N of M" line below is unchanged.
+- **Defect caught on the way:** the new style used `IconButton`, defined further down `Controls.xaml`. WPF resolves `StaticResource` top to bottom, so the packaged app failed its measurement run (run 50027678128) although every test passed. New test `Every_static_resource_in_the_control_library_is_defined_above_its_use` failed on it (run 50029216983); the style moved below `IconButton`.
+- **Evidence:** before-run [50026203186](https://github.com/Agent690/ObsidianMM/actions/runs/50026203186) failed the 5 new search tests; after-run [50030558394](https://github.com/Agent690/ObsidianMM/actions/runs/50030558394) passed every job, including zip, setup and MSI tests, self-check exit code 0.
+- **Not verified:** the look and Ctrl+F on the owner's screen.
+- **Next:** compare notification banners and loading states with the kit.
+
 ## Glass tooltips and sliders
 
 - **Branch:** `design/glass-tooltip-slider` from `4e485eb`. [PR #195](https://github.com/Agent690/ObsidianMM/pull/195).

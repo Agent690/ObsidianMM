@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Added
+- My Mods search shows what it searches, has a clear button, clears with Esc, and Ctrl+F jumps to it.
 - Tooltips and the Settings sliders now follow the app's theme instead of the plain Windows look.
 - My Mods shows an icon beside its Game verification, Installed mods and archive check headings.
 - Profiles shows an icon beside each section, counts the profiles in its heading, and gives each profile an icon tile.
