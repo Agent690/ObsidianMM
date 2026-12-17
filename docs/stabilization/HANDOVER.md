@@ -1,5 +1,17 @@
 # Handover
 
+## .NET 11 libraries and SQLite licence review (PR #193)
+
+- **Branch:** `deps/dotnet-runtime-11`, from Dependabot's #190. [PR #193](https://github.com/Agent690/ObsidianMM/pull/193).
+- **Why:** Dependabot's #190 and #191 failed CI because Dependabot cannot restore the Windows-only Desktop and Desktop.Tests projects, so their lock files were not updated (runs 49324450326, 49324713711; NU1004). #191's fix is PR #192, merged. The owner asked on 2026-12-17 to fix the security-audit follow-up "Decide on #193", starting with the SQLite licence review.
+- **Changed:**
+  - Microsoft.Data.Sqlite 10.0.11 → 11.0.1, which brings SQLitePCLRaw 2.1.12 → 3.0.5 and the `SQLite` 3.53.4 package (SourceGear's native e_sqlite3 builds); Microsoft.Extensions.DependencyInjection 10.0.0 → 11.0.1. Lock files taken from CI's regenerated output (runs 49324450326, 50011303082).
+  - `tools/release/license-review.json`: reviewed entry for `SQLite`. Its nuget.org licence page says "SQLite is Public Domain" and links https://sqlite.org/copyright.html, which dedicates SQLite to the public domain for any use with no conditions. It is not SourceGear's paid encryption edition (SQLite.Encrypted).
+  - `tools/release/release-inventory.ps1` and `docs/RELEASE.md`: `blessing`, the SPDX id for SQLite's public-domain dedication, added to the licence allow-list.
+- **Evidence:** release check failed on the missing licence before the review (run 50006267725); after it, all jobs passed (run 50011611340): tests 1000 + 265 + 392 passed, self-check exit code 0, inventory "SQLite 3.53.4 -> blessing (reviewed…)".
+- **Owner decision still needed:** merging moves the database library and its SQLite engine to a new major version during stabilization, and adds `blessing` to the licence allow-list.
+- **Not verified:** upgrading over an existing ObsidianMM database on the owner's PC.
+
 ## Code audit, 2026-12-14
 
 - **Why:** the owner chose "Audit the codebase again" on 2026-12-14. Static review only; no code ran against a real game or real saves.

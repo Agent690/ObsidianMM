@@ -20,7 +20,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 # Licenses that may be shipped inside a GPL-3.0-or-later program.
-$allowed = @('MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'Zlib', 'ISC', '0BSD', 'Unlicense', 'GPL-3.0-or-later')
+# 'blessing' is the SPDX id for SQLite's public-domain dedication (https://sqlite.org/copyright.html).
+$allowed = @('MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'Zlib', 'ISC', '0BSD', 'Unlicense', 'blessing', 'GPL-3.0-or-later')
 
 $depsFile = Join-Path $PublishDirectory 'ObsidianMM.deps.json'
 if (-not (Test-Path $depsFile)) { throw "ObsidianMM.deps.json not found in $PublishDirectory." }
@@ -155,7 +156,7 @@ $lines = @(
     '',
     "ObsidianMM $Version (commit $Commit) is licensed under GPL-3.0-or-later (see LICENSE). It ships the components below,",
     'each under its own license. This list is generated from the published ObsidianMM.deps.json by tools/release/release-inventory.ps1.',
-    'SQLite itself is in the public domain; SQLitePCLRaw packages it. The .NET runtime and Windows Desktop runtime are MIT-licensed.',
+    'SQLite itself is in the public domain; SQLitePCLRaw and the SQLite package (SourceGear) package it. The .NET runtime and Windows Desktop runtime are MIT-licensed.',
     '',
     '| Component | Version | License | Source of the license | Project |',
     '|---|---|---|---|---|'

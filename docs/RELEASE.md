@@ -72,7 +72,7 @@ Each step runs on a fresh Windows runner, on every push and pull request:
 2. **Vulnerability scan:** `dotnet list package --vulnerable --include-transitive` checks every project. A High or Critical finding fails the build.
 3. **Package:** `tools/release/package-release.ps1` does a locked restore and a self-contained win-x64 publish, then builds the zip, the checksums, the file manifest and the notices.
 4. **SBOM and licence review:** `tools/release/release-inventory.ps1` reads the published `ObsidianMM.deps.json`, which lists exactly what ships, and each package's licence from its `.nuspec`.
-   - Anything without a licence, or not on the allow-list (MIT, Apache-2.0, BSD, Zlib, ISC, 0BSD, Unlicense), stops the build unless it has a reviewed entry in `tools/release/license-review.json`.
+   - Anything without a licence, or not on the allow-list (MIT, Apache-2.0, BSD, Zlib, ISC, 0BSD, Unlicense, and `blessing` for SQLite's public-domain dedication), stops the build unless it has a reviewed entry in `tools/release/license-review.json`.
 5. **Clean install test:** `tools/release/test-clean-install.ps1` runs on the unpacked zip:
    - checksums, self-contained files, self-check and two `--measure` runs;
    - two real starts on a clean profile, which must stay responsive, create no `nxm` handler and exit cleanly;

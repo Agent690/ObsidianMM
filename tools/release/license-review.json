@@ -1,2 +1,6 @@
 {
+  "SQLite": {
+    "license": "blessing",
+    "note": "SQLite 3.53.4 NuGet package by SourceGear (owner 'SQLite'), reviewed 2026-12-17. Native e_sqlite3 builds of plain SQLite, no encryption extension. Its licence page says 'SQLite is Public Domain' and links https://sqlite.org/copyright.html, which dedicates SQLite to the public domain for any use, commercial or not, with no conditions. SPDX: blessing."
+  }
 }
