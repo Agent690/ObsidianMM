@@ -1,5 +1,16 @@
 # Handover
 
+## Glass tooltips and sliders
+
+- **Branch:** `design/glass-tooltip-slider` from `4e485eb`. [PR #195](https://github.com/Agent690/ObsidianMM/pull/195).
+- **Why:** the owner asked on 2026-12-17 to "first complete UI UX design". Comparing the Glass kit's 24 component references (`05_Component_References/All_24_Components.png`) with `Themes/Controls.xaml` found two components the app uses that still drew the Windows defaults: tooltips (kit #21; used in six views and `MainWindow.xaml`) and sliders (kit #05; the two in `SettingsView.xaml`).
+- **Changed (`Themes/Controls.xaml`):**
+  - `ToolTip`: elevated surface, theme text and border, 14 px text, wraps at 360 px, rounded corners.
+  - `Slider`: thin rail filled with `PrimaryActionBrush` up to the value, `ElevatedBrush` after it, round thumb; hover and drag outline the slider, keyboard focus uses `FocusBrush`, disabled fades to 0.6. `PART_Track` keeps arrow keys, Page Up/Down and rail clicks working.
+- **Evidence:** before-run [50017938555](https://github.com/Agent690/ObsidianMM/actions/runs/50017938555) failed both new tests; after-run [50020861798](https://github.com/Agent690/ObsidianMM/actions/runs/50020861798) passed everything, self-check exit code 0.
+- **Not verified:** the look on the owner's screen; the CI screenshots could not be downloaded from this workspace.
+- **Next:** check the remaining kit components the app uses (search field, toasts, loading states) against the references.
+
 ## .NET 11 libraries and SQLite licence review (PR #193)
 
 - **Branch:** `deps/dotnet-runtime-11`, from Dependabot's #190. [PR #193](https://github.com/Agent690/ObsidianMM/pull/193).

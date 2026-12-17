@@ -1,5 +1,13 @@
 # Test matrix
 
+## Glass tooltips and sliders
+
+| Test | Project | Before-run 50017938555 | After-run 50020861798 |
+|---|---|---|---|
+| `GlassComponentsXamlTests.Tooltips_follow_the_theme` | Integration | Failed | Passed |
+| `GlassComponentsXamlTests.Sliders_follow_the_theme_and_show_their_states` | Integration | Failed | Passed |
+| `ReadabilityTests.Faded_content_stays_readable` (Controls.xaml) | Integration | Passed | Passed (failed once at 0.5 in run 50019539411; disabled slider now 0.6) |
+
 ## BUG-047 Watched-folder archives dated in the future
 
 | Test | Project | Before-run 49285989937 | After-run 49287252463 |
