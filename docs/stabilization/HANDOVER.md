@@ -17,6 +17,12 @@
 - **Noted, not a defect:** the app does not mark `DispatcherUnhandledException` as handled (`App.xaml.cs:172`), so an exception a command fails to catch closes the window after logging. Every command reviewed catches its expected errors.
 - **Not verified:** any of this on the owner's PC.
 
+## Old branches
+
+- **Why:** the owner approved deleting the 12 old branches on 2026-12-17.
+- **Checked first:** eight had no changes missing from main (`git cherry`); three had one commit each that GitHub keeps through their closed PRs (#77, #117, #120: the branch tip equals `refs/pull/<n>/head`); `stabilization/s04-nexus-reliability` had a note pushed after PR #49 merged (b8b8031) that main lacked. That note is now in `TEST_MATRIX.md` (S04 section), checked against run 46688008436: the run is "cancelled", its "Windows build and test" job "failure", the release job "cancelled".
+- **Not done by Claude:** this workspace's GitHub access refuses branch deletion (HTTP 403 on the API and on `git push --delete`). The owner deletes them on GitHub's Branches page.
+
 ## Bug tracker: CQA-01 follow-up status
 
 - **Branch:** `docs/cqa01-tracker-status` from `38fe55d`. Docs only.
