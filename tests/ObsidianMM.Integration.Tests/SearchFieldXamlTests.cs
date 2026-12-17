@@ -41,7 +41,7 @@ public class SearchFieldXamlTests
     [Fact]
     public void My_mods_uses_the_search_box_with_ctrl_f()
     {
-        var box = Assert.Single(Load("Views", "MyModsView.xaml").Descendants().Where(e => e.Name.LocalName == "SearchBox"));
+        var box = Assert.Single(Load("Views", "MyModsView.xaml").Descendants(), e => e.Name.LocalName == "SearchBox");
 
         Assert.Equal("Search installed mods…", (string?)box.Attribute("Placeholder"));
         Assert.Equal("Ctrl+F", (string?)box.Attribute("Shortcut"));
