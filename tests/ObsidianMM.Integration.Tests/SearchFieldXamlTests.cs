@@ -48,6 +48,34 @@ public class SearchFieldXamlTests
         Assert.Equal("{Binding SearchText, UpdateSourceTrigger=PropertyChanged}", (string?)box.Attribute("Text"));
     }
 
+    [Fact]
+    public void Every_static_resource_in_the_control_library_is_defined_above_its_use()
+    {
+        // WPF resolves StaticResource while loading, top to bottom: a key defined further down fails at runtime, which
+        // XAML-reading tests do not see. The packaged app's measurement run caught one (run 50027678128).
+        var path = Path.Combine(FindRepositoryRoot(), "src", "ObsidianMM.Desktop", "Themes", "Controls.xaml");
+        var lines = File.ReadAllLines(path);
+        var defined = new HashSet<string>(StringComparer.Ordinal);
+        var problems = new List<string>();
+        for (var i = 0; i < lines.Length; i++)
+        {
+            foreach (System.Text.RegularExpressions.Match use in System.Text.RegularExpressions.Regex.Matches(lines[i], @"\{StaticResource ([A-Za-z0-9_]+)\}"))
+            {
+                if (!defined.Contains(use.Groups[1].Value) && Array.FindIndex(lines, l => l.Contains($"x:Key=\"{use.Groups[1].Value}\"", StringComparison.Ordinal)) > i)
+                {
+                    problems.Add($"line {i + 1}: {use.Groups[1].Value} is defined below its use");
+                }
+            }
+
+            foreach (System.Text.RegularExpressions.Match key in System.Text.RegularExpressions.Regex.Matches(lines[i], @"x:Key=""([A-Za-z0-9_]+)"""))
+            {
+                defined.Add(key.Groups[1].Value);
+            }
+        }
+
+        Assert.Empty(problems);
+    }
+
     private static string FindRepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
