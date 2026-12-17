@@ -4,6 +4,10 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+## 0.1.0-alpha.1 · release candidate, not yet published
+
+First alpha candidate: the stabilization work so far, the Glass + Violet redesign and the December 2026 audits. The S09–S11 release gates are still open (see the [release checklist](docs/stabilization/RELEASE_CHECKLIST.md)). The date and release link are added when the owner publishes it.
+
 ### Added
 - The result of an action on Profiles, Nexus, Downloads, Backups, Games and Settings shows in a small panel with an info icon.
 - My Mods search shows what it searches, has a clear button, clears with Esc, and Ctrl+F jumps to it.

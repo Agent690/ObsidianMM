@@ -37,6 +37,6 @@ Record a run ID, pull request, or evidence file before checking an item. The [re
 - [ ] No open Critical or High item in BUG_TRACKER.md
 - [ ] Nexus Mods: app registered, **or** Nexus features released as personal-key / testing only, and stated in the release notes
 - [ ] Production signatures verified for the stable candidate. The owner chose to keep the current unsigned draft private.
-- [ ] Version set in `Directory.Build.props`; CHANGELOG "Unreleased" moved under it
+- [ ] Version set in `Directory.Build.props`; CHANGELOG "Unreleased" moved under it. Prepared as `0.1.0-alpha.1` in PR #199 (owner chose this version on 2026-12-17); tick when merged.
 - [ ] Owner approval recorded in the release PR
 - [ ] The GitHub release is created by the owner (draft first). The assistant never publishes.

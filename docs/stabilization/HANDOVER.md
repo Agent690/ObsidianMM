@@ -1,5 +1,13 @@
 # Handover
 
+## Release candidate 0.1.0-alpha.1
+
+- **Branch:** `release/0.1.0-alpha.1` from `38fe55d`. [PR #199](https://github.com/Agent690/ObsidianMM/pull/199).
+- **Why:** the owner chose "Release candidate 0.1.0-alpha.1" on 2026-12-17 (RELEASE.md step 5).
+- **Changed:** `InformationalVersion` in `Directory.Build.props` from `0.1.0-prealpha` to `0.1.0-alpha.1` (`Version` stays `0.1.0`); the CHANGELOG "Unreleased" entries moved under `0.1.0-alpha.1 · release candidate, not yet published`, with an empty "Unreleased" above for later changes; the release checklist's version item points at this PR.
+- **What it changes for builds:** the next draft release is named `v0.1.0-alpha.1-build.<run>` and its files carry the new version. Nothing is published or signed.
+- **Still open before a release:** S09 `--measure` on the owner's PC, S10 real-world tests, S11 independent sign-off, the Nexus decision, signing, the owner's approval in the release PR, and the owner publishing it.
+
 ## Code audit, second pass, 2026-12-17
 
 - **Why:** the owner chose "Second audit pass" on 2026-12-17, to run while they test build 19. It covers areas the [first pass](#code-audit-2026-12-14) did not. Static review only.
