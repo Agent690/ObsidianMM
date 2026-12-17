@@ -1,5 +1,18 @@
 # Handover
 
+## Glass notice panel
+
+- **Branch:** `design/glass-notice` from `15cb065`. [PR #197](https://github.com/Agent690/ObsidianMM/pull/197).
+- **Why:** last part of the owner's "first complete UI UX design" (2026-12-17). Kit #22 (notification) is a panel with an info icon; six pages showed the result of an action as a plain bold line.
+- **Changed:**
+  - New `Controls/Notice.cs` and implicit `ctl:Notice` style: info icon, elevated surface, wrapping text read out politely, collapses when the text is empty or null.
+  - Used for `StatusText` on Profiles, Nexus, Downloads and Backups (their `HasStatus` was `StatusText.Length > 0`, so hiding on empty text is the same rule) and for `StatusMessage` on Games and Settings.
+  - No dismiss button: the kit shows one, but the view models clear these messages themselves, and a dismiss would need new view-model state.
+- **Compared, no change needed:** loading states. The striped indeterminate progress bar (`Controls.xaml`, `ProgressBar` style) already matches kit #15 and #24, and long tasks show in the Task Center (kit #23).
+- **Evidence:** before-run [50033793473](https://github.com/Agent690/ObsidianMM/actions/runs/50033793473) failed the 7 new cases; after-run [50035195967](https://github.com/Agent690/ObsidianMM/actions/runs/50035195967) passed every job, self-check exit code 0.
+- **Not verified:** the look on the owner's screen.
+- **Glass kit components, final state:** styled and in use: 01–07, 11–13 (as tables), 15, 16, 19–23 (Task Center), 24 (progress). Not built on purpose (no screen needs them, or they would show figures ObsidianMM does not measure): 08 tabs, 09 breadcrumbs, 10 pagination, 14 list view, 17 charts, 18 dependency graphs.
+
 ## Glass search field
 
 - **Branch:** `design/glass-search-field` from `acd2729`. [PR #196](https://github.com/Agent690/ObsidianMM/pull/196).
