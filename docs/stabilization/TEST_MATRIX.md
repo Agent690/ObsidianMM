@@ -1,5 +1,13 @@
 # Test matrix
 
+## Glass notice panel
+
+| Test | Project | Before-run 50033793473 | After-run 50035195967 |
+|---|---|---|---|
+| `NoticeXamlTests.A_notice_has_an_icon_polite_wrapping_text_and_hides_when_empty` | Integration | Failed | Passed |
+| `NoticeXamlTests.Action_results_use_the_notice` (Profiles, Nexus, Downloads, Backups, Games, Settings) | Integration | Failed (6) | Passed |
+| `SearchFieldXamlTests.Every_static_resource_in_the_control_library_is_defined_above_its_use` | Integration | Passed | Passed |
+
 ## Glass search field
 
 | Test | Project | Before-run | After-run 50030558394 |

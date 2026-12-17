@@ -6,8 +6,7 @@
   <DataTemplate DataType="{x:Type vm:ProfilesViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <StackPanel MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
-        <TextBlock Text="{Binding StatusText}" Margin="0,0,0,12" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
-                   AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+        <ctl:Notice Text="{Binding StatusText}" />
 
         <Border Style="{StaticResource GlassPanel}" Margin="0,0,0,12" BorderBrush="{DynamicResource WarningBrush}"
                 Visibility="{Binding InTestProfile, Converter={StaticResource BoolToVisibility}}">
