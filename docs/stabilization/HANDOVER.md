@@ -1,5 +1,12 @@
 # Handover
 
+## Bug tracker: CQA-01 follow-up status
+
+- **Branch:** `docs/cqa01-tracker-status` from `38fe55d`. Docs only.
+- **Why:** found in the 2026-12-17 check of incomplete work. The "CQA-01 independent review follow-ups" table in `BUG_TRACKER.md` had the column "Repair and evidence still needed", which read as nine open findings (three High). `git blame` shows the table was added by fd7320c, the commit that made those repairs, and `NEXT_PHASE_ROADMAP.md:18` records them verified on Windows (main run 46868214049).
+- **Changed:** a status line above the table (all nine repaired in fd7320c, the Windows evidence, a link to `TEST_MATRIX.md`), and the column renamed "Repair (fd7320c)". No findings or repairs were reworded.
+- **Not verified:** S10's real-world installer upgrade on an ordinary PC; it stays open in the release checklist.
+
 ## Glass notice panel
 
 - **Branch:** `design/glass-notice` from `15cb065`. [PR #197](https://github.com/Agent690/ObsidianMM/pull/197).
