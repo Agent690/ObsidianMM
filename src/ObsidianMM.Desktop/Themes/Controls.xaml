@@ -435,56 +435,6 @@
     </Setter>
   </Style>
 
-  <!-- Original Glass kit #06: search field with an icon, a placeholder and its shortcut while empty, and a clear button
-       once there is text. Same frame and states as InputTextBox. -->
-  <Style TargetType="ctl:SearchBox" BasedOn="{StaticResource InputTextBox}">
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="ctl:SearchBox">
-          <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" SnapsToDevicePixels="True">
-            <DockPanel Margin="10,0,4,0">
-              <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14"
-                         VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextMutedBrush}" Focusable="False" />
-              <TextBlock x:Name="ShortcutHint" DockPanel.Dock="Right" Text="{TemplateBinding Shortcut}" Style="{StaticResource CaptionText}"
-                         VerticalAlignment="Center" Margin="8,0,6,0" Focusable="False" Visibility="Collapsed" />
-              <Button x:Name="ClearButton" DockPanel.Dock="Right" Command="{x:Static ctl:SearchBox.ClearCommand}"
-                      Style="{StaticResource IconButton}" ToolTip="Clear search" AutomationProperties.Name="Clear search" IsTabStop="False">
-                <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="14" />
-              </Button>
-              <Grid>
-                <TextBlock x:Name="PlaceholderText" Text="{TemplateBinding Placeholder}" Style="{StaticResource BodyText}"
-                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="2,0,0,0"
-                           IsHitTestVisible="False" Focusable="False" Visibility="Collapsed" />
-                <ScrollViewer x:Name="PART_ContentHost" Margin="0,6" Focusable="False" VerticalAlignment="Center"
-                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
-              </Grid>
-            </DockPanel>
-          </Border>
-          <ControlTemplate.Triggers>
-            <!-- Empty: what it searches and its shortcut, no clear button. With text: only the clear button. -->
-            <Trigger Property="Text" Value="">
-              <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible" />
-              <Setter TargetName="ShortcutHint" Property="Visibility" Value="Visible" />
-              <Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed" />
-            </Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
-              <Setter TargetName="Root" Property="BorderThickness" Value="2" />
-              <Setter TargetName="ShortcutHint" Property="Visibility" Value="Collapsed" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="Root" Property="Opacity" Value="0.6" />
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
   <Style x:Key="InputPasswordBox" TargetType="PasswordBox">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="CaretBrush" Value="{DynamicResource FocusBrush}" />
@@ -752,6 +702,56 @@
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Root" Property="Opacity" Value="0.6" />
               <Setter Property="Cursor" Value="Arrow" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Original Glass kit #06: search field with an icon, a placeholder and its shortcut while empty, and a clear button
+       once there is text. Same frame and states as InputTextBox. -->
+  <Style TargetType="ctl:SearchBox" BasedOn="{StaticResource InputTextBox}">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ctl:SearchBox">
+          <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" SnapsToDevicePixels="True">
+            <DockPanel Margin="10,0,4,0">
+              <TextBlock DockPanel.Dock="Left" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                         VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource TextMutedBrush}" Focusable="False" />
+              <TextBlock x:Name="ShortcutHint" DockPanel.Dock="Right" Text="{TemplateBinding Shortcut}" Style="{StaticResource CaptionText}"
+                         VerticalAlignment="Center" Margin="8,0,6,0" Focusable="False" Visibility="Collapsed" />
+              <Button x:Name="ClearButton" DockPanel.Dock="Right" Command="{x:Static ctl:SearchBox.ClearCommand}"
+                      Style="{StaticResource IconButton}" ToolTip="Clear search" AutomationProperties.Name="Clear search" IsTabStop="False">
+                <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="14" />
+              </Button>
+              <Grid>
+                <TextBlock x:Name="PlaceholderText" Text="{TemplateBinding Placeholder}" Style="{StaticResource BodyText}"
+                           Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="2,0,0,0"
+                           IsHitTestVisible="False" Focusable="False" Visibility="Collapsed" />
+                <ScrollViewer x:Name="PART_ContentHost" Margin="0,6" Focusable="False" VerticalAlignment="Center"
+                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+              </Grid>
+            </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <!-- Empty: what it searches and its shortcut, no clear button. With text: only the clear button. -->
+            <Trigger Property="Text" Value="">
+              <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible" />
+              <Setter TargetName="ShortcutHint" Property="Visibility" Value="Visible" />
+              <Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+              <Setter TargetName="Root" Property="BorderThickness" Value="2" />
+              <Setter TargetName="ShortcutHint" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Root" Property="Opacity" Value="0.6" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
