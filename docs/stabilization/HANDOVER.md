@@ -1,5 +1,13 @@
 # Handover
 
+## S10 lifecycle smoke test on the owner's PC (2026-12-19)
+
+With the owner's approval ("You do them on my PC", game closed), Claude used the owner's screen on installed build 19:
+
+- Recorded "It works in game" for all five Wukong mods; every row shows "OK".
+- On BNW No-Intro Fix 0.1: Check files, Disable, Enable, Uninstall and Undo uninstall all completed, each after reading its plan. The last Check files reported "Checked 863 file(s): all are exactly as installed". The mod ends installed and enabled.
+- Three UI findings, not yet fixed (TEST_MATRIX S10, "Wukong mod lifecycle on the owner's PC"): the Undo uninstall summary says "No game files change" although it adds a file; Undo puts the mod last in load order and drops its confirmation; My Mods sometimes stops scrolling short of the status line. Each needs a failing test first.
+
 ## S09 on the owner's PC
 
 - **Branch:** `docs/s09-reference-pc` from `598ae5b`. Docs only.
