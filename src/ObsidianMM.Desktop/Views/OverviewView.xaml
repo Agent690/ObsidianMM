@@ -5,12 +5,29 @@
   <DataTemplate DataType="{x:Type vm:OverviewViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <Grid MaxWidth="1100" HorizontalAlignment="Left" Margin="0,0,12,0">
+        <!-- BUG-051: two equal columns when the page is at least 1040 wide; below that, one column with "Needs you" under the
+             game and its summary, so the tile values and the "Why" text are not squeezed. -->
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="3*" />
-          <ColumnDefinition Width="2*" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <StackPanel Margin="0,0,12,0" Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+        <StackPanel Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel.Style>
+            <Style TargetType="StackPanel">
+              <Setter Property="Margin" Value="0,0,12,0" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthBelow}, ConverterParameter=1040}" Value="True">
+                  <Setter Property="Grid.ColumnSpan" Value="2" />
+                  <Setter Property="Margin" Value="0" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </StackPanel.Style>
           <!-- Active game: Original Glass header (cover tile, name, status strip, action bar) with the Violet Unified rules:
                one primary action, no invented figures, and no game art (the cover shows the initials). -->
           <Border Style="{StaticResource GlassPanel}" AutomationProperties.Name="Active game">
@@ -116,6 +133,11 @@
               <Setter Property="Grid.Column" Value="1" />
               <Style.Triggers>
                 <DataTrigger Binding="{Binding HasGame}" Value="False">
+                  <Setter Property="Grid.Column" Value="0" />
+                  <Setter Property="Grid.ColumnSpan" Value="2" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthBelow}, ConverterParameter=1040}" Value="True">
+                  <Setter Property="Grid.Row" Value="1" />
                   <Setter Property="Grid.Column" Value="0" />
                   <Setter Property="Grid.ColumnSpan" Value="2" />
                 </DataTrigger>
