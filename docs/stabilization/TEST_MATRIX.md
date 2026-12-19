@@ -1,5 +1,18 @@
 # Test matrix
 
+## BUG-051 Overview squeezed on 1000-1460 wide windows
+
+| Test | Project | Before-run 50474317147 | Before-run 50475897350 | After-run 50476478650 |
+|---|---|---|---|---|
+| `WidthBelowConverterTests.A_width_is_narrow_only_below_the_threshold` (850, 1039.5) | Desktop | Failed | Passed | Passed |
+| `WidthBelowConverterTests` (1040, 1400, not measured) | Desktop | Passed | Passed | Passed |
+| `OverviewXamlTests.Below_1040_wide_the_page_is_one_column_with_needs_you_under_the_game` | Integration | Failed | Passed | Passed |
+| `OverviewXamlTests.Wide_enough_for_two_columns_needs_you_gets_half_the_page` | Integration | Failed | Passed | Passed |
+| `OverviewXamlTests.In_one_column_needs_you_comes_before_the_summary_tiles` | Integration | (not yet written) | Failed | Passed |
+| `OverviewXamlTests` (existing) | Integration | Passed | Passed | Passed |
+
+Run 50475063932 (first fix) passed, but its screenshots put Needs you under the tiles, below the fold at 1000x700; the third test was written for that. Screenshots were rebuilt from the base64 lines in the CI log and checked by eye: `overview-1-game.png`, `cyan-overview-1000x700-narrow.png`, `overview-no-game.png`.
+
 ## BUG-049 Undo uninstall loses load-order position and the "works" mark
 
 | Test | Project | Before-run 50470148384 | After-run 50471616020 |

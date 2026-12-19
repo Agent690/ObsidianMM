@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- On windows narrower than about 1500, the Overview shows one column: the game, then what needs you, then the summary, so nothing is squeezed into narrow columns.
 - Undoing an uninstall puts the mod back in its place in the load order and keeps its "works in game" mark.
 - Undoing an uninstall now says how many game files it puts back, instead of "No game files change".
 

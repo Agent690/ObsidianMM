@@ -1,5 +1,10 @@
 # Handover
 
+## BUG-051 fixed (2026-12-19)
+
+- PR #203: the Overview switches to one column below a page width of 1040 (`WidthBelowConverter`, bound to the page ScrollViewer's `ViewportWidth`), in the order game, Needs you, summary. Wider pages keep two equal columns.
+- Before-runs 50474317147 and 50475897350 failed on the new tests; after-run 50476478650 passed (1018/265/402, self-check 0). CI screenshots checked by eye; the two-column layout is not in any screenshot (not verified visually).
+
 ## BUG-049 fixed (2026-12-19)
 
 - PR #202: Undo uninstall puts the mod back in its load-order place and keeps its compatibility notes, including the owner's "works in game". Before-run 50470148384 failed on the two new tests; after-run 50471616020 passed (1015/265/397, self-check 0).
