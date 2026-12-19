@@ -56,6 +56,14 @@ public interface IModRepository
     /// Returns what is needed to register it again.
     /// </summary>
     UninstalledSnapshot RemoveInstalled(long installationId, long modVersionId);
+
+    /// <summary>
+    /// BUG-049: after undo registered an uninstalled version again, puts back its load-order place and compatibility notes
+    /// from <paramref name="snapshot"/>. Does nothing for what the snapshot doesn't have.
+    /// </summary>
+    void RestoreDetails(long installationId, long modVersionId, UninstalledSnapshot snapshot)
+    {
+    }
 }
 
 /// <summary>Install mode, security profile and Smart Auto rules.</summary>

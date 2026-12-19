@@ -1,5 +1,11 @@
 # Handover
 
+## BUG-049 fixed (2026-12-19)
+
+- PR #202: Undo uninstall puts the mod back in its load-order place and keeps its compatibility notes, including the owner's "works in game". Before-run 50470148384 failed on the two new tests; after-run 50471616020 passed (1015/265/397, self-check 0).
+- The details travel in the uninstall snapshot (JSON in `LifecycleHistory`), so no migration. Entries from before restore as they did (guard test).
+- BUG-050 stays open until it can be reproduced.
+
 ## BUG-048 to BUG-050: findings from the owner-PC smoke test (2026-12-19)
 
 - BUG-048 fixed in PR #201 (before-run 50466185775 failed on the new test; after-run 50466904946 passed, 1012/265/397, self-check 0): the Undo uninstall summary counts the files it puts back.

@@ -6,6 +6,7 @@ using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
@@ -736,6 +737,64 @@ public sealed class LifecycleTests : DeploymentFixture
         Assert.Equal("Cool", mod.Name);
         Assert.Equal("cool", Read("Cool_P.pak"));
         Assert.Equal(1, OwnerRows());
+    }
+
+    // BUG-049: seen on the owner's PC. Undoing an uninstall put the mod last in the load order and dropped the owner's
+    // "works in game" record, because the restored mod is a new registration.
+
+    [Fact]
+    public async Task Undo_uninstall_puts_the_mod_back_in_its_place_in_the_load_order()
+    {
+        await Install("A.zip", ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("B_P.pak", "b"));
+        await Install("C.zip", ("C_P.pak", "c"));
+        await Run(LifecycleAction.Uninstall, b);
+
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        var result = await Lifecycle().ApplyAsync(undo, CancellationToken.None);
+
+        Assert.True(result.AllSucceeded, string.Join(" ", result.Outcomes.Select(o => o.Message)));
+        Assert.Equal(new[] { "A", "B", "C" }, _mods.ListInstalled(Installation.Id).Select(m => m.Name));
+    }
+
+    [Fact]
+    public async Task Undo_uninstall_keeps_the_owners_works_in_game_record()
+    {
+        var updates = new SqliteUpdateStore(Database);
+        var id = await Install("Cool.zip", ("Cool_P.pak", "cool"));
+        updates.Record(id, Installation.Id, "21393610", CompatibilityState.Tested, "owner");
+        var before = Assert.Single(updates.ListLatest(Installation.Id));
+        await Run(LifecycleAction.Uninstall, id);
+
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        await Lifecycle().ApplyAsync(undo, CancellationToken.None);
+
+        var restored = Assert.Single(_mods.ListInstalled(Installation.Id));
+        var record = Assert.Single(updates.ListLatest(Installation.Id));
+        Assert.Equal(before with { ModVersionId = restored.ModVersionId }, record);
+    }
+
+    [Fact]
+    public async Task Undo_uninstall_from_an_older_build_without_these_details_still_puts_the_mod_back()
+    {
+        await Install("A.zip", ("A_P.pak", "a"));
+        var b = await Install("B.zip", ("B_P.pak", "b"));
+        await Install("C.zip", ("C_P.pak", "c"));
+        await Run(LifecycleAction.Uninstall, b);
+        using (var connection = Database.Open())
+        using (var command = connection.CreateCommand())
+        {
+            // An entry written before BUG-049 has neither field.
+            command.CommandText = "UPDATE LifecycleHistory SET payload = json_remove(payload, '$.snapshots[0].sortOrder', '$.snapshots[0].evidence');";
+            command.ExecuteNonQuery();
+        }
+
+        var undo = await Lifecycle().PlanUndoAsync(Game(), CancellationToken.None);
+        var result = await Lifecycle().ApplyAsync(undo, CancellationToken.None);
+
+        Assert.True(result.AllSucceeded, string.Join(" ", result.Outcomes.Select(o => o.Message)));
+        Assert.Equal(new[] { "A", "C", "B" }, _mods.ListInstalled(Installation.Id).Select(m => m.Name));
+        Assert.Equal("b", Read("B_P.pak"));
     }
 
     [Fact]

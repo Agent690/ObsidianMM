@@ -1,5 +1,16 @@
 # Test matrix
 
+## BUG-049 Undo uninstall loses load-order position and the "works" mark
+
+| Test | Project | Before-run 50470148384 | After-run 50471616020 |
+|---|---|---|---|
+| `LifecycleTests.Undo_uninstall_puts_the_mod_back_in_its_place_in_the_load_order` | Integration | Failed | Passed |
+| `LifecycleTests.Undo_uninstall_keeps_the_owners_works_in_game_record` | Integration | Failed | Passed |
+| `LifecycleTests.Undo_uninstall_from_an_older_build_without_these_details_still_puts_the_mod_back` (guard) | Integration | Passed | Passed |
+| `LifecycleTests` (existing, including `Undo_uninstall_registers_and_deploys_the_mod_again_from_the_library`) | Integration | Passed | Passed |
+
+Run 50470826078 (the fix before formatting) stopped at `dotnet format` (`SqliteModRepository.cs:286`); the tests did not run there.
+
 ## BUG-048 Undo uninstall summary said no game files change
 
 | Test | Project | Before-run 50466185775 | After-run 50466904946 |
