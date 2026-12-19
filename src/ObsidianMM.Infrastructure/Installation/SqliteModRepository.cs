@@ -283,7 +283,10 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
             }
 
             snapshot = new UninstalledSnapshot(reader.GetString(0), new StoredArchive(reader.GetString(1), reader.GetInt64(2), reader.GetString(3)),
-                reader.GetString(4), [], reader.GetInt64(5) == 1) { SortOrder = reader.IsDBNull(6) ? null : reader.GetInt64(6) };
+                reader.GetString(4), [], reader.GetInt64(5) == 1)
+            {
+                SortOrder = reader.IsDBNull(6) ? null : reader.GetInt64(6),
+            };
         }
 
         var files = new List<ModFileRecord>();
