@@ -10,7 +10,7 @@
 
 | ID | Sev. | Finding | Status |
 |---|---|---|---|
-| BUG-049 | Low | On the owner's PC (build 19, 2026-12-19), undoing the uninstall of BNW No-Intro Fix put it last in the load order and showed it as "Not confirmed". `ModLifecycleService.RestoreUninstalledAsync` (`ModLifecycleService.cs:468-473`) registers a new mod version, which takes the next sort order (`SqliteModRepository.cs:93`). The uninstall snapshot (`SqliteModRepository.RemoveInstalled`) does not record the sort order or the owner's compatibility record. | Open. |
+| BUG-049 | Low | On the owner's PC (build 19, 2026-12-19), undoing the uninstall of BNW No-Intro Fix put it last in the load order and showed it as "Not confirmed". `ModLifecycleService.RestoreUninstalledAsync` (`ModLifecycleService.cs:468-473`) registers a new mod version, which takes the next sort order (`SqliteModRepository.cs:93`). The uninstall snapshot (`SqliteModRepository.RemoveInstalled`) did not record the sort order or the owner's compatibility record. | Fixed in PR #202: the snapshot keeps the active profile's sort order and the installation's compatibility notes, and undo writes them back (`SqliteModRepository.RestoreDetails`). Undo entries saved before have neither and restore as before. See the [test matrix](TEST_MATRIX.md#bug-049-undo-uninstall-loses-load-order-position-and-the-works-mark). |
 
 ## BUG-048 Undo uninstall summary said no game files change
 

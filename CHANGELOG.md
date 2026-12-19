@@ -5,6 +5,7 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 ## Unreleased
 
 ### Fixed
+- Undoing an uninstall puts the mod back in its place in the load order and keeps its "works in game" mark.
 - Undoing an uninstall now says how many game files it puts back, instead of "No game files change".
 
 ## 0.1.0-alpha.1 · release candidate, not yet published
