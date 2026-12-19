@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-051 Overview squeezed on 1000-1460 wide windows
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-051 | Low | Seen on the owner's PC (build 19, maximized, about 1456 wide) and in CI screenshots `overview-1-game.png` (1280x900) and `cyan-overview-1000x700-narrow.png` from run 50472327078: the Overview's two columns (3:2, `OverviewView.xaml`) left about 110 px for the tile value, so "Not checked" wrapped, and the "Needs you" Why text ran one or two words per line. | Fixed in PR #203: below a page width of 1040 the Overview is one column (game, Needs you, then the summary tiles); at 1040 and wider it keeps two equal columns. CI screenshots from run 50476478650 show both values on one line and Needs you under the game. The two-column layout is not in any CI screenshot, so it was not checked visually. See the [test matrix](TEST_MATRIX.md#bug-051-overview-squeezed-on-1000-1460-wide-windows). |
+
 ## BUG-050 My Mods status line not seen after Check files
 
 | ID | Sev. | Finding | Status |

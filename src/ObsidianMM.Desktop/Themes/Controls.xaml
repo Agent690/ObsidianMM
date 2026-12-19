@@ -7,6 +7,7 @@
 
   <conv:BooleanToVisibilityConverter x:Key="BoolToVisibility" />
   <conv:BooleanToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True" />
+  <conv:WidthBelowConverter x:Key="WidthBelow" />
 
   <CornerRadius x:Key="PanelCornerRadius">16</CornerRadius>
   <FontFamily x:Key="BodyFont">Segoe UI</FontFamily>
