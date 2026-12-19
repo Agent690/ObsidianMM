@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-048 Undo uninstall summary said no game files change
+
+| Test | Project | Before-run 50466185775 | After-run 50466904946 |
+|---|---|---|---|
+| `SafetyConfirmationTests.Undoing_the_uninstall_of_an_enabled_mod_counts_the_files_it_puts_back` | Desktop | Failed | Passed |
+| `SafetyConfirmationTests.Undoing_the_uninstall_of_a_disabled_mod_changes_no_game_files` (guard) | Desktop | Passed | Passed |
+| `SafetyConfirmationTests` (existing) | Desktop | Passed | Passed |
+
 ## Glass notice panel
 
 | Test | Project | Before-run 50033793473 | After-run 50035195967 |
