@@ -1,5 +1,14 @@
 # Handover
 
+## S09 on the owner's PC
+
+- **Branch:** `docs/s09-reference-pc` from `598ae5b`. Docs only.
+- **Why:** the owner asked on 2026-12-19 to check whether the application works, and chose "Safe run only".
+- **What ran:** a script Claude wrote to `C:\Users\archa\Downloads\obsidianmm-safe-check.bat`, started from File Explorer, ran the installed build 19 twice with `--measure` (temporary profile, synthetic records). Results: [TEST_MATRIX.md, "Owner's reference PC, build 19"](TEST_MATRIX.md#owners-reference-pc-build-19-2026-12-19). All S09 targets met.
+- **Also:** re-adds the S04 note and the old-branches record from commit e70fc82, which GitHub never attached to PR #198 before it merged.
+- **Left on the owner's PC:** `obsidianmm-safe-check.bat`, `obsidianmm-check.txt` and the two `obsidianmm-measure-*.json` files in Downloads (the session cannot delete files there).
+- **Not verified:** the source of the folder dialog during run 1; the U13 display-scale walk-through.
+
 ## Release candidate 0.1.0-alpha.1
 
 - **Branch:** `release/0.1.0-alpha.1` from `38fe55d`. [PR #199](https://github.com/Agent690/ObsidianMM/pull/199).

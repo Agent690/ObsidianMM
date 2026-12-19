@@ -521,6 +521,28 @@ Get-Content -LiteralPath $report
 
 The probe uses a separate temporary profile and 10,000 synthetic mod records. Record the build commit, Windows edition and build, CPU, RAM, and the JSON results in this matrix. Check `search.searchMaxMs` against the 200 ms target and record first render, memory, idle CPU and theme switch timings. CI measurements are recorded separately from the reference-PC result.
 
+
+### Owner's reference PC, build 19 (2026-12-19)
+
+Run by Claude on the owner's PC with the owner's approval ("Safe run only", 2026-12-19): a script in Downloads started the installed app twice with `--measure`, which uses its own temporary profile and 10,000 synthetic records. No game, mod or save was touched.
+
+- **Build:** installed `ObsidianMM.exe`, product version `0.1.0-prealpha+38fe55d0f7bf` (build 19, main at `38fe55d`), per-user install under `%LOCALAPPDATA%\Programs\ObsidianMM`.
+- **PC:** Windows NT 10.0.26300.0, 12 logical processors, primary display 2560 × 1440. CPU model, RAM and display scaling: not recorded by the probe.
+
+| Measure | Target | Run 1 | Run 2 |
+|---|---|---|---|
+| First render (ms) | < 3,000 | 2,166 | 1,060 |
+| Working set (MB) | < 300 | 147.2 | 128.3 |
+| Average idle CPU, % of one core / of machine | < 1% of machine | 0 / 0 | 0 / 0 |
+| Slowest theme switch (ms) | < 500 | 16.1 | 12.0 |
+| Search maximum, 10,000 records (ms) | < 200 | 41.7 | 37.9 |
+| Open My Mods with 10,000 records (ms) | — | 2,363.5 | 1,977.1 |
+
+All five targets met in both runs.
+
+- **Idle diagnostics (BUG-028):** run 2 is a clean idle reading: 0.16% of one core while shown, 0% minimised, 15.6 ms on the UI thread, no layout passes. Run 1 is not clean: it logged 177 input operations and 2,466 send operations, and a "Choose the game's install folder" dialog was open over the window during the run. That dialog is only opened by the Games page's add-folder command (`GamesViewModel.cs:392`), not by the probe, so it was probably a click landing on the window; not verified. Run 1's diagnostic figures (17.55% shown, 8.29% minimised) reflect that activity. The owner's earlier report of 23–46% of a core at idle did not reproduce in either run's average.
+- **Not covered:** the reference-PC display-scale walk-through in U13 (ten pages at 100–200% scaling) is separate and still pending.
+
 ## U06 Games
 
 - Before the change the four cases in `GamesViewXamlTests` failed locally at `0425068`. The test-only commit is also in [Windows CI](https://github.com/Agent690/ObsidianMM/actions/runs/47188654478).
