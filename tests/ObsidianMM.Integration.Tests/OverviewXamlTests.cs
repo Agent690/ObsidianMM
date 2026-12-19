@@ -106,8 +106,6 @@ public class OverviewXamlTests
     public void Below_1040_wide_the_page_is_one_column_with_needs_you_under_the_game()
     {
         var grid = PageGrid(View());
-        Assert.Equal(2, grid.Element(Presentation + "Grid.RowDefinitions")?.Elements().Count());
-
         var game = grid.Elements(Presentation + "StackPanel").Single();
         Assert.Null(game.Attribute("Margin")); // set by the style, so the narrow layout can drop the gap between the columns
         Assert.Equal("2", SetterValue(NarrowSetters(game), "Grid.ColumnSpan"));
@@ -116,6 +114,20 @@ public class OverviewXamlTests
         Assert.Equal("1", SetterValue(needsYou, "Grid.Row"));
         Assert.Equal("0", SetterValue(needsYou, "Grid.Column"));
         Assert.Equal("2", SetterValue(needsYou, "Grid.ColumnSpan"));
+    }
+
+    [Fact]
+    public void In_one_column_needs_you_comes_before_the_summary_tiles()
+    {
+        // After the first fix (run 50475063932) the one-column page put Needs you under the four tiles, below the fold at 1000x700.
+        var grid = PageGrid(View());
+        var summary = grid.Elements(Presentation + "ItemsControl").Single(e => (string?)e.Attribute("AutomationProperties.Name") == "Summary");
+        var narrow = NarrowSetters(summary).ToList();
+
+        Assert.Equal("2", SetterValue(narrow, "Grid.Row"));
+        Assert.Equal("2", SetterValue(narrow, "Grid.ColumnSpan"));
+        Assert.Equal(3, grid.Element(Presentation + "Grid.RowDefinitions")?.Elements().Count());
+        Assert.Equal("{Binding HasGame, Converter={StaticResource BoolToVisibility}}", (string?)summary.Attribute("Visibility"));
     }
 
     [Fact]
