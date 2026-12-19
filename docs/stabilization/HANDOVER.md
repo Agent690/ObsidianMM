@@ -5,6 +5,23 @@
 - BUG-048 fixed in PR #201 (before-run 50466185775 failed on the new test; after-run 50466904946 passed, 1012/265/397, self-check 0): the Undo uninstall summary counts the files it puts back.
 - BUG-049 open: Undo uninstall registers a new version, so the mod goes last in load order and loses the owner's "works" record. A fix needs the uninstall snapshot to keep the sort order and the record; the snapshot is stored as JSON in history, so older entries would just lack them.
 - BUG-050 open, not reproduced: the first Check files line was not seen on the owner's PC. No fix without a reproduction.
+## S10 lifecycle smoke test on the owner's PC (2026-12-19)
+
+With the owner's approval ("You do them on my PC", game closed), Claude used the owner's screen on installed build 19:
+
+- Recorded "It works in game" for all five Wukong mods; every row shows "OK".
+- On BNW No-Intro Fix 0.1: Check files, Disable, Enable, Uninstall and Undo uninstall all completed, each after reading its plan. The last Check files reported "Checked 863 file(s): all are exactly as installed". The mod ends installed and enabled.
+- Three UI findings, not yet fixed (TEST_MATRIX S10, "Wukong mod lifecycle on the owner's PC"): the Undo uninstall summary says "No game files change" although it adds a file; Undo puts the mod last in load order and drops its confirmation; My Mods sometimes stops scrolling short of the status line. Each needs a failing test first.
+
+## S09 on the owner's PC
+
+- **Branch:** `docs/s09-reference-pc` from `598ae5b`. Docs only.
+- **Why:** the owner asked on 2026-12-19 to check whether the application works, and chose "Safe run only".
+- **What ran:** a script Claude wrote to `C:\Users\archa\Downloads\obsidianmm-safe-check.bat`, started from File Explorer, ran the installed build 19 twice with `--measure` (temporary profile, synthetic records). Results: [TEST_MATRIX.md, "Owner's reference PC, build 19"](TEST_MATRIX.md#owners-reference-pc-build-19-2026-12-19). All S09 targets met.
+- **Also:** re-adds the S04 note and the old-branches record from commit e70fc82, which GitHub never attached to PR #198 before it merged.
+- **Left on the owner's PC:** `obsidianmm-safe-check.bat`, `obsidianmm-check.txt` and the two `obsidianmm-measure-*.json` files in Downloads (the session cannot delete files there).
+- **Not verified:** the source of the folder dialog during run 1; the U13 display-scale walk-through.
+- **S10 update:** the owner re-shared the four 2026-12-10 diagnostics exports and confirmed that all five enabled mods worked in game; recorded in `TEST_MATRIX.md` (S10 gameplay row). Reading the exports, UE4SS v4.0.0 and WukongUE4SS were never enabled together (v4.0.0 installed 20:48 UTC after WukongUE4SS was uninstalled at 18:13, removed at 20:59, WukongUE4SS reinstalled at 21:00). A suggested Mod Doctor warning for two copies of one framework was not built: every accepted UE4SS layout installs `b1\Binaries\Win64\dwmapi.dll`, and `DeploymentCoordinator.cs:120-123` refuses a second copy with different content.
 
 ## Release candidate 0.1.0-alpha.1
 
@@ -30,6 +47,12 @@
 
 - **Noted, not a defect:** the app does not mark `DispatcherUnhandledException` as handled (`App.xaml.cs:172`), so an exception a command fails to catch closes the window after logging. Every command reviewed catches its expected errors.
 - **Not verified:** any of this on the owner's PC.
+
+## Old branches
+
+- **Why:** the owner approved deleting the 12 old branches on 2026-12-17.
+- **Checked first:** eight had no changes missing from main (`git cherry`); three had one commit each that GitHub keeps through their closed PRs (#77, #117, #120: the branch tip equals `refs/pull/<n>/head`); `stabilization/s04-nexus-reliability` had a note pushed after PR #49 merged (b8b8031) that main lacked. That note is now in `TEST_MATRIX.md` (S04 section), checked against run 46688008436: the run is "cancelled", its "Windows build and test" job "failure", the release job "cancelled".
+- **Not done by Claude:** this workspace's GitHub access refuses branch deletion (HTTP 403 on the API and on `git push --delete`). The owner deletes them on GitHub's Branches page.
 
 ## Bug tracker: CQA-01 follow-up status
 

@@ -171,7 +171,8 @@ The XAML regression cases verify both download actions select the primary style 
 
 | Check | Evidence | Status |
 |---|---|---|
-| Wukong mod gameplay on Steam build `21393610` | On 2026-12-10 the owner reported installing mods and observing a working mod in game. The four diagnostics exports record staged additions, verified six-file save backups, and game process detection. The 03:14 export and screenshot show five enabled mods with per-mod confirmation still unrecorded. The owner did not specify the observed mod by name. | Owner-reported gameplay pass |
+| Wukong mod gameplay on Steam build `21393610` | On 2026-12-10 the owner reported installing mods and observing a working mod in game. The four diagnostics exports record staged additions, verified six-file save backups, and game process detection. The 03:14 export and screenshot show five enabled mods with per-mod confirmation still unrecorded. The owner did not specify the observed mod by name. On 2026-12-19 the owner confirmed in chat that all five enabled mods in the 03:14 export worked in game (B1CSharpLoader 1.2.0, BNW No-Intro Fix 0.1, WukongUE4SS 1.3, Hindi Audio 1.0, Wukong Gun Mod 0.11.1), and that the Gun Mod recommends a newer UE4SS. Later on 2026-12-19, with the owner's approval ("You do them on my PC"), Claude recorded "It works in game" for all five mods in the installed build 19; each row now shows "OK". | Owner-reported gameplay pass (all five mods, 2026-12-19) |
+| Wukong mod lifecycle on the owner's PC (build 19, game closed) | Run by Claude on 2026-12-19 with the owner's approval, on BNW No-Intro Fix 0.1 (one file, `b1\Content\Paks\~mods\No-Intro_P.pak`). Each plan was read before Apply. Check files: "Checked 862 file(s): all are exactly as installed" (the four other mods, while No-Intro was disabled). Disable: plan "0 added, 1 removed", backs up 1 file; done, counts 4 on, 1 off. Enable: plan "1 added", nothing overwritten, compatibility passed; done. Uninstall: plan removes the file and the registration, backs up 1 file, keeps the archive in the library; done, 4 mods. Undo uninstall: done, "Installed again from the library copy", 5 mods. Final Check files: "Checked 863 file(s): all are exactly as installed". Seen but not yet fixed: (1) the Undo uninstall plan's summary says "No game files change" while its detail adds the file; (2) after Undo the mod is last in load order and its "works" confirmation is gone (re-recorded by hand); (3) on My Mods the page sometimes stops scrolling short of the status line after the list changes, so a second scroll is needed; the first Check files message was not seen for this reason (cause not verified). | Owner-PC lifecycle pass (2026-12-19); three UI findings open |
 | Full Wukong smoke checklist | [Owner smoke test](../guides/SMOKE_TEST_WUKONG.md) includes additional lifecycle checks. | Pending |
 | Automated installer coverage | [Windows CI for `ea1e147`](https://github.com/Agent690/ObsidianMM/actions/runs/48539100572) passed ZIP clean-install, EXE setup lifecycle, and MSI lifecycle checks. The [ObsidianMM artifact](https://github.com/Agent690/ObsidianMM/actions/runs/48539100572/artifacts/16404493237) contains the unsigned test packages and checksums. | Pass in CI |
 | Consumer Windows clean install and upgrade | Use a clean Windows 10 or 11 test VM or a spare account with a disposable ObsidianMM profile. For the upgrade, install the prior build using the same package type first, create a disposable library entry and setting, and verify both after upgrading. Record Windows edition/build, both app versions, package type, and result. | Pending |
@@ -528,6 +529,28 @@ Get-Content -LiteralPath $report
 ```
 
 The probe uses a separate temporary profile and 10,000 synthetic mod records. Record the build commit, Windows edition and build, CPU, RAM, and the JSON results in this matrix. Check `search.searchMaxMs` against the 200 ms target and record first render, memory, idle CPU and theme switch timings. CI measurements are recorded separately from the reference-PC result.
+
+
+### Owner's reference PC, build 19 (2026-12-19)
+
+Run by Claude on the owner's PC with the owner's approval ("Safe run only", 2026-12-19): a script in Downloads started the installed app twice with `--measure`, which uses its own temporary profile and 10,000 synthetic records. No game, mod or save was touched.
+
+- **Build:** installed `ObsidianMM.exe`, product version `0.1.0-prealpha+38fe55d0f7bf` (build 19, main at `38fe55d`), per-user install under `%LOCALAPPDATA%\Programs\ObsidianMM`.
+- **PC:** Windows NT 10.0.26300.0, 12 logical processors, primary display 2560 × 1440. CPU model, RAM and display scaling: not recorded by the probe.
+
+| Measure | Target | Run 1 | Run 2 |
+|---|---|---|---|
+| First render (ms) | < 3,000 | 2,166 | 1,060 |
+| Working set (MB) | < 300 | 147.2 | 128.3 |
+| Average idle CPU, % of one core / of machine | < 1% of machine | 0 / 0 | 0 / 0 |
+| Slowest theme switch (ms) | < 500 | 16.1 | 12.0 |
+| Search maximum, 10,000 records (ms) | < 200 | 41.7 | 37.9 |
+| Open My Mods with 10,000 records (ms) | — | 2,363.5 | 1,977.1 |
+
+All five targets met in both runs.
+
+- **Idle diagnostics (BUG-028):** run 2 is a clean idle reading: 0.16% of one core while shown, 0% minimised, 15.6 ms on the UI thread, no layout passes. Run 1 is not clean: it logged 177 input operations and 2,466 send operations, and a "Choose the game's install folder" dialog was open over the window during the run. That dialog is only opened by the Games page's add-folder command (`GamesViewModel.cs:392`), not by the probe, so it was probably a click landing on the window; not verified. Run 1's diagnostic figures (17.55% shown, 8.29% minimised) reflect that activity. The owner's earlier report of 23–46% of a core at idle did not reproduce in either run's average.
+- **Not covered:** the reference-PC display-scale walk-through in U13 (ten pages at 100–200% scaling) is separate and still pending.
 
 ## U06 Games
 
@@ -1213,7 +1236,8 @@ Totals after: **908 passed / 0 failed** (Integration 569, Core 188, Desktop 151)
 ## S04 Nexus reliability: runs 46688008436 (before) and 46689520759 (after)
 
 Tests first (commits c081459 and 5b9591d, with declarations only), then the fix (6bf0b9a). Both runs were started by
-hand on the branch, because the PR targets the S03 branch.
+hand on the branch while the PR targeted the S03 branch. Run 46688008436 shows as "cancelled" overall: its "Windows
+build and test" job finished (6 failed, as below), and the next run on the branch cancelled its remaining jobs.
 
 | Test (`NexusTests`) | Before (run 46688008436) | After (run 46689520759) |
 |---|---|---|
