@@ -88,6 +88,44 @@ public class OverviewXamlTests
         Assert.Equal("{StaticResource IconFont}", (string?)icon.Attribute("FontFamily"));
     }
 
+    // BUG-051: on a 1280- or 1000-wide window the page is about 850-880 wide. Two columns left "Not checked" on two lines
+    // and the "Why" text one or two words per line (CI screenshots overview-1-game.png, cyan-overview-1000x700-narrow.png).
+
+    private const string Narrow =
+        "{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource WidthBelow}, ConverterParameter=1040}";
+
+    private static XElement PageGrid(XDocument view) => view.Descendants(Presentation + "ScrollViewer").First().Element(Presentation + "Grid")!;
+
+    private static IEnumerable<XElement> NarrowSetters(XElement element) =>
+        element.Descendants(Presentation + "DataTrigger").Where(t => (string?)t.Attribute("Binding") == Narrow).Elements(Presentation + "Setter");
+
+    private static string? SetterValue(IEnumerable<XElement> setters, string property) =>
+        (string?)setters.SingleOrDefault(s => (string?)s.Attribute("Property") == property)?.Attribute("Value");
+
+    [Fact]
+    public void Below_1040_wide_the_page_is_one_column_with_needs_you_under_the_game()
+    {
+        var grid = PageGrid(View());
+        Assert.Equal(2, grid.Element(Presentation + "Grid.RowDefinitions")?.Elements().Count());
+
+        var game = grid.Elements(Presentation + "StackPanel").Single();
+        Assert.Null(game.Attribute("Margin")); // set by the style, so the narrow layout can drop the gap between the columns
+        Assert.Equal("2", SetterValue(NarrowSetters(game), "Grid.ColumnSpan"));
+
+        var needsYou = NarrowSetters(NeedsYou(View())).ToList();
+        Assert.Equal("1", SetterValue(needsYou, "Grid.Row"));
+        Assert.Equal("0", SetterValue(needsYou, "Grid.Column"));
+        Assert.Equal("2", SetterValue(needsYou, "Grid.ColumnSpan"));
+    }
+
+    [Fact]
+    public void Wide_enough_for_two_columns_needs_you_gets_half_the_page()
+    {
+        var columns = PageGrid(View()).Element(Presentation + "Grid.ColumnDefinitions")!.Elements().Select(c => (string?)c.Attribute("Width"));
+
+        Assert.Equal(new[] { "*", "*" }, columns);
+    }
+
     private static string FindRepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
