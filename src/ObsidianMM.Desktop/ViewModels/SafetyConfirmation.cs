@@ -29,7 +29,9 @@ public sealed record SafetyConfirmation(string Title, string Changes, string Che
         var steps = plan.Changes.Where(c => c.CanApply).SelectMany(c => c.Plan?.Steps ?? Array.Empty<PlannedStep>()).ToList();
         var leftAlone = plan.Changes.Count(c => !c.CanApply);
 
-        var changes = steps.Count == 0 ? "No game files change." : FileCounts(steps);
+        // BUG-048: an undone uninstall of an enabled mod deploys its recorded files from the library copy, so they count as added.
+        var restoredFiles = plan.Restores.Where(r => r.WasEnabled).Sum(r => r.Files.Count);
+        var changes = steps.Count == 0 && restoredFiles == 0 ? "No game files change." : FileCounts(steps, restoredFiles);
         var owners = steps.Count(s => s.Action is StepAction.AddOwner or StepAction.RemoveOwner);
         if (owners > 0)
         {
@@ -141,8 +143,8 @@ public sealed record SafetyConfirmation(string Title, string Changes, string Che
             refusal);
     }
 
-    private static string FileCounts(IReadOnlyList<PlannedStep> steps) =>
-        $"Game files: {Count(steps.Count(s => s.Action == StepAction.Add))} added, {Count(steps.Count(s => s.Action == StepAction.Remove))} removed, " +
+    private static string FileCounts(IReadOnlyList<PlannedStep> steps, int alsoAdded = 0) =>
+        $"Game files: {Count(steps.Count(s => s.Action == StepAction.Add) + alsoAdded)} added, {Count(steps.Count(s => s.Action == StepAction.Remove))} removed, " +
         $"{Count(steps.Count(s => s.Action == StepAction.Restore))} repaired.";
 
     private static string ChecksText(int problems, string passed) =>
