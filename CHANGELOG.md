@@ -4,11 +4,6 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
-### Fixed
-- On windows narrower than about 1500, the Overview shows one column: the game, then what needs you, then the summary, so nothing is squeezed into narrow columns.
-- Undoing an uninstall puts the mod back in its place in the load order and keeps its "works in game" mark.
-- Undoing an uninstall now says how many game files it puts back, instead of "No game files change".
-
 ## 0.1.0-alpha.1 · release candidate, not yet published
 
 First alpha candidate: the stabilization work so far, the Glass + Violet redesign and the December 2026 audits. The S09–S11 release gates are still open (see the [release checklist](docs/stabilization/RELEASE_CHECKLIST.md)). The date and release link are added when the owner publishes it.
@@ -70,6 +65,9 @@ First alpha candidate: the stabilization work so far, the Glass + Violet redesig
 - Panels are solid instead of see-through, and the glow around cards and the selected page is a thin edge instead of a wide blur.
 
 ### Fixed
+- On windows narrower than about 1500, the Overview shows one column: the game, then what needs you, then the summary, so nothing is squeezed into narrow columns.
+- Undoing an uninstall puts the mod back in its place in the load order and keeps its "works in game" mark.
+- Undoing an uninstall now says how many game files it puts back, instead of "No game files change".
 - An archive in a watched folder with a modified time in the future is now found, instead of being skipped and rescanned forever.
 - A Nexus file named like a Windows device with more than one dot, such as CON.tar.gz, is saved under a safe name instead.
 

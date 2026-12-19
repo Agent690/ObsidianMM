@@ -21,22 +21,22 @@ Record a run ID, pull request, or evidence file before checking an item. The [re
 
 ## Every release candidate (automated in CI; record the run id)
 
-- [ ] Build has 0 warnings; format passes; all tests pass
-- [ ] `--self-check` exit code 0
-- [ ] gitleaks reports no leaks; no High or Critical vulnerable packages
-- [ ] SBOM and licence allow-list pass
-- [ ] Zip clean-install test: all PASS
-- [ ] Setup test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS
-- [ ] MSI test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS
-- [ ] Signing self-test: PASS; `release-manifest.json` lists every artifact with its signature state
-- [ ] Final folder assembled (`assemble-release.ps1` PASS: exactly 8 files, packages byte-identical to the tested ones)
-- [ ] SHA-256 for zip, setup, MSI and SBOM recorded in the release notes
+- [x] Build has 0 warnings; format passes; all tests pass. Build 20 (`e5ded8d`): CI run 50485284923, "0 Warning(s)", `dotnet format --verify-no-changes` passed, 1018/265/402 passed, 0 failed.
+- [x] `--self-check` exit code 0. Build 20: CI run 50485284923 ("Self-check exit code: 0"), and from the unpacked, setup and MSI installs in run 50486052349.
+- [x] gitleaks reports no leaks; no High or Critical vulnerable packages. Build 20, run 50486052349: "no leaks found" (gitleaks 8.30.1, pinned hash); "Vulnerability scan: no known vulnerable packages."
+- [x] SBOM and licence allow-list pass. Build 20, run 50486052349: every package maps to an allowed licence (SQLite 3.53.4 as reviewed "blessing"); `ObsidianMM.sbom.cdx.json` SHA-256 `c83718f1…f0e579`.
+- [x] Zip clean-install test: all PASS. Build 20, run 50486052349: 12 PASS lines, none failed.
+- [x] Setup test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS. Build 20, run 50486052349: 20 PASS lines, none failed.
+- [x] MSI test (install, repair, upgrade, conflicts, uninstall, data kept): all PASS. Build 20, run 50486052349: 14 PASS lines, none failed.
+- [x] Signing self-test: PASS; `release-manifest.json` lists every artifact with its signature state. Build 20, run 50486052349: 4 PASS lines; manifest lists setup and MSI as unsigned, zip and SBOM as n/a.
+- [x] Final folder assembled (`assemble-release.ps1` PASS: exactly 8 files, packages byte-identical to the tested ones). Build 20, run 50486052349.
+- [x] SHA-256 for zip, setup, MSI and SBOM recorded in the release notes. Build 20 draft `v0.1.0-alpha.1-build.20` lists all four.
 
 ## Owner gates
 
-- [ ] No open Critical or High item in BUG_TRACKER.md
+- [ ] No open Critical or High item in BUG_TRACKER.md. Checked by Claude on 2026-12-19: the High items BUG-007, BUG-025 and BUG-026 are fixed (BUG-007 in PR #55; BUG-025 and BUG-026 in 08043fa, `SaveBackupTests`); none is open. For the owner to confirm.
 - [ ] Nexus Mods: app registered, **or** Nexus features released as personal-key / testing only, and stated in the release notes
 - [ ] Production signatures verified for the stable candidate. The owner chose to keep the current unsigned draft private.
-- [ ] Version set in `Directory.Build.props`; CHANGELOG "Unreleased" moved under it. Prepared as `0.1.0-alpha.1` in PR #199 (owner chose this version on 2026-12-17); tick when merged.
+- [x] Version set in `Directory.Build.props`; CHANGELOG "Unreleased" moved under it. `0.1.0-alpha.1` merged in PR #199 (owner chose this version on 2026-12-17); build 20 reports "ObsidianMM 0.1.0-alpha.1+e5ded8d62cfc". The BUG-048, BUG-049 and BUG-051 entries were moved under it on 2026-12-19.
 - [ ] Owner approval recorded in the release PR
 - [ ] The GitHub release is created by the owner (draft first). The assistant never publishes.

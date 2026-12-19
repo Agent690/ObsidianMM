@@ -1,5 +1,13 @@
 # Handover
 
+## Build 20 release-candidate evidence (2026-12-19)
+
+- Draft pre-release `v0.1.0-alpha.1-build.20` from `main` at `e5ded8d` (after PR #203), created by release-draft run 50486052349 (not published). CI on that commit: run 50485284923 (0 warnings, 1018/265/402, self-check 0).
+- The automated release-candidate checklist items are ticked with build 20's evidence: gitleaks, vulnerability scan, licence allow-list and SBOM, zip, setup and MSI install tests, signing self-test and manifest, assembled final folder, SHA-256 in the notes.
+- CHANGELOG: the BUG-048, BUG-049 and BUG-051 entries moved from "Unreleased" under 0.1.0-alpha.1, so the version item is ticked.
+- BUG-025 and BUG-026 (High) now say they were fixed in 08043fa; no Critical or High item is open. That owner gate is left for the owner to tick.
+- Still open: S07 to S11 phase items, Nexus decision, signing, owner approval and publishing.
+
 ## BUG-051 fixed (2026-12-19)
 
 - PR #203: the Overview switches to one column below a page width of 1040 (`WidthBelowConverter`, bound to the page ScrollViewer's `ViewportWidth`), in the order game, Needs you, summary. Wider pages keep two equal columns.

@@ -137,6 +137,8 @@ The first Overview shipped in #78 (MISS-010). U03 addresses the cramped summary 
 | BUG-026 | High | A pending restore's snapshots could be deleted. The in-process gate did not coordinate separate app instances. | Use a save-operation file lease. Refuse deletion of referenced snapshots and require confirmation for ordinary deletion. Retention stays inside the same lease. |
 | BUG-027 | Medium | An invalid recovery record could escape startup recovery handling. | Validate the record before recovery and preserve it for review if unreadable or invalid. |
 
+Status: all three fixed in 08043fa (2026-12-03, on `main`), with tests in `SaveBackupTests`; see the [test matrix](TEST_MATRIX.md#save-recovery-lifecycle).
+
 Baseline: `main` at **521b14e** (2026-12-01). Found in the S00 audit by reading the code and the existing tests. **No runtime code was changed in S00.**
 
 ## Obsidian Glass V2 — U07 Nexus and Downloads
