@@ -8,6 +8,7 @@
 - **Also:** re-adds the S04 note and the old-branches record from commit e70fc82, which GitHub never attached to PR #198 before it merged.
 - **Left on the owner's PC:** `obsidianmm-safe-check.bat`, `obsidianmm-check.txt` and the two `obsidianmm-measure-*.json` files in Downloads (the session cannot delete files there).
 - **Not verified:** the source of the folder dialog during run 1; the U13 display-scale walk-through.
+- **S10 update:** the owner re-shared the four 2026-12-10 diagnostics exports and confirmed that all five enabled mods worked in game; recorded in `TEST_MATRIX.md` (S10 gameplay row). Reading the exports, UE4SS v4.0.0 and WukongUE4SS were never enabled together (v4.0.0 installed 20:48 UTC after WukongUE4SS was uninstalled at 18:13, removed at 20:59, WukongUE4SS reinstalled at 21:00). A suggested Mod Doctor warning for two copies of one framework was not built: every accepted UE4SS layout installs `b1\Binaries\Win64\dwmapi.dll`, and `DeploymentCoordinator.cs:120-123` refuses a second copy with different content.
 
 ## Release candidate 0.1.0-alpha.1
 
