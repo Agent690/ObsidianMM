@@ -2,6 +2,7 @@ using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
+using ObsidianMM.Core.Storage;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
@@ -44,6 +45,35 @@ public class SafetyConfirmationTests
         Assert.Equal("Backs up 2 files first, so the change can be undone.", confirmation.Backup);
         Assert.True(confirmation.CanConfirm);
         Assert.Null(confirmation.Refusal);
+    }
+
+    private static UninstalledSnapshot Snapshot(string name, bool wasEnabled, int files) =>
+        new(name, new StoredArchive(new string('b', 64), 10, $"archives/{name}.zip"), $"{name}.zip",
+            Enumerable.Range(1, files).Select(i => new ModFileRecord(i, $@"b1\Content\Paks\~mods\{name}{i}.pak", new string('c', 64), 1)).ToList(),
+            wasEnabled);
+
+    [Fact]
+    public void Undoing_the_uninstall_of_an_enabled_mod_counts_the_files_it_puts_back()
+    {
+        // BUG-048: seen on the owner's PC. The plan listed "Add b1\Content\Paks\~mods\No-Intro_P.pak" but the summary said
+        // "No game files change.", because the files of a restored mod were not counted.
+        var plan = new LifecyclePlan(Game, "Undo uninstall", [], [], null, 7, null, [Snapshot("NoIntro", wasEnabled: true, files: 1)]);
+
+        var confirmation = SafetyConfirmation.ForLifecycle(plan);
+
+        Assert.Equal("Game files: 1 added, 0 removed, 0 repaired. Puts back 1 uninstalled mod.", confirmation.Changes);
+        Assert.Equal("Nothing is overwritten or removed, so there is nothing to back up.", confirmation.Backup);
+        Assert.True(confirmation.CanConfirm);
+    }
+
+    [Fact]
+    public void Undoing_the_uninstall_of_a_disabled_mod_changes_no_game_files()
+    {
+        var plan = new LifecyclePlan(Game, "Undo uninstall", [], [], null, 7, null, [Snapshot("Quiet", wasEnabled: false, files: 3)]);
+
+        var confirmation = SafetyConfirmation.ForLifecycle(plan);
+
+        Assert.Equal("No game files change. Puts back 1 uninstalled mod.", confirmation.Changes);
     }
 
     [Fact]
