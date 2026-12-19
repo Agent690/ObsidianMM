@@ -1,5 +1,23 @@
 # Bug tracker (stabilization)
 
+## BUG-050 My Mods status line not seen after Check files
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-050 | Low | On the owner's PC (build 19, 2026-12-19) the first Check files click showed no "Checked N file(s)" line, and the page stopped scrolling at the button row. Later runs of Check files and every Disable, Enable, Uninstall and Undo did show their line, sometimes only after a second scroll. `InstalledModsViewModel.CheckFiles` (`InstalledModsViewModel.cs:928-949`) always sets `LifecycleStatus`, and the line is bound in `MyModsView.xaml:467-469`. | Open. Not reproduced; cause not verified. No fix without a reproduction. |
+
+## BUG-049 Undo uninstall loses load-order position and the "works" mark
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-049 | Low | On the owner's PC (build 19, 2026-12-19), undoing the uninstall of BNW No-Intro Fix put it last in the load order and showed it as "Not confirmed". `ModLifecycleService.RestoreUninstalledAsync` (`ModLifecycleService.cs:468-473`) registers a new mod version, which takes the next sort order (`SqliteModRepository.cs:93`). The uninstall snapshot (`SqliteModRepository.RemoveInstalled`) does not record the sort order or the owner's compatibility record. | Open. |
+
+## BUG-048 Undo uninstall summary said no game files change
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-048 | Low | On the owner's PC (build 19, 2026-12-19), the Undo uninstall plan for BNW No-Intro Fix said "No game files change. Puts back 1 uninstalled mod." while its detail listed `Add b1\Content\Paks\~mods\No-Intro_P.pak`. `SafetyConfirmation.ForLifecycle` counted only deployment-plan steps, and a restored mod's files are deployed from the library copy outside them. | Fixed in PR #201: the files of each restored enabled mod count as added. See the [test matrix](TEST_MATRIX.md#bug-048-undo-uninstall-summary-said-no-game-files-change). |
+
 ## BUG-047 Watched-folder archives dated in the future
 
 | ID | Sev. | Finding | Status |

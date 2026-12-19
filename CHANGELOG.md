@@ -4,6 +4,9 @@ All notable changes are listed here. Evidence for phases 00–19 is in [docs/his
 
 ## Unreleased
 
+### Fixed
+- Undoing an uninstall now says how many game files it puts back, instead of "No game files change".
+
 ## 0.1.0-alpha.1 · release candidate, not yet published
 
 First alpha candidate: the stabilization work so far, the Glass + Violet redesign and the December 2026 audits. The S09–S11 release gates are still open (see the [release checklist](docs/stabilization/RELEASE_CHECKLIST.md)). The date and release link are added when the owner publishes it.

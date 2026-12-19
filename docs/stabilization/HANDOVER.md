@@ -1,5 +1,11 @@
 # Handover
 
+## BUG-048 to BUG-050: findings from the owner-PC smoke test (2026-12-19)
+
+- BUG-048 fixed in PR #201 (before-run 50466185775 failed on the new test; after-run 50466904946 passed, 1012/265/397, self-check 0): the Undo uninstall summary counts the files it puts back.
+- BUG-049 open: Undo uninstall registers a new version, so the mod goes last in load order and loses the owner's "works" record. A fix needs the uninstall snapshot to keep the sort order and the record; the snapshot is stored as JSON in history, so older entries would just lack them.
+- BUG-050 open, not reproduced: the first Check files line was not seen on the owner's PC. No fix without a reproduction.
+
 ## Release candidate 0.1.0-alpha.1
 
 - **Branch:** `release/0.1.0-alpha.1` from `38fe55d`. [PR #199](https://github.com/Agent690/ObsidianMM/pull/199).
