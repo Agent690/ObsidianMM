@@ -471,6 +471,7 @@ public sealed partial class ModLifecycleService(
         var registration = mods.RegisterPending(game.InstallationId, snapshot.ModName, snapshot.Archive, snapshot.OriginalFileName, files);
         mods.MarkInstalled(game.InstallationId, registration.ModVersionId);
         mods.SetEnabled(game.InstallationId, registration.ModVersionId, false);
+        mods.RestoreDetails(game.InstallationId, registration.ModVersionId, snapshot);
         if (snapshot.Source is { } source)
         {
             links?.Link(registration.ModVersionId, source, snapshot.VersionLabel);

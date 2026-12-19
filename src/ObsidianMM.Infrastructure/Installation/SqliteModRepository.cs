@@ -266,7 +266,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         {
             command.Transaction = tx;
             command.CommandText = """
-                SELECT m.name, a.sha256, a.size_bytes, a.stored_relative_path, a.original_file_name, pm.enabled
+                SELECT m.name, a.sha256, a.size_bytes, a.stored_relative_path, a.original_file_name, pm.enabled, pm.sort_order
                   FROM ProfileMods pm
                   JOIN Profiles p ON p.id = pm.profile_id
                   JOIN ModVersions v ON v.id = pm.mod_version_id
@@ -283,7 +283,7 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
             }
 
             snapshot = new UninstalledSnapshot(reader.GetString(0), new StoredArchive(reader.GetString(1), reader.GetInt64(2), reader.GetString(3)),
-                reader.GetString(4), [], reader.GetInt64(5) == 1);
+                reader.GetString(4), [], reader.GetInt64(5) == 1) { SortOrder = reader.IsDBNull(6) ? null : reader.GetInt64(6) };
         }
 
         var files = new List<ModFileRecord>();
@@ -321,6 +321,25 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
             }
         }
 
+        // BUG-049: keep this installation's compatibility notes so undo can write them back.
+        var evidence = new List<UninstalledEvidence>();
+        using (var command = connection.CreateCommand())
+        {
+            command.Transaction = tx;
+            command.CommandText = """
+                SELECT game_build, state, source, recorded_utc, invalidated_utc FROM CompatibilityEvidence
+                 WHERE mod_version_id = $v AND installation_id = $i ORDER BY id;
+                """;
+            command.Parameters.AddWithValue("$v", modVersionId);
+            command.Parameters.AddWithValue("$i", installationId);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                evidence.Add(new UninstalledEvidence(reader.IsDBNull(0) ? null : reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                    reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
+            }
+        }
+
         // The provider link and compatibility notes belong to this registration; the snapshot keeps what undo needs.
         Execute(connection, tx, "UPDATE ProviderLinks SET mod_version_id = NULL WHERE mod_version_id = $v;", ("$v", modVersionId));
         Execute(connection, tx, "DELETE FROM CompatibilityEvidence WHERE mod_version_id = $v;", ("$v", modVersionId));
@@ -344,7 +363,32 @@ public sealed class SqliteModRepository(ObsidianDatabase database, TimeProvider?
         }
 
         tx.Commit();
-        return snapshot with { Files = files, Source = source, VersionLabel = versionLabel };
+        return snapshot with { Files = files, Source = source, VersionLabel = versionLabel, Evidence = evidence };
+    }
+
+    public void RestoreDetails(long installationId, long modVersionId, UninstalledSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        using var connection = database.Open();
+        using var tx = connection.BeginTransaction();
+        if (snapshot.SortOrder is { } order)
+        {
+            Execute(connection, tx, """
+                UPDATE ProfileMods SET sort_order = $o
+                 WHERE mod_version_id = $v AND profile_id IN (SELECT id FROM Profiles WHERE installation_id = $i AND is_active = 1);
+                """, ("$o", order), ("$v", modVersionId), ("$i", installationId));
+        }
+
+        foreach (var note in snapshot.Evidence ?? [])
+        {
+            Execute(connection, tx, """
+                INSERT INTO CompatibilityEvidence (mod_version_id, installation_id, game_build, state, source, recorded_utc, invalidated_utc)
+                VALUES ($v, $i, $b, $s, $src, $at, $inv);
+                """, ("$v", modVersionId), ("$i", installationId), ("$b", note.GameBuild), ("$s", note.State), ("$src", note.Source),
+                ("$at", note.RecordedUtc), ("$inv", note.InvalidatedUtc));
+        }
+
+        tx.Commit();
     }
 
     /// <summary>The installation's active profile, created as "Default" if the installation has no profile yet.</summary>

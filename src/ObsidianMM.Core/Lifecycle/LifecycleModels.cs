@@ -59,7 +59,16 @@ public sealed record UninstalledSnapshot(string ModName, StoredArchive Archive, 
     public Updates.ProviderFileRef? Source { get; init; }
 
     public string? VersionLabel { get; init; }
+
+    /// <summary>BUG-049: its place in the active profile's load order, so undo puts it back there. Null in entries from before.</summary>
+    public long? SortOrder { get; init; }
+
+    /// <summary>BUG-049: its compatibility notes for this installation (such as the owner's "works in game"). Null in entries from before.</summary>
+    public IReadOnlyList<UninstalledEvidence>? Evidence { get; init; }
 }
+
+/// <summary>One compatibility note of an uninstalled version, kept as stored so undo can write it back unchanged.</summary>
+public sealed record UninstalledEvidence(string? GameBuild, string State, string Source, string RecordedUtc, string? InvalidatedUtc);
 
 public sealed record HistoryEntry(
     long Id,
