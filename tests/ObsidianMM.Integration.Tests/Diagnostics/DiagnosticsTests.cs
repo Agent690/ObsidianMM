@@ -84,6 +84,40 @@ public sealed class DiagnosticsTests : DeploymentFixture
         AssertSameFolder(before, Snapshot()); // Read-only.
     }
 
+    [Theory]
+    [InlineData(null, FindingSeverity.Info)]
+    [InlineData(8, FindingSeverity.Warning)]
+    [InlineData(7, null)]
+    public async Task Save_findings_distinguish_a_missing_snapshot_from_a_stale_one(int? snapshotAgeDays, FindingSeverity? severity)
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        var saveFolder = Path.Combine(GameRoot, "b1", "Saved", "SaveGames");
+        Directory.CreateDirectory(saveFolder);
+        var snapshots = new SqliteSaveSnapshotStore(Database);
+        if (snapshotAgeDays is int age)
+        {
+            snapshots.Add(Installation.Id, now.AddDays(-age), "Fixture", SnapshotKind.Manual, 1, 1, "fixture-snapshot");
+        }
+
+        var saves = new SaveBackupService(snapshots, Paths, Probe, GameProfiles.Find, Path.Combine(Root, "LocalAppData"));
+        var doctor = new ModDoctor(Lifecycle(), _mods, Store, Probe, Paths, saves: saves, freeSpace: _ => long.MaxValue, time: new FixedTime(now));
+
+        var report = await Examine(doctor);
+
+        if (severity is null)
+        {
+            Assert.DoesNotContain(report.Findings, finding => finding.Id == ModDoctor.SaveBackupFindingId);
+        }
+        else
+        {
+            var finding = Assert.Single(report.Findings, finding => finding.Id == ModDoctor.SaveBackupFindingId);
+            Assert.Equal(severity.Value, finding.Severity);
+            Assert.Equal(FindingAction.OpenBackups, finding.Action);
+        }
+
+        Assert.True(PreLaunch.Evaluate(report, gameRunning: false).CanLaunch);
+    }
+
     [Fact]
     public async Task Missing_or_changed_mod_files_block_launch_with_evidence()
     {

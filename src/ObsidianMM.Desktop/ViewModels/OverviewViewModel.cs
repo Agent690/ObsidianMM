@@ -78,7 +78,7 @@ public sealed class OverviewViewModel : ObservableObject
         {
             diagnostics.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(DiagnosticsViewModel.HasReport) or nameof(DiagnosticsViewModel.Summary))
+                if (e.PropertyName is nameof(DiagnosticsViewModel.HasReport) or nameof(DiagnosticsViewModel.Summary) or nameof(DiagnosticsViewModel.IsChecking))
                 {
                     Refresh();
                 }
@@ -213,20 +213,24 @@ public sealed class OverviewViewModel : ObservableObject
         {
             var latest = _backups.Snapshots.Select(s => s.Snapshot).OrderByDescending(s => s.CreatedUtc).FirstOrDefault();
             Tiles.Add(latest is null
-                ? new OverviewTile("Save backups", "None", "No snapshot of your saves yet", OverviewTone.Warning)
-                : new OverviewTile("Save backups", Day(latest.CreatedUtc), latest.Label, OverviewTone.Good));
+                ? new OverviewTile("Save backups", "None", "No ObsidianMM save snapshot recorded", OverviewTone.Warning)
+                : latest.IsStale(DateTimeOffset.UtcNow)
+                    ? new OverviewTile("Save backups", Day(latest.CreatedUtc), "Latest snapshot is more than a week old", OverviewTone.Warning)
+                    : new OverviewTile("Save backups", Day(latest.CreatedUtc), latest.Label));
         }
 
         if (Diagnostics is not null)
         {
             var blockers = Diagnostics.Findings.Count(f => f.IsBlocker);
             var warnings = Diagnostics.Findings.Count(f => f.IsWarning);
-            Tiles.Add(!Diagnostics.HasReport
-                ? new OverviewTile("Mod Doctor", "Not run", "Checks run before every launch")
-                : blockers > 0
-                    ? new OverviewTile("Mod Doctor", string.Create(CultureInfo.CurrentCulture, $"{blockers} blocking"), Diagnostics.Summary, OverviewTone.Warning)
-                    : new OverviewTile("Mod Doctor", warnings > 0 ? string.Create(CultureInfo.CurrentCulture, $"{warnings} warning(s)") : "All clear", Diagnostics.Summary,
-                        warnings > 0 ? OverviewTone.Warning : OverviewTone.Good));
+            Tiles.Add((Diagnostics.IsChecking, Diagnostics.HasReport, blockers, warnings) switch
+            {
+                (true, _, _, _) => new OverviewTile("Mod Doctor", "Checking…", "Read-only checks are in progress"),
+                (_, false, _, _) => new OverviewTile("Mod Doctor", "Not run", "Checks run before every launch"),
+                (_, _, > 0, _) => new OverviewTile("Mod Doctor", string.Create(CultureInfo.CurrentCulture, $"{blockers} blocking"), Diagnostics.Summary, OverviewTone.Warning),
+                (_, _, _, > 0) => new OverviewTile("Mod Doctor", string.Create(CultureInfo.CurrentCulture, $"{warnings} warning(s)"), Diagnostics.Summary, OverviewTone.Warning),
+                _ => new OverviewTile("Mod Doctor", "No blockers found", Diagnostics.Summary),
+            });
         }
     }
 
@@ -282,7 +286,7 @@ public sealed class OverviewViewModel : ObservableObject
                 "Open Backups", () => _navigate(PageKey.Backups));
         }
 
-        if (Diagnostics is { HasReport: false })
+        if (Diagnostics is { HasReport: false, IsChecking: false })
         {
             var doctor = Diagnostics;
             Add("Run Mod Doctor", "Read-only checks for missing files, changed files and mods without what they need.",

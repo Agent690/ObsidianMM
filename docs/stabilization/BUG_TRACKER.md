@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-052 Launch reuses checks from before the optional backup
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-052 | Medium | Source review found that `DiagnosticsViewModel.CheckAndLaunchAsync` used the initial Mod Doctor result and installation after awaiting a save backup. A newly running game, changed installation, or newly blocking mod state could be missed. | Local changes add shared operation coordination, a fresh scan after backup, and final installation and process checks. Windows verification is pending. See the [test matrix](TEST_MATRIX.md#bug-052-launch-revalidation-and-save-status). |
+
 ## BUG-051 Overview squeezed on 1000-1460 wide windows
 
 | ID | Sev. | Finding | Status |
@@ -45,7 +51,7 @@
 ## BUG-044 Stale Mod Doctor save-backup finding
 
 - The 2026-12-10 02:20 Wukong diagnostics listed “Your saves have never been backed up” in Mod Doctor and recorded a verified six-file pre-launch backup in the same export. `CheckAndLaunchAsync` kept the report it built before the backup.
-- After a verified launch backup, the current report drops its informational save-backup finding. Other findings and the original check time are retained. See the [test matrix](TEST_MATRIX.md#bug-044-stale-mod-doctor-save-backup-finding).
+- After a verified launch backup, the current report drops its informational save-backup finding. Other findings and the original check time are retained. See the [test matrix](TEST_MATRIX.md#bug-044-stale-mod-doctor-save-backup-finding). BUG-052 supersedes this report update with a fresh scan after the backup.
 
 
 ## BUG-043 Download queue test cleanup race

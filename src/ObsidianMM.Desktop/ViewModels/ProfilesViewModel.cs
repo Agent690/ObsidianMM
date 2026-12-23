@@ -21,7 +21,7 @@ public sealed class ProfileRow
     public ProfileRow(ModProfile profile, ProfilesViewModel owner)
     {
         Profile = profile;
-        SwitchCommand = new AsyncRelayCommand(() => owner.SwitchToAsync(profile.Id), () => !profile.IsActive);
+        SwitchCommand = new AsyncRelayCommand(() => owner.SwitchToAsync(profile.Id), () => !profile.IsActive && owner.CanChangeLaunchState);
         DeleteCommand = new RelayCommand(() => owner.RequestDelete(this), () => !profile.IsActive);
         ExportCommand = new RelayCommand(() => owner.Export(this));
     }
@@ -58,7 +58,7 @@ public sealed class RelationRow(ModRelation relation, string text, ProfilesViewM
 
     public string Text { get; } = text;
 
-    public IRelayCommand RemoveCommand { get; } = new RelayCommand(() => owner.RemoveRelation(relation));
+    public IRelayCommand RemoveCommand { get; } = new RelayCommand(() => owner.RemoveRelation(relation), () => owner.CanChangeLaunchState);
 }
 
 /// <summary>
@@ -106,12 +106,13 @@ public sealed class ProfilesViewModel : ObservableObject
         CancelDeleteCommand = new RelayCommand(ClearDelete);
         CreateCommand = new RelayCommand(() => Create(isTest: false), () => HasGame);
         CreateTestCommand = new RelayCommand(() => Create(isTest: true), () => HasGame);
-        ReturnCommand = new AsyncRelayCommand(() => SwitchToAsync(_returnProfileId!.Value), () => _returnProfileId is not null);
+        ReturnCommand = new AsyncRelayCommand(() => SwitchToAsync(_returnProfileId!.Value), () => _returnProfileId is not null && CanChangeLaunchState);
         MarkGoodCommand = new RelayCommand(MarkLastKnownGood, () => HasGame);
-        RestoreGoodCommand = new AsyncRelayCommand(RestoreLastKnownGoodAsync, () => HasGame);
+        RestoreGoodCommand = new AsyncRelayCommand(RestoreLastKnownGoodAsync, () => HasGame && CanChangeLaunchState);
         ImportCommand = new RelayCommand(Import, () => HasGame);
-        AddRelationCommand = new RelayCommand(AddRelation, () => _relationFrom is not null && _relationTo is not null);
+        AddRelationCommand = new RelayCommand(AddRelation, () => _relationFrom is not null && _relationTo is not null && CanChangeLaunchState);
 
+        myMods.Context.BusyChanged += (_, _) => RaiseLaunchStateCommands();
         myMods.Installed.InstalledRefreshed += (_, _) => Refresh();
         activeGame.ActiveGameChanged += (_, _) => Refresh();
 
@@ -135,6 +136,8 @@ public sealed class ProfilesViewModel : ObservableObject
     public ObservableCollection<string> ImportLines { get; } = [];
 
     public bool HasGame => _activeGame.ActiveInstallation is not null;
+
+    internal bool CanChangeLaunchState => !_myMods.Context.IsBusy;
 
     public bool HasRelations => Relations.Count > 0;
 
@@ -310,6 +313,22 @@ public sealed class ProfilesViewModel : ObservableObject
         ImportCommand.NotifyCanExecuteChanged();
     }
 
+    private void RaiseLaunchStateCommands()
+    {
+        AddRelationCommand.NotifyCanExecuteChanged();
+        ReturnCommand.NotifyCanExecuteChanged();
+        RestoreGoodCommand.NotifyCanExecuteChanged();
+        foreach (var row in Profiles)
+        {
+            row.SwitchCommand.NotifyCanExecuteChanged();
+        }
+
+        foreach (var row in Relations)
+        {
+            row.RemoveCommand.NotifyCanExecuteChanged();
+        }
+    }
+
     // ───────────────────────────── Profiles ─────────────────────────────
 
     private void Create(bool isTest)
@@ -337,6 +356,11 @@ public sealed class ProfilesViewModel : ObservableObject
 
     internal async Task SwitchToAsync(long profileId)
     {
+        if (!CanChangeLaunchState)
+        {
+            return;
+        }
+
         await _myMods.Installed.PlanAsync(g => _lifecycle.PlanProfileSwitchAsync(g, profileId, CancellationToken.None)).ConfigureAwait(true);
         StatusText = "The switch is shown on My Mods: review it and apply it there.";
         ShowMyMods?.Invoke(this, EventArgs.Empty);
@@ -401,6 +425,11 @@ public sealed class ProfilesViewModel : ObservableObject
 
     private async Task RestoreLastKnownGoodAsync()
     {
+        if (!CanChangeLaunchState)
+        {
+            return;
+        }
+
         await _myMods.Installed.PlanAsync(g => _lifecycle.PlanLastKnownGoodAsync(g, CancellationToken.None)).ConfigureAwait(true);
         ShowMyMods?.Invoke(this, EventArgs.Empty);
     }
@@ -410,7 +439,7 @@ public sealed class ProfilesViewModel : ObservableObject
     private void AddRelation()
     {
         var installation = _activeGame.ActiveInstallation;
-        if (installation is null || _relationFrom is null || _relationTo is null)
+        if (!CanChangeLaunchState || installation is null || _relationFrom is null || _relationTo is null)
         {
             return;
         }
@@ -432,7 +461,7 @@ public sealed class ProfilesViewModel : ObservableObject
 
     internal void RemoveRelation(ModRelation relation)
     {
-        if (_activeGame.ActiveInstallation is { } installation)
+        if (CanChangeLaunchState && _activeGame.ActiveInstallation is { } installation)
         {
             _relations.Remove(installation.Id, relation.ModId, relation.OtherModId, relation.Kind);
             StatusText = "Removed the relationship.";

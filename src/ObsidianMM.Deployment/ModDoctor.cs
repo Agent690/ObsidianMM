@@ -234,15 +234,21 @@ public sealed class ModDoctor(
             }
         }
 
-        // 9. Save backups.
-        if (saves is not null && saves.Roots(installation).Any(r => r.Exists))
+        // 9. Save backups. A detected folder is a candidate, regardless of its contents.
+        if (saves is not null)
         {
-            var newest = saves.List(installation).FirstOrDefault();
-            if (newest is null || newest.CreatedUtc < _time.GetUtcNow().AddDays(-7))
+            var newest = saves.List(installation).MaxBy(snapshot => snapshot.CreatedUtc);
+            if (newest is not null && newest.IsStale(_time.GetUtcNow()))
             {
-                findings.Add(new DoctorFinding(SaveBackupFindingId, FindingSeverity.Info, newest is null ? "Your saves have never been backed up" : "Your last save backup is more than a week old",
-                    "A save snapshot lets you go back if a mod or an update damages a save.",
-                    newest is null ? [] : [$"Last backup: {newest.CreatedUtc.ToLocalTime():g}"], FindingAction.OpenBackups, "Back up your saves on the Backups page."));
+                findings.Add(new DoctorFinding(SaveBackupFindingId, FindingSeverity.Warning, "Latest ObsidianMM save snapshot is more than a week old",
+                    "This snapshot contains files captured at that time. It may miss newer progress.",
+                    [$"Snapshot created: {newest.CreatedUtc.ToLocalTime():g}"], FindingAction.OpenBackups, "Review your save folders and take a fresh snapshot on the Backups page."));
+            }
+            else if (newest is null && saves.Roots(installation).Any(r => r.Exists))
+            {
+                findings.Add(new DoctorFinding(SaveBackupFindingId, FindingSeverity.Info, "No ObsidianMM save snapshot recorded",
+                    "At least one possible save folder was detected. A detected folder may not contain your active saves.",
+                    [], FindingAction.OpenBackups, "Review the candidate folders and take a snapshot on the Backups page."));
             }
         }
 
