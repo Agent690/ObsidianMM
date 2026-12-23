@@ -36,7 +36,23 @@ public sealed class DiagnosticsPagesTests : IDisposable
         Assert.Equal("Before boss", saves.LastLabel);
         Assert.Contains("verified", vm.StatusText, StringComparison.Ordinal);
         Assert.Single(vm.Snapshots);
-        Assert.Contains("found", vm.LocationsText, StringComparison.Ordinal);
+        Assert.Contains("folder detected", vm.LocationsText, StringComparison.Ordinal);
+        Assert.Contains("may not contain your active saves", vm.LocationsText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_timeline_flags_the_latest_snapshot_only_while_it_is_stale()
+    {
+        var saves = new FakeSaves { CreatedUtc = DateTimeOffset.UtcNow.AddDays(-8) };
+        var vm = new BackupsViewModel(new TestActiveGame(Game), saves);
+        Assert.False(vm.HasStaleLatestSnapshot);
+
+        await vm.BackUpCommand.ExecuteAsync(null);
+        Assert.True(vm.HasStaleLatestSnapshot);
+
+        saves.CreatedUtc = DateTimeOffset.UtcNow;
+        await vm.BackUpCommand.ExecuteAsync(null);
+        Assert.False(vm.HasStaleLatestSnapshot);
     }
 
     [Fact]
@@ -121,20 +137,35 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
     // ───────────────────────────── Diagnostics ─────────────────────────────
 
-    private sealed record Setup(DiagnosticsViewModel Vm, FakeDoctor Doctor, FakeShell Shell, FakeSaves Saves, FakeStorage Storage, MyModsViewModel MyMods);
+    private sealed record Setup(DiagnosticsViewModel Vm, FakeDoctor Doctor, FakeShell Shell, FakeSaves Saves, FakeStorage Storage, MyModsViewModel MyMods,
+        TestActiveGame Active, FakeProbe Probe);
 
     private Setup Create(string? savePath = null, Func<long, RecoveryReport>? recover = null)
     {
-        var active = new TestActiveGame(Game);
+        var root = Path.Combine(_dir, "Game");
+        foreach (var directory in GameProfiles.BlackMythWukong.RequiredDirectories)
+        {
+            Directory.CreateDirectory(Path.Combine(root, directory.Replace('\\', Path.DirectorySeparatorChar)));
+        }
+
+        foreach (var relative in GameProfiles.BlackMythWukong.RequiredFiles)
+        {
+            var path = Path.Combine(root, relative.Replace('\\', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "Inert test fixture");
+        }
+
+        var active = new TestActiveGame(Game with { RootPath = root });
         var lifecycle = new LifecycleFlowTests.FakeLifecycle([new InstalledMod(1, 1, "Alpha", new string('a', 64), "Alpha.zip", true, 1)]);
         var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
         var doctor = new FakeDoctor();
         var shell = new FakeShell();
         var saves = new FakeSaves();
         var storage = new FakeStorage();
-        var vm = new DiagnosticsViewModel(active, myMods, doctor, new FakeProbe(), shell, storage, new MemoryLog(), new FakeSavePicker(savePath),
+        var probe = new FakeProbe();
+        var vm = new DiagnosticsViewModel(active, myMods, doctor, probe, shell, storage, new MemoryLog(), new FakeSavePicker(savePath),
             GameProfiles.Find, saves, "No interrupted changes found at startup.", recover);
-        return new Setup(vm, doctor, shell, saves, storage, myMods);
+        return new Setup(vm, doctor, shell, saves, storage, myMods, active, probe);
     }
 
     [Theory]
@@ -255,19 +286,180 @@ public sealed class DiagnosticsPagesTests : IDisposable
         Assert.Contains("starting", s.Vm.LaunchStatus, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Changes_during_backup_are_rechecked_before_launch()
+    {
+        var s = Create();
+        s.Vm.BackupBeforeLaunch = true;
+        var backup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        s.Saves.BeforeCreate = () => backup.Task;
+        var backups = new BackupsViewModel(s.Active, s.Saves, s.MyMods.Context);
+        var launch = s.Vm.LaunchCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.True(s.MyMods.Context.IsBusy);
+            Assert.False(backups.BackUpCommand.CanExecute(null));
+            Assert.False(s.Vm.RunChecksCommand.CanExecute(null));
+            await s.MyMods.Installed.PlanAsync(_ => throw new InvalidOperationException("Planning must wait for the launch gate."));
+            Assert.True(s.MyMods.Context.IsBusy);
+            Assert.Equal(1, s.Doctor.Checks);
+            s.Doctor.Findings = [Finding(FindingSeverity.Blocker, "A mod file changed")];
+        }
+        finally
+        {
+            backup.SetResult();
+            await launch;
+        }
+
+        Assert.Equal(2, s.Doctor.Checks);
+        Assert.Equal(0, s.Shell.Launches);
+        Assert.Contains("Blocked: A mod file changed", s.Vm.LaunchLines);
+        Assert.False(s.MyMods.Context.IsBusy);
+    }
+
+    [Fact]
+    public async Task An_in_progress_manual_backup_holds_the_launch_gate()
+    {
+        var s = Create();
+        var backups = new BackupsViewModel(s.Active, s.Saves, s.MyMods.Context);
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        s.Saves.BeforeCreate = () => pending.Task;
+        var backup = backups.BackUpCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.False(s.Vm.LaunchCommand.CanExecute(null));
+            await s.Vm.LaunchCommand.ExecuteAsync(null);
+            Assert.Equal(0, s.Shell.Launches);
+        }
+        finally
+        {
+            pending.SetResult();
+            await backup;
+        }
+
+        Assert.True(s.Vm.LaunchCommand.CanExecute(null));
+    }
+
     [Theory]
-    [InlineData("Your saves have never been backed up")]
-    [InlineData("Your last save backup is more than a week old")]
-    public async Task A_verified_launch_backup_clears_only_the_save_finding(string backupFinding)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_game_start_or_installation_change_during_backup_stops_launch(bool gameStarted)
+    {
+        var s = Create();
+        s.Vm.BackupBeforeLaunch = true;
+        s.Saves.BeforeCreate = () =>
+        {
+            if (gameStarted)
+            {
+                s.Probe.Running = true;
+            }
+            else
+            {
+                s.Active.Switch(s.Active.ActiveInstallation! with { BuildId = "updated" });
+            }
+
+            return Task.CompletedTask;
+        };
+
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, s.Shell.Launches);
+        Assert.Equal(gameStarted ? 2 : 1, s.Doctor.Checks);
+        Assert.StartsWith("Not launched", s.Vm.LaunchStatus, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_missing_or_replaced_executable_during_backup_stops_launch(bool replace)
+    {
+        var s = Create();
+        s.Vm.BackupBeforeLaunch = true;
+        var path = Path.Combine(s.Active.ActiveInstallation!.RootPath,
+            GameProfiles.BlackMythWukong.RequiredFiles.First().Replace('\\', Path.DirectorySeparatorChar));
+        s.Saves.BeforeCreate = () =>
+        {
+            if (replace)
+            {
+                File.WriteAllText(path, "Updated inert test fixture");
+            }
+            else
+            {
+                File.Delete(path);
+            }
+
+            return Task.CompletedTask;
+        };
+
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, s.Shell.Launches);
+        if (replace)
+        {
+            Assert.Contains("game build changed", s.Vm.LaunchStatus, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Contains(s.Vm.LaunchLines, line => line.StartsWith("Blocked: Missing ", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Checking_shows_progress_and_discards_results_for_the_previous_installation()
+    {
+        var s = Create();
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        s.Doctor.BeforeExamine = () => pending.Task;
+        var checks = s.Vm.RunChecksCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.True(s.Vm.IsChecking);
+            Assert.Contains("Checking", s.Vm.Summary, StringComparison.Ordinal);
+            Assert.False(s.Vm.LaunchCommand.CanExecute(null));
+            s.Active.Switch(s.Active.ActiveInstallation! with { Id = Game.Id + 1 });
+        }
+        finally
+        {
+            pending.SetResult();
+            await checks;
+        }
+
+        Assert.False(s.Vm.IsChecking);
+        Assert.False(s.Vm.HasReport);
+        Assert.Empty(s.Vm.Findings);
+    }
+
+    [Fact]
+    public async Task Without_a_backup_launch_uses_one_scan()
+    {
+        var s = Create();
+
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, s.Doctor.Checks);
+        Assert.Equal(1, s.Shell.Launches);
+        Assert.Null(s.Saves.LastKind);
+    }
+
+    [Theory]
+    [InlineData(FindingSeverity.Info, "No ObsidianMM save snapshot recorded")]
+    [InlineData(FindingSeverity.Warning, "Latest ObsidianMM save snapshot is more than a week old")]
+    public async Task A_verified_launch_backup_refreshes_the_save_finding(FindingSeverity severity, string backupFinding)
     {
         var path = Path.Combine(_dir, "report.txt");
         var s = Create(path);
         s.Vm.BackupBeforeLaunch = true;
         s.Doctor.Findings =
         [
-            Finding(FindingSeverity.Info, backupFinding, FindingAction.OpenBackups) with { Id = "saves" },
+            Finding(severity, backupFinding, FindingAction.OpenBackups) with { Id = "saves" },
             Finding(FindingSeverity.Warning, "Low space"),
         ];
+
+        s.Saves.BeforeCreate = () =>
+        {
+            s.Doctor.Findings = [Finding(FindingSeverity.Warning, "Low space")];
+            return Task.CompletedTask;
+        };
 
         await s.Vm.LaunchCommand.ExecuteAsync(null);
         await s.Vm.ExportReportCommand.ExecuteAsync(null);
@@ -360,7 +552,9 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
     private sealed class FakeProbe : IGameRunningProbe
     {
-        public bool IsRunning(string gameRoot) => false;
+        public bool Running { get; set; }
+
+        public bool IsRunning(string gameRoot) => Running;
     }
 
     private sealed class FakeSavePicker(string? result) : ISaveFilePicker
@@ -383,8 +577,20 @@ public sealed class DiagnosticsPagesTests : IDisposable
     {
         public List<DoctorFinding> Findings { get; set; } = [];
 
-        public Task<DoctorReport> ExamineAsync(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification, CancellationToken cancellationToken) =>
-            Task.FromResult(new DoctorReport(DateTimeOffset.UtcNow, Findings));
+        public Func<Task>? BeforeExamine { get; set; }
+
+        public int Checks { get; private set; }
+
+        public async Task<DoctorReport> ExamineAsync(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification, CancellationToken cancellationToken)
+        {
+            Checks++;
+            if (BeforeExamine is not null)
+            {
+                await BeforeExamine();
+            }
+
+            return new DoctorReport(DateTimeOffset.UtcNow, Findings);
+        }
     }
 
     private sealed class FakeShell : IShellActions
@@ -429,6 +635,10 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
         public bool Fail { get; set; }
 
+        public Func<Task>? BeforeCreate { get; set; }
+
+        public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
+
         public string? LastLabel { get; private set; }
 
         public SnapshotKind? LastKind { get; private set; }
@@ -445,17 +655,22 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
         public long CurrentBytes(KnownInstallation installation) => 2048;
 
-        public Task<SaveSnapshot> CreateAsync(KnownInstallation installation, string label, SnapshotKind kind, CancellationToken cancellationToken)
+        public async Task<SaveSnapshot> CreateAsync(KnownInstallation installation, string label, SnapshotKind kind, CancellationToken cancellationToken)
         {
+            if (BeforeCreate is not null)
+            {
+                await BeforeCreate();
+            }
+
             if (Fail)
             {
                 throw new SaveBackupException("The disk is full.");
             }
 
             (LastLabel, LastKind) = (label, kind);
-            var snapshot = new SaveSnapshot(_snapshots.Count + 1, installation.Id, DateTimeOffset.UtcNow, label, kind, false, 2, 2048, "f" + _snapshots.Count);
+            var snapshot = new SaveSnapshot(_snapshots.Count + 1, installation.Id, CreatedUtc, label, kind, false, 2, 2048, "f" + _snapshots.Count);
             _snapshots.Insert(0, snapshot);
-            return Task.FromResult(snapshot);
+            return snapshot;
         }
 
         public Task<SaveRestorePreview> PreviewRestoreAsync(KnownInstallation installation, long snapshotId, CancellationToken cancellationToken) =>

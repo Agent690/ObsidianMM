@@ -1,5 +1,16 @@
 # Test matrix
 
+## BUG-052 Launch revalidation and save status
+
+| Coverage | Project | Result |
+|---|---|---|
+| New blockers, a running game, an installation change, a missing or replaced executable during backup, and competing app operations | Desktop `DiagnosticsPagesTests` | Cases added with inert temporary files and a fake launcher. Windows run pending. |
+| Immediate Mod Doctor progress, discarded results after a game change, and one scan when backup is off | Desktop `DiagnosticsPagesTests` | Cases added. Windows run pending. |
+| Updated findings and export after a verified backup, detected-folder wording, and a stale timeline indicator that clears after a fresh snapshot | Desktop `DiagnosticsPagesTests` | Cases added or updated. Windows run pending. |
+| Missing snapshots as notes, snapshots older than seven days as warnings, and a snapshot exactly seven days old | Integration `DiagnosticsTests` | Cases added. .NET run pending. |
+
+The Linux checkout has no `dotnet` executable. The Windows fixture run needs an existing Windows environment with the repository SDK.
+
 ## BUG-051 Overview squeezed on 1000-1460 wide windows
 
 | Test | Project | Before-run 50474317147 | Before-run 50475897350 | After-run 50476478650 |

@@ -778,7 +778,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(build);
         var game = CurrentGame();
-        if (_lifecycle is null || game is null)
+        if (_context.IsBusy || _lifecycle is null || game is null)
         {
             return;
         }
@@ -865,7 +865,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     private async Task ApplyPendingAsync()
     {
         var plan = _pending;
-        if (_lifecycle is null || plan is null || !plan.CanApply)
+        if (_context.IsBusy || _lifecycle is null || plan is null || !plan.CanApply)
         {
             return;
         }

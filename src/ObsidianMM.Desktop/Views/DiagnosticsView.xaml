@@ -45,7 +45,10 @@
             </DockPanel>
             <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,4"
                        Text="Read-only checks that show what was found, the evidence, and what to do. There is no score: each finding stands on its own." />
-            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"
+                       AutomationProperties.LiveSetting="Polite" />
+            <ProgressBar IsIndeterminate="True" Margin="0,0,0,8" AutomationProperties.Name="Checking this game"
+                         Visibility="{Binding IsChecking, Converter={StaticResource BoolToVisibility}}" />
             <ItemsControl ItemsSource="{Binding FindingGroups}" AutomationProperties.Name="Findings by severity">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:FindingGroup}">

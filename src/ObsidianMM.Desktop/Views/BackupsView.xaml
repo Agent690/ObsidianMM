@@ -43,7 +43,7 @@
                 <TextBlock Text="Save backups" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center" />
               </StackPanel>
               <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,8"
-                         Text="A snapshot copies your save files with the game closed, checks every copy against the original, and only then keeps it. These are separate from the backups of game files that installs make." />
+                         Text="With the game closed, a snapshot copies files from detected save folders and verifies each copy against its original. Save snapshots and mod installation backups are stored separately." />
               <TextBlock Text="{Binding LocationsText}" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8" />
               <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Back up saves now" Command="{Binding BackUpCommand}" Style="{StaticResource AccentButton}" Margin="8,0,0,0" />
@@ -66,6 +66,8 @@
               <ctl:ConfirmButton Prompt="{Binding DeletePrompt}" ConfirmText="Delete snapshot" ConfirmCommand="{Binding ConfirmDeleteCommand}"
                                  KeepCommand="{Binding CancelDeleteCommand}" Margin="0,8,0,8"
                                  Visibility="{Binding HasPendingDelete, Converter={StaticResource BoolToVisibility}}" />
+              <ctl:StatusPill Text="Latest snapshot is more than a week old" Kind="Warning" HorizontalAlignment="Left" Margin="0,6,0,0"
+                              Visibility="{Binding HasStaleLatestSnapshot, Converter={StaticResource BoolToVisibility}}" />
               <TextBlock Text="No save snapshots yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
                          Visibility="{Binding HasSnapshots, Converter={StaticResource InverseBoolToVisibility}}" />
               <!-- The snapshots as a table (Glass kit): name and kind, when it was made, its size, then its actions. -->

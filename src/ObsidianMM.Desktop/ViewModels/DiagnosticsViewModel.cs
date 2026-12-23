@@ -13,6 +13,7 @@ using ObsidianMM.Core.Text;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Controls;
 using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Games;
 using ObsidianMM.Infrastructure.Database;
 
 namespace ObsidianMM.Desktop.ViewModels;
@@ -89,6 +90,8 @@ public sealed record StorageRow(string Name, string Size, string Explanation);
 /// </summary>
 public sealed class DiagnosticsViewModel : ObservableObject
 {
+    private const string CheckingSummary = "Checking this game…";
+
     private readonly IActiveGame _activeGame;
     private readonly MyModsViewModel _myMods;
     private readonly IModDoctor _doctor;
@@ -99,6 +102,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
     private readonly ISaveFilePicker _savePicker;
     private readonly Func<string, GameProfile?> _findProfile;
     private readonly ISaveBackups? _saves;
+    private readonly IGameBuildReader? _buildReader;
     private readonly Func<long, RecoveryReport>? _recover;
     private DoctorReport? _report;
     private StorageReport? _storageReport;
@@ -109,10 +113,12 @@ public sealed class DiagnosticsViewModel : ObservableObject
     private string _exportStatus = string.Empty;
     private bool _reviewingCleanup;
     private bool _busy;
+    private bool _isChecking;
+    private long _installationRevision;
 
     public DiagnosticsViewModel(IActiveGame activeGame, MyModsViewModel myMods, IModDoctor doctor, IGameRunningProbe probe, IShellActions shell,
         IStorageManager storage, IAppLog log, ISaveFilePicker savePicker, Func<string, GameProfile?> findProfile, ISaveBackups? saves = null,
-        string? startupText = null, Func<long, RecoveryReport>? recover = null)
+        string? startupText = null, Func<long, RecoveryReport>? recover = null, IGameBuildReader? buildReader = null)
     {
         _activeGame = activeGame ?? throw new ArgumentNullException(nameof(activeGame));
         _myMods = myMods ?? throw new ArgumentNullException(nameof(myMods));
@@ -124,11 +130,12 @@ public sealed class DiagnosticsViewModel : ObservableObject
         _savePicker = savePicker ?? throw new ArgumentNullException(nameof(savePicker));
         _findProfile = findProfile ?? throw new ArgumentNullException(nameof(findProfile));
         _saves = saves;
+        _buildReader = buildReader;
         _recover = recover;
         StartupText = startupText ?? string.Empty;
 
-        RunChecksCommand = new AsyncRelayCommand(RunChecksAsync, () => HasGame && !_busy);
-        LaunchCommand = new AsyncRelayCommand(CheckAndLaunchAsync, () => HasGame && !_busy);
+        RunChecksCommand = new AsyncRelayCommand(RunChecksAsync, () => CanCheckGame);
+        LaunchCommand = new AsyncRelayCommand(CheckAndLaunchAsync, () => CanCheckGame);
         RetryRecoveryCommand = new AsyncRelayCommand(RetryRecoveryAsync, () => _recover is not null && HasGame && !_busy);
         MeasureStorageCommand = new AsyncRelayCommand(MeasureStorageAsync, () => !_busy);
         ReviewCleanupCommand = new RelayCommand(() => ReviewingCleanup = true, () => _storageReport is { UnusedArchives.Count: > 0 });
@@ -140,19 +147,19 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
         activeGame.ActiveGameChanged += (_, _) =>
         {
-            _report = null;
-            Findings.Clear();
-            OnPropertyChanged(nameof(FindingGroups));
-            OnPropertyChanged(nameof(DoctorTitle));
-            Summary = "Not checked yet.";
+            _installationRevision++;
+            ClearReport("Not checked yet.");
             RaiseCommands();
         };
+        _myMods.Context.BusyChanged += (_, _) => RaiseCommands();
 
         RefreshLog();
     }
 
     /// <summary>A finding's action needs another page.</summary>
     public event EventHandler<PageKey>? NavigateRequested;
+
+    public event EventHandler? LaunchBackupCreated;
 
     public ObservableCollection<FindingRow> Findings { get; } = [];
 
@@ -177,7 +184,15 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public bool HasGame => _activeGame.ActiveInstallation is not null;
 
+    private bool CanCheckGame => HasGame && !_busy && !_myMods.Context.IsBusy;
+
     public string StartupText { get; private set; }
+
+    public bool IsChecking
+    {
+        get => _isChecking;
+        private set => SetProperty(ref _isChecking, value);
+    }
 
     public string Summary
     {
@@ -322,7 +337,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     public async Task RunChecksAsync()
     {
-        if (_myMods.Installed.CurrentLifecycleGame is not { } game || _activeGame.ActiveInstallation is not { } installation)
+        if (!CanCheckGame || _activeGame.ActiveInstallation is not { } installation)
         {
             return;
         }
@@ -330,14 +345,55 @@ public sealed class DiagnosticsViewModel : ObservableObject
         SetBusy(true);
         try
         {
-            var report = await _doctor.ExamineAsync(game, installation, _myMods.Installed.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
-            ShowReport(report);
-            _log.Info("doctor", Summary + " " + string.Join("; ", report.Findings.Select(f => $"{f.Severity}: {f.Title}")));
+            await ExamineInstallationAsync(installation, _installationRevision).ConfigureAwait(true);
         }
         finally
         {
             SetBusy(false);
         }
+    }
+
+    private bool IsCurrentInstallation(KnownInstallation installation, long revision) =>
+        _installationRevision == revision && _activeGame.ActiveInstallation == installation;
+
+    private async Task<DoctorReport?> ExamineInstallationAsync(KnownInstallation installation, long revision)
+    {
+        if (!IsCurrentInstallation(installation, revision) || _myMods.Installed.CurrentLifecycleGame is not { } game)
+        {
+            return null;
+        }
+
+        IsChecking = true;
+        ClearReport(CheckingSummary);
+        try
+        {
+            var report = await _doctor.ExamineAsync(game, installation, _myMods.Installed.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
+            if (!IsCurrentInstallation(installation, revision))
+            {
+                return null;
+            }
+
+            ShowReport(report);
+            _log.Info("doctor", Summary + " " + string.Join("; ", report.Findings.Select(f => $"{f.Severity}: {f.Title}")));
+            return report;
+        }
+        finally
+        {
+            IsChecking = false;
+            if (Summary == CheckingSummary)
+            {
+                Summary = "Checks did not finish. Run checks to try again.";
+            }
+        }
+    }
+
+    private void ClearReport(string summary)
+    {
+        _report = null;
+        Findings.Clear();
+        OnPropertyChanged(nameof(FindingGroups));
+        OnPropertyChanged(nameof(DoctorTitle));
+        Summary = summary;
     }
 
     private void ShowReport(DoctorReport report)
@@ -399,20 +455,139 @@ public sealed class DiagnosticsViewModel : ObservableObject
 
     private async Task CheckAndLaunchAsync()
     {
-        var installation = _activeGame.ActiveInstallation;
-        if (installation is null || _findProfile(installation.AdapterId) is not { } profile)
+        if (!CanCheckGame || _activeGame.ActiveInstallation is not { } installation || _findProfile(installation.AdapterId) is not { } profile)
         {
             return;
         }
 
-        LaunchLines.Clear();
-        await RunChecksAsync().ConfigureAwait(true);
-        if (_report is not { } report)
+        var revision = _installationRevision;
+        var backupBeforeLaunch = BackupBeforeLaunch;
+        SetBusy(true);
+        _myMods.Context.IsBusy = true;
+        try
         {
-            return;
+            LaunchLines.Clear();
+            OnPropertyChanged(nameof(HasLaunchLines));
+            LaunchStatus = "Preparing to launch…";
+            if (!ValidateLaunchInstallation(installation, profile))
+            {
+                return;
+            }
+
+            var fingerprint = LaunchFingerprint(installation, profile);
+            var report = await ExamineInstallationAsync(installation, revision).ConfigureAwait(true);
+            if (report is null || !IsCurrentInstallation(installation, revision))
+            {
+                StopLaunch("Not launched. Checks did not finish for the active installation. Select your game and try again.");
+                return;
+            }
+
+            var result = PreLaunch.Evaluate(report, _probe.IsRunning(installation.RootPath));
+            if (!result.CanLaunch)
+            {
+                ShowLaunchFindings(result);
+                return;
+            }
+
+            if (backupBeforeLaunch && _saves is not null)
+            {
+                if (_saves.Roots(installation).Any(r => r.Exists))
+                {
+                    LaunchStatus = "Backing up saves before launch…";
+                    try
+                    {
+                        var snapshot = await _saves.CreateAsync(installation, "Before launch", SnapshotKind.BeforeLaunch, CancellationToken.None).ConfigureAwait(true);
+                        LaunchLines.Add(string.Create(CultureInfo.CurrentCulture, $"Save snapshot verified: {snapshot.FileCount} file(s)."));
+                        OnPropertyChanged(nameof(HasLaunchLines));
+                    }
+                    catch (SaveBackupException ex)
+                    {
+                        StopLaunch("Not launched, because the saves could not be backed up first: " + ex.Message + " Turn off \"Back up saves before launch\" to launch anyway.");
+                        return;
+                    }
+
+                    LaunchBackupCreated?.Invoke(this, EventArgs.Empty);
+                    LaunchStatus = "Rechecking launch conditions after the backup…";
+                    report = await ExamineInstallationAsync(installation, revision).ConfigureAwait(true);
+                    if (report is null || !IsCurrentInstallation(installation, revision))
+                    {
+                        StopLaunch("Not launched. Checks did not finish for the active installation after the backup. Select your game and try again.");
+                        return;
+                    }
+                }
+                else
+                {
+                    LaunchLines.Add("Backup skipped because no configured save folders were detected.");
+                }
+            }
+
+            if (!IsCurrentInstallation(installation, revision))
+            {
+                StopLaunch("Not launched. The active installation changed. Select your game and try again.");
+                return;
+            }
+
+            if (!ValidateLaunchInstallation(installation, profile))
+            {
+                return;
+            }
+
+            if (!string.Equals(fingerprint, LaunchFingerprint(installation, profile), StringComparison.Ordinal))
+            {
+                StopLaunch("Not launched. The game build changed while checks were running. Recheck it on the Games page.");
+                return;
+            }
+
+            result = PreLaunch.Evaluate(report, _probe.IsRunning(installation.RootPath));
+            ShowLaunchFindings(result);
+            if (!result.CanLaunch)
+            {
+                return;
+            }
+
+            var error = _shell.LaunchGame(installation, profile);
+            LaunchStatus = error ?? (result.Warnings.Count == 0
+                ? "Checks passed. The game is starting."
+                : "Checks passed with warnings. The game is starting.");
+            _log.Write(error is null ? LogLevel.Info : LogLevel.Error, "launch", LaunchStatus);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StopLaunch("Not launched. Launch checks could not read the installation or its files: " + ex.Message);
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(HasLaunchLines));
+            _myMods.Context.IsBusy = false;
+            SetBusy(false);
+        }
+    }
+
+    private bool ValidateLaunchInstallation(KnownInstallation installation, GameProfile profile)
+    {
+        var validation = InstallValidator.Validate(profile, installation.RootPath);
+        if (validation.IsValid)
+        {
+            return true;
         }
 
-        var result = PreLaunch.Evaluate(report, _probe.IsRunning(installation.RootPath));
+        foreach (var problem in validation.Problems)
+        {
+            LaunchLines.Add("Blocked: " + problem);
+        }
+
+        StopLaunch("Not launched. The game installation needs attention. Recheck it on the Games page.");
+        return false;
+    }
+
+    private string? LaunchFingerprint(KnownInstallation installation, GameProfile profile)
+    {
+        var buildId = _buildReader?.ReadBuildId(profile, installation.RootPath) ?? installation.BuildId;
+        return GameVerificationService.Fingerprint(profile, installation.RootPath, buildId);
+    }
+
+    private void ShowLaunchFindings(PreLaunchResult result)
+    {
         foreach (var blocker in result.Blockers)
         {
             LaunchLines.Add("Blocked: " + blocker);
@@ -423,53 +598,16 @@ public sealed class DiagnosticsViewModel : ObservableObject
             LaunchLines.Add("Warning: " + warning);
         }
 
-        OnPropertyChanged(nameof(HasLaunchLines));
         if (!result.CanLaunch)
         {
-            LaunchStatus = "Not launched. Fix what blocks launching (see the findings below), then try again.";
-            _log.Warn("launch", LaunchStatus + " " + string.Join("; ", result.Blockers));
-            return;
+            StopLaunch("Not launched. Fix what blocks launching, then try again.");
         }
+    }
 
-        SetBusy(true);
-        try
-        {
-            if (BackupBeforeLaunch && _saves is not null && _saves.Roots(installation).Any(r => r.Exists))
-            {
-                try
-                {
-                    var snapshot = await _saves.CreateAsync(installation, "Before launch", SnapshotKind.BeforeLaunch, CancellationToken.None).ConfigureAwait(true);
-                    LaunchLines.Add(string.Create(CultureInfo.CurrentCulture, $"Saves backed up first: {snapshot.FileCount} file(s), verified."));
-                    if (ReferenceEquals(_report, report))
-                    {
-                        var findings = report.Findings
-                            .Where(f => f is not { Id: ModDoctor.SaveBackupFindingId, Severity: FindingSeverity.Info })
-                            .ToList();
-                        if (findings.Count != report.Findings.Count)
-                        {
-                            ShowReport(report with { Findings = findings });
-                        }
-                    }
-                }
-                catch (SaveBackupException ex)
-                {
-                    LaunchStatus = "Not launched, because the saves could not be backed up first: " + ex.Message + " Turn off \"Back up saves before launch\" to launch anyway.";
-                    _log.Warn("launch", LaunchStatus);
-                    return;
-                }
-            }
-
-            var error = _shell.LaunchGame(installation, profile);
-            LaunchStatus = error ?? (result.Warnings.Count == 0
-                ? "Checks passed. The game is starting."
-                : "Checks passed with warnings. The game is starting.");
-            _log.Write(error is null ? LogLevel.Info : LogLevel.Error, "launch", LaunchStatus);
-        }
-        finally
-        {
-            OnPropertyChanged(nameof(HasLaunchLines));
-            SetBusy(false);
-        }
+    private void StopLaunch(string message)
+    {
+        LaunchStatus = message;
+        _log.Warn("launch", message + " " + string.Join("; ", LaunchLines));
     }
 
     // ───────────────────────────── Storage ─────────────────────────────

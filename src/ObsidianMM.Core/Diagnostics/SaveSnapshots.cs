@@ -28,7 +28,10 @@ public sealed record SaveSnapshot(
     bool Pinned,
     int FileCount,
     long TotalBytes,
-    string FolderName);
+    string FolderName)
+{
+    public bool IsStale(DateTimeOffset now) => CreatedUtc < now.AddDays(-7);
+}
 
 /// <summary>One file in a snapshot manifest: which save location, the path inside it, size and SHA-256.</summary>
 public sealed record SaveFileEntry(string RootKey, string RelativePath, long SizeBytes, string Sha256);

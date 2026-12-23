@@ -13,9 +13,9 @@ public sealed class SnapshotRow
     public SnapshotRow(SaveSnapshot snapshot, BackupsViewModel owner)
     {
         Snapshot = snapshot;
-        PinCommand = new RelayCommand(() => owner.TogglePin(this));
-        RestoreCommand = new AsyncRelayCommand(() => owner.PreviewRestoreAsync(this));
-        DeleteCommand = new RelayCommand(() => owner.RequestDelete(this), () => !snapshot.Pinned);
+        PinCommand = new RelayCommand(() => owner.TogglePin(this), () => !owner.IsBusy);
+        RestoreCommand = new AsyncRelayCommand(() => owner.PreviewRestoreAsync(this), () => !owner.IsBusy);
+        DeleteCommand = new RelayCommand(() => owner.RequestDelete(this), () => !snapshot.Pinned && !owner.IsBusy);
     }
 
     public SaveSnapshot Snapshot { get; }
@@ -54,6 +54,7 @@ public sealed class BackupsViewModel : ObservableObject
 {
     private readonly IActiveGame _activeGame;
     private readonly ISaveBackups _saves;
+    private readonly MyModsContext? _context;
     private string _status = string.Empty;
     private string _locationsText = string.Empty;
     private string _label = string.Empty;
@@ -61,15 +62,16 @@ public sealed class BackupsViewModel : ObservableObject
     private SnapshotRow? _pendingDelete;
     private bool _busy;
 
-    public BackupsViewModel(IActiveGame activeGame, ISaveBackups saves)
+    public BackupsViewModel(IActiveGame activeGame, ISaveBackups saves, MyModsContext? context = null)
     {
         _activeGame = activeGame ?? throw new ArgumentNullException(nameof(activeGame));
         _saves = saves ?? throw new ArgumentNullException(nameof(saves));
-        BackUpCommand = new AsyncRelayCommand(BackUpAsync, () => _activeGame.ActiveInstallation is not null && !_busy);
-        ConfirmRestoreCommand = new AsyncRelayCommand(RestoreAsync, () => !_busy && _preview is { CanRestore: true } preview
+        _context = context;
+        BackUpCommand = new AsyncRelayCommand(BackUpAsync, () => _activeGame.ActiveInstallation is not null && !IsBusy);
+        ConfirmRestoreCommand = new AsyncRelayCommand(RestoreAsync, () => !IsBusy && _preview is { CanRestore: true } preview
             && (!preview.ChangesNothing || preview.ResolvesPendingRestore));
         CancelRestoreCommand = new RelayCommand(ClearPreview, () => _preview is not null);
-        ConfirmDeleteCommand = new RelayCommand(Delete, () => _pendingDelete is not null && !_busy);
+        ConfirmDeleteCommand = new RelayCommand(Delete, () => _pendingDelete is not null && !IsBusy);
         CancelDeleteCommand = new RelayCommand(ClearDelete);
         activeGame.ActiveGameChanged += (_, _) =>
         {
@@ -77,14 +79,23 @@ public sealed class BackupsViewModel : ObservableObject
             Refresh();
         };
 
+        if (_context is not null)
+        {
+            _context.BusyChanged += (_, _) => RaiseCommands();
+        }
+
         Refresh();
     }
+
+    internal bool IsBusy => _busy || _context?.IsBusy == true;
 
     public ObservableCollection<SnapshotRow> Snapshots { get; } = [];
 
     public ObservableCollection<string> PreviewLines { get; } = [];
 
     public bool HasSnapshots => Snapshots.Count > 0;
+
+    public bool HasStaleLatestSnapshot => Snapshots.FirstOrDefault()?.Snapshot.IsStale(DateTimeOffset.UtcNow) == true;
 
     /// <summary>Original Glass kit (08_Backups.png): the timeline heading carries the real number of snapshots.</summary>
     public string SnapshotsTitle => Snapshots.Count == 0
@@ -181,13 +192,14 @@ public sealed class BackupsViewModel : ObservableObject
             var roots = _saves.Roots(installation);
             var measuredBytes = roots.Any(root => root.Exists) ? _saves.CurrentBytes(installation) : 0;
             LocationsText = roots.Count == 0
-                ? "ObsidianMM does not know where this game keeps its saves, so save backups are not offered."
-                : "Save locations: " + string.Join("; ", roots.Select(r => $"{r.Description} — {(r.Exists ? "found" : "not found")}"))
-                    + (measuredBytes > 0 ? $". Current saves: {ByteSize.Format(measuredBytes)}." : ".")
-                    + " Where this game keeps its saves is not yet confirmed on a real install; every location that exists is backed up.";
+                ? "ObsidianMM has no configured save folders for this game."
+                : "Possible save folders: " + string.Join("; ", roots.Select(r => $"{r.Description} — {(r.Exists ? "folder detected" : "folder not detected")}"))
+                    + (measuredBytes > 0 ? $". Measured in detected folders: {ByteSize.Format(measuredBytes)}." : ".")
+                    + " A detected folder may be empty or may not contain your active saves. Snapshots cover files found in these folders.";
         }
 
         OnPropertyChanged(nameof(HasSnapshots));
+        OnPropertyChanged(nameof(HasStaleLatestSnapshot));
         OnPropertyChanged(nameof(SnapshotsTitle));
         BackUpCommand.NotifyCanExecuteChanged();
     }
@@ -195,7 +207,7 @@ public sealed class BackupsViewModel : ObservableObject
     private async Task BackUpAsync()
     {
         var installation = _activeGame.ActiveInstallation;
-        if (installation is null)
+        if (installation is null || IsBusy)
         {
             return;
         }
@@ -222,7 +234,7 @@ public sealed class BackupsViewModel : ObservableObject
     internal async Task PreviewRestoreAsync(SnapshotRow row)
     {
         var installation = _activeGame.ActiveInstallation;
-        if (installation is null || _busy)
+        if (installation is null || IsBusy)
         {
             return;
         }
@@ -279,7 +291,7 @@ public sealed class BackupsViewModel : ObservableObject
     {
         var installation = _activeGame.ActiveInstallation;
         var approved = _preview;
-        if (_busy || installation is null || approved is not { CanRestore: true }
+        if (IsBusy || installation is null || approved is not { CanRestore: true }
             || (approved.ChangesNothing && !approved.ResolvesPendingRestore))
         {
             return;
@@ -305,6 +317,11 @@ public sealed class BackupsViewModel : ObservableObject
 
     internal void TogglePin(SnapshotRow row)
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         try
         {
             _saves.SetPinned(row.Snapshot.Id, !row.Snapshot.Pinned);
@@ -320,7 +337,7 @@ public sealed class BackupsViewModel : ObservableObject
 
     internal void RequestDelete(SnapshotRow row)
     {
-        if (_busy || row.Snapshot.Pinned || row.Snapshot.InstallationId != _activeGame.ActiveInstallation?.Id)
+        if (IsBusy || row.Snapshot.Pinned || row.Snapshot.InstallationId != _activeGame.ActiveInstallation?.Id)
         {
             return;
         }
@@ -345,7 +362,7 @@ public sealed class BackupsViewModel : ObservableObject
 
     private void Delete()
     {
-        if (_busy || _pendingDelete is not { } row || row.Snapshot.InstallationId != _activeGame.ActiveInstallation?.Id)
+        if (IsBusy || _pendingDelete is not { } row || row.Snapshot.InstallationId != _activeGame.ActiveInstallation?.Id)
         {
             return;
         }
@@ -383,8 +400,26 @@ public sealed class BackupsViewModel : ObservableObject
     private void SetBusy(bool busy)
     {
         _busy = busy;
+        if (_context is null)
+        {
+            RaiseCommands();
+        }
+        else
+        {
+            _context.IsBusy = busy;
+        }
+    }
+
+    private void RaiseCommands()
+    {
         BackUpCommand.NotifyCanExecuteChanged();
         ConfirmRestoreCommand.NotifyCanExecuteChanged();
         ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        foreach (var row in Snapshots)
+        {
+            row.PinCommand.NotifyCanExecuteChanged();
+            row.RestoreCommand.NotifyCanExecuteChanged();
+            row.DeleteCommand.NotifyCanExecuteChanged();
+        }
     }
 }

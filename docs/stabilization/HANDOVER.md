@@ -1,5 +1,13 @@
 # Handover
 
+## BUG-052 Pre-launch revalidation and diagnostics feedback
+
+- Local branch `fix/pre-launch-revalidation` from `c93b2ee`. `DiagnosticsViewModel` holds the existing operation gate through the optional backup, runs Mod Doctor again after the backup, and rechecks the active selection, required paths, available build fingerprint and process state before invoking the launcher. `InstalledModsViewModel`, `ProfilesViewModel`, `BackupsViewModel` and `ViewModelServices` coordinate the affected entry points.
+- `DiagnosticsView` and `OverviewViewModel` show check progress. `BackupsViewModel` and `BackupsView` describe detected folders as candidates and mark old snapshots. `ModDoctor` and `SaveSnapshots` share the seven-day age rule with the desktop UI. A new verified launch snapshot refreshes the Backups timeline.
+- `DiagnosticsPagesTests` exercises timing and UI state with a fake launcher and temporary game files. `DiagnosticsTests` covers the missing and stale snapshot findings. See the [test matrix](TEST_MATRIX.md#bug-052-launch-revalidation-and-save-status).
+- `git diff --check` passed. Both edited XAML files parsed as XML and static checks found the progress and stale-warning bindings. `dotnet build ObsidianMM.slnx --no-restore`, `dotnet test tests/ObsidianMM.Desktop.Tests/ObsidianMM.Desktop.Tests.csproj --filter 'FullyQualifiedName~DiagnosticsPagesTests|FullyQualifiedName~OverviewViewModelTests|FullyQualifiedName~QuickGameSwitchTests'`, and `dotnet test tests/ObsidianMM.Integration.Tests/ObsidianMM.Integration.Tests.csproj --filter 'FullyQualifiedName~DiagnosticsTests|FullyQualifiedName~SaveBackupTests'` returned 127 because the SDK is absent.
+- **HOLD for Windows verification.** An existing Windows environment with the repository SDK is needed to run the isolated fixtures and confirm WPF behavior. Changes from external processes are still possible between the last checks and the OS launch.
+
 ## Build 20 release-candidate evidence (2026-12-19)
 
 - Draft pre-release `v0.1.0-alpha.1-build.20` from `main` at `e5ded8d` (after PR #203), created by release-draft run 50486052349 (not published). CI on that commit: run 50485284923 (0 warnings, 1018/265/402, self-check 0).

@@ -41,20 +41,27 @@ internal static class ViewModelServices
             shell: sp.GetRequiredService<IShellActions>()));
         services.AddSingleton<IActiveGame>(sp => sp.GetRequiredService<GamesViewModel>());
         services.AddSingleton<MyModsViewModel>();
-        services.AddSingleton(sp => new BackupsViewModel(sp.GetRequiredService<IActiveGame>(), sp.GetRequiredService<ISaveBackups>()));
-        services.AddSingleton(sp => new DiagnosticsViewModel(
-            sp.GetRequiredService<IActiveGame>(),
-            sp.GetRequiredService<MyModsViewModel>(),
-            sp.GetRequiredService<IModDoctor>(),
-            sp.GetRequiredService<IGameRunningProbe>(),
-            sp.GetRequiredService<IShellActions>(),
-            sp.GetRequiredService<IStorageManager>(),
-            sp.GetRequiredService<IAppLog>(),
-            sp.GetRequiredService<ISaveFilePicker>(),
-            GameProfiles.Find,
-            sp.GetRequiredService<ISaveBackups>(),
-            sp.GetRequiredService<StartupStatus>().DiagnosticsText,
-            id => sp.GetRequiredService<DeploymentCoordinator>().Recover(id)));
+        services.AddSingleton(sp => new BackupsViewModel(
+            sp.GetRequiredService<IActiveGame>(), sp.GetRequiredService<ISaveBackups>(), sp.GetRequiredService<MyModsViewModel>().Context));
+        services.AddSingleton(sp =>
+        {
+            var diagnostics = new DiagnosticsViewModel(
+                sp.GetRequiredService<IActiveGame>(),
+                sp.GetRequiredService<MyModsViewModel>(),
+                sp.GetRequiredService<IModDoctor>(),
+                sp.GetRequiredService<IGameRunningProbe>(),
+                sp.GetRequiredService<IShellActions>(),
+                sp.GetRequiredService<IStorageManager>(),
+                sp.GetRequiredService<IAppLog>(),
+                sp.GetRequiredService<ISaveFilePicker>(),
+                GameProfiles.Find,
+                sp.GetRequiredService<ISaveBackups>(),
+                sp.GetRequiredService<StartupStatus>().DiagnosticsText,
+                id => sp.GetRequiredService<DeploymentCoordinator>().Recover(id),
+                sp.GetRequiredService<IGameBuildReader>());
+            diagnostics.LaunchBackupCreated += (_, _) => sp.GetRequiredService<BackupsViewModel>().Refresh();
+            return diagnostics;
+        });
         services.AddSingleton(sp => new ProfilesViewModel(
             sp.GetRequiredService<IActiveGame>(),
             sp.GetRequiredService<IProfileStore>(),
