@@ -81,14 +81,15 @@ public class AppearanceViewModelTests
     }
 
     [Fact]
-    public void Reset_previews_defaults_without_saving()
+    public void Reset_previews_non_theme_defaults_without_saving()
     {
         var (vm, store, applier) = Create(new AppearanceSettings("celestial", 90, true));
 
         vm.ResetCommand.Execute(null);
 
-        Assert.Equal(AppearanceSettings.Default, vm.PreviewSettings);
-        Assert.Equal(AppearanceSettings.Default, applier.Current);
+        var expected = AppearanceSettings.Default with { ThemeId = "celestial" };
+        Assert.Equal(expected, vm.PreviewSettings);
+        Assert.Equal(expected, applier.Current);
         Assert.True(vm.IsDirty);
         Assert.Equal(0, store.SaveCount);
     }
@@ -234,16 +235,20 @@ public class AppearanceViewModelTests
     }
 
     [Fact]
-    public void Palette_theme_command_previews_and_opens_settings()
+    public void Palette_has_no_theme_selection_but_navigation_still_works()
     {
         var shell = TestShell.Create();
+        var original = shell.Appearance.SelectedTheme.Id;
 
+        Assert.DoesNotContain(shell.Palette.Results, command => command.Category == "Theme");
         shell.Palette.Query = "theme gold";
-        Assert.True(shell.Palette.ExecuteSelected());
+        Assert.False(shell.Palette.ExecuteSelected());
+        Assert.Equal(original, shell.Appearance.SelectedTheme.Id);
+        Assert.False(shell.Appearance.IsDirty);
 
-        Assert.Equal("imperial", shell.Appearance.SelectedTheme.Id);
+        shell.Palette.Query = "go to settings";
+        Assert.True(shell.Palette.ExecuteSelected());
         Assert.Equal(PageKey.Settings, shell.CurrentPage.Key);
-        Assert.True(shell.Appearance.IsDirty);
     }
 }
 

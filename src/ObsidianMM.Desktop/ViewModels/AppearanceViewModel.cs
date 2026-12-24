@@ -341,10 +341,10 @@ public sealed class AppearanceViewModel : ObservableObject
         RaiseDirtyChanged();
     }
 
-    /// <summary>Previews the defaults. Nothing is saved until Apply.</summary>
+    /// <summary>Previews the editable defaults without changing a saved theme. Nothing is saved until Apply.</summary>
     public void ResetToDefaults()
     {
-        LoadInto(AppearanceSettings.Default);
+        LoadInto(AppearanceSettings.Default with { ThemeId = SavedForGame.ThemeId }, HasGame && _savedGameTheme is not null);
         _applier.Apply(PreviewSettings);
         StatusMessage = "Defaults previewed. Apply to keep them.";
         RaiseDirtyChanged();
@@ -366,7 +366,7 @@ public sealed class AppearanceViewModel : ObservableObject
         RaiseDirtyChanged();
     }
 
-    private void LoadInto(AppearanceSettings settings)
+    private void LoadInto(AppearanceSettings settings, bool? useThemeForGameOnly = null)
     {
         _suppressPreview = true;
         try
@@ -377,7 +377,7 @@ public sealed class AppearanceViewModel : ObservableObject
             UiScale = settings.UiScale;
             Compact = settings.Compact;
             DisplayDetail = settings.DisplayDetail;
-            SetProperty(ref _useThemeForGameOnly, HasGame && _savedGameTheme is not null && settings == SavedForGame, nameof(UseThemeForGameOnly));
+            SetProperty(ref _useThemeForGameOnly, useThemeForGameOnly ?? (HasGame && _savedGameTheme is not null && settings == SavedForGame), nameof(UseThemeForGameOnly));
         }
         finally
         {

@@ -1,14 +1,14 @@
 namespace ObsidianMM.Integration.Tests;
 
-/// <summary>Settings → Appearance offers the per-game theme only while a game is in use.</summary>
+/// <summary>Appearance no longer offers per-game theme selection; saved overrides remain readable.</summary>
 public class PerGameThemeXamlTests
 {
     [Theory]
     [InlineData("IsChecked=\"{Binding UseThemeForGameOnly, Mode=TwoWay}\"")]
     [InlineData("Content=\"{Binding GameThemeText}\"")]
     [InlineData("Visibility=\"{Binding HasGame, Converter={StaticResource BoolToVisibility}}\"")]
-    public void Settings_offers_a_theme_for_the_game_in_use(string markup) =>
-        Assert.Contains(markup, File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "ObsidianMM.Desktop", "Views", "SettingsView.xaml")),
+    public void Settings_does_not_offer_a_theme_for_the_game_in_use(string markup) =>
+        Assert.DoesNotContain(markup, File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "ObsidianMM.Desktop", "Views", "SettingsView.xaml")),
             StringComparison.Ordinal);
 
     [Fact]

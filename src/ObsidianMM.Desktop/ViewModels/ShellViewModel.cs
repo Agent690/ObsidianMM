@@ -564,17 +564,5 @@ public sealed class ShellViewModel : ObservableObject
             NavigateTo(PageKey.Games);
             Games.ScanCommand.Execute(null);
         });
-
-        // Theme commands preview only; the Settings page shows Apply/Cancel so nothing is saved silently.
-        foreach (var theme in Appearance.Themes)
-        {
-            var option = theme;
-            yield return new PaletteCommand($"Preview theme: {theme.Name}", "Theme", "appearance colour color palette", () =>
-            {
-                Appearance.SelectedSettingsSection = SettingsSection.Appearance;
-                Appearance.SelectedTheme = option;
-                NavigateTo(PageKey.Settings);
-            });
-        }
     }
 }

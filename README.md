@@ -40,7 +40,7 @@ A local-first Windows mod manager for offline single-player PC games. Preview fi
 - Manage mods and profiles with journaled deployment, backups, repair, undo, and Vanilla Mode.
 - Check file health with Mod Doctor, back up saves, and export redacted diagnostics.
 - Connect to Nexus Mods with a personal API key for downloads and optional update checks. Provider behavior has been tested with simulated responses.
-- Navigate with the keyboard and command palette, and choose from nine themes.
+- Navigate with the keyboard and command palette, and adjust the interface size, spacing and effects.
 
 ### Screenshots
 

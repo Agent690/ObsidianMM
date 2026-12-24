@@ -16,7 +16,6 @@ public class SettingsGlassXamlTests
 
     [Theory]
     [InlineData("Interface detail", "Level3")]
-    [InlineData("Theme", "Level3")]
     [InlineData("Size", "Level3")]
     [InlineData("Effects", "Level3")]
     [InlineData("Required protections", "Level2")]
@@ -32,11 +31,15 @@ public class SettingsGlassXamlTests
     }
 
     [Fact]
-    public void The_theme_list_sits_in_its_own_panel()
+    public void The_theme_picker_is_not_present_but_current_contrast_is_read_only()
     {
-        var themes = Assert.Single(View().Descendants(Presentation + "ListBox"), l => (string?)l.Attribute("ItemsSource") == "{Binding Themes}");
-
-        Assert.Contains(themes.Ancestors(Presentation + "Border"), b => (string?)b.Attribute("Style") == "{StaticResource GlassPanel}");
+        var view = View();
+        Assert.DoesNotContain(view.Descendants(), e => (string?)e.Attribute("ItemsSource") == "{Binding Themes}");
+        Assert.DoesNotContain(view.Descendants(), e => (string?)e.Attribute("Text") == "Theme");
+        Assert.DoesNotContain(view.Descendants(), e => (string?)e.Attribute("AutomationProperties.Name") == "Theme");
+        var contrast = Assert.Single(view.Descendants(Presentation + "TextBlock"),
+            e => (string?)e.Attribute("Text") == "{Binding SelectedTheme.ContrastText}");
+        Assert.Contains("ShowThemeContrast", (string?)contrast.Attribute("Visibility") ?? "", StringComparison.Ordinal);
     }
 
     [Fact]

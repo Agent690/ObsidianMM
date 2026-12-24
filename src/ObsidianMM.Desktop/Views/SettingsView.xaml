@@ -43,55 +43,9 @@
                 <ComboBox ItemsSource="{Binding DisplayDetailOptions}" SelectedItem="{Binding DisplayDetail, Mode=TwoWay}"
                           MinWidth="152" HorizontalAlignment="Left" AutomationProperties.Name="Interface detail" />
                 <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0"
-                           Text="Simple shows the essentials. Advanced adds glow adjustment. Expert also shows theme contrast measurements." />
-              </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource GlassPanel}">
-              <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextBrush}" Focusable="False" />
-                  <TextBlock Text="Theme" Style="{StaticResource SectionTitleText}" AutomationProperties.HeadingLevel="Level3" VerticalAlignment="Center" />
-                </StackPanel>
-                <ListBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
-                         ItemContainerStyle="{StaticResource ThemeCard}"
-                         Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         KeyboardNavigation.TabNavigation="Once"
-                         AutomationProperties.Name="Theme">
-                  <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <WrapPanel />
-                    </ItemsPanelTemplate>
-                  </ListBox.ItemsPanel>
-                  <ListBox.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:ThemeOptionViewModel}">
-                      <StackPanel>
-                        <Border CornerRadius="8" Height="40" ClipToBounds="True" Margin="0,0,24,10">
-                          <UniformGrid Columns="4">
-                            <Rectangle Fill="{Binding CanvasHex}" />
-                            <Rectangle Fill="{Binding PanelHex}" />
-                            <Rectangle Fill="{Binding AccentHex}" />
-                            <Rectangle Fill="{Binding SecondaryAccentHex}" />
-                          </UniformGrid>
-                        </Border>
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" Margin="0,2,0,0" />
-                        <TextBlock Text="{Binding ContrastText}" Style="{StaticResource CaptionText}" Margin="0,6,0,0"
-                                   Visibility="{Binding DataContext.ShowThemeContrast, RelativeSource={RelativeSource AncestorType=ListBox},
-                                                        Converter={StaticResource BoolToVisibility}}" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-
-                <!-- Theme for the game in use only (shown while a game is in use). -->
-                <StackPanel Margin="0,4,0,4" Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
-                  <CheckBox IsChecked="{Binding UseThemeForGameOnly, Mode=TwoWay}" Content="{Binding GameThemeText}"
-                            Foreground="{DynamicResource TextPrimaryBrush}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
-                  <TextBlock Margin="0,4,0,0" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                             Text="Other games keep the shared theme. Size, spacing and effects are the same for every game." />
-                </StackPanel>
+                           Text="Simple shows the essentials. Advanced adds glow adjustment. Expert also shows the current text contrast." />
+                <TextBlock Text="{Binding SelectedTheme.ContrastText}" Style="{StaticResource CaptionText}" Margin="0,6,0,0"
+                           Visibility="{Binding ShowThemeContrast, Converter={StaticResource BoolToVisibility}}" />
               </StackPanel>
             </Border>
 

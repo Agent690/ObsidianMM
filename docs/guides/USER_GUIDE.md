@@ -156,8 +156,9 @@ Steam Cloud, the preview reminds you that Steam may replace a restored save.
 
 ## 12. Settings
 
-**Appearance:** choose one of seven themes and the glow, or turn on **Reduced effects** for slower PCs or remote
-desktop. Click **Apply** to keep the change, or **Reset to defaults**.
+**Appearance:** adjust interface detail, text and layout size, compact spacing and glow, or turn on **Reduced effects**
+for slower PCs or remote desktop. The existing saved colors remain in use; theme selection is no longer offered.
+Click **Apply** to keep the change, or **Reset to defaults** to reset the editable settings without changing saved colors.
 
 ## 13. If something goes wrong
 

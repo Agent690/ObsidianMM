@@ -45,6 +45,26 @@ public class PerGameThemeTests
     }
 
     [Fact]
+    public void Resetting_other_appearance_preferences_preserves_the_saved_game_theme()
+    {
+        var (vm, store, applier, games) = Create();
+        games.Save("wukong", "neon");
+        vm.UseGame("wukong", "Black Myth: Wukong");
+        vm.UiScale = 140;
+        vm.Apply();
+
+        vm.ResetCommand.Execute(null);
+
+        Assert.Equal("neon", applier.Current!.ThemeId);
+        Assert.True(vm.UseThemeForGameOnly);
+        Assert.Equal(AppearanceSettings.DefaultUiScale, vm.UiScale);
+        Assert.Equal(140, store.Stored.UiScale);
+        vm.Apply();
+        Assert.Equal("neon", games.Load("wukong"));
+        Assert.Equal(ThemeCatalog.DefaultId, store.Stored.ThemeId);
+    }
+
+    [Fact]
     public void Other_settings_stay_shared_by_every_game()
     {
         var (vm, store, _, games) = Create();
