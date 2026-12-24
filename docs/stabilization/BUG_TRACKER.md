@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-053 My Mods plan Cancel clipped at short window height
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-053 | Medium (P1 accessibility/safety UI) | Reproduced on the owner PC at Windows 100%, app Size 115%, approximately 1266 x 714 visible window pixels. Enabling an unverified synthetic mod showed the blocked plan but clipped Cancel and its keyboard focus; Tab then Space still cancelled. The vertically unbounded plan StackPanel measured its content before the action row. | Local fix: reserve the action row first and scroll the complete safety details separately without changing the commands or safety checks. Red/green geometry assertion and physical mouse cancellation passed; CI and other physical DPI scales pending. See [test matrix](TEST_MATRIX.md#bug-053-my-mods-plan-cancel-clipped-at-short-window-height). |
+
 ## BUG-052 Launch reuses checks from before the optional backup
 
 | ID | Sev. | Finding | Status |

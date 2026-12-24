@@ -7,7 +7,7 @@
   <DataTemplate DataType="{x:Type vm:MyModsViewModel}">
     <DockPanel>
     <!-- Plan bar (U04): pinned at the bottom of the page while a plan waits, so Apply and Cancel stay in reach however far
-         the page is scrolled. Its lines scroll on their own past 240 units. Nothing changes until Apply. -->
+         the page is scrolled. The details scroll within the available space; the action row stays fixed. Nothing changes until Apply. -->
     <!-- A column capped at the page's 1100 units and aligned left like it; the right margin leaves room for the page's
          scroll bar. -->
     <Grid DockPanel.Dock="Bottom">
@@ -17,36 +17,34 @@
     <Border DataContext="{Binding Installed}" Margin="0,12,16,0" Padding="14,12" CornerRadius="10"
             Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="1"
             Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Planned change">
-      <StackPanel>
-        <ContentControl Content="{Binding PendingConfirmation}" Focusable="False" AutomationProperties.Name="Safety confirmation" Margin="0,0,0,8" />
-        <ItemsControl ItemsSource="{Binding PendingBlockers}" Focusable="False"
-                      Visibility="{Binding HasPendingBlockers, Converter={StaticResource BoolToVisibility}}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan" MaxHeight="240">
-          <ItemsControl.Template>
-            <ControlTemplate TargetType="ItemsControl">
-              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <ItemsPresenter />
-              </ScrollViewer>
-            </ControlTemplate>
-          </ItemsControl.Template>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+      <DockPanel LastChildFill="True">
+        <!-- Measure the action row first so a long safety decision cannot push Cancel out of view. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
           <Button Content="Apply" Command="{Binding ApplyPendingCommand}" Style="{StaticResource AccentButton}" MinWidth="110"
                   Visibility="{Binding CanApplyPending, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Apply this exact plan" />
           <Button Content="Cancel" Command="{Binding CancelPendingCommand}" Style="{StaticResource SubtleButton}" MinWidth="90" Margin="8,0,0,0" />
         </StackPanel>
-      </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Safety plan details">
+          <StackPanel>
+            <ContentControl Content="{Binding PendingConfirmation}" Focusable="False" AutomationProperties.Name="Safety confirmation" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding PendingBlockers}" Focusable="False"
+                          Visibility="{Binding HasPendingBlockers, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding StringFormat=Blocked: {0}}" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding PendingLines}" Focusable="False" AutomationProperties.Name="Exact plan">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
     </Border>
     </Grid>
     <ScrollViewer x:Name="MyModsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
