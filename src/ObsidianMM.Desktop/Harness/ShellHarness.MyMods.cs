@@ -68,6 +68,21 @@ internal sealed partial class ShellHarness
         }
 
         written.Add(Save(directory, "mymods-8-installed-enable-blocked.png", 1.0));
+        // Regression: a blocked plan must keep its Cancel button visibly inside the page when the viewport is short.
+        Resize(1266, 680);
+        Flush();
+        try
+        {
+            CheckPendingCancelBounds(_window.PageHost);
+            File.WriteAllText(Path.Combine(directory, "mymods-plan-cancel-result.txt"), "PASS: Cancel is visible.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            File.WriteAllText(Path.Combine(directory, "mymods-plan-cancel-result.txt"), ex.Message);
+            throw;
+        }
+        written.Add(Save(directory, "mymods-8-blocked-narrow.png", 1.0));
+        Resize(1280, 1500);
         Shell.MyMods.Installed.CancelPendingCommand.Execute(null);
 
         // Verification check on the throwaway fixture game (never a real game here): preview, approve, run.
@@ -197,6 +212,44 @@ internal sealed partial class ShellHarness
         Shell.MyMods.Installed.RefreshInstalled();
     }
 
+    private void CheckPendingCancelBounds(FrameworkElement host)
+    {
+        System.Windows.Controls.Button? FindCancel(DependencyObject node)
+        {
+            if (node is System.Windows.Controls.Button button && button.Command == Shell.MyMods.Installed.CancelPendingCommand)
+            {
+                return button;
+            }
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                if (FindCancel(VisualTreeHelper.GetChild(node, i)) is { } match)
+                {
+                    return match;
+                }
+            }
+            return null;
+        }
+
+        var cancel = FindCancel(host) ?? throw new InvalidOperationException("Fixture plan Cancel is missing.");
+        if (!cancel.IsVisible || cancel.ActualHeight <= 0)
+        {
+            throw new InvalidOperationException("Fixture plan Cancel is not visible.");
+        }
+        for (DependencyObject? parent = VisualTreeHelper.GetParent(cancel); parent is FrameworkElement element; parent = VisualTreeHelper.GetParent(parent))
+        {
+            var bounds = cancel.TransformToAncestor(element).TransformBounds(new Rect(cancel.RenderSize));
+            var clip = System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(element);
+            if (clip is not null && !clip.Bounds.Contains(bounds)
+                || ReferenceEquals(element, host) && !new Rect(element.RenderSize).Contains(bounds))
+            {
+                throw new InvalidOperationException($"Fixture plan Cancel is clipped in {element.GetType().Name}: {bounds}.");
+            }
+            if (ReferenceEquals(element, host))
+            {
+                break;
+            }
+        }
+    }
     private long SeedDisabledFixtureMod(string archivePath, string name = "Cloak (fixture)", string target = @"b1\Content\Paks\~mods\Cloak_P.pak")
     {
         var installation = _services.GetRequiredService<IActiveGame>().ActiveInstallation

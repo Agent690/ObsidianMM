@@ -1,5 +1,14 @@
 # Test matrix
 
+## BUG-053 My Mods plan Cancel clipped at short window height
+
+- Owner-PC session 2026-12-25 IST; main baseline 9bd71ad533bc21fec55f2cef05a4a31a6a12b20a. Windows Professional build 26300.10253, display version 26H2; Ryzen 5 5600X, 12 logical processors; monitor 2560 x 1440, work area 2560 x 1392. RAM not independently measured. Local SDK 10.0.405 selected by an isolated global.json override (not part of the patch).
+- Baseline measurements from the documented --measure command, synthetic 10,000 mods: first render 1915/916 ms; working set 153.7/129.0 MB; average idle CPU 0.846/0% of machine; slowest theme switch 19.7/11.6 ms; maximum search 24.1/30.9 ms. Both exited 0; all five stated targets met. Input diagnostics recorded Send 1, Background 1, zero layout passes in each sample.
+- Physical current-scale walk-through at 100% Windows DPI, app Size 115%, approx. 1266 x 714 visible window pixels: all ten pages accessible (Settings via keyboard navigation), Ctrl+K and Escape, game/profile/Task overlays, My Mods right-click, vertical scrolling. Fixture-only startup used the existing disposable detector, storage and seed helpers; no real game, saves, production settings or credentials touched. Temporary launch instrumentation removed before final build.
+- Before: enabling a synthetic disabled mod on an unverified fixture displayed the blocked decision but visually clipped Cancel and its focus. Keyboard Tab then Space closed it without changing the mod. Regression in ShellHarness.MyMods.cs at 1266 x 680 layout failed: "Fixture plan Cancel is clipped in StackPanel: 8,357,90,34." Screenshot command exit -532462766. After: scrollable details and fixed action row; geometry PASS, capture mymods-8-blocked-narrow.png. On actual display, scrolling to the exact plan left Cancel visible and clicking it closed the plan with 0 enabled mods and no tasks running.
+- Final local commands after removing launch instrumentation: dotnet restore ObsidianMM.slnx --locked-mode; dotnet build ObsidianMM.slnx -c Release --no-restore -m:2 (0 errors/warnings); dotnet test each of ObsidianMM.Core.Tests, ObsidianMM.Desktop.Tests, ObsidianMM.Integration.Tests -c Release --no-build (265/411/1021 pass, zero failed/skipped); ObsidianMM.exe --self-check (exit 0); ObsidianMM.exe --screenshots with absolute fixture output path (exit 0, 258 indexed captures, Cancel regression PASS); git diff --check passed.
+- PASS for local physical 100% case and baseline performance. S09/U13 remains HOLD for physical 125%, 150%, 175%, 200%, including 200% Windows DPI at 150% app Size; current fix not pushed or CI verified. S07 signing and S10/S11 remain open. No release claim.
+
 ## BUG-052 Launch revalidation and save status
 
 | Coverage | Project | Result |

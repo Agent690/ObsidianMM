@@ -1,5 +1,11 @@
 # Handover
 
+## BUG-053 My Mods plan Cancel clipped at short window height
+
+- Owner-approved S09 physical fixture testing on main baseline 9bd71ad. Both baseline performance probes met all five targets. Physical 100% at default 115% app Size reproduced a clipped Cancel when the blocked plan consumed the page.
+- Change: MyModsView.xaml uses a fixed action row and an independently scrolling plan body; no command or security policy changes. ShellHarness.MyMods.cs records the narrow Cancel geometry regression: red before, green after. See [test matrix](TEST_MATRIX.md#bug-053-my-mods-plan-cancel-clipped-at-short-window-height) and [bug tracker](BUG_TRACKER.md#bug-053-my-mods-plan-cancel-clipped-at-short-window-height).
+- Final local Release build 0 errors/warnings; 1697 xUnit tests passed, self-check 0, screenshot suite 0 (258 captures). Physical mouse cancellation after fix left fixture unchanged. Local uncommitted checkpoint only; separate CI review, remaining physical DPI scales and owner authorization are required before advancing. No pushed changes, real game launches or release.
+
 ## BUG-052 Pre-launch revalidation and diagnostics feedback
 
 - Local branch `fix/pre-launch-revalidation` from `c93b2ee`. `DiagnosticsViewModel` holds the existing operation gate through the optional backup, runs Mod Doctor again after the backup, and rechecks the active selection, required paths, available build fingerprint and process state before invoking the launcher. `InstalledModsViewModel`, `ProfilesViewModel`, `BackupsViewModel` and `ViewModelServices` coordinate the affected entry points.
