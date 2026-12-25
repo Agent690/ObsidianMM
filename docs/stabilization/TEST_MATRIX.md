@@ -1,5 +1,18 @@
 # Test matrix
 
+## My Mods Professional Table Workspace (2026-12-25)
+
+| Check | Evidence |
+|---|---|
+| Red-first tests | 1 short-library search failure and 3 new layout failures on baseline; all green after implementation. |
+| Release regression | 265 Core, 419 Desktop, 1,024 Integration; 1,708 pass, 0 failed. Two NXM live-registry tests excluded from owner-PC execution; CI covers them. |
+| Native fixture layouts | 2048 x 1152 wide table with adjacent details; 1280 x 900 compact details below list. Geometry assertions verify visible details, correct column/row and no overlap. |
+| BUG-050 and safety | `mymods-integrity-result.txt`, `mymods-plan-cancel-result.txt`, `mymods-constrained-plan-cancel-result.txt` PASS; pending plans continue to hide lifecycle result and primary toolbar, retain Cancel and the exact safety confirmation. |
+| Harness and startup | `--self-check` exit 0; `--screenshots` exit 0, 261 PNGs including existing simulated DPI suite and two new workspace screenshots. |
+| Performance | 10k search 7.9/40.2 ms; startup 947/901 ms; RAM 208.7/126.4 MiB; theme 0.5/11 ms; idle CPU 3.872% (active input/layout) then 0% (quiet sample). All five targets met on quiet run. |
+| Formatting | `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore` exit 0. |
+| Scope | Synthetic fixtures only. No owner installation or game writes, no physical display-scale change. Actual owner-installed executable hash unchanged. |
+
 ## Current CI reconciliation (2026-12-25)
 
 - BUG-053: PR #206 merged; main CI [51667516008](https://github.com/Agent690/ObsidianMM/actions/runs/51667516008) passed all three jobs.

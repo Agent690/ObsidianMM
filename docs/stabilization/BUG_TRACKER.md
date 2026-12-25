@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## My Mods workspace layout regression (2026-12-25, pre-merge)
+
+| Finding | Severity | Status |
+|---|---|---|
+| Content-sized workspace could reflow below the list on a wide viewport; trial ViewportWidth binding caused a zero viewport on details navigation. | Medium, feature-branch only | Reproduced by the new geometry assertion (986-unit workspace) and header reveal test (zero viewport); corrected with a normal stretch grid and capped first column. Final wide/compact and existing safety fixture assertions passed. Hosted CI pending. |
+
 ## BUG-054 Maximum UI scale exceeds per-monitor work area
 
 | ID | Sev. | Finding | Status |

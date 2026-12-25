@@ -112,7 +112,7 @@ public sealed class InstalledModsViewModel : ObservableObject
     public const int MaxShown = 200;
 
     /// <summary>The search box appears once a game has this many installed mods.</summary>
-    public const int SearchFrom = 10;
+    public const int SearchFrom = 1;
 
     /// <summary>The rows the list shows: those matching <see cref="SearchText"/>, at most <see cref="MaxShown"/>.</summary>
     public ObservableCollection<InstalledModRow> ShownMods { get; } = [];
