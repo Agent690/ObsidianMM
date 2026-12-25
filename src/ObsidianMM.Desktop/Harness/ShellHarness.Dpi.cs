@@ -46,6 +46,43 @@ internal sealed partial class ShellHarness
         Shell.Tasks.CloseCommand.Execute(null);
         Shell.Appearance.Cancel();
 
+        // The bitmap-only DPI test above deliberately measures a content root directly. This
+        // regression additionally exercises the real WPF window's min/max and layout at a
+        // simulated monitor work area matching the owner's 200% DPI (1280 x 672 DIPs).
+        WithConstrainedMonitor(root =>
+        {
+            foreach (var page in Shell.Pages)
+            {
+                Shell.NavigateTo(page.Key);
+                Flush();
+                CheckShellFits(root, "constrained monitor " + page.Key);
+                if (FindNamedElement(_window.PageHost, "PageBody") is not { ActualHeight: >= 32 })
+                {
+                    throw new InvalidOperationException("Constrained monitor has no usable page body: " + page.Key);
+                }
+            }
+
+            Shell.NavigateTo(PageKey.Overview);
+            Shell.OpenGameSwitcherCommand.Execute(null);
+            Flush();
+            CheckShellFits(root, "constrained monitor game switcher");
+            Shell.CloseGameSwitcherCommand.Execute(null);
+            Shell.OpenProfileSwitcherCommand.Execute(null);
+            Flush();
+            CheckShellFits(root, "constrained monitor profile switcher");
+            Shell.CloseProfileSwitcherCommand.Execute(null);
+            Shell.Palette.Open();
+            Flush();
+            CheckShellFits(root, "constrained monitor palette");
+            Shell.Palette.Close();
+            Shell.Tasks.OpenCommand.Execute(null);
+            Flush();
+            CheckShellFits(root, "constrained monitor task center");
+            Shell.Tasks.CloseCommand.Execute(null);
+            File.WriteAllText(Path.Combine(dpi, "constrained-window-result.txt"),
+                $"PASS: native WPF window constrained to {_window.ActualWidth:0.0} x {_window.ActualHeight:0.0} DIPs; client {root.ActualWidth:0.0} x {root.ActualHeight:0.0}; ten pages and four overlays.");
+        });
+
         Resize(1920 / 1.5, 1080 / 1.5);
         written.Add(Save(dpi, "overview-1920x1080-dpi150.png", 1.5));
         Resize(2560 / 2d, 1440 / 2d);
@@ -87,5 +124,43 @@ internal sealed partial class ShellHarness
         written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0));
         installed.CloseDetailsCommand.Execute(null);
         Shell.Appearance.Cancel();
+    }
+
+    private void WithConstrainedMonitor(Action<FrameworkElement> verify)
+    {
+        var previousProvider = _window.MonitorWorkAreaProvider;
+        var previousWidth = _layoutWidth;
+        var previousHeight = _layoutHeight;
+        var previousScale = Shell.Appearance.UiScale;
+        var area = new Size(1280, 672);
+        try
+        {
+            _window.MonitorWorkAreaProvider = _ => area;
+            Shell.Appearance.UiScale = Shell.Appearance.MaxUiScale;
+            _window.RefreshWindowLimits();
+            // Oversized requested normal dimensions are deliberately clamped by WPF.
+            Resize(1440, 900);
+            var root = (FrameworkElement)_window.Content;
+            if (_window.MinWidth > area.Width || _window.MinHeight > area.Height ||
+                _window.ActualWidth > area.Width + 1 || _window.ActualHeight > area.Height + 1 ||
+                root.ActualWidth > area.Width + 1 || root.ActualHeight > area.Height + 1)
+            {
+                throw new InvalidOperationException($"Window or client exceeds monitor work area: {_window.ActualWidth} x {_window.ActualHeight}; client {root.ActualWidth} x {root.ActualHeight}.");
+            }
+
+            // Unlike Save(), don't re-measure the root independently: inspect the actual window layout.
+            _layoutWidth = root.ActualWidth;
+            _layoutHeight = root.ActualHeight;
+            Shell.UpdateWindowWidth(root.ActualWidth);
+            Flush();
+            verify(root);
+        }
+        finally
+        {
+            _window.MonitorWorkAreaProvider = previousProvider;
+            Shell.Appearance.UiScale = previousScale;
+            _window.RefreshWindowLimits();
+            Resize(previousWidth, previousHeight);
+        }
     }
 }

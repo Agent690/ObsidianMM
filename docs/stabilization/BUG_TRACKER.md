@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-054 Maximum UI scale exceeds per-monitor work area
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-054 | Medium (P1 accessibility/safety UI) | Physical owner-PC test at Windows 200%, app Size 150%, 1280 x 672 DIP work area: clipped Settings actions, Task Center controls, footer and blocked-plan Cancel. Keyboard cancellation left the synthetic mod disabled. ThemeService used a scaled minimum against stale system-DPI work area. | Local fix: cap shell min/max to native per-monitor work area, refresh on DPI/location/appearance/work-area changes, and use actual client width for responsive layout. Automated native WPF constrained-window and Cancel checks pass; physical post-fix 200% Windows / 150% app size passed on the owner PC; CI pending. |
+
 ## BUG-053 My Mods plan Cancel clipped at short window height
 
 | ID | Sev. | Finding | Status |

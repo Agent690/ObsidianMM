@@ -1,5 +1,11 @@
 # Handover
 
+## BUG-054 Maximum UI scale exceeds per-monitor work area
+
+- Physical DPI sweep passed all five Windows scales at app Size 115%; maximum 200%/150% reproduced shell overflow including inaccessible mouse Cancel. Original display restored to 100% and synthetic fixture closed without enabling mods.
+- Branch stabilization/s09-monitor-workarea from local tree d31fbec4362c57b4e63444c2ccf4da6d211dbe2c, matching main c69ca948. MonitorWorkArea reads actual native work area and window DPI; MainWindow caps min/max and refreshes sizing and responsive layout. Pure sizing tests and actual WPF constrained-window/blocked-plan harness checks added.
+- Release build clean, 1706 tests pass, self-check and 258 screenshot captures pass. Physical post-fix 200%/150% passed all ten pages, four overlays, scrolling and mouse Cancel on the owner PC, fixture 0 enabled, no deployed PAK. Restored Windows 100% and fixture Size 115%; both fixtures closed. CI remains HOLD; no real-game test, push, merge or release. See [test matrix](TEST_MATRIX.md#bug-054-maximum-ui-scale-exceeds-per-monitor-work-area).
+
 ## BUG-053 My Mods plan Cancel clipped at short window height
 
 - Owner-approved S09 physical fixture testing on main baseline 9bd71ad. Both baseline performance probes met all five targets. Physical 100% at default 115% app Size reproduced a clipped Cancel when the blocked plan consumed the page.
