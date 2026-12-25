@@ -257,8 +257,7 @@ internal sealed partial class ShellHarness
             ?? throw new InvalidOperationException("Check files button missing.");
         button.BringIntoView();
         Flush();
-        var buttonBounds = button.TransformToAncestor(scroll).TransformBounds(new Rect(button.RenderSize));
-        scroll.ScrollToVerticalOffset(scroll.VerticalOffset + buttonBounds.Bottom - scroll.ViewportHeight + 2);
+        scroll.ScrollToEnd();
         Flush();
         installed.CheckFilesCommand.Execute(null);
         Flush();

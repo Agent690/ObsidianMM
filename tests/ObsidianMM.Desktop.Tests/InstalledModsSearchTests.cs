@@ -24,13 +24,23 @@ public class InstalledModsSearchTests
     private static IEnumerable<InstalledMod> Numbered(int count) => Enumerable.Range(1, count).Select(i => Mod(i, $"Mod {i}"));
 
     [Fact]
-    public void A_short_list_shows_every_mod_without_a_search_box()
+    public void A_short_list_can_be_searched()
     {
-        var (vm, _) = Create(Numbered(InstalledModsViewModel.SearchFrom - 1));
+        var (vm, _) = Create(Numbered(5));
 
-        Assert.False(vm.CanSearch);
+        Assert.True(vm.CanSearch);
         Assert.Equal(vm.InstalledMods, vm.ShownMods);
         Assert.False(vm.HasShownSummary);
+        vm.SearchText = "Mod 3";
+        Assert.Equal("Mod 3", Assert.Single(vm.ShownMods).Name);
+    }
+
+    [Fact]
+    public void Empty_library_cannot_be_searched()
+    {
+        var (vm, _) = Create([]);
+        Assert.False(vm.CanSearch);
+        Assert.Empty(vm.ShownMods);
     }
 
     [Fact]

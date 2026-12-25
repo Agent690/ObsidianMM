@@ -118,14 +118,44 @@ internal sealed partial class ShellHarness
         var headerBounds = header.TransformToAncestor(scroll).TransformBounds(new Rect(header.RenderSize));
         if (headerBounds.Top < -1 || headerBounds.Bottom > scroll.ViewportHeight + 1)
         {
-            throw new InvalidOperationException("Opening mod details did not bring the header into view.");
+            throw new InvalidOperationException($"Opening mod details did not bring the header into view: {headerBounds}, viewport {scroll.ViewportHeight}, offset {scroll.VerticalOffset}.");
         }
 
         written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0));
+        CheckProfessionalTableLayout(wide: true);
+        Shell.Appearance.SelectedTheme = Shell.Appearance.Themes.Single(theme => theme.Id == "cyan");
+        Flush();
+        written.Add(Save(reference, "mymods-professional-wide.png", 1.0));
+        Resize(1280, 900);
+        Flush();
+        CheckProfessionalTableLayout(wide: false);
+        written.Add(Save(reference, "mymods-professional-compact.png", 1.0));
+        File.WriteAllText(Path.Combine(reference, "mymods-professional-layout.txt"), "PASS: wide table and side details; compact details below the list.");
+        Resize(2048, 1152);
         installed.CloseDetailsCommand.Execute(null);
         Shell.Appearance.Cancel();
     }
 
+    private void CheckProfessionalTableLayout(bool wide)
+    {
+        var host = _window.PageHost;
+        var workspace = FindNamedElement(host, "ModWorkspace") as Grid
+            ?? throw new InvalidOperationException("My Mods workspace missing.");
+        var details = FindNamedElement(workspace, "ModDetailsPane")
+            ?? throw new InvalidOperationException("My Mods details pane missing.");
+        var list = FindNamedElement(workspace, "ModList")
+            ?? throw new InvalidOperationException("My Mods list missing.");
+        var header = FindNamedElement(workspace, "ModTableHeader") as Grid
+            ?? throw new InvalidOperationException("My Mods table header missing.");
+        var detailsBounds = details.TransformToAncestor(workspace).TransformBounds(new Rect(details.RenderSize));
+        var listBounds = list.TransformToAncestor(workspace).TransformBounds(new Rect(list.RenderSize));
+        if (!details.IsVisible || (wide && (Grid.GetColumn(details) != 1 || detailsBounds.Left < listBounds.Right - 1
+            || header.ColumnDefinitions[3].ActualWidth < 1))
+            || (!wide && (Grid.GetRow(details) != 1 || detailsBounds.Top < listBounds.Bottom - 1)))
+        {
+            throw new InvalidOperationException($"Professional workspace layout failed: wide={wide}, workspace {workspace.ActualWidth:F0}, details {detailsBounds}, list {listBounds}, version column {header.ColumnDefinitions[3].ActualWidth:F0}.");
+        }
+    }
     private void WithConstrainedMonitor(Action<FrameworkElement> verify)
     {
         var previousProvider = _window.MonitorWorkAreaProvider;

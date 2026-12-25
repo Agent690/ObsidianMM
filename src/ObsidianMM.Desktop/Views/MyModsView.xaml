@@ -8,11 +8,11 @@
     <DockPanel>
     <!-- Plan bar (U04): pinned at the bottom of the page while a plan waits, so Apply and Cancel stay in reach however far
          the page is scrolled. The details scroll within the available space; the action row stays fixed. Nothing changes until Apply. -->
-    <!-- A column capped at the page's 1100 units and aligned left like it; the right margin leaves room for the page's
+    <!-- A column capped at the page's 1500 units and aligned left like it; the right margin leaves room for the page's
          scroll bar. -->
     <Grid DockPanel.Dock="Bottom">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="*" MaxWidth="1100" />
+      <ColumnDefinition Width="*" MaxWidth="1500" />
     </Grid.ColumnDefinitions>
     <Border DataContext="{Binding Installed}" Margin="0,12,16,0" Padding="14,12" CornerRadius="10"
             Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="1"
@@ -63,7 +63,7 @@
         </Style>
       </Grid.Style>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MaxWidth="1100" />
+        <ColumnDefinition Width="*" MaxWidth="1500" />
       </Grid.ColumnDefinitions>
       <Border Padding="10,8" CornerRadius="8" Background="{DynamicResource PanelBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="96" Focusable="False">
@@ -72,23 +72,54 @@
         </ScrollViewer>
       </Border>
     </Grid>
-    <ScrollViewer x:Name="MyModsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-      <StackPanel MaxWidth="1100" HorizontalAlignment="Left">
-        <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,0,0,12" />
-        <StackPanel Orientation="Horizontal">
-          <Button Content="Check a mod archive…" Style="{StaticResource AccentButton}" MinWidth="170"
-                  Command="{Binding Check.CheckArchiveCommand}" AutomationProperties.Name="Check a mod archive" />
-          <Button Content="Cancel" Style="{StaticResource SubtleButton}" Margin="8,0,0,0" MinWidth="90"
-                  Command="{Binding CancelCommand}"
-                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-        </StackPanel>
+    <!-- Primary commands stay reachable independently of the scrolling list. Pending plans own the viewport. -->
+    <Border x:Name="MyModsCommandBar" DockPanel.Dock="Top" Margin="0,0,16,8" Padding="8" CornerRadius="8"
+            Background="{DynamicResource PanelBrush}">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Installed.HasPending}" Value="True">
+              <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <WrapPanel>
+          <Button Content="Check a mod archive…" Style="{StaticResource AccentButton}" MinWidth="170" Margin="0,2,6,2"
+                  Command="{Binding Check.CheckArchiveCommand}" AutomationProperties.Name="Check a mod archive" ToolTip="{Binding Explanation}" />
+          <Button Content="Cancel" Style="{StaticResource SubtleButton}" Margin="0,2,6,2" MinWidth="90"
+                  Command="{Binding CancelCommand}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+          <Button DataContext="{Binding Installed}" Content="Check files" Command="{Binding CheckFilesCommand}" Style="{StaticResource SubtleButton}" Margin="0,2,6,2"
+                  Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}" />
+          <Button DataContext="{Binding Installed}" Content="Check compatibility" Command="{Binding CheckCompatibilityCommand}" Style="{StaticResource SubtleButton}" Margin="0,2,6,2"
+                  Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}" ToolTip="Checks this game build, file and framework compatibility. Changes nothing." />
+          <Border Visibility="{Binding Installed.LifecycleAvailable, Converter={StaticResource BoolToVisibility}}">
+            <Button DataContext="{Binding Installed}" Content="Check for updates" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource SubtleButton}" Margin="0,2,6,2"
+                  Visibility="{Binding UpdatesAvailable, Converter={StaticResource BoolToVisibility}}" />
+          </Border>
+          <Button DataContext="{Binding Installed}" Content="{Binding UndoText}" Command="{Binding UndoCommand}" Style="{StaticResource SubtleButton}" Margin="0,2,6,2"
+                  Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
+          <ctl:SearchBox DataContext="{Binding Installed}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,6,2" Width="280"
+                         Placeholder="Search installed mods…" Shortcut="Ctrl+F"
+                         AutomationProperties.Name="Search installed mods by name, version or archive file name"
+                         ToolTip="Search installed mods by name, version or archive file name"
+                         Visibility="{Binding CanSearch, Converter={StaticResource BoolToVisibility}}" />
+        </WrapPanel>
+      </ScrollViewer>
+    </Border>
+    <ScrollViewer x:Name="MyModsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" Focusable="False">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="1500" /></Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0">
+        <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,0,0,8" Visibility="{Binding Installed.HasInstalledMods, Converter={StaticResource InverseBoolToVisibility}}" />
         <!-- CQA-02: an archive sent from Downloads or Nexus while My Mods was busy; takes no space when empty -->
         <TextBlock Text="{Binding Check.Notice}" Style="{StaticResource CaptionText}" Margin="0,8,0,0" TextWrapping="Wrap"
                    AutomationProperties.LiveSetting="Polite"
                    Visibility="{Binding Check.HasNotice, Converter={StaticResource BoolToVisibility}}" />
 
         <!-- Verification check (Phase 11): installs are dry runs until the active game passes it on its current build -->
-        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" DataContext="{Binding Verification}"
+        <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" Padding="10" DataContext="{Binding Verification}"
                 Visibility="{Binding VerificationAvailable, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Game verification">
           <StackPanel>
@@ -152,7 +183,7 @@
         </Border>
 
         <!-- Installed mods (Phase 10): every action shows its exact plan before Apply -->
-        <Border Style="{StaticResource GlassPanel}" Margin="0,20,0,0" DataContext="{Binding Installed}"
+        <Border Style="{StaticResource GlassPanel}" Margin="0,10,0,0" Padding="10" DataContext="{Binding Installed}"
                 Visibility="{Binding LifecycleAvailable, Converter={StaticResource BoolToVisibility}}"
                 AutomationProperties.Name="Installed mods">
           <StackPanel>
@@ -167,49 +198,12 @@
             <TextBlock Text="No mods installed in this game yet." Style="{StaticResource CaptionText}" Margin="0,6,0,0"
                        Visibility="{Binding HasInstalledMods, Converter={StaticResource InverseBoolToVisibility}}" />
 
-            <DockPanel Margin="0,8,0,0" Visibility="{Binding UpdatesAvailable, Converter={StaticResource BoolToVisibility}}">
-              <Button DockPanel.Dock="Left" Content="Check for updates" Command="{Binding CheckUpdatesCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,12,0" />
-              <CheckBox IsChecked="{Binding AutomaticUpdateChecks, Mode=TwoWay}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"
-                        FocusVisualStyle="{StaticResource AccentFocusVisual}">
-                <TextBlock Text="Check automatically once a day (uses your Nexus Mods account; off by default)" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-              </CheckBox>
-            </DockPanel>
-            <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                       Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisibility}}" />
-
-            <!-- Compatibility check: the game build, what each mod needs, its files, framework versions, and this PC. Read only. -->
-            <DockPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
-              <Button DockPanel.Dock="Left" Content="Check compatibility" Command="{Binding CheckCompatibilityCommand}" Style="{StaticResource SubtleButton}" Margin="0,0,12,0"
-                      ToolTip="Checks each mod against this game build, what it needs, its files and the framework versions confirmed on this build. Changes nothing." />
-              <TextBlock Text="{Binding CompatibilitySummary}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="Wrap"
-                         AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasCompatibilitySummary, Converter={StaticResource BoolToVisibility}}" />
-            </DockPanel>
-            <ItemsControl ItemsSource="{Binding SystemChecks}" Focusable="False" Margin="0,6,0,0" AutomationProperties.Name="This PC"
-                          Visibility="{Binding HasCompatibilitySummary, Converter={StaticResource BoolToVisibility}}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:CompatibilityLine}">
-                  <ctl:StatusPill Kind="{Binding Kind}" Text="{Binding Text}" Margin="0,0,6,6" ToolTip="{Binding Fix}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <!-- S09: search appears once a game has ten or more installed mods; the list shows at most 200 rows -->
+            <!-- Search is available for any nonempty installed-mod library. -->
             <!-- Design V2 status strip: where this game's mods stand, in one line. -->
             <Border Style="{StaticResource StatusStrip}" Margin="0,10,0,0" AutomationProperties.Name="Mod status"
                     Visibility="{Binding HasStatusStrip, Converter={StaticResource BoolToVisibility}}">
               <TextBlock Text="{Binding StatusStripText}" Style="{StaticResource CaptionText}" AutomationProperties.LiveSetting="Polite" />
             </Border>
-            <!-- Original Glass kit #06: search field with icon, placeholder, clear button, Esc to clear and Ctrl+F to focus. -->
-            <ctl:SearchBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,10,0,0"
-                           Placeholder="Search installed mods…" Shortcut="Ctrl+F"
-                           AutomationProperties.Name="Search installed mods by name, version or archive file name"
-                           ToolTip="Search installed mods by name, version or archive file name"
-                           Visibility="{Binding CanSearch, Converter={StaticResource BoolToVisibility}}" />
             <!-- Filter chips: once a game has two or more mods; they work together with the search -->
             <ItemsControl ItemsSource="{Binding FilterOptions}" Margin="0,10,0,0" Focusable="False" AutomationProperties.Name="Show installed mods"
                           Visibility="{Binding CanFilter, Converter={StaticResource BoolToVisibility}}">
@@ -270,13 +264,65 @@
             </Border>
 
             <!-- U04: column headers. The box selects or clears every row shown; hidden rows are never selected. -->
-            <DockPanel Margin="10,10,10,0" AutomationProperties.Name="Column headers"
-                       Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
-              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding AllShownSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
-                        AutomationProperties.Name="Select every mod shown" ToolTip="Select every mod shown" />
-              <TextBlock DockPanel.Dock="Right" Text="Actions" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
-              <TextBlock Text="Mod" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
-            </DockPanel>
+            <!-- Column positions are shared by the header and each virtualized row. -->
+            <Grid x:Name="ModWorkspace">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+              <StackPanel Grid.Row="0" Grid.Column="0">
+                <Grid x:Name="ModTableHeader" Margin="10,10,10,0" AutomationProperties.Name="Column headers"
+                      Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" /> <ColumnDefinition Width="58" /> <ColumnDefinition Width="*" />
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="96" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="64" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="150" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="172" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                  </Grid.ColumnDefinitions>
+                  <CheckBox Grid.Column="0" IsChecked="{Binding AllShownSelected, Mode=TwoWay}" VerticalAlignment="Center"
+                            AutomationProperties.Name="Select every mod shown" ToolTip="Select every mod shown" />
+                  <TextBlock Grid.Column="1" Text="On" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="2" Text="Mod" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="3" Text="Version" FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                  <TextBlock Grid.Column="4" Text="Files" FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                  <TextBlock Grid.Column="5" Text="Compatibility" FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                  <TextBlock Grid.Column="6" Text="Actions" FontWeight="SemiBold"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModTableHeader, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                </Grid>
 
             <!-- S09: virtualized, so only visible rows are built; it scrolls by itself once taller than 640 px.
                  U04: a list box, so the arrow keys move between rows; Enter opens details, Space selects, Delete
@@ -334,38 +380,122 @@
                     </Border.ContextMenu>
                     <!-- Design V2 row: select, the on/off switch (prepares the plan), name and status in words, at most one
                          action that fits, and ⋯ for the rest. -->
-                    <DockPanel>
-                      <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
+                    <Grid x:Name="ModRowColumns">
+                      <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" /> <ColumnDefinition Width="58" /> <ColumnDefinition Width="*" />
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="96" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="64" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="150" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                    <ColumnDefinition>
+                      <ColumnDefinition.Style>
+                        <Style TargetType="ColumnDefinition">
+                          <Setter Property="Width" Value="172" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Width" Value="0" /></DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ColumnDefinition.Style>
+                    </ColumnDefinition>
+                  </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                      <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" FocusVisualStyle="{StaticResource AccentFocusVisual}" />
-                      <ctl:PlanSwitch DockPanel.Dock="Left" Command="{Binding ToggleCommand}" IsOn="{Binding IsEnabled}" Margin="0,0,12,0"
+                      <ctl:PlanSwitch Grid.Column="1" Command="{Binding ToggleCommand}" IsOn="{Binding IsEnabled}" Margin="0,0,12,0"
                                       AutomationProperties.Name="{Binding SwitchName}" ToolTip="{Binding SwitchName}" />
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock Text="{Binding Mod.Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                        <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}">
+                          <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                          </Style></TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding StatusText}">
+                          <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                            <Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+                          </Style></TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="3" Text="{Binding VersionText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding VersionText}">
+                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                      </TextBlock>
+                      <TextBlock Grid.Column="4" Text="{Binding Mod.FileCount}" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}"><Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                      </TextBlock>
+                      <StackPanel Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}" Margin="0,2,6,2">
+                        <StackPanel.Style><Style TargetType="StackPanel">
+                          <Setter Property="Grid.Column" Value="5" />
+                          <Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True">
+                            <Setter Property="Grid.Row" Value="1" /><Setter Property="Grid.Column" Value="2" /><Setter Property="Grid.ColumnSpan" Value="5" />
+                          </DataTrigger></Style.Triggers>
+                        </Style></StackPanel.Style>
+                        <ctl:StatusPill Kind="{Binding CompatibilityKind}" Text="{Binding CompatibilityLabel}" HorizontalAlignment="Left" Margin="0,2,0,2"
+                                        Visibility="{Binding HasCompatibilityLevel, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" ToolTip="{Binding CompatibilityText}" />
+                      </StackPanel>
+                      <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <WrapPanel.Style><Style TargetType="WrapPanel"><Setter Property="Grid.Column" Value="6" />
+                          <Style.Triggers><DataTrigger Binding="{Binding ActualWidth, ElementName=ModRowColumns, Converter={StaticResource WidthBelow}, ConverterParameter=700}" Value="True">
+                            <Setter Property="Grid.Row" Value="2" /><Setter Property="Grid.Column" Value="2" /><Setter Property="Grid.ColumnSpan" Value="5" />
+                          </DataTrigger></Style.Triggers>
+                        </Style></WrapPanel.Style>
                         <Button Content="{Binding RowActionText}" Command="{Binding RowActionCommand}" Style="{StaticResource SubtleButton}" Margin="4,0,0,0"
                                 AutomationProperties.Name="{Binding RowActionName}"
                                 Visibility="{Binding HasRowAction, Converter={StaticResource BoolToVisibility}}" />
                         <ctl:MenuButton Menu="{Binding ContextMenu, ElementName=RowCard}" Margin="4,0,0,0"
                                         AutomationProperties.Name="{Binding MoreActionsName}" />
-                      </StackPanel>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding UpdateText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"
-                                   Visibility="{Binding HasUpdateText, Converter={StaticResource BoolToVisibility}}" />
-                        <DockPanel Visibility="{Binding HasCompatibilityText, Converter={StaticResource BoolToVisibility}}">
-                          <ctl:StatusPill DockPanel.Dock="Left" Kind="{Binding CompatibilityKind}" Text="{Binding CompatibilityLabel}" Margin="0,2,8,2"
-                                          VerticalAlignment="Center" Visibility="{Binding HasCompatibilityLevel, Converter={StaticResource BoolToVisibility}}" />
-                          <TextBlock Text="{Binding CompatibilityText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                        </DockPanel>
-                      </StackPanel>
-                    </DockPanel>
+                      </WrapPanel>
+                    </Grid>
                   </Border>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
 
-            <!-- Details pane: read only; every change still goes through the row's actions and their plan. -->
-            <Border Style="{StaticResource GlassPanel}" Margin="0,8,0,0" BorderBrush="{DynamicResource FocusBrush}"
-                    Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Mod details">
+              </StackPanel>
+              <!-- Wide view: details beside the mod list. Compact view: details below it. -->
+              <Border x:Name="ModDetailsPane" BorderBrush="{DynamicResource FocusBrush}" VerticalAlignment="Top"
+                      Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Mod details">
+                <Border.Style>
+                  <Style TargetType="Border" BasedOn="{StaticResource GlassPanel}">
+                    <Setter Property="Grid.Row" Value="0" /><Setter Property="Grid.Column" Value="1" />
+                    <Setter Property="Width" Value="340" /><Setter Property="Margin" Value="10,8,0,0" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ActualWidth, ElementName=ModWorkspace, Converter={StaticResource WidthBelow}, ConverterParameter=1050}" Value="True">
+                        <Setter Property="Grid.Row" Value="1" /><Setter Property="Grid.Column" Value="0" /><Setter Property="Grid.ColumnSpan" Value="2" />
+                        <Setter Property="Width" Value="Auto" /><Setter Property="Margin" Value="0,8,0,0" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Border.Style>
               <!-- Design V2 (kit screen 03): the mod and where it stands, then Checks, Details, In game and Files, and
                    Uninstall in an action bar at the bottom. Read only: every change still goes through its plan. -->
               <StackPanel>
@@ -469,25 +599,49 @@
                 </ItemsControl>
 
                 <Border Style="{StaticResource ActionBar}" Margin="0,14,0,0">
-                  <DockPanel LastChildFill="False">
+                  <DockPanel LastChildFill="True">
                     <Button DockPanel.Dock="Right" Content="Uninstall" Command="{Binding DetailsRow.UninstallCommand}" Style="{StaticResource DangerButton}"
                             AutomationProperties.Name="{Binding DetailsRow.Name, StringFormat=Uninstall {0}}" />
-                    <TextBlock Text="Shows the plan first. The archive stays in your library." Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                    <TextBlock Text="Shows the plan first. The archive stays in your library." Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="Wrap" />
                   </DockPanel>
                 </Border>
               </StackPanel>
             </Border>
+            </Grid>
+            <TextBlock Text="More management actions" Style="{StaticResource SectionTitleText}" Margin="0,10,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}" />
+            <DockPanel Margin="0,8,0,0" Visibility="{Binding UpdatesAvailable, Converter={StaticResource BoolToVisibility}}">
+              <CheckBox IsChecked="{Binding AutomaticUpdateChecks, Mode=TwoWay}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"
+                        FocusVisualStyle="{StaticResource AccentFocusVisual}">
+                <TextBlock Text="Check automatically once a day (uses your Nexus Mods account; off by default)" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+              </CheckBox>
+            </DockPanel>
+            <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                       Visibility="{Binding HasUpdateStatus, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- Compatibility check: the game build, what each mod needs, its files, framework versions, and this PC. Read only. -->
+            <DockPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding CompatibilitySummary}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                         AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasCompatibilitySummary, Converter={StaticResource BoolToVisibility}}" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding SystemChecks}" Focusable="False" Margin="0,6,0,0" AutomationProperties.Name="This PC"
+                          Visibility="{Binding HasCompatibilitySummary, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:CompatibilityLine}">
+                  <ctl:StatusPill Kind="{Binding Kind}" Text="{Binding Text}" Margin="0,0,6,6" ToolTip="{Binding Fix}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasInstalledMods, Converter={StaticResource BoolToVisibility}}">
-              <Button Content="Check files" Command="{Binding CheckFilesCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="Repair all" Command="{Binding RepairAllCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0" />
               <Button Content="{Binding VanillaButtonText}" Command="{Binding VanillaCommand}" Style="{StaticResource SubtleButton}" Margin="0,4,6,0"
                       ToolTip="Disables every mod ObsidianMM manages. Files ObsidianMM did not install are never touched." />
             </WrapPanel>
-            <Button Content="{Binding UndoText}" Command="{Binding UndoCommand}" Style="{StaticResource SubtleButton}" Margin="0,8,0,0"
-                    HorizontalAlignment="Left" Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
-
-
 
             <ItemsControl ItemsSource="{Binding IntegrityLines}" Focusable="False" Margin="0,6,0,0"
                           Visibility="{Binding HasIntegrityLines, Converter={StaticResource BoolToVisibility}}">
@@ -778,7 +932,8 @@
             </StackPanel>
           </StackPanel>
         </Border>
-      </StackPanel>
+        </StackPanel>
+      </Grid>
     </ScrollViewer>
     </DockPanel>
     <DataTemplate.Triggers>
