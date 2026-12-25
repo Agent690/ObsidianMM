@@ -1,5 +1,12 @@
 # Handover
 
+## BUG-050 Check files result visibility (2026-12-25)
+
+- Isolated branch `fix/bug-050-status-visibility` from main `a49bfb2` (all three CI jobs passed, run 51751877865). Reproduced on owner-installed `e5ded8d` and then tested on the latest main with a synthetic fixture. Existing owner verification and five enabled mods retained; 863 installed mod files exact, 883 independently hashed game/save/framework files unchanged.
+- Changed `src/ObsidianMM.Desktop/Views/MyModsView.xaml` and `src/ObsidianMM.Desktop/Harness/ShellHarness.MyMods.cs`. The status is no longer inside the scrolling list; the bounded, accessible summary stays visible and yields to pending safety confirmation. Fixture regression red at normal viewport, green there and at maximum-scale constrained layout. No command, game-file or safety-policy changes.
+- Windows SDK 10.0.405 local-only override (not staged). `dotnet build src/ObsidianMM.Desktop/ObsidianMM.Desktop.csproj -c Release --no-restore` passed 0 warnings/errors; `dotnet format ObsidianMM.slnx --verify-no-changes --no-restore` 0 of 361 files changed; `dotnet test ObsidianMM.slnx -c Release --no-restore` 1706/1706 pass; `ObsidianMM.exe --self-check` exit 0; `ObsidianMM.exe --screenshots <absolute fixture directory>` exit 0, 259 screenshots. See [test matrix](TEST_MATRIX.md#bug-050-my-mods-status-line-not-seen-after-check-files).
+- **PASS local fixture verification; HOLD remote CI and stable release.** No new real-game smoke test, clean consumer Windows upgrade, signing, independent sign-off, push, merge or publication. Live installed app not updated.
+
 ## BUG-054 Maximum UI scale exceeds per-monitor work area
 
 - Physical DPI sweep passed all five Windows scales at app Size 115%; maximum 200%/150% reproduced shell overflow including inaccessible mouse Cancel. Original display restored to 100% and synthetic fixture closed without enabling mods.

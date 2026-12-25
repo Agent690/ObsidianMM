@@ -1,5 +1,12 @@
 # Test matrix
 
+## BUG-050 My Mods status line not seen after Check files
+
+- 2026-12-25, installed build `e5ded8d` on the owner PC: Wukong Steam build `21393610`, 5 enabled mods, Check files reported all 863 exact matches; the new result was clipped at the bottom until a second scrollbar movement. Existing verification and game-load confirmations preserved. Independent pre/post SHA256 matched 883 files in the PAK, saves and executable/framework folders. No game launched or mod changed.
+- Baseline main `a49bfb2`, fixture-only WPF harness: after the real CheckFiles command from a scrolled viewport, the status rect was `17,571,569,20` in a `612,521` ScrollContentPresenter (expected red). Root cause: the initially collapsed status grows below the viewport; the binding already sets the correct result.
+- Local fix: dock the lifecycle summary outside MyModsScroll, bound its height, preserve polite live setting, and collapse it while a pending safety plan is shown. Integrity details remain scrollable. No deployment, command or verification change.
+- Green: `--screenshots` exited 0, `mymods-integrity-result.txt` confirms immediate visible result at the 1426 x 893 window and actual constrained WPF 1280 x 672 work area / maximum app size. 259 screenshots written, including `mymods-integrity-result.png`; previous Cancel geometry checks passed. Full Release tests: 265 Core, 420 Desktop, 1021 Integration, 1706 total, 0 failed/skipped. Startup self-check exit 0; format verified 361 files, 0 modifications; Release build 0 warnings/errors. CI pending.
+
 ## BUG-054 Maximum UI scale exceeds per-monitor work area
 
 - Owner-PC Dec 25 IST, baseline main c69ca9489524a9efecb4f77ff09e8641e20ba70e, tree d31fbec4362c57b4e63444c2ccf4da6d211dbe2c. Physical 100%, 125%, 150%, 175%, 200% at app Size 115%: ten pages, overlays, keyboard navigation and blocked synthetic-mod Cancel passed. At 200% Windows / 150% app Size, 1280 x 672 DIP visible bounds, shell overflow clipped controls; a scroll click at 1402,717 was outside window. Keyboard Cancel left 0 enabled mods. Windows 100% and default fixture size restored; no real game or save changes.
