@@ -17,7 +17,7 @@ A local-first Windows mod manager for offline single-player PC games. Preview fi
 </div>
 
 > [!IMPORTANT]
-> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). The owner reported a working Wukong mod. Consumer Windows validation is pending.
+> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). The owner reported five working Wukong mods. Later main CI is green; the installed build and public download are older. Consumer Windows validation is pending. See the [current status](docs/stabilization/CURRENT_STATUS.md).
 
 ## Contents
 
@@ -128,7 +128,7 @@ internet connection unless you use Nexus Mods.
 | Others | Not supported; candidates are listed in [GAME_COMPATIBILITY.md](docs/GAME_COMPATIBILITY.md) |
 
 **Known limitations:**
-- The full Wukong smoke checklist, consumer Windows installation and upgrade checks, and reference-PC measurements are pending.
+- The full Wukong smoke checklist and consumer Windows installation/upgrade checks are pending. Reference-PC performance and the physical DPI sweep passed on earlier tested builds; final-candidate confirmation remains open.
 - Builds are unsigned, so SmartScreen warns; there are no automatic updates.
 - Nexus Mods needs your personal API key; the app isn't registered with Nexus Mods yet.
 - No independent security review yet (stabilization phase S11).
@@ -145,7 +145,7 @@ internet connection unless you use Nexus Mods.
 
 ## Project status
 
-The original feature phases 00–19 are recorded in the [phase roadmap](docs/CODEX_PHASES.md) and [progress ledger](docs/history/PROGRESS.md). The [release checklist](docs/stabilization/RELEASE_CHECKLIST.md) tracks the remaining stabilization gates, including production signing, reference-PC measurements, real-game and consumer Windows testing, and independent sign-off.
+The original feature phases 00–19 are recorded in the [phase roadmap](docs/CODEX_PHASES.md) and [progress ledger](docs/history/PROGRESS.md). Start with the [current status](docs/stabilization/CURRENT_STATUS.md) for separate build, CI, owner-PC and release evidence. The [release checklist](docs/stabilization/RELEASE_CHECKLIST.md) tracks remaining stabilization gates; the current stable release decision is HOLD.
 
 ## Repository layout
 

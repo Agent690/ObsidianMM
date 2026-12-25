@@ -1,5 +1,16 @@
 # Handover
 
+## Repository organization and CI hygiene (2026-12-25)
+
+- Base main `ca7052e`: [CI 51760301059](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059) green. Owner approved documentation/CI optimization and a branch inventory, with **no deletion**. Isolated worktree `chore/repo-optimization-20261225`. No application, installer, test project, lock file, release or game-data change.
+- Added [current status](CURRENT_STATUS.md) and links from README/docs index; reconciled the three recent merged bug fixes and the release checklist while retaining historical build 20 and local HOLD evidence. S07, final S09 acceptance, S10, S11 and Nexus approval remain open.
+- CI missing-lock behavior: red fixture showed missing lock file generated but exited 0; restore failure also skipped lock-artifact upload. Fix exits nonzero after generation and always uploads available lock data. Four scripted fake-dotnet cases passed (healthy, missing, stale, failed regeneration), plus upload condition. Parsed workflow YAML and compared against base: all three jobs, steps, permissions, triggers, artifact identities and release draft workflow preserved.
+- D-012 requires both release records; retained both. Local in-memory ZIP benchmark on the six real files from prior candidate `a49bfb2`: compression level 6 produced 163,700,650 bytes (4.161/3.923 s); level 0 produced 164,863,490 bytes (0.223/0.210 s, +0.71% size). All archived file SHA-256 hashes matched in both levels. Changed only the `ObsidianMM` final-folder outer compression to 0; hosted timing still unmeasured. No artifact or screenshot evidence removed.
+- Local validation, temporary SDK 10.0.405 override restored afterward: locked restore of all ten projects, Release build (0 warnings/errors), format verification, all 1,706 tests (265 Core, 420 Desktop, 1,021 Integration, 0 failed/skipped), startup self-check exit 0. Documentation links and Git diff checks passed. No hosted CI run for this optimization patch yet.
+- Inventory: at the audit, 192 remote branches, including main; 177 ancestor-merged, nine patch-equivalent non-ancestors, five unmatched-patch branches. Reserved main, release/revert/Dependabot branches and non-ancestors for preservation/review. 168 initial candidates require separate exact deletion approval and current tip/PR checks. All remote branches retained.
+
+**PASS local documentation/CI fixture checks and application regression tests; HOLD hosted CI, push, owner merge and stable release.**
+
 ## BUG-050 Check files result visibility (2026-12-25)
 
 - Isolated branch `fix/bug-050-status-visibility` from main `a49bfb2` (all three CI jobs passed, run 51751877865). Reproduced on owner-installed `e5ded8d` and then tested on the latest main with a synthetic fixture. Existing owner verification and five enabled mods retained; 863 installed mod files exact, 883 independently hashed game/save/framework files unchanged.

@@ -14,6 +14,10 @@ it changes no repository setting. Repository settings are changed only by the ow
   agreement, and the owner
   is the only one who merges.
 
+## Branch hygiene
+
+Keep the sole long-lived branch `main`, release references, active feature branches and unmatched work. Before proposing cleanup, export remote branch names and exact tip SHAs, identify tips reachable from main, review patch-equivalent histories separately, and recheck for open PRs and changed tips. Do not delete a branch just because its name is old or a PR was closed. Deletion, automatic branch deletion and protection/ruleset changes remain owner decisions.
+
 ## Pull requests
 
 - **Open them against `main`.** CI runs automatically only for pull requests into `main` and pushes to `main`. A
@@ -54,7 +58,7 @@ Bug reports and feature requests use the issue forms; blank issues are off. Secu
 ## Dependency updates
 
 Dependabot ([.github/dependabot.yml](../../.github/dependabot.yml)) opens grouped pull requests every Monday, for NuGet
-packages and for GitHub Actions. Each one must pass CI, which regenerates the lock files. Versions live only in
+packages and for GitHub Actions. Each one must pass CI. Missing or stale lock files stop the Windows build gate; the restore step attempts regeneration for review and uploads the lock-file artifact even if restore failed. Review and commit the generated lock files before re-running CI. Versions live only in
 `Directory.Packages.props`, and every new package is recorded with its license in [NOTICE.md](../../NOTICE.md).
 
 ## Releases and tags
