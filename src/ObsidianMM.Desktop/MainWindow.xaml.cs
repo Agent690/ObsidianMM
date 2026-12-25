@@ -2,9 +2,9 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
-using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Desktop.Platform;
 using ObsidianMM.Desktop.Themes;
+using ObsidianMM.Desktop.ViewModels;
 
 namespace ObsidianMM.Desktop;
 
