@@ -61,7 +61,7 @@ jobs:
               exit 1
             }
           } else {
-            Write-Host "::warning::packages.lock.json missing for: $($missing.Name -join ', '). Restoring unlocked; commit the generated lock files."
+            Write-Host "::error::packages.lock.json missing for: $($missing.Name -join ', '). Generating lock files for review; commit them before CI can pass."
             dotnet restore ObsidianMM.slnx
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             # Print generated lock files (base64, one line each) so they can be reviewed and committed.
@@ -71,9 +71,11 @@ jobs:
               $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($lock))
               Write-Host "LOCKFILE $rel $b64"
             }
+            exit 1
           }
 
       - name: Upload generated lock files
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages-lock-files

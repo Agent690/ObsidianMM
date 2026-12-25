@@ -5,6 +5,7 @@
 | Document | |
 |---|---|
 | [User guide](guides/USER_GUIDE.md) | Install the app, add a game, and manage mods and saves |
+| [Current status](stabilization/CURRENT_STATUS.md) | Latest verified main, test and installed builds; open release gates |
 | [Release checklist](stabilization/RELEASE_CHECKLIST.md) | Current release gates and evidence required for sign-off |
 | [Architecture](ARCHITECTURE.md) | How the code is organised, ten diagrams drawn from the code, and recipes for adding a game, page, setting, migration or provider |
 | [Release policy](RELEASE.md) | The three packages, the release folder, signing, the draft-release workflow and the owner's steps |

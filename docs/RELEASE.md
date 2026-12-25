@@ -87,7 +87,7 @@ Each step runs on a fresh Windows runner, on every push and pull request:
    - uninstall, after which only the data folder is left; a test file in the data folder survives every step.
 8. **Signing self-test:** `tools/release/test-signing.ps1` (see "Signing").
 9. **Final folder:** `tools/release/assemble-release.ps1` copies the tested packages into the release layout and checks it.
-10. **Upload:** the final folder as the workflow artifact `ObsidianMM`, and the build record as `release-candidate`. **Nothing is published.**
+10. **Upload:** the final folder as the workflow artifact `ObsidianMM`, and the build record as `release-candidate`. The final-folder outer archive uses compression level 0 because the package files are already compressed. The build-record paths, exact package bytes, hashes and release-draft download name are unchanged (D-012). **Nothing is published.**
 
 ## Owner steps before the first release
 

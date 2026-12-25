@@ -1,5 +1,12 @@
 # Test matrix
 
+## Current CI reconciliation (2026-12-25)
+
+- BUG-053: PR #206 merged; main CI [51667516008](https://github.com/Agent690/ObsidianMM/actions/runs/51667516008) passed all three jobs.
+- BUG-054: PR #207 and #208 merged; main CI [51751877865](https://github.com/Agent690/ObsidianMM/actions/runs/51751877865) passed all three jobs. Physical five-scale sweep plus maximum-scale correction are recorded below.
+- BUG-050: PR #209 CI [51757669903](https://github.com/Agent690/ObsidianMM/actions/runs/51757669903) and post-merge main CI [51760301059](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059) passed all three jobs. [Test results](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059/artifacts/17839101434) and [UI captures](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059/artifacts/17838737630) are available while retained.
+- Historical local HOLD statements below describe the state at that check; the three linked main CI runs resolve those CI-only holds. Final-candidate owner acceptance, consumer Windows/real-game testing, production signing and independent sign-off remain separate.
+
 ## BUG-050 My Mods status line not seen after Check files
 
 - 2026-12-25, installed build `e5ded8d` on the owner PC: Wukong Steam build `21393610`, 5 enabled mods, Check files reported all 863 exact matches; the new result was clipped at the bottom until a second scrollbar movement. Existing verification and game-load confirmations preserved. Independent pre/post SHA256 matched 883 files in the PAK, saves and executable/framework folders. No game launched or mod changed.
