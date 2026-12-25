@@ -156,7 +156,6 @@ public sealed class ThemeService : IThemeApplier
         var scale = AppearanceSettings.NormalizeUiScale(settings.UiScale) / 100.0;
         dict["UiScaleTransform"] = Frozen(new ScaleTransform(scale, scale));
         dict["UiTextFormattingMode"] = scale == 1.0 ? TextFormattingMode.Display : TextFormattingMode.Ideal;
-        dict["UiWindowMinWidth"] = Math.Min(MinWindowWidth * scale, SystemParameters.WorkArea.Width);
         // Density: comfortable (the original spacing) or compact, for panels, buttons, navigation and list rows.
         var compact = settings.Compact;
         dict["PanelPadding"] = new Thickness(compact ? 10 : 16);
@@ -164,9 +163,17 @@ public sealed class ThemeService : IThemeApplier
         dict["NavItemPadding"] = compact ? new Thickness(10, 5, 10, 5) : new Thickness(12, 9, 12, 9);
         dict["RowPadding"] = compact ? new Thickness(8, 4, 8, 4) : new Thickness(10, 8, 10, 8);
         dict["RowMargin"] = compact ? new Thickness(0, 1, 0, 1) : new Thickness(0, 3, 0, 3);
-        dict["UiWindowMinHeight"] = Math.Min(MinWindowHeight * scale, SystemParameters.WorkArea.Height);
 
         return dict;
+    }
+
+    // The actual monitor work area is in this window's DIPs; the system work area is only a fallback.
+    internal static Size WindowMinimum(int percent, Size systemWorkArea, Size? monitorWorkArea)
+    {
+        var scale = AppearanceSettings.NormalizeUiScale(percent) / 100d;
+        var available = monitorWorkArea ?? systemWorkArea;
+        return new Size(Math.Min(MinWindowWidth * scale, available.Width),
+            Math.Min(MinWindowHeight * scale, available.Height));
     }
 
     private static ColorRgb Mix(ColorRgb top, ColorRgb bottom, double topWeight)

@@ -1,5 +1,13 @@
 # Test matrix
 
+## BUG-054 Maximum UI scale exceeds per-monitor work area
+
+- Owner-PC Dec 25 IST, baseline main c69ca9489524a9efecb4f77ff09e8641e20ba70e, tree d31fbec4362c57b4e63444c2ccf4da6d211dbe2c. Physical 100%, 125%, 150%, 175%, 200% at app Size 115%: ten pages, overlays, keyboard navigation and blocked synthetic-mod Cancel passed. At 200% Windows / 150% app Size, 1280 x 672 DIP visible bounds, shell overflow clipped controls; a scroll click at 1402,717 was outside window. Keyboard Cancel left 0 enabled mods. Windows 100% and default fixture size restored; no real game or save changes.
+- Red sizing tests: 3 failures, 2 passes before correction. Corrected native monitor pixel-to-DIP conversion/fallback, bounded min/max and responsive client sizing; 9 focused tests passed. Simulated native WPF 1280 x 672 outer, 1264 x 632 client: ten pages, four overlays and blocked-plan Cancel PASS.
+- Exact local Release candidate (temporary fixture instrumentation and SDK override excluded from patch): build 0 warnings/errors; 265 Core + 420 Desktop + 1021 Integration = 1706 passed, zero failures/skips; self-check and screenshot harness exit 0, 258 PNGs; git diff --check passed. S09 HOLD for CI only for this fix.
+
+- Post-fix physical retest Dec 25 13:00 IST: candidate d3c7274, isolated fixture title confirmed actual 200% DPI; Size slider 150% applied. All ten page layouts, navigation focus, Ctrl+K/Escape, game/profile overlays, Task Center Failed tab and close, My Mods scroll and context menu passed at maximized 1280 x 672 visible bounds. Settings Apply/Cancel and status footer visible. Unverified synthetic Cloak Enable blocked; mouse Cancel at (229,556) closed the plan, 1 mod / 0 enabled, no tasks and no deployed Cloak_P.pak. Restored fixture 115%, Windows 100% verified on original and freshly launched fixture; both closed. No real game or save touched. CI remains pending.
+
 ## BUG-053 My Mods plan Cancel clipped at short window height
 
 - Owner-PC session 2026-12-25 IST; main baseline 9bd71ad533bc21fec55f2cef05a4a31a6a12b20a. Windows Professional build 26300.10253, display version 26H2; Ryzen 5 5600X, 12 logical processors; monitor 2560 x 1440, work area 2560 x 1392. RAM not independently measured. Local SDK 10.0.405 selected by an isolated global.json override (not part of the patch).

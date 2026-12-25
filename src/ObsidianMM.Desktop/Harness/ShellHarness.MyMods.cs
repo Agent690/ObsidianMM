@@ -82,6 +82,14 @@ internal sealed partial class ShellHarness
             throw;
         }
         written.Add(Save(directory, "mymods-8-blocked-narrow.png", 1.0));
+        // Same blocked plan in an actually constrained WPF window at the largest app size.
+        WithConstrainedMonitor(root =>
+        {
+            CheckShellFits(root, "constrained monitor blocked plan");
+            CheckPendingCancelBounds(_window.PageHost);
+            File.WriteAllText(Path.Combine(directory, "mymods-constrained-plan-cancel-result.txt"),
+                "PASS: blocked-plan Cancel is visible within the constrained WPF client.");
+        });
         Resize(1280, 1500);
         Shell.MyMods.Installed.CancelPendingCommand.Execute(null);
 

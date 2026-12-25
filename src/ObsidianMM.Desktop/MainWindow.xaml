@@ -5,7 +5,6 @@
         xmlns:ctl="clr-namespace:ObsidianMM.Desktop.Controls"
         Title="{Binding AppName}"
         Width="1440" Height="900"
-        MinWidth="{DynamicResource UiWindowMinWidth}" MinHeight="{DynamicResource UiWindowMinHeight}"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CanvasBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
