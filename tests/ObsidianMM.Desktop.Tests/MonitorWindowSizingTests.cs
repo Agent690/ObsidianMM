@@ -1,6 +1,6 @@
 using System.Windows;
-using ObsidianMM.Desktop.Themes;
 using ObsidianMM.Desktop.Platform;
+using ObsidianMM.Desktop.Themes;
 
 namespace ObsidianMM.Desktop.Tests;
 
