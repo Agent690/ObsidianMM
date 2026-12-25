@@ -28,7 +28,7 @@
 
 | ID | Sev. | Finding | Status |
 |---|---|---|---|
-| BUG-050 | Low | On the owner's PC (build 19, 2026-12-19) the first Check files click showed no "Checked N file(s)" line, and the page stopped scrolling at the button row. Later runs of Check files and every Disable, Enable, Uninstall and Undo did show their line, sometimes only after a second scroll. `InstalledModsViewModel.CheckFiles` (`InstalledModsViewModel.cs:928-949`) always sets `LifecycleStatus`, and the line is bound in `MyModsView.xaml:467-469`. | Open. Not reproduced; cause not verified. No fix without a reproduction. |
+| BUG-050 | Low | On the owner's PC (build 19, 2026-12-19) the first Check files click showed no "Checked N file(s)" line, and the page stopped scrolling at the button row. Later runs of Check files and every Disable, Enable, Uninstall and Undo did show their line, sometimes only after a second scroll. `InstalledModsViewModel.CheckFiles` (`InstalledModsViewModel.cs:928-949`) always sets `LifecycleStatus`, and the line is bound in `MyModsView.xaml:467-469`. | Reproduced 2026-12-25 on installed `e5ded8d`: all 863 file hashes matched, but status clipped until a second scroll. Latest-main fixture `a49bfb2` failed the same geometry assertion. Local fix docks a bounded summary outside the scrolling list and hides it while a safety plan is pending. Red/green WPF harness passed both window sizes; CI pending. See [test matrix](TEST_MATRIX.md#bug-050-my-mods-status-line-not-seen-after-check-files). |
 
 ## BUG-049 Undo uninstall loses load-order position and the "works" mark
 

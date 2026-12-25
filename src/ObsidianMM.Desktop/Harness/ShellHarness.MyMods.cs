@@ -119,6 +119,14 @@ internal sealed partial class ShellHarness
         }
 
         written.Add(Save(directory, "mymods-11-enabled-after-verification.png", 1.0));
+        // BUG-050: after clicking Check files at the bottom of a scrolled viewport, the new result must be visible
+        // without another scroll. Use the real fixture deployment, the actual WPF visual tree and the command.
+        Resize(1426, 893);
+        CheckIntegrityResultBounds();
+        written.Add(Save(directory, "mymods-integrity-result.png", 1.0));
+        WithConstrainedMonitor(_ => CheckIntegrityResultBounds());
+        File.WriteAllText(Path.Combine(directory, "mymods-integrity-result.txt"), "PASS: Check files result is visible immediately at both viewport sizes.");
+        Resize(1280, 1500);
 
         // Versions and compatibility: the fixture mod linked to a fixture Nexus file, then confirmed on this build.
         var fixtureVersion = Shell.MyMods.Installed.InstalledMods[0].Mod.ModVersionId;
@@ -220,6 +228,64 @@ internal sealed partial class ShellHarness
         Shell.MyMods.Installed.RefreshInstalled();
     }
 
+    private void CheckIntegrityResultBounds()
+    {
+        var installed = Shell.MyMods.Installed;
+        installed.ClearPerGameState();
+        Flush();
+        var host = _window.PageHost;
+        var scroll = FindNamedElement(host, "MyModsScroll") as System.Windows.Controls.ScrollViewer
+            ?? throw new InvalidOperationException("My Mods scroll viewer missing.");
+
+        T? Find<T>(DependencyObject node, Func<T, bool> predicate) where T : FrameworkElement
+        {
+            if (node is T match && predicate(match))
+            {
+                return match;
+            }
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(node); index++)
+            {
+                if (Find<T>(VisualTreeHelper.GetChild(node, index), predicate) is { } child)
+                {
+                    return child;
+                }
+            }
+            return null;
+        }
+
+        var button = Find<System.Windows.Controls.Button>(host, b => b.Command == installed.CheckFilesCommand)
+            ?? throw new InvalidOperationException("Check files button missing.");
+        button.BringIntoView();
+        Flush();
+        var buttonBounds = button.TransformToAncestor(scroll).TransformBounds(new Rect(button.RenderSize));
+        scroll.ScrollToVerticalOffset(scroll.VerticalOffset + buttonBounds.Bottom - scroll.ViewportHeight + 2);
+        Flush();
+        installed.CheckFilesCommand.Execute(null);
+        Flush();
+        if (!installed.LifecycleStatus.Contains("all are exactly as installed", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Fixture integrity check did not pass: " + installed.LifecycleStatus);
+        }
+        var status = Find<System.Windows.Controls.TextBlock>(host, t => t.Text == installed.LifecycleStatus)
+            ?? throw new InvalidOperationException("Check files status text missing.");
+        if (!status.IsVisible || status.ActualHeight <= 0)
+        {
+            throw new InvalidOperationException("BUG-050: Check files status is not visible.");
+        }
+        for (DependencyObject? parent = VisualTreeHelper.GetParent(status); parent is FrameworkElement element; parent = VisualTreeHelper.GetParent(parent))
+        {
+            var bounds = status.TransformToAncestor(element).TransformBounds(new Rect(status.RenderSize));
+            if ((element is System.Windows.Controls.ScrollContentPresenter || ReferenceEquals(element, host))
+                && !new Rect(element.RenderSize).Contains(bounds))
+            {
+                throw new InvalidOperationException($"BUG-050: Check files status is clipped in {element.GetType().Name}: {bounds}; viewport {element.RenderSize}.");
+            }
+            if (ReferenceEquals(element, host))
+            {
+                break;
+            }
+        }
+    }
     private void CheckPendingCancelBounds(FrameworkElement host)
     {
         System.Windows.Controls.Button? FindCancel(DependencyObject node)
