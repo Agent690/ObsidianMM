@@ -1,5 +1,17 @@
 # Test matrix
 
+## Hosted evidence through A03a · 27 December 2026
+
+See the [merge and CI table](CURRENT_STATUS.md#merged-vnext-changes) for A00, A01, A02a and A03a. The local sections below describe the evidence available at the time of each handoff.
+
+| Job on main `ca4757d` | Hosted result |
+|---|---|
+| [Windows build and test](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299/job/160714469091) | PASS |
+| [Developer tools and documentation links](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299/job/160714469361) | PASS |
+| [Release candidate](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299/job/160714469400) | PASS for configured steps. Production signing verification skipped. |
+
+The 2,006 fixture tests and 261 screenshot names belong to the local A03a record. Do not attribute those counts to the hosted jobs or use the jobs as real-game evidence.
+
 ## A01 application kernel pilot (2026-12-26)
 
 | Check | Evidence |

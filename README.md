@@ -17,7 +17,7 @@ A local-first Windows mod manager for offline single-player PC games. Preview fi
 </div>
 
 > [!IMPORTANT]
-> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). The owner reported five working Wukong mods. Later main CI is green; the installed build and public download are older. Consumer Windows validation is pending. See the [current status](docs/stabilization/CURRENT_STATUS.md).
+> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). The owner reported five working Wukong mods. See [merged changes and CI results](docs/stabilization/CURRENT_STATUS.md#merged-vnext-changes) before comparing a local install with the source. Consumer Windows validation is pending. See the [current status](docs/stabilization/CURRENT_STATUS.md).
 
 ## Contents
 
@@ -144,6 +144,8 @@ internet connection unless you use Nexus Mods.
 - **Evidence over claims.** Every change records its real CI results; anything not verified is labelled as such.
 
 ## Project status
+
+For contributors, start with the [documentation index](docs/README.md) and [adapter and compatibility rules](docs/ARCHITECTURE.md#adapter-and-compatibility-rules).
 
 The original feature phases 00–19 are recorded in the [phase roadmap](docs/CODEX_PHASES.md) and [progress ledger](docs/history/PROGRESS.md). Start with the [current status](docs/stabilization/CURRENT_STATUS.md) for separate build, CI, owner-PC and release evidence. The [release checklist](docs/stabilization/RELEASE_CHECKLIST.md) tracks remaining stabilization gates; the current stable release decision is HOLD.
 

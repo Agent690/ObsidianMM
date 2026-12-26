@@ -1,6 +1,6 @@
 # Release readiness checklist
 
-**Stable release: HOLD as of 2026-12-25.** Production signing (S07), final-candidate reference-PC acceptance (S09), real-world testing (S10), and independent sign-off (S11) remain open. The public download is [pre-alpha build 1](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). Build 20 is an earlier unsigned testing draft; latest verified main is `ca7052e` with [CI 51760301059](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059) green. See [current status](CURRENT_STATUS.md) for distinct evidence and outstanding gates.
+**Stable release: HOLD as of 2026-12-27.** Production signing (S07), final-candidate reference-PC acceptance (S09), real-world testing (S10), and independent sign-off (S11) remain open. The public download is [pre-alpha build 1](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). Build 20 is an earlier unsigned testing draft. See [current status](CURRENT_STATUS.md) for distinct evidence and outstanding gates.
 
 Record a run ID, pull request, or evidence file before checking an item. The [release policy](../RELEASE.md) describes packaging and publication. The [Phase 19 release audit](../history/RELEASE_AUDIT.md) records the earlier review.
 
@@ -19,7 +19,11 @@ Record a run ID, pull request, or evidence file before checking an item. The [re
 - [ ] **S10** real-world: the owner reported a working mod in Wukong on Steam build `21393610` on 2026-12-10, and on 2026-12-19 confirmed all five enabled mods worked in game. The reports show mod operations, verified save backups, and game process detection. See the [test matrix](TEST_MATRIX.md#s10-wukong-gameplay-and-consumer-windows). The full smoke checklist and consumer Windows clean-install and upgrade tests remain open.
 - [ ] **S11** record independent sign-off for the final candidate, including Windows verification of the CQA-01 repairs.
 
-## Latest main candidate checks (25 December)
+## Candidate checks at ca4757d
+
+[CI 51980139299](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299) passed the Windows, developer tools and release candidate jobs. The signing self-test used a temporary certificate. Production signing configuration and signed-manifest checks were skipped. Keep S07 open. See [build identities and merged changes](CURRENT_STATUS.md) before applying evidence to a candidate.
+
+## Previous candidate checks (25 December)
 
 [CI run 51760301059](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059) for merged main `ca7052e`: all three jobs passed; locked restore, formatting, Release build, tests, startup self-check, screenshot harness, developer script/doc checks, gitleaks, dependency scan, SBOM/licences, ZIP/Setup/MSI install and recovery tests, and signing self-test passed. Production signing verification was skipped for the unsigned CI candidate, not passed. The [candidate artifact](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059/artifacts/17838662066) is not a public release. These are hosted CI results; the exact candidate has not been installed or smoke-tested on the owner PC.
 

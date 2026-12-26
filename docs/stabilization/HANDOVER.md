@@ -1,5 +1,12 @@
 # Handover
 
+## Documentation review · 27 December 2026
+
+- Scope: `docs/vnext-evidence-index` from `ca4757dc944d3566b25f49e8a1ba3b3afb1f4ff1`. Updated root and docs READMEs, docs/ARCHITECTURE.md and the stabilization CURRENT_STATUS, RELEASE_CHECKLIST, BUG_TRACKER, TEST_MATRIX and HANDOVER pages. No application or workflow changes.
+- Evidence: [merged changes](CURRENT_STATUS.md#merged-vnext-changes) and hosted runs checked against PRs #212–215. BUG-055 now includes the post-merge run. Local fixture counts remain tied to the original tested code.
+- Validation: Git blob comparison for eight source documents, `git diff --check` and a focused check of added relative links and headings. Windows build and tests were not run locally. Check the documentation PR's own CI before integration.
+- Decision: documentation prepared for review. Stable release HOLD pending S07, S09, S10, S11 and owner decisions. No real-game testing or phase advancement.
+
 ## A01 application workflow pilot (2026-12-26)
 
 - Local branch `vnext/a01-application-pilot`, exact green main base `65e1a646ffd61321d7f447c1f704ce096fb8e889` (A00 PR #212, hosted run 51949095464). Tested A01 code `2f4cae8fc0b9f342132253f2ca65b726518d5d60`. RED `bad6540423571f9b6afd4d1b5db080c404b79020`; pure GREEN `f88c2b252df560c5c283045426735231498c9371`; baseline characterization `26b6059`.
