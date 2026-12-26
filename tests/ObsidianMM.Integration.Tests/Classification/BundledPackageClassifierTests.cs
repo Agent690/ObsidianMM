@@ -17,6 +17,10 @@ public sealed class BundledPackageClassifierTests
 {
     private const string ProjectToken = "{P}";
 
+    /// <summary>The fixed reason a profile that is not the registered bundled one is refused with.</summary>
+    private const string NotBundledProblem =
+        "This game profile does not match a game bundled with ObsidianMM, so the archive was not checked. Nothing will be installed.";
+
     private static readonly UnrealPackageClassifier Reference = new();
 
     /// <summary>
@@ -374,9 +378,22 @@ public sealed class BundledPackageClassifierTests
     private static void AssertRefused(ClassificationResult result, string caseName)
     {
         Assert.Equal((caseName, ClassificationStatus.Unsupported), (caseName, result.Status));
+        Assert.Equal((caseName, PackageKind.Unknown), (caseName, result.Kind));
         Assert.Equal((caseName, 0), (caseName, result.Files.Count));
         Assert.Equal((caseName, 0), (caseName, result.Variants.Count));
+        Assert.Equal((caseName, 0), (caseName, result.Ignored.Count));
+        Assert.Equal((caseName, 0), (caseName, result.Requirements.Count));
+        Assert.Equal((caseName, 0), (caseName, result.Warnings.Count));
+        Assert.Equal((caseName, string.Empty), (caseName, result.Fingerprint));
         Assert.False(result.CanInstall, caseName);
+
+        // One fixed, plain reason. It is the same text for every caller, so no staging path, game folder or other caller
+        // value can reach the message.
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((caseName, NotBundledProblem), (caseName, problem));
+        Assert.DoesNotContain(@"\", problem, StringComparison.Ordinal);
+        Assert.DoesNotContain("/", problem, StringComparison.Ordinal);
+        Assert.DoesNotContain(":", problem, StringComparison.Ordinal);
     }
 
     /// <summary>The effective profile the real verification rules give a per-build verified installation.</summary>
