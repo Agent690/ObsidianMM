@@ -1,5 +1,19 @@
 # Test matrix
 
+## A01 application kernel pilot (2026-12-26)
+
+| Check | Evidence |
+|---|---|
+| Source | Local tested code `2f4cae8fc0b9f342132253f2ca65b726518d5d60`, base `65e1a646ffd61321d7f447c1f704ce096fb8e889`. |
+| Tests-first | Missing application query failed compilation as expected; pure query 19 and architecture 14 passed; baseline archive check characterization 25 passed. |
+| Final local regression | 265 Core + 425 Desktop + 1,043 Integration = 1,733 passed; 0 failures/skips in selected suite. Two live NXM registry tests excluded locally. |
+| Build/format | SDK 10.0.116 locked restore; Release build 0 warnings/errors; format 0 of 364 files. |
+| Fixture runtime | Startup self-check exit 0; 261 PNGs, same filename manifest; professional layout marker PASS. Production code unchanged after harness run. |
+| Safety coverage | Known/unknown/null/case-mismatch selection, order, statuses and propagation; no restaging on switch, discard, preview cancellation and no install. Existing full-page unknown-adapter exception outside archive-check is not changed. |
+| Review | Codex actual diff review, no blockers; three low test recommendations addressed; final suite rerun. |
+| Hosted/real game | Not run for A01; no push, real-game changes, installation or stable release. |
+
+
 ## A00 screenshot harness intended-layout validation (2026-12-26)
 
 | Check | Evidence |

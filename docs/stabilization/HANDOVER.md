@@ -1,5 +1,14 @@
 # Handover
 
+## A01 application workflow pilot (2026-12-26)
+
+- Local branch `vnext/a01-application-pilot`, exact green main base `65e1a646ffd61321d7f447c1f704ce096fb8e889` (A00 PR #212, hosted run 51949095464). Tested A01 code `2f4cae8fc0b9f342132253f2ca65b726518d5d60`. RED `bad6540423571f9b6afd4d1b5db080c404b79020`; pure GREEN `f88c2b252df560c5c283045426735231498c9371`; baseline characterization `26b6059`.
+- `Application/Mods/ArchiveClassificationQuery.cs` owns pure ordered classification selection. `Desktop/Composition/ModServices.cs` supplies the existing classifier and game catalog. `ArchiveCheckViewModel` renders the returned active profile, displayed result and fallback fits; staging, targets, conflict checks, cleanup, install approval and writes remain in their original owners. No XAML, dependencies, schema, adapter, AI or appearance changes.
+- Verified local Windows SDK 10.0.116 / locked restore: Release build 0 warnings/errors; 1,733 tests passed (265 Core, 425 Desktop, 1,043 Integration), 0 failed/skipped in the selected suite. Two live NXM registry tests deliberately excluded on the owner PC; full hosted CI remains pending. Format verification: 0 of 364 files. Startup self-check exit 0; fixture screenshot harness exit 0 with the same 261 PNG names and strict layout marker PASS. The screenshot harness ran before test-only review/import edits; production source remained identical.
+- Claude Code implemented; Codex independently reviewed the actual diff with no blockers. Three low-severity test-coverage recommendations were addressed: fixed two-profile fixture, first NeedsChoice selection, active-game install preview invalidation. Final suite repeated after formatting. Known pre-existing full-page behavior: an unsupported active adapter throws in InstalledMods verification; isolated archive-check fallback is tested, not a claim that the entire page supports invalid installations.
+- Local only. No push, install, game-file changes, new theme or A02. Owner review and hosted CI required; stable release HOLD. Evidence is in the team A01-evidence directory, including accepted-build.log, accepted-tests.log, final-format-verified.log, final-self-check.txt, final-screenshots and codex-independent-review.txt.
+
+
 ## A00 baseline: screenshot harness intended-layout fix (2026-12-26)
 
 - Branch `vnext/a00-baseline`. Exact tested code commit `5245cfbee6cb3714ccea66fb58b2ad2bc0b42b77`; RED commit `6d923a781879ffdcac9d65609ba2fc6987b23117`; base main `ac752cf0001f4502b7f66c3d1650e79ecdf1d347` (PR #211, My Mods professional table workspace). Tracked as BUG-055 in the [bug tracker](BUG_TRACKER.md).
