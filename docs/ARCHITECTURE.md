@@ -10,7 +10,7 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
             └───────┬───────────────┬────────────────┬───────────────┬────────────────┬───────────────────────┘
                     │               │                │               │                │
         ObsidianMM.Deployment  ObsidianMM.Games  ObsidianMM.Providers  ObsidianMM.Infrastructure  ObsidianMM.Application
-        (writes game folders)  (game rules)      (Nexus Mods, HTTP)     (SQLite, files, DPAPI)      (startup self-check)
+        (writes game folders)  (game rules)      (Nexus Mods, HTTP)     (SQLite, files, DPAPI)      (startup checks, pure queries)
                     │               │                │               │                │
                     └───────────────┴────────────────┴───────┬───────┴────────────────┘
                                                      ObsidianMM.Core
@@ -24,13 +24,16 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 | **Deployment** | Everything that changes a game folder: the journaled coordinator, installs, lifecycle, verification check, save backups, Mod Doctor, storage clean-up. | Core |
 | **Providers** | Nexus Mods API client, download queue, safe downloader, update checks. | Core |
 | **Infrastructure** | SQLite stores, the content library, archive staging, DPAPI secrets, logs, settings. | Core, Application |
-| **Application** | Startup self-check. | Core |
+| **Application** | Startup self-check and pure application workflow queries, including archive classification selection. | Core |
 | **Desktop** | WPF views and view models, and the only place where implementations are wired to interfaces (`Composition/`). | everything |
 
 `ArchitectureTests` enforces these rules on every build. It checks project references, keeps WPF out of everything but Desktop, keeps packages out of Core and requires central version pinning.
 
 **The UI never writes a game file.** View models call Deployment services. Those plan a change, show it, and run it through `DeploymentCoordinator`, which holds the lock, writes the journal, takes backups and checks ownership. Every write, delete or repair in a game folder runs inside `SafeFiles.HoldFolders`, which keeps the folders on the way open so none can be swapped for a junction; new writing code must do the same. A bulk run must still match its preview (`ModLifecycleService.PreviewDifference`, DECISIONS D-014).
 
+## A01: archive classification query
+
+`ObsidianMM.Application/Mods/ArchiveClassificationQuery.cs` receives the Core `IPackageClassifier` port and an ordered snapshot of game profiles from Desktop composition. A known ordinal adapter ID selects exactly one profile; absent or unmatched IDs classify the catalog in order and show the first Ready/NeedsChoice result (or the first result if none fit). Desktop owns presentation and calls the query once per classification. The query performs no I/O and does not reinterpret classifier results. Existing archive staging, safety checks, target and conflict presentation, cancellation, preview and deployment ownership stay unchanged. Future adapter registry work must preserve these contracts.
 ## Desktop folders
 
 | Folder | Contents |

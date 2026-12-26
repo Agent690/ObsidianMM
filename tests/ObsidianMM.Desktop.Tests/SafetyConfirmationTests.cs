@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
@@ -195,7 +196,7 @@ public class SafetyConfirmationTests
     public async Task My_mods_shows_the_confirmation_for_its_pending_plan_and_clears_it_on_cancel()
     {
         var lifecycle = new LifecycleFlowTests.FakeLifecycle([Mod(1)]);
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All),
             new TestActiveGame(new KnownInstallation(5, GameProfiles.BlackMythWukong.AdapterId, @"C:\Games\Fixture", DetectionSource.Manual, "b1")),
             null, null, null, lifecycle);
         Assert.Null(vm.Installed.PendingConfirmation);

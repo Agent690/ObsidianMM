@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Deployment;
@@ -26,7 +27,7 @@ public class InstallFlowTests
         installer ??= new FakeInstaller();
         installer.Staging = Staged(paths);
         var settings = new FakeInstallSettings();
-        var vm = new MyModsViewModel(new FakeStager { OnStage = _ => Staged(paths) }, new FakeFilePicker(), new UnrealPackageClassifier(),
+        var vm = new MyModsViewModel(new FakeStager { OnStage = _ => Staged(paths) }, new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All),
             new TestActiveGame(Game), null, installer, settings);
         await vm.Check.CheckAsync(@"C:\Downloads\Cool.zip");
         return (vm, installer, settings);
@@ -35,7 +36,7 @@ public class InstallFlowTests
     [Fact]
     public async Task Preview_is_offered_only_after_a_check_with_an_active_game()
     {
-        var noGame = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new NoActiveGame(), null, new FakeInstaller(), new FakeInstallSettings());
+        var noGame = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new NoActiveGame(), null, new FakeInstaller(), new FakeInstallSettings());
         Assert.False(noGame.Install.CanPreviewInstall);
 
         var (vm, _, _) = await Checked();
@@ -133,6 +134,28 @@ public class InstallFlowTests
 
         Assert.Equal(1, installer.Cancelled);
         Assert.False(vm.Install.HasPreview);
+    }
+
+    [Fact]
+    public async Task Switching_the_active_game_discards_an_open_preview_without_installing()
+    {
+        var installer = new FakeInstaller();
+        installer.Staging = Staged("Cool_P.pak");
+        var active = new TestActiveGame(Game);
+        var vm = new MyModsViewModel(new FakeStager { OnStage = _ => Staged("Cool_P.pak") }, new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All),
+            active, null, installer, new FakeInstallSettings());
+        await vm.Check.CheckAsync(@"C:\Downloads\Cool.zip");
+        await vm.Install.PreviewInstallAsync();
+        Assert.True(vm.Install.HasPreview);
+        Assert.NotEmpty(vm.Install.PlanLines);
+
+        active.Switch(new KnownInstallation(9, GameProfiles.StellarBlade.AdapterId, @"C:\Games\StellarBlade", DetectionSource.Manual, "sb"));
+
+        Assert.False(vm.Install.HasPreview);
+        Assert.Empty(vm.Install.PlanLines);
+        Assert.False(vm.Install.InstallCommand.CanExecute(null));
+        Assert.Equal(1, installer.Cancelled);
+        Assert.Empty(installer.Installed);
     }
 
     [Fact]

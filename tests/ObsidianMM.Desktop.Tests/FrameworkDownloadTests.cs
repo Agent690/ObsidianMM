@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
@@ -28,7 +29,7 @@ public class FrameworkDownloadTests
         releases ??= new FakeReleases([V4, V3]);
         var mods = new FakeMods();
         var active = new TestActiveGame(Game);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active);
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active);
         return (new FrameworksViewModel(active, mods, myMods, GameProfiles.Find, null, releases), releases, mods);
     }
 
@@ -151,7 +152,7 @@ public class FrameworkDownloadTests
     {
         var mods = new FakeMods();
         var active = new TestActiveGame(Game);
-        var vm = new FrameworksViewModel(active, mods, new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active), GameProfiles.Find);
+        var vm = new FrameworksViewModel(active, mods, new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active), GameProfiles.Find);
 
         Assert.False(vm.Frameworks[0].ShowReleasesCommand.CanExecute(null));
     }

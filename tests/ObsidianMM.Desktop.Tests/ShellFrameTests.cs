@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Desktop.Navigation;
@@ -27,7 +28,7 @@ public class ShellFrameTests
             new InstalledMod(2, 2, "Beta", new string('b', 64), "Beta.zip", false, 1),
         };
         var lifecycle = new LifecycleFlowTests.FakeLifecycle(installed);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active, null, null, null, lifecycle);
         var profiles = new ProfilesViewModel(active, new FakeProfiles(), new FakeRelations(), new FakeTransfer(), lifecycle, new FakeMods(installed), myMods,
             new FakeFilePicker(), new FakeSavePicker(null));
         var shell = new ShellViewModel(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()),

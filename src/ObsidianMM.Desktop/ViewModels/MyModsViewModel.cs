@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Diagnostics;
@@ -35,7 +36,7 @@ public sealed class MyModsViewModel : ObservableObject
     public MyModsViewModel(
         IArchiveStager stager,
         IFilePicker picker,
-        IPackageClassifier classifier,
+        ArchiveClassificationQuery classificationQuery,
         IActiveGame activeGame,
         ConflictScanner? conflicts = null,
         IInstallService? installer = null,
@@ -50,12 +51,12 @@ public sealed class MyModsViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(stager);
         ArgumentNullException.ThrowIfNull(picker);
-        ArgumentNullException.ThrowIfNull(classifier);
+        ArgumentNullException.ThrowIfNull(classificationQuery);
         ArgumentNullException.ThrowIfNull(activeGame);
         Context = new MyModsContext(activeGame, log);
         Context.BusyChanged += (_, _) => OnBusyChanged();
         Verification = new VerificationPanelViewModel(Context, verification, RefreshInstalled);
-        Check = new ArchiveCheckViewModel(Context, stager, picker, classifier, conflicts, DiscardInstallPreview);
+        Check = new ArchiveCheckViewModel(Context, stager, picker, classificationQuery, conflicts, DiscardInstallPreview);
         Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, CheckedArchive, RefreshInstalled, compatibility);
         Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification, listViews, compatibility, installSettings);
         CancelCommand = new RelayCommand(CancelRunning, () => IsBusy);

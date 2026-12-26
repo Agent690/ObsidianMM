@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Deployment;
 using ObsidianMM.Core.Games;
@@ -21,7 +22,7 @@ public class LifecycleFlowTests
     private static (MyModsViewModel Vm, FakeLifecycle Lifecycle) Create(params InstalledMod[] mods)
     {
         var lifecycle = new FakeLifecycle(mods);
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null, lifecycle);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game), null, null, null, lifecycle);
         return (vm, lifecycle);
     }
 
@@ -42,7 +43,7 @@ public class LifecycleFlowTests
     [Fact]
     public void Without_a_game_the_panel_is_hidden()
     {
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new NoActiveGame(), null, null, null, new FakeLifecycle([]));
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new NoActiveGame(), null, null, null, new FakeLifecycle([]));
 
         Assert.False(vm.Installed.LifecycleAvailable);
         Assert.Empty(vm.Installed.InstalledMods);
@@ -180,7 +181,7 @@ public class LifecycleFlowTests
         var lifecycle = new FakeLifecycle([Mod(1) with { VersionLabel = "1.0" }, Mod(2, enabled: false) with { ModId = 1, VersionLabel = "2.0" }]);
         var updates = new FakeUpdates();
         updates.Results.Add(new UpdateCheckResult(updates.Link(1), UpdateStatus.UpdateAvailable, "Update available: 1.0 → 3.0.") { NewFileId = 30, NewVersion = "3.0" });
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null, lifecycle, null, updates);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game), null, null, null, lifecycle, null, updates);
 
         await vm.Installed.CheckUpdatesCommand.ExecuteAsync(null);
         var current = vm.Installed.InstalledMods.Single(r => r.Mod.ModVersionId == 1);
@@ -207,7 +208,7 @@ public class LifecycleFlowTests
     {
         // BUG-030: the time-out escaped the command (WPF closed the app) and "Checking…" stayed on screen.
         var updates = new FakeUpdates { Failure = new TaskCanceledException("The request timed out.", new TimeoutException()) };
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, null, new FakeLifecycle([Mod(1)]), null, updates);
 
         await vm.Installed.CheckUpdatesCommand.ExecuteAsync(null);
@@ -222,7 +223,7 @@ public class LifecycleFlowTests
         // BUG-031: Enable, Reinstall, Repair and the rest must know when Maximum security is on.
         var settings = new InstallFlowTests.FakeInstallSettings();
         settings.Save(InstallSettings.Default with { Security = SecurityProfile.Maximum });
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, settings, new FakeLifecycle([Mod(1)]));
 
         Assert.Equal(SecurityProfile.Maximum, vm.Installed.CurrentLifecycleGame!.Security);
@@ -232,7 +233,7 @@ public class LifecycleFlowTests
     public async Task Automatic_update_checks_are_off_by_default()
     {
         var updates = new FakeUpdates();
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, null, new FakeLifecycle([Mod(1)]), null, updates);
 
         await vm.Installed.MaybeCheckAutomaticallyAsync();
@@ -306,7 +307,7 @@ public class LifecycleFlowTests
             OnStage = _ => new StagingResult("id", @"C:\staging\id", ArchiveFormat.Zip,
                 [new StagedFile("Suit_P.pak", 10, new string('b', 64), FileTypePolicy.Classify("Suit_P.pak"))], [], ScanReport.NotChecked("test")),
         };
-        var vm = new MyModsViewModel(stager, new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null, lifecycle);
+        var vm = new MyModsViewModel(stager, new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active, null, null, null, lifecycle);
 
         await vm.Check.CheckAsync(@"C:\Downloads\Suit.zip");
         Assert.Equal("Recognised for Black Myth: Wukong.", vm.Check.StatusText);
