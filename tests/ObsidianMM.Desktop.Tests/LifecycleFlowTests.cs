@@ -266,6 +266,10 @@ public class LifecycleFlowTests
 
         public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild) => [];
 
+        public List<(long InstallationId, string? Build)> Observed { get; } = [];
+
+        public void ObserveBuild(long installationId, string? currentBuild) => Observed.Add((installationId, currentBuild));
+
         public void RecordWorks(long modVersionId, long installationId, string? currentBuild)
         {
         }
@@ -348,6 +352,12 @@ public class LifecycleFlowTests
         public LifecycleAction? LastAction { get; private set; }
 
         public IReadOnlyList<InstalledMod> ListInstalled(LifecycleGame game) => _mods;
+
+        public void ReplaceInstalledForTest(InstalledMod[] mods)
+        {
+            _mods.Clear();
+            _mods.AddRange(mods);
+        }
 
         /// <summary>Files per mod version, for the details pane.</summary>
         public Dictionary<long, IReadOnlyList<ModFileRecord>> Files { get; } = [];

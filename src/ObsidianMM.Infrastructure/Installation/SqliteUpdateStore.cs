@@ -196,15 +196,23 @@ public sealed class SqliteUpdateStore(ObsidianDatabase database, TimeProvider? t
 
     public int InvalidateOtherBuilds(long installationId, string? currentBuild)
     {
+        // An unknown build is not an observation: nothing changes. A note whose own build is unknown was never tied to a
+        // build, so a build change can't make it out of date; it is kept as it is (and never confirms anything).
+        if (!CompatibilityEvidence.IsKnownBuild(currentBuild))
+        {
+            return 0;
+        }
+
         using var connection = database.Open();
+        connection.CreateFunction<string?, bool>("known_compatibility_build", CompatibilityEvidence.IsKnownBuild, isDeterministic: true);
         using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE CompatibilityEvidence SET invalidated_utc = $now
              WHERE installation_id = $i AND invalidated_utc IS NULL
-               AND (game_build IS NULL OR $b IS NULL OR game_build <> $b);
+               AND known_compatibility_build(game_build) AND game_build <> $b;
             """;
         command.Parameters.AddWithValue("$i", installationId);
-        command.Parameters.AddWithValue("$b", (object?)currentBuild ?? DBNull.Value);
+        command.Parameters.AddWithValue("$b", currentBuild);
         command.Parameters.AddWithValue("$now", Format(_time.GetUtcNow()));
         return command.ExecuteNonQuery();
     }

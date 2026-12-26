@@ -5,9 +5,9 @@ namespace ObsidianMM.Desktop.Tests;
 
 /// <summary>
 /// A03a (design review V2, sections 3 and 7): reading compatibility for the My Mods badge must not change the
-/// stored evidence. The store here is an in-memory stand-in that follows the current SqliteUpdateStore rules
-/// (newest note per version wins; InvalidateOtherBuilds marks every note whose build differs, or every note when
-/// the build is null). No database, game or user state is touched.
+/// stored evidence. The store here is an in-memory stand-in that follows the A03a SqliteUpdateStore rules
+/// (the note with the highest row id per version wins; InvalidateOtherBuilds changes nothing for an unknown current
+/// build and only marks notes made on another known build). No database, game or user state is touched.
 /// </summary>
 public sealed class A03aModUpdatesReadTests
 {
@@ -78,6 +78,59 @@ public sealed class A03aModUpdatesReadTests
         Assert.Equal(CompatibilityState.Incompatible, Assert.Single(latest, r => r.ModVersionId == Version + 1).State);
     }
 
+    [Fact]
+    public void A03a_observing_build_B_then_A_leaves_the_owners_note_for_A_historical()
+    {
+        var store = new MemoryCompatibilityStore();
+        var updates = Updates(store);
+        updates.RecordWorks(Version, InstallationId, "fp-A");
+
+        updates.ObserveBuild(InstallationId, "fp-B");
+        updates.ObserveBuild(InstallationId, "fp-A");
+
+        var latest = Assert.Single(updates.Compatibility(InstallationId, "fp-A"), r => r.ModVersionId == Version);
+        Assert.Equal("fp-A", latest.GameBuild);
+        Assert.True(latest.Invalidated);
+        Assert.Equal(CompatibilityStanding.Earlier, CompatibilityEvidence.Classify(latest, "fp-A"));
+        Assert.NotEqual(CompatibilityStanding.Confirmed, CompatibilityEvidence.Classify(latest, "fp-A"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void A03a_observing_an_unknown_build_changes_no_note(string? observed)
+    {
+        var store = new MemoryCompatibilityStore();
+        var updates = Updates(store);
+        updates.RecordWorks(Version, InstallationId, "fp-A");
+
+        updates.ObserveBuild(InstallationId, observed);
+
+        var latest = Assert.Single(store.ListLatest(InstallationId), r => r.ModVersionId == Version);
+        Assert.False(latest.Invalidated);
+        Assert.Equal(0, store.InvalidatedCount);
+        Assert.Equal(CompatibilityStanding.Confirmed, CompatibilityEvidence.Classify(latest, "fp-A"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void A03a_an_owner_note_with_an_unknown_stored_build_is_never_invalidated_or_shown_as_earlier(string? storedBuild)
+    {
+        var store = new MemoryCompatibilityStore();
+        var updates = Updates(store);
+        store.Record(Version, InstallationId, storedBuild, CompatibilityState.Tested, CompatibilityEvidence.OwnerSource);
+
+        updates.ObserveBuild(InstallationId, "fp-B");
+
+        var latest = Assert.Single(updates.Compatibility(InstallationId, "fp-B"), r => r.ModVersionId == Version);
+        Assert.False(latest.Invalidated);
+        Assert.Equal(0, store.InvalidatedCount);
+        Assert.Equal(CompatibilityStanding.None, CompatibilityEvidence.Classify(latest, "fp-B"));
+    }
+
     private static ModUpdates Updates(ICompatibilityStore store) => new(null!, store, null!, null!, null!);
 
     /// <summary>Follows SqliteUpdateStore's compatibility rules in memory.</summary>
@@ -102,10 +155,15 @@ public sealed class A03aModUpdatesReadTests
 
         public int InvalidateOtherBuilds(long installationId, string? currentBuild)
         {
+            if (!CompatibilityEvidence.IsKnownBuild(currentBuild))
+            {
+                return 0;
+            }
+
             var changed = 0;
             foreach (var row in _rows.Where(r => r.InstallationId == installationId && !r.Invalidated))
             {
-                if (row.GameBuild is null || currentBuild is null || !string.Equals(row.GameBuild, currentBuild, StringComparison.Ordinal))
+                if (CompatibilityEvidence.IsKnownBuild(row.GameBuild) && !string.Equals(row.GameBuild, currentBuild, StringComparison.Ordinal))
                 {
                     row.Invalidated = true;
                     changed++;
