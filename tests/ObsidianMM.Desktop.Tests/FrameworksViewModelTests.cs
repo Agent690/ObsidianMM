@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
@@ -20,7 +21,7 @@ public class FrameworksViewModelTests
     {
         var mods = new FakeMods();
         var active = new TestActiveGame(game);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active);
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active);
         return (new FrameworksViewModel(active, mods, myMods, find ?? GameProfiles.Find), mods);
     }
 
@@ -96,7 +97,7 @@ public class FrameworksViewModelTests
     public void The_shell_shows_the_frameworks_page_and_sends_installs_to_my_mods()
     {
         var active = new TestActiveGame(Game);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active);
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active);
         var frameworks = new FrameworksViewModel(active, new FakeMods(), myMods, GameProfiles.Find);
         var shell = new ShellViewModel(new TaskCenterViewModel(), new AppearanceViewModel(new FakeSettingsStore(), new FakeThemeApplier()),
             TestShell.CreateGames(), myMods, null, null, frameworks);

@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Compatibility;
 using ObsidianMM.Core.Games;
@@ -27,7 +28,7 @@ public class CompatibilityViewTests
         new(DateTimeOffset.UnixEpoch, [Check("system-windows", CompatibilityArea.System, CompatibilityLevel.Ok, "64-bit Windows 10.0.22631.")], mods);
 
     private static MyModsViewModel Vm(FakeChecker checker, params InstalledMod[] mods) =>
-        new(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        new(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, null, new LifecycleFlowTests.FakeLifecycle(mods), compatibility: checker);
 
     [Fact]
@@ -146,7 +147,7 @@ public class CompatibilityViewTests
     [Fact]
     public void The_check_button_needs_a_checker_and_a_game()
     {
-        var none = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        var none = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, null, new LifecycleFlowTests.FakeLifecycle([Mod(1, "A")]));
 
         Assert.False(none.Installed.CheckCompatibilityCommand.CanExecute(null));
@@ -218,7 +219,7 @@ public class CompatibilityViewTests
     public void Doesnt_work_in_game_records_it_for_this_build()
     {
         var updates = new FakeUpdates();
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, null, new LifecycleFlowTests.FakeLifecycle([Mod(1, "Cloak")]), new VerifiedGame(), updates, compatibility: new FakeChecker(Report()));
         vm.Verification.RefreshVerification();
         vm.Installed.RefreshInstalled();
@@ -238,7 +239,7 @@ public class CompatibilityViewTests
             new ScanReport(ScanVerdict.NoThreatsDetected, "Defender", "", DateTimeOffset.UtcNow));
         var installer = new InstallFlowTests.FakeInstaller { Staging = staged };
         var checker = new FakeChecker(Report()) { ForNew = forNew };
-        var vm = new MyModsViewModel(new FakeStager { OnStage = _ => staged }, new FakeFilePicker(), new UnrealPackageClassifier(),
+        var vm = new MyModsViewModel(new FakeStager { OnStage = _ => staged }, new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All),
             new TestActiveGame(Game), null, installer, new InstallFlowTests.FakeInstallSettings(), compatibility: checker);
         await vm.Check.CheckAsync(@"C:\Downloads\Cool.zip");
         return (vm, checker);

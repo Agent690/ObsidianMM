@@ -1,5 +1,6 @@
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Compatibility;
@@ -43,6 +44,7 @@ internal static class ModServices
             environment.LocalAppData,
             sp.GetRequiredService<IAppLog>()));
         services.AddSingleton<IPackageClassifier, UnrealPackageClassifier>();
+        services.AddSingleton(sp => new ArchiveClassificationQuery(sp.GetRequiredService<IPackageClassifier>(), GameProfiles.All));
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
         services.AddSingleton<IInstallSettingsStore>(sp => new SqliteInstallSettingsStore(sp.GetRequiredService<ObsidianDatabase>()));

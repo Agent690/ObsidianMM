@@ -20,7 +20,8 @@ public sealed class ArchiveClassificationQueryTests
         [],
         ScanReport.NotChecked("test"));
 
-    private static IReadOnlyList<GameProfile> Catalog => GameProfiles.All;
+    // Explicit fixture: independent of GameProfiles.All growing as games are added.
+    private static readonly IReadOnlyList<GameProfile> Catalog = [GameProfiles.BlackMythWukong, GameProfiles.StellarBlade];
 
     private static ClassificationResult Result(string adapterId, ClassificationStatus status) => new(
         adapterId,
@@ -118,16 +119,18 @@ public sealed class ArchiveClassificationQueryTests
     [Fact]
     public void Fallback_treats_ready_and_needs_choice_as_fitting_and_excludes_unsupported_and_unknown_preserving_order()
     {
-        var statuses = new Dictionary<string, ClassificationStatus>(StringComparer.Ordinal)
+        var results = new Dictionary<string, ClassificationResult>(StringComparer.Ordinal)
         {
-            [Catalog[0].AdapterId] = ClassificationStatus.NeedsChoice,
-            [Catalog[1].AdapterId] = ClassificationStatus.Ready,
+            [Catalog[0].AdapterId] = Result(Catalog[0].AdapterId, ClassificationStatus.NeedsChoice),
+            [Catalog[1].AdapterId] = Result(Catalog[1].AdapterId, ClassificationStatus.Ready),
         };
-        var classifier = new RecordingClassifier(p => Result(p.AdapterId, statuses[p.AdapterId]));
+        var classifier = new RecordingClassifier(p => results[p.AdapterId]);
         var query = new ArchiveClassificationQuery(classifier, Catalog);
 
         var result = query.Evaluate(Staging, null);
 
+        Assert.Same(results[Catalog[0].AdapterId], result.Displayed);
+        Assert.Equal(ClassificationStatus.NeedsChoice, result.Displayed.Status);
         Assert.Equal(new[] { Catalog[0], Catalog[1] }, result.FittingProfiles);
         Assert.Equal(2, classifier.Calls.Count);
     }

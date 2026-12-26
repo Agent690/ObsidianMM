@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Desktop.ViewModels;
@@ -15,7 +16,7 @@ public class MyModsSortTests
         new(id, id, name, new string('a', 64), $"Mod{id}.zip", enabled, 1);
 
     private static MyModsViewModel Create(params InstalledMod[] mods) =>
-        new(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null,
+        new(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game), null, null, null,
             new LifecycleFlowTests.FakeLifecycle(mods));
 
     private static long[] Shown(MyModsViewModel vm) => vm.Installed.ShownMods.Select(r => r.Mod.ModVersionId).ToArray();

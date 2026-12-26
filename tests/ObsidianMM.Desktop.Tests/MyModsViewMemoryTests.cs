@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Desktop.ViewModels;
@@ -20,7 +21,7 @@ public class MyModsViewMemoryTests
     ];
 
     private static MyModsViewModel Create(TestActiveGame active, IModListViewStore store) =>
-        new(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active, null, null, null,
+        new(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active, null, null, null,
             new LifecycleFlowTests.FakeLifecycle(Mods), listViews: store);
 
     [Fact]

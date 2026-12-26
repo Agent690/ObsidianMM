@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Lifecycle;
@@ -21,7 +22,7 @@ public class MyModsListTests
     private static (InstalledModsViewModel List, LifecycleFlowTests.FakeLifecycle Lifecycle) Create(params InstalledMod[] mods)
     {
         var lifecycle = new LifecycleFlowTests.FakeLifecycle(mods);
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game), null, null, null, lifecycle);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game), null, null, null, lifecycle);
         return (vm.Installed, lifecycle);
     }
 

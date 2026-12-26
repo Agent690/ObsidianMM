@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.ViewModels;
@@ -13,7 +14,7 @@ public class VerificationFlowTests
     private static (MyModsViewModel Vm, FakeVerification Verification) Create()
     {
         var verification = new FakeVerification();
-        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), new TestActiveGame(Game),
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
             null, null, null, null, verification);
         return (vm, verification);
     }

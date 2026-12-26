@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Navigation;
@@ -15,7 +16,7 @@ public class OverviewViewModelTests
     {
         var verification = new Verification();
         var active = new TestActiveGame(game);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active,
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active,
             null, null, null, null, verification);
         var visited = new List<PageKey>();
         return (new OverviewViewModel(active, myMods, visited.Add), myMods, visited, verification);
@@ -128,7 +129,7 @@ public class OverviewViewModelTests
     {
         var verification = new Verification();
         var active = new TestActiveGame(null);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active,
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active,
             null, null, null, null, verification);
         var overview = new OverviewViewModel(active, myMods, _ => { });
         Assert.False(overview.HasGame);
@@ -143,7 +144,7 @@ public class OverviewViewModelTests
     public void The_top_bar_shows_the_game_status_instead_of_unknown()
     {
         var active = new TestActiveGame(Game);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new UnrealPackageClassifier(), active,
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active,
             null, null, null, null, new Verification());
 
         var shell = TestShell.Create(myMods: myMods);

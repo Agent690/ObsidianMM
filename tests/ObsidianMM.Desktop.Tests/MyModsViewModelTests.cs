@@ -1,3 +1,4 @@
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Games;
@@ -229,7 +230,7 @@ public class MyModsViewModelTests
     // VerificationPanelViewModel.ResolveProfile. These characterization tests therefore build the internal
     // ArchiveCheckViewModel alone (Desktop exposes internals to the test assembly) and only characterize its fallback.
     private static ArchiveCheckViewModel IsolatedCheck(FakeStager stager, TestActiveGame active) =>
-        new(new MyModsContext(active, null), stager, new FakeFilePicker(), new UnrealPackageClassifier(), null, () => { });
+        new(new MyModsContext(active, null), stager, new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), null, () => { });
 
     [Fact]
     public async Task Reclassifying_an_isolated_check_for_an_unknown_adapter_falls_back_without_staging_again()

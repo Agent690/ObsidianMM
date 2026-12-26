@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ObsidianMM.Application.Mods;
 using ObsidianMM.Core.Archives;
 using ObsidianMM.Core.Classification;
 using ObsidianMM.Core.Diagnostics;
@@ -30,7 +31,7 @@ public sealed class ArchiveCheckViewModel : ObservableObject
     private readonly MyModsContext _context;
     private readonly IArchiveStager _stager;
     private readonly IFilePicker _picker;
-    private readonly IPackageClassifier _classifier;
+    private readonly ArchiveClassificationQuery _query;
     private readonly ConflictScanner? _conflicts;
     private readonly Action _checkStarting;
     private string _kindText = string.Empty;
@@ -50,12 +51,12 @@ public sealed class ArchiveCheckViewModel : ObservableObject
 
     /// <param name="checkStarting">Called before a new check, so an install preview of the previous archive is dropped.</param>
     internal ArchiveCheckViewModel(
-        MyModsContext context, IArchiveStager stager, IFilePicker picker, IPackageClassifier classifier, ConflictScanner? conflicts, Action checkStarting)
+        MyModsContext context, IArchiveStager stager, IFilePicker picker, ArchiveClassificationQuery query, ConflictScanner? conflicts, Action checkStarting)
     {
         _context = context;
         _stager = stager;
         _picker = picker;
-        _classifier = classifier;
+        _query = query;
         _conflicts = conflicts;
         _checkStarting = checkStarting;
         CheckArchiveCommand = new AsyncRelayCommand(PickAndCheckAsync, () => !_context.IsBusy);
@@ -351,13 +352,14 @@ public sealed class ArchiveCheckViewModel : ObservableObject
     private void ShowClassification(StagingResult staging)
     {
         var installation = _context.ActiveGame.ActiveInstallation;
-        if ((installation is null ? null : GameProfiles.Find(installation.AdapterId)) is not { } profile)
+        var evaluation = _query.Evaluate(staging, installation?.AdapterId);
+        if (evaluation.ActiveProfile is not { } profile)
         {
-            ShowClassificationWithoutGame(staging);
+            ShowClassificationWithoutGame(evaluation);
             return;
         }
 
-        var c = _classifier.Classify(staging, profile);
+        var c = evaluation.Displayed;
         KindText = KindName(c);
 
         StatusText = c.Status switch
@@ -403,15 +405,14 @@ public sealed class ArchiveCheckViewModel : ObservableObject
     /// No game chosen yet: the archive is checked against every supported game, and the report says which ones it fits.
     /// Target paths differ per game, so none are shown until a game is chosen.
     /// </summary>
-    private void ShowClassificationWithoutGame(StagingResult staging)
+    private void ShowClassificationWithoutGame(ArchiveClassificationResult evaluation)
     {
-        var results = GameProfiles.All.Select(p => (Profile: p, Result: _classifier.Classify(staging, p))).ToList();
-        var fitting = results.Where(r => r.Result.Status is Core.Classification.ClassificationStatus.Ready or Core.Classification.ClassificationStatus.NeedsChoice).ToList();
-        var shown = fitting.Count > 0 ? fitting[0].Result : results[0].Result;
+        var fitting = evaluation.FittingProfiles;
+        var shown = evaluation.Displayed;
 
         KindText = KindName(shown);
         StatusText = fitting.Count > 0
-            ? "Fits " + string.Join(", ", fitting.Select(r => r.Profile.DisplayName)) + ". Choose the game on the Games page to see exactly where its files would go."
+            ? "Fits " + string.Join(", ", fitting.Select(p => p.DisplayName)) + ". Choose the game on the Games page to see exactly where its files would go."
             : "Not recognised for any supported game. Nothing will be installed, and nothing is guessed.";
         foreach (var variant in shown.Variants)
         {
