@@ -33,7 +33,23 @@ How ObsidianMM is put together, and the step-by-step way to extend it. Read this
 
 ## A01: archive classification query
 
-`ObsidianMM.Application/Mods/ArchiveClassificationQuery.cs` receives the Core `IPackageClassifier` port and an ordered snapshot of game profiles from Desktop composition. A known ordinal adapter ID selects exactly one profile; absent or unmatched IDs classify the catalog in order and show the first Ready/NeedsChoice result (or the first result if none fit). Desktop owns presentation and calls the query once per classification. The query performs no I/O and does not reinterpret classifier results. Existing archive staging, safety checks, target and conflict presentation, cancellation, preview and deployment ownership stay unchanged. Future adapter registry work must preserve these contracts.
+`ObsidianMM.Application/Mods/ArchiveClassificationQuery.cs` receives the Core `IPackageClassifier` port and an ordered snapshot of game profiles from Desktop composition. A known ordinal adapter ID selects exactly one profile; absent or unmatched IDs classify the catalog in order and show the first Ready/NeedsChoice result (or the first result if none fit). Desktop owns presentation and calls the query once per classification. The query performs no I/O and does not reinterpret classifier results. Existing archive staging, safety checks, target and conflict presentation, cancellation, preview and deployment ownership stay unchanged. The bundled registry preserves profile order for this fallback.
+
+## Adapter and compatibility rules
+
+**A02a.** [GameProfiles.Adapters](../src/ObsidianMM.Games/GameProfiles.cs) lists Black Myth: Wukong and Stellar Blade. Each [descriptor](../src/ObsidianMM.Games/BundledGameAdapter.cs) identifies a profile, schema version, classifier and capabilities. The capability flags describe support. Deployment and save restore still require their own checks for the selected installation.
+
+**A03a.** [CompatibilityEvidence.Classify](../src/ObsidianMM.Core/Updates/CompatibilityEvidence.cs) reads the latest note for one mod version and installation. When reviewing a report, check the current game fingerprint first.
+
+| Condition | Standing |
+|---|---|
+| Current build is blank or unknown | `BuildNotKnown` |
+| Known build, no note | `None` |
+| Current, valid owner note | `Confirmed` for tested, `Broken` for incompatible, otherwise `Review` |
+| Current, valid note from another source | `Review` |
+| Invalidated or mismatched note | `Earlier` only for an owner-tested note with a known recorded build, otherwise `None` |
+
+For example, an owner reports success on build A and later reports a problem on build B. Returning to A does not revive the first report. The latest note concerns B, so the result on A is `None`. A confirmation describes the owner's report and cannot prove that a mod loaded.
 ## Desktop folders
 
 | Folder | Contents |

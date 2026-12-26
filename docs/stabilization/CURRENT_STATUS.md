@@ -1,4 +1,4 @@
-# Current status — 2026-12-25
+# Current status — 2026-12-27
 
 **Stable release: HOLD.** Evidence is grouped by the exact build and test environment, not by the newest version number.
 
@@ -6,12 +6,23 @@
 |---|---|---|
 | Public download | [Pre-alpha build 1](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1), `041de74` | Unsigned; older than current main |
 | Installed on owner PC | `0.1.0-alpha.1+e5ded8d62cfc` (build 20) | 263 installed manifest hashes, self-check and both performance runs passed; owner retained this build |
-| Latest verified main | `ca7052e8da930ff0499d93b9083f0ba823583bab`, [CI run 51760301059](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059) | All three hosted CI jobs passed |
-| Latest main candidate | [Unsigned release-candidate artifact](https://github.com/Agent690/ObsidianMM/actions/runs/51760301059/artifacts/17838662066) | ZIP, EXE, MSI, SBOM and automated installer tests; not published or installed on owner PC |
+| Verified main at review | `ca4757dc944d3566b25f49e8a1ba3b3afb1f4ff1`, [CI run 51980139299](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299) | All three hosted CI jobs passed |
+| CI candidate for `ca4757d` | [Release-candidate artifact](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299/artifacts/17925310697) | ZIP, EXE, MSI, SBOM and automated installer tests; no publication or owner-PC installation established by this run |
 | Wukong real-game record | Steam build `21393610`, owner's older installed build | Owner previously confirmed five mods working; 25 December read-only Check files verified 863 files; independent game/save/framework hashes for 883 files unchanged |
 | Physical DPI / performance | Earlier owner-PC fixture builds, [BUG-053](TEST_MATRIX.md#bug-053-my-mods-plan-cancel-clipped-at-short-window-height), [BUG-054](TEST_MATRIX.md#bug-054-maximum-ui-scale-exceeds-per-monitor-work-area) | All five measurement targets and five display scales at app Size 115% passed; maximum 200%/150% post-fix fixture passed |
 
-Latest main CI passed build, formatting, unit/integration tests, self-check, screenshot harness, developer-tool and documentation-link checks, security and dependency scans, SBOM/licence checks and ZIP/EXE/MSI qualification. The production-signing steps were skipped for the unsigned CI candidate. The local BUG-050 fixture regression passed 1,706 tests and 259 captures; the count is local evidence, not a claimed count from a later CI log.
+The packaging job passed its throwaway-certificate self-test. Required production signing configuration and signed-manifest verification were skipped. The [25 December candidate](RELEASE_CHECKLIST.md#previous-candidate-checks-25-december) retains its own evidence, including the earlier BUG-050 local run of 1,706 tests and 259 captures.
+
+## Merged vNext changes
+
+| Phase | Merged change | Main commit | Hosted CI |
+|---|---|---|---|
+| A00 | [Screenshot harness on constrained displays](https://github.com/Agent690/ObsidianMM/pull/212) | `65e1a64` | [Passed](https://github.com/Agent690/ObsidianMM/actions/runs/51949095464) |
+| A01 | [Archive classification query](https://github.com/Agent690/ObsidianMM/pull/213) | `4e06b0d` | [Passed](https://github.com/Agent690/ObsidianMM/actions/runs/51953171440) |
+| A02a | [Bundled adapter registry](https://github.com/Agent690/ObsidianMM/pull/214) | `6d11069` | [Passed](https://github.com/Agent690/ObsidianMM/actions/runs/51958656302) |
+| A03a | [Build-specific compatibility evidence](https://github.com/Agent690/ObsidianMM/pull/215) | `ca4757d` | [Passed](https://github.com/Agent690/ObsidianMM/actions/runs/51980139299) |
+
+The [test matrix](TEST_MATRIX.md) separates local fixture counts from hosted results. These merges establish the source baseline through A03a. They do not qualify a new game or authorize a release.
 
 ## Remaining work
 

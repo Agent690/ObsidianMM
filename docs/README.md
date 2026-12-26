@@ -2,7 +2,11 @@
 
 ## Start here
 
-| Document | |
+- **Installing a build?** Compare the [download, installed build and CI candidate](stabilization/CURRENT_STATUS.md) before following the user guide.
+- **Working on vNext?** Check [merged changes](stabilization/CURRENT_STATUS.md#merged-vnext-changes), then read the [adapter and compatibility rules](ARCHITECTURE.md#adapter-and-compatibility-rules).
+- **Reviewing a change?** Match its commit to the [test matrix](stabilization/TEST_MATRIX.md) and check the [release gates](stabilization/RELEASE_CHECKLIST.md) separately.
+
+| Document | Purpose |
 |---|---|
 | [User guide](guides/USER_GUIDE.md) | Install the app, add a game, and manage mods and saves |
 | [Current status](stabilization/CURRENT_STATUS.md) | Latest verified main, test and installed builds; open release gates |
@@ -12,7 +16,7 @@
 
 ## Stabilization track (S00–S11)
 
-| Document | |
+| Document | Purpose |
 |---|---|
 | [Roadmap](stabilization/ROADMAP.md) | What each phase must close |
 | [Next-phase roadmap](stabilization/NEXT_PHASE_ROADMAP.md) | Earlier CQA follow-up plan and repair evidence |
@@ -25,7 +29,7 @@
 
 ## Specifications
 
-| Document | |
+| Document | Purpose |
 |---|---|
 | [Development blueprint](DEVELOPMENT_BLUEPRINT.md) | Product scope, data model, deployment workflow |
 | [Design system](DESIGN_SYSTEM.md) | Obsidian Glass UI, tokens, themes, layout, and accessibility rules |
@@ -36,13 +40,13 @@
 
 ## Guides
 
-| Document | |
+| Document | Purpose |
 |---|---|
 | [Support](../SUPPORT.md) | Where to get help and how to report a problem |
 
 ## Development
 
-| Document | |
+| Document | Purpose |
 |---|---|
 | [Contribution guide](../CONTRIBUTING.md) | Set up a development environment and open a pull request |
 | [Tools index](../tools/README.md) | Local development and release scripts |
@@ -52,14 +56,14 @@
 
 ## Owner guides
 
-| Document | |
+| Document | Purpose |
 |---|---|
 | [Wukong smoke test](guides/SMOKE_TEST_WUKONG.md) | The first real-game check, with a backup and an undo path |
 | [Stellar Blade smoke test](guides/SMOKE_TEST_STELLAR_BLADE.md) | Optional real-game check for the second adapter |
 
 ## History (kept as written; not updated)
 
-| Document | |
+| Document | Purpose |
 |---|---|
 | [Progress ledger](history/PROGRESS.md) | Phases 00–19: what each delivered, commands, CI results, PASS/HOLD |
 | [Phase roadmap](CODEX_PHASES.md) | The original 00–19 phase prompts and acceptance gates |
