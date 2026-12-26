@@ -121,16 +121,34 @@ internal sealed partial class ShellHarness
             throw new InvalidOperationException($"Opening mod details did not bring the header into view: {headerBounds}, viewport {scroll.ViewportHeight}, offset {scroll.VerticalOffset}.");
         }
 
-        written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0));
-        CheckProfessionalTableLayout(wide: true);
-        Shell.Appearance.SelectedTheme = Shell.Appearance.Themes.Single(theme => theme.Id == "cyan");
-        Flush();
-        written.Add(Save(reference, "mymods-professional-wide.png", 1.0));
-        Resize(1280, 900);
-        Flush();
-        CheckProfessionalTableLayout(wide: false);
-        written.Add(Save(reference, "mymods-professional-compact.png", 1.0));
-        File.WriteAllText(Path.Combine(reference, "mymods-professional-layout.txt"), "PASS: wide table and side details; compact details below the list.");
+        // RED regression: a deterministic constrained monitor (as on small CI screens) clamps the physical
+        // window to 1280 x 672 while the intended capture size stays 2048 x 1152. The wide/compact layout
+        // checks below must hold inside the intended capture, where Save() pins the synthetic host size
+        // for the validated render and restores it afterwards, not at the clamped physical size.
+        var previousProvider = _window.MonitorWorkAreaProvider;
+        var previousWidth = _layoutWidth;
+        var previousHeight = _layoutHeight;
+        try
+        {
+            _window.MonitorWorkAreaProvider = _ => new Size(1280, 672);
+            _window.RefreshWindowLimits();
+            Resize(2048, 1152);
+            written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0, () => CheckProfessionalTableLayout(wide: true)));
+            Shell.Appearance.SelectedTheme = Shell.Appearance.Themes.Single(theme => theme.Id == "cyan");
+            Flush();
+            written.Add(Save(reference, "mymods-professional-wide.png", 1.0, () => CheckProfessionalTableLayout(wide: true)));
+            Resize(1280, 900);
+            Flush();
+            written.Add(Save(reference, "mymods-professional-compact.png", 1.0, () => CheckProfessionalTableLayout(wide: false)));
+            File.WriteAllText(Path.Combine(reference, "mymods-professional-layout.txt"), "PASS: wide table and side details; compact details below the list.");
+        }
+        finally
+        {
+            _window.MonitorWorkAreaProvider = previousProvider;
+            _window.RefreshWindowLimits();
+            Resize(previousWidth, previousHeight);
+        }
+
         Resize(2048, 1152);
         installed.CloseDetailsCommand.Execute(null);
         Shell.Appearance.Cancel();

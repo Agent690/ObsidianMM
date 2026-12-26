@@ -1,5 +1,11 @@
 # Bug tracker (stabilization)
 
+## BUG-055 Screenshot harness validated layout at a clamped work-area size
+
+| ID | Sev. | Finding | Status |
+|---|---|---|---|
+| BUG-055 | Medium (CI harness only; no product behavior) | Hosted CI run 51787534863 (screenshot job) failed with 259 PNGs and exit -532462766, while 1,710 hosted tests and the package/developer-tools jobs passed. The actual hosted runner monitor dimensions and the hosted exception text were NOT captured. Likely cause: a small work area clamps the window below the intended 2048 x 1152 capture size, so the professional My Mods layout was validated at the wrong size. Local unmodified base produced 261 screenshots and 1,708 tests. | Deterministic LOCAL SIMULATED reproduction, RED commit `6d923a781879ffdcac9d65609ba2fc6987b23117`, uses a simulated clamped 1280 x 672 work area and gives the same exit code and 259 images as hosted CI, with a precise `InvalidOperationException` (workspace 971, details below the list). This strongly supports the same failure site; it does not show that the hosted monitor was 1280 x 672, which was not directly observed. Two earlier fixes failed because of WPF size-trigger settling. Final fix, tested code commit `5245cfbee6cb3714ccea66fb58b2ad2bc0b42b77` (base main `ac752cf0001f4502b7f66c3d1650e79ecdf1d347`): pin synthetic host dimensions only during validated capture, normal Flush/arrange, strict geometry checks before render, restore in `finally`. Local GREEN; hosted CI not rerun (HOLD). See the [test matrix](TEST_MATRIX.md#a00-screenshot-harness-intended-layout-validation-2026-12-26). |
+
 ## My Mods workspace layout regression (2026-12-25, pre-merge)
 
 | Finding | Severity | Status |
