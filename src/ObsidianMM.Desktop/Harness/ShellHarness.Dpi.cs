@@ -122,8 +122,9 @@ internal sealed partial class ShellHarness
         }
 
         // RED regression: a deterministic constrained monitor (as on small CI screens) clamps the physical
-        // window to 1280 x 672 while the intended capture size stays 2048 x 1152. Save() restores the
-        // physical layout, so the unchanged wide/compact checks below must still hold afterwards.
+        // window to 1280 x 672 while the intended capture size stays 2048 x 1152. The wide/compact layout
+        // checks below must hold inside the intended capture, where Save() pins the synthetic host size
+        // for the validated render and restores it afterwards, not at the clamped physical size.
         var previousProvider = _window.MonitorWorkAreaProvider;
         var previousWidth = _layoutWidth;
         var previousHeight = _layoutHeight;

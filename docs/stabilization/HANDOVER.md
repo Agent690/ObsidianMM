@@ -1,5 +1,17 @@
 # Handover
 
+## A00 baseline: screenshot harness intended-layout fix (2026-12-26)
+
+- Branch `vnext/a00-baseline`. Exact tested code commit `5245cfbee6cb3714ccea66fb58b2ad2bc0b42b77`; RED commit `6d923a781879ffdcac9d65609ba2fc6987b23117`; base main `ac752cf0001f4502b7f66c3d1650e79ecdf1d347` (PR #211, My Mods professional table workspace). Tracked as BUG-055 in the [bug tracker](BUG_TRACKER.md).
+- Problem: hosted CI 51787534863 failed the screenshot job (259 PNGs, exit -532462766) while 1,710 hosted tests and the package/developer-tools jobs passed. The actual hosted runner monitor dimensions and hosted exception text were NOT captured. Likely cause: a small work area clamped the window below the intended capture size, so the layout was validated at the wrong size. Local unmodified base: 261 screenshots, 1,708 tests.
+- Deterministic LOCAL SIMULATED reproduction (RED): a simulated clamped 1280 x 672 work area with intended 2048 x 1152 gave the same exit code and 259 images as hosted CI, with a precise `InvalidOperationException` (workspace 971, details below the list). Evidence strongly supports the same failure site; the hosted monitor being 1280 x 672 was not directly observed.
+- Solution: the first two green approaches failed because of WPF size-trigger settling. Final fix pins synthetic host dimensions only during validated capture, uses normal Flush/arrange, runs strict geometry checks before render and restores in `finally`. Only the harness changed (`src/ObsidianMM.Desktop/Harness/ShellHarness.Dpi.cs` and related harness code); no product behavior, deployment, verification policy or game data. The stale RED comment in `ShellHarness.Dpi.cs` was reworded to describe validation inside the intended capture.
+- Local validation (GREEN): locked restore succeeded earlier with SDK 10.0.116 and an isolated offline pinned package feed; Release build 0 warnings/errors; screenshot process exit 0 with the same 261-file manifest, wide table/side details and compact details-below marker PASS; `--self-check` exit 0; `dotnet format --verify-no-changes --no-restore --verbosity diagnostic` exit 0 (0 of 362 files formatted); tests with `FullyQualifiedName!~NxmRegistrationTests`: 265 Core + 419 Desktop + 1,024 Integration = 1,708 passed, 0 failed, 0 not executed. Two live registry tests excluded on the owner PC. See the [test matrix](TEST_MATRIX.md#a00-screenshot-harness-intended-layout-validation-2026-12-26).
+- Review: independent exact-diff review (Codex) conditional APPROVE FOR OWNER REVIEW, no functional defects, only the stale RED comment, now corrected.
+- Not done: no push, hosted CI rerun, app install, game-file change or A01 advance.
+- Owner direction: a single basic neutral appearance with no selectable themes is a separate, later UI phase. The existing neutral branch is preserved and untouched here.
+- **PASS local; HOLD hosted CI rerun on the pushed commit, owner review and stable release.**
+
 ## My Mods Professional Table Workspace (2026-12-25)
 
 - Owner-approved layout on isolated branch `ui/mymods-professional-table-workspace` from exact main `0d91af07f84a0b0cc89a157491d7375b0984eba1` (tree `8fb53aa8d67f7a7eda406cab7ad38dd0a42f63ea`). Pinned archive, file, compatibility, update and undo commands; search any nonempty library; explicit version/files/compatibility columns; existing filter, sort, bulk, context menu, keyboard and virtualized row behavior. Existing details now sit beside the table on wide viewports and below on smaller viewports; nonprimary management controls sit below the table.

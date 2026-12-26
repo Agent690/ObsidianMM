@@ -1,5 +1,22 @@
 # Test matrix
 
+## A00 screenshot harness intended-layout validation (2026-12-26)
+
+| Check | Evidence |
+|---|---|
+| Code under test | Exact commit `5245cfbee6cb3714ccea66fb58b2ad2bc0b42b77`; red commit `6d923a781879ffdcac9d65609ba2fc6987b23117`; base main `ac752cf0001f4502b7f66c3d1650e79ecdf1d347`. |
+| Hosted CI (not rerun) | Run 51787534863: screenshot job failed (259 PNGs, exit -532462766); 1,710 tests and package/developer-tools jobs passed. Actual runner monitor dimensions and hosted exception text were NOT captured. |
+| Deterministic LOCAL SIMULATED RED | Simulated clamped 1280 x 672 work area, intended 2048 x 1152: same exit code and exactly 259 images as hosted CI, with precise `InvalidOperationException` (workspace 971, details below list). Strongly supports the same failure site; hosted monitor 1280 x 672 was not directly observed. |
+| Restore and build | Locked restore succeeded with SDK 10.0.116 and an isolated offline pinned package feed. Release build 0 warnings, 0 errors. |
+| Screenshots | Process exit 0, same 261-file manifest as the unmodified base; wide table with side details and compact details-below marker (`mymods-professional-layout.txt`) PASS. |
+| Startup | `--self-check` exit 0. |
+| Formatting | `dotnet format --verify-no-changes --no-restore --verbosity diagnostic` exit 0, 0 of 362 files formatted. |
+| Tests | `--filter "FullyQualifiedName!~NxmRegistrationTests"`: 265 Core + 419 Desktop + 1,024 Integration = 1,708 passed, 0 failed, 0 not executed. Two live registry tests excluded on the owner PC. |
+| Review | Independent exact-diff review: conditional APPROVE FOR OWNER REVIEW, no functional defects; one stale RED comment, now corrected. |
+| Not done | No push, hosted CI rerun, app install, game-file change or A01 advance. |
+
+**PASS local; HOLD hosted CI rerun and stable release.**
+
 ## My Mods Professional Table Workspace (2026-12-25)
 
 | Check | Evidence |
