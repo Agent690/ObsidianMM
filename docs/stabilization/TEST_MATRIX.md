@@ -1,5 +1,9 @@
 # Test matrix
 
+## GitHub front page · 27 December 2026
+
+The documentation check covers relative file links. Separately verify the README gallery and logo, heading links in the contributor and support pages, and the user guide return link. Windows CI for the base revision is recorded in the [handover](HANDOVER.md). No new game qualification is claimed.
+
 ## Hosted evidence through A03a · 27 December 2026
 
 See the [merge and CI table](CURRENT_STATUS.md#merged-vnext-changes) for A00, A01, A02a and A03a. The local sections below describe the evidence available at the time of each handoff.

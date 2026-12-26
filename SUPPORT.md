@@ -1,6 +1,10 @@
 # ObsidianMM support
 
+[Bug report](#report-a-problem) · [Feature request](https://github.com/Agent690/ObsidianMM/issues/new?template=feature_request.yml) · [Private security report](SECURITY.md#reporting-a-vulnerability)
+
 Start with the [user guide](docs/guides/USER_GUIDE.md) for installation, game setup, and mod management. See [game compatibility](docs/GAME_COMPATIBILITY.md) for supported games and the available test evidence.
+
+Check the [troubleshooting guide](docs/guides/USER_GUIDE.md#13-if-something-goes-wrong) and compare your installed version with the [published build](docs/stabilization/CURRENT_STATUS.md).
 
 ## Report a problem
 
@@ -10,8 +14,3 @@ Start with the [user guide](docs/guides/USER_GUIDE.md) for installation, game se
 4. Use the [bug report form](https://github.com/Agent690/ObsidianMM/issues/new?template=bug_report.yml).
 
 Keep save files, API keys, passwords, and personal identifiers out of public reports.
-
-## Other requests
-
-- Suggest an improvement through the [feature request form](https://github.com/Agent690/ObsidianMM/issues/new?template=feature_request.yml).
-- Report vulnerabilities privately using the [security policy](SECURITY.md).

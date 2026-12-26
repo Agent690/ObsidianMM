@@ -2,8 +2,7 @@
 
 How to use ObsidianMM, page by page. Button names are written as they appear in the app.
 
-> **Pre-alpha.** ObsidianMM has not been tested on a real game yet. Before using it on yours, back up your game's mods
-> folder and saves yourself. The first real-game check is described in [SMOKE_TEST_WUKONG.md](SMOKE_TEST_WUKONG.md).
+> **Pre-alpha.** Back up your mods and saves separately before testing. The owner reported working mods on one Wukong build. The [full Wukong checklist](SMOKE_TEST_WUKONG.md) remains open. Stellar Blade has synthetic coverage only.
 
 ## Contents
 
@@ -25,7 +24,7 @@ How to use ObsidianMM, page by page. Button names are written as they appear in 
 
 - **Test targets:** Windows 10 or 11 (64-bit), and Black Myth: Wukong or Stellar Blade from Steam, the Epic Games Store
   or a folder you choose. Consumer Windows and real-game smoke tests are pending ([GAME_COMPATIBILITY.md](../GAME_COMPATIBILITY.md)).
-- **Install ObsidianMM** with the setup from a test build; see "Download a test build" in the [README](../../README.md).
+- **Install ObsidianMM** with the setup from a test build; see [Windows installation](../../README.md#install-the-windows-pre-alpha).
   No administrator rights are needed.
 - **Close the game** whenever you change mods. ObsidianMM checks the game at write boundaries and defers rollback if it detects a running game.
 - **Your data** (library, backups, settings) is kept in `%LOCALAPPDATA%\ObsidianMM`, also after uninstalling.
