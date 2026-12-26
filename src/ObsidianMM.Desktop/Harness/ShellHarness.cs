@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -328,23 +329,84 @@ internal sealed partial class ShellHarness : IDisposable
         return null;
     }
 
-    private string Save(string directory, string name, double scale)
+    private string Save(string directory, string name, double scale, Action? validateIntendedLayout = null)
+    {
+        if (validateIntendedLayout is null)
+        {
+            return SaveCore(directory, name, scale, null, pinned: false);
+        }
+
+        // Validation path: ScaleHost is the window content. Its ActualWidth/SizeChanged drive the shell state and
+        // the ActualWidth-based style triggers, and those only fire from real layout passes. A synthetic
+        // Measure/Arrange alone (or DataBind-only dispatching) never settles them, while a normal layout pass
+        // would re-impose the clamped physical window size. So pin ScaleHost to the intended size for the
+        // duration: real layout then produces the intended ActualWidth/Height and the window itself stays clamped.
+        var host = (FrameworkElement)_window.Content;
+        var originalWidth = host.ReadLocalValue(FrameworkElement.WidthProperty);
+        var originalHeight = host.ReadLocalValue(FrameworkElement.HeightProperty);
+        try
+        {
+            host.Width = _layoutWidth;
+            host.Height = _layoutHeight;
+            return SaveCore(directory, name, scale, validateIntendedLayout, pinned: true);
+        }
+        finally
+        {
+            RestoreLocalValue(host, FrameworkElement.WidthProperty, originalWidth);
+            RestoreLocalValue(host, FrameworkElement.HeightProperty, originalHeight);
+            Shell.UpdateWindowWidth(_window.ActualWidth);
+            Flush();
+        }
+    }
+
+    private static void RestoreLocalValue(FrameworkElement element, DependencyProperty property, object original)
+    {
+        if (original == DependencyProperty.UnsetValue)
+        {
+            element.ClearValue(property);
+        }
+        else if (original is BindingExpressionBase expression)
+        {
+            element.SetBinding(property, expression.ParentBindingBase);
+        }
+        else
+        {
+            element.SetValue(property, original);
+        }
+    }
+
+    private string SaveCore(string directory, string name, double scale, Action? validateIntendedLayout, bool pinned)
     {
         Flush();
 
         // Apply the width-dependent shell state for the intended size, then lay the root out at exactly
-        // that size. No UpdateLayout after this point, or the window's (clamped) size would win again.
+        // that size. Unpinned, no UpdateLayout after this point, or the window's (clamped) size would win again.
         Shell.UpdateWindowWidth(_layoutWidth);
         _window.Dispatcher.Invoke(static () => { }, DispatcherPriority.Background);
         var root = (FrameworkElement)_window.Content;
         var size = new Size(_layoutWidth, _layoutHeight);
+        if (pinned)
+        {
+            // The root extent is explicit, so full layout passes (SizeChanged, style triggers, their follow-up
+            // layout) can run to completion; the second Flush processes work queued by the first.
+            Flush();
+            Flush();
+        }
+
         root.Measure(size);
         root.Arrange(new Rect(size));
+
         CheckSidebarItems(name);
         CheckShellFits(root, name);
         if (Path.GetFileName(directory) == "dpi" && FindNamedElement(_window.PageHost, "PageBody") is not { ActualHeight: >= 32 })
         {
             throw new InvalidOperationException($"The page body has less than 32 DIPs of usable height in {name}.");
+        }
+
+        // Validate the intended synthetic layout (not the restored physical window layout below).
+        if (validateIntendedLayout is not null)
+        {
+            validateIntendedLayout();
         }
 
         var width = (int)Math.Round(_layoutWidth * scale);

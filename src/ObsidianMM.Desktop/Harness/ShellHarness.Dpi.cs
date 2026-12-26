@@ -132,15 +132,13 @@ internal sealed partial class ShellHarness
             _window.MonitorWorkAreaProvider = _ => new Size(1280, 672);
             _window.RefreshWindowLimits();
             Resize(2048, 1152);
-            written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0));
-            CheckProfessionalTableLayout(wide: true);
+            written.Add(Save(reference, "mymods-details-2048x1152.png", 1.0, () => CheckProfessionalTableLayout(wide: true)));
             Shell.Appearance.SelectedTheme = Shell.Appearance.Themes.Single(theme => theme.Id == "cyan");
             Flush();
-            written.Add(Save(reference, "mymods-professional-wide.png", 1.0));
+            written.Add(Save(reference, "mymods-professional-wide.png", 1.0, () => CheckProfessionalTableLayout(wide: true)));
             Resize(1280, 900);
             Flush();
-            CheckProfessionalTableLayout(wide: false);
-            written.Add(Save(reference, "mymods-professional-compact.png", 1.0));
+            written.Add(Save(reference, "mymods-professional-compact.png", 1.0, () => CheckProfessionalTableLayout(wide: false)));
             File.WriteAllText(Path.Combine(reference, "mymods-professional-layout.txt"), "PASS: wide table and side details; compact details below the list.");
         }
         finally
