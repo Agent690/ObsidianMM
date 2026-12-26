@@ -1,5 +1,11 @@
 # Handover
 
+## GitHub front page · 27 December 2026
+
+- Branch `docs/github-front-page` from `15f2251667288452dd6c2096f7af93bcd45fdfcd` ([baseline CI](https://github.com/Agent690/ObsidianMM/actions/runs/52013067932)). Updated README, CONTRIBUTING, SECURITY, SUPPORT, docs/guides/USER_GUIDE.md and the stabilization handover, test matrix and bug tracker.
+- Grouped install choices and screenshots, moved full build commands to Contributing and corrected the scope of Wukong evidence. License, assets, workflows and application files unchanged.
+- Checks: source blob comparison, `git diff --check`, focused heading and PNG checks. Windows checks delegated to PR CI. Review the GitHub layout before merging. Stable release HOLD.
+
 ## Documentation review · 27 December 2026
 
 - Scope: `docs/vnext-evidence-index` from `ca4757dc944d3566b25f49e8a1ba3b3afb1f4ff1`. Updated root and docs READMEs, docs/ARCHITECTURE.md and the stabilization CURRENT_STATUS, RELEASE_CHECKLIST, BUG_TRACKER, TEST_MATRIX and HANDOVER pages. No application or workflow changes.

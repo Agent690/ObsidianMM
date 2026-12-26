@@ -1,32 +1,44 @@
 # Contributing to ObsidianMM
 
-Thanks for helping. ObsidianMM changes files inside people's game folders, so every contribution is held to the same standard: a reviewed change, tests on synthetic fixtures, and real evidence.
-
-## Contents
-
-- [Ways to contribute](#ways-to-contribute)
-- [Set up](#set-up)
-- [Branches and pull requests](#branches-and-pull-requests)
-- [Tests and evidence](#tests-and-evidence)
-- [Dependencies](#dependencies)
-- [Code style](#code-style)
-- [Never](#never)
-- [Licensing](#licensing)
+[Overview](README.md) · [User support](SUPPORT.md) · [Security reports](SECURITY.md) · [GitHub workflow](docs/development/GITHUB_WORKFLOW.md)
 
 ## Ways to contribute
 
-- **Report a bug or suggest a feature** with the issue forms (Issues → New issue). Blank issues are turned off so each report has what is needed to act on it.
-- **Report a security problem privately**, never in a public issue: see [SECURITY.md](SECURITY.md).
-- **Send a pull request** following the rules below.
+| Change | Start here |
+|---|---|
+| Bug or feature request | [Choose an issue form](https://github.com/Agent690/ObsidianMM/issues/new/choose) |
+| Security problem | [Report privately](SECURITY.md#reporting-a-vulnerability) |
+| Documentation | Run `pwsh -File tools/dev/test-doc-links.ps1` and check images and heading links separately. |
+| Code or tests | Read the [architecture](docs/ARCHITECTURE.md) and [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md). Use temporary fixtures only. |
+
+Coding agents follow [AGENTS.md](AGENTS.md) and the [agent workflow](docs/development/AGENT_WORKFLOW.md).
 
 ## Set up
 
-1. Read the [architecture guide](docs/ARCHITECTURE.md) (layers, conventions and recipes) and the [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md). Coding agents also follow [AGENTS.md](AGENTS.md).
-2. On Windows x64, install the tools with [`setup-dev.bat`](setup-dev.bat), then run [`build.bat`](build.bat) to build, test, and run the startup self-check. For documentation changes, run `pwsh -File tools/dev/test-doc-links.ps1`.
+**Requirements** Windows 10 or 11 (x64), plus the .NET 10 SDK pinned in [`global.json`](global.json).
+
+1. **Get the source.** Clone the repository with Git, or download and extract its source ZIP from the **Code** menu.
+   ```powershell
+   git clone https://github.com/Agent690/ObsidianMM.git
+   cd ObsidianMM
+   ```
+2. **Install the tools.** From the repository folder, run [`setup-dev.bat`](setup-dev.bat) to install missing Windows development tools. Use `setup-dev.bat -DryRun` to preview.
+3. **Build and test.** Run [`build.bat`](build.bat) to restore packages, build in Release, run all tests, and run the startup self-check.
+4. **Run** `src\ObsidianMM.Desktop\bin\Release\net10.0-windows\ObsidianMM.exe`.
+
+To run restore, build and tests individually, use PowerShell. The batch script also runs the startup self-check.
+
+```powershell
+dotnet restore ObsidianMM.slnx --locked-mode
+dotnet build ObsidianMM.slnx -c Release --no-restore
+dotnet test ObsidianMM.slnx -c Release --no-build
+```
+
+App data lives in `%LOCALAPPDATA%\ObsidianMM` (`State`, `Library` and `appearance.json`).
 
 ## Branches and pull requests
 
-- **One phase or one fix per branch**, named `stabilization/sNN-name`, `fix/short-name` or `chore/short-name`. Never commit directly to `main`.
+- **One phase or one fix per branch**, named `stabilization/sNN-name`, `fix/short-name`, `docs/short-name` or `chore/short-name`. Never commit directly to `main`.
 - **Open the pull request against `main`.** CI runs automatically for pull requests into `main`. A pull request into another branch gets no CI unless it is started by hand (Actions → CI → Run workflow).
 - **Keep it small and reviewable.** Fill in the [pull request template](.github/PULL_REQUEST_TEMPLATE.md) with the scope and checks that apply.
 - **CI must be green.** It runs a locked restore, a Release build with warnings as errors, `dotnet format --verify-no-changes`, all tests, the startup self-check, UI screenshots, and the release-candidate checks (packages, scans and install tests) on `windows-latest`.

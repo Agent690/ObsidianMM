@@ -1,5 +1,9 @@
 # Bug tracker (stabilization)
 
+## Documentation correction · 27 December 2026
+
+The [user guide](../guides/USER_GUIDE.md) previously stated that no game had been tested and linked readers to an obsolete download heading. It now distinguishes [owner-reported Wukong results](../GAME_COMPATIBILITY.md) from the pending full smoke test and points to [Windows installation](../../README.md#install-the-windows-pre-alpha). No product defect or release gate changed.
+
 ## BUG-055 Screenshot harness validated layout at a clamped work-area size
 
 | ID | Sev. | Finding | Status |

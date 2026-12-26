@@ -1,82 +1,44 @@
 <div align="center">
 
+<img src="branding/obsidianmm-cyan-shard.png" width="72" alt="">
+
 # ObsidianMM
 
-A local-first Windows mod manager for offline single-player PC games. Preview file changes, manage mod profiles, and back up saves.
+**Manage mods for offline single-player games on Windows.**<br>
+Preview file changes, switch profiles and back up saves on your PC.
 
 [![CI](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml)
 ![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange)
-![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4)
 ![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-[Get the Windows pre-alpha](#install-the-windows-pre-alpha) · [User guide](docs/guides/USER_GUIDE.md) · [Release readiness](docs/stabilization/RELEASE_CHECKLIST.md)
-
-<img src="docs/images/settings-themes.png" alt="ObsidianMM Settings page with theme previews in Imperial Gold" width="860">
+**[Install for Windows](#install-the-windows-pre-alpha)** · [Supported games](#requirements-and-limitations) · [Screenshots](#screenshots) · [User guide](docs/guides/USER_GUIDE.md) · [Get help](SUPPORT.md)
 
 </div>
 
 > [!IMPORTANT]
-> **Testing release.** The public Windows download is unsigned pre-alpha build 1 from 2 December 2026. Later fixes and UI changes are listed under [Unreleased](CHANGELOG.md#unreleased). The owner reported five working Wukong mods. See [merged changes and CI results](docs/stabilization/CURRENT_STATUS.md#merged-vnext-changes) before comparing a local install with the source. Consumer Windows validation is pending. See the [current status](docs/stabilization/CURRENT_STATUS.md).
+> **Unsigned pre-alpha · for testing only.** The public download is build 1 from 2 December 2026. It predates the [unreleased fixes](CHANGELOG.md#unreleased). Back up your saves and existing mods separately before testing.
 
-## Contents
+## Requirements and limitations
 
-- [What it does](#what-it-does)
-- [Install the Windows pre-alpha](#install-the-windows-pre-alpha)
-- [Try a local mod](#try-a-local-mod)
-- [Build from source](#build-from-source)
-- [Requirements and limitations](#requirements-and-limitations)
-- [Safety principles](#safety-principles)
-- [Project status](#project-status)
-- [Repository layout](#repository-layout)
-- [Documentation](#documentation)
-- [Contributing and security](#contributing-and-security)
-- [License](#license)
+Windows 10 or 11 x64. Local use needs no account or administrator rights. Nexus Mods and requested framework downloads need internet access.
 
-## What it does
+| Game | Mod support | Evidence |
+|---|---|---|
+| **Black Myth: Wukong** | PAK, IoStore, UE4SS and CSharpLoader | Owner reported working mods on Steam build `21393610`. Full smoke test pending. |
+| **Stellar Blade** | PAK and IoStore | Tested with synthetic folders only. |
 
-- Detect Black Myth: Wukong and Stellar Blade installations from Steam, Epic, or a folder you choose.
-- Inspect ZIP, 7z, and RAR archives and preview exact file changes before installation.
-- Manage mods and profiles with journaled deployment, backups, repair, undo, and Vanilla Mode.
-- Check file health with Mod Doctor, back up saves, and export redacted diagnostics.
-- Connect to Nexus Mods with a personal API key for downloads and optional update checks. Provider behavior has been tested with simulated responses.
-- Navigate with the keyboard and command palette, and choose from nine themes.
-
-### Screenshots
-
-These screenshots show CI test fixtures.
-
-<table>
-  <tr>
-    <td><img src="docs/images/profiles.png" alt="Profiles page with three profiles, Last Known Good and one mod relationship (test fixture)"></td>
-    <td><img src="docs/images/frameworks.png" alt="Frameworks page with UE4SS installed and CSharpLoader not installed (test fixture)"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Profiles (CI test fixture)</sub></td>
-    <td align="center"><sub>Frameworks (CI test fixture, synthetic stand-in files)</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/games.png" alt="Games page after adding a detected Black Myth: Wukong install (test fixture)"></td>
-    <td><img src="docs/images/command-palette.png" alt="Command palette open with navigation commands"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Games page (CI test fixture, not a real install)</sub></td>
-    <td align="center"><sub>Ctrl+K command palette</sub></td>
-  </tr>
-</table>
+Other games remain unsupported. Check the [compatibility guide](docs/GAME_COMPATIBILITY.md) before selecting a game.
 
 ## Install the Windows pre-alpha
 
-[⬇️ Download the Windows x64 installer](https://github.com/Agent690/ObsidianMM/releases/download/v0.1.0-prealpha-build.1/ObsidianMM-Setup-x64.exe) for **pre-alpha build 1**, the only published test release (2 December 2026). The [release page](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1) includes the ZIP, MSI, checksums, SBOM and licence notices.
+Choose a package from [pre-alpha build 1](https://github.com/Agent690/ObsidianMM/releases/tag/v0.1.0-prealpha-build.1). The release includes checksums, a software inventory and license notices.
 
-> [!NOTE]
-> Build 1 was made before the fixes under **Unreleased** in [CHANGELOG.md](CHANGELOG.md). Those reach users with the next published build.
-
-| Package | Use it for |
+| Package | When to use it |
 |---|---|
-| `ObsidianMM-Setup-x64.exe` | **Recommended.** One-click, per-user install: Start menu shortcut, no administrator rights, uninstall from Settings → Apps |
-| `ObsidianMM-x64.zip` | The same app without an installer: unpack and run. It still keeps its data in `%LOCALAPPDATA%\ObsidianMM` |
-| `ObsidianMM-Setup-x64.msi` | Optional per-user MSI for managed deployment |
+| **[Setup EXE](https://github.com/Agent690/ObsidianMM/releases/download/v0.1.0-prealpha-build.1/ObsidianMM-Setup-x64.exe)** | Recommended for a per-user install with a Start menu shortcut |
+| ZIP | Extract the app and run it without an installer |
+| MSI | Use a per-user Windows Installer package for managed deployment |
 
 1. Download the installer and `SHA256SUMS.txt` from the same GitHub release. Continue only if the installer hash matches the entry in the checksum file.
    ```powershell
@@ -85,69 +47,68 @@ These screenshots show CI test fixtures.
 2. Run the installer and open **ObsidianMM** from the Start menu. The public build is unsigned, so Windows SmartScreen may warn.
 3. To uninstall, use **Windows Settings → Apps**. Your library, backups and settings stay in `%LOCALAPPDATA%\ObsidianMM`.
 
-Newer commits can be tested through [GitHub Actions](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml). Sign in, open a successful run for the commit you want, and download the **ObsidianMM** artifact while it is available. These artifacts are CI test builds.
-
 ## Try a local mod
 
-1. Open **Games**, add your installation, and select **Use this game**.
-2. In **My Mods**, preview and run the **Game verification** check. Installs stay in preview mode until the check passes for the current game build.
-3. Choose **Check a mod archive…**, select a `.zip`, `.7z`, or `.rar`, and review the proposed file changes before approving a **Safe Install**. [User guide](docs/guides/USER_GUIDE.md)
+1. Close the game. In **Games**, scan Steam or Epic, or add a game folder. Select **Use this game**.
+2. In **My Mods**, run **Game verification**. Installation stays in preview until the check passes for this build.
+3. Choose **Check a mod archive…** and select a ZIP, 7z or RAR file. Review the proposed paths and conflicts before approving **Safe Install**.
 
-## Build from source
+[Installation walkthrough](docs/guides/USER_GUIDE.md#4-check-and-install-a-mod) · [Troubleshooting](docs/guides/USER_GUIDE.md#13-if-something-goes-wrong)
 
-**Requirements:** Windows 10 or 11 (x64), plus the .NET 10 SDK pinned in [`global.json`](global.json).
+## Screenshots
 
-1. **Get the source.** Clone the repository with Git, or download and extract its source ZIP from the **Code** menu.
-   ```powershell
-   git clone https://github.com/Agent690/ObsidianMM.git
-   cd ObsidianMM
-   ```
-2. **Install the tools.** From the repository folder, run [`setup-dev.bat`](setup-dev.bat) to install missing Windows development tools. Use `setup-dev.bat -DryRun` to preview.
-3. **Build and test.** Run [`build.bat`](build.bat) to restore packages, build in Release, run all tests, and run the startup self-check.
-4. **Run** `src\ObsidianMM.Desktop\bin\Release\net10.0-windows\ObsidianMM.exe`.
+These examples use synthetic test data. Select an image to open it at full size.
 
-The same steps by hand:
+<table>
+<tr>
+<td width="50%"><a href="docs/images/games.png"><img src="docs/images/games.png" alt="Games screen with synthetic data" width="440"></a><br><strong>Games</strong> · Choose a detected installation</td>
+<td width="50%"><a href="docs/images/profiles.png"><img src="docs/images/profiles.png" alt="Profiles screen with synthetic data" width="440"></a><br><strong>Profiles</strong> · Switch between mod sets</td>
+</tr>
+<tr>
+<td width="50%"><a href="docs/images/frameworks.png"><img src="docs/images/frameworks.png" alt="Frameworks screen with synthetic data" width="440"></a><br><strong>Frameworks</strong> · Review framework status</td>
+<td width="50%"><a href="docs/images/settings-themes.png"><img src="docs/images/settings-themes.png" alt="Appearance screen with synthetic data" width="440"></a><br><strong>Appearance</strong> · Choose a theme</td>
+</tr>
+</table>
 
-```powershell
-dotnet restore ObsidianMM.slnx --locked-mode
-dotnet build ObsidianMM.slnx -c Release --no-restore
-dotnet test ObsidianMM.slnx -c Release --no-build
-```
+<details>
+<summary>Keyboard navigation and command palette</summary>
 
-App data lives in `%LOCALAPPDATA%\ObsidianMM` (`State`, `Library` and `appearance.json`).
+Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to jump to a page.
 
-## Requirements and limitations
+![Command palette with navigation shortcuts](docs/images/command-palette.png)
 
-**Requirements:** Windows 10 or 11, 64-bit; one of the supported games below. No administrator rights, no account, no
-internet connection unless you use Nexus Mods.
+</details>
 
-| Game | Status |
+## What it does
+
+| Task | Where to start |
 |---|---|
-| Black Myth: Wukong | Adapter bundled; PAK and IoStore mods, UE4SS and CSharpLoader. **Owner reported working gameplay with a mod on Steam build `21393610`.** |
-| Stellar Blade | Adapter bundled; PAK and IoStore mods only. **Tested on synthetic folders only** |
-| Others | Not supported; candidates are listed in [GAME_COMPATIBILITY.md](docs/GAME_COMPATIBILITY.md) |
-
-**Known limitations:**
-- The full Wukong smoke checklist and consumer Windows installation/upgrade checks are pending. Reference-PC performance and the physical DPI sweep passed on earlier tested builds; final-candidate confirmation remains open.
-- Builds are unsigned, so SmartScreen warns; there are no automatic updates.
-- Nexus Mods needs your personal API key; the app isn't registered with Nexus Mods yet.
-- No independent security review yet (stabilization phase S11).
-- Archive unpacking runs in a low-integrity worker with process and memory limits. The worker can still read files accessible to the user and use the network. Defender is the supported malware scanner. See [security audit](docs/stabilization/SECURITY_AUDIT.md), section 10.
+| Enable, disable, repair or undo mod changes | [My Mods](docs/guides/USER_GUIDE.md#5-manage-installed-mods) |
+| Switch mod sets or return to Vanilla Mode | [Profiles](docs/guides/USER_GUIDE.md#7-profiles) |
+| Download mods and check for updates with a personal API key | [Nexus Mods](docs/guides/USER_GUIDE.md#8-nexus-mods-and-downloads) |
+| Protect game progress | [Save backups](docs/guides/USER_GUIDE.md#10-save-backups) |
+| Check file health with Mod Doctor or export a report | [Diagnostics](docs/guides/USER_GUIDE.md#11-diagnostics) |
 
 ## Safety principles
 
-- **Local-first.** No telemetry, no cloud, no account required. Nexus Mods access is opt-in. Framework release checks and downloads use GitHub when requested.
-- **Nothing happens silently.** Scans are read-only. Every change to a game folder is previewed, journaled, backed up and reversible.
-- **Code needs consent.** Frameworks and code mods install only in exact known layouts, after the framework folder check, with a separate consent each time. ObsidianMM never runs them.
-- **Untrusted input stays untrusted.** Archives, launcher files and metadata are size-bounded and validated. Links, junctions and path tricks are refused. Downloaded code is never executed.
-- **No anti-cheat bypasses, no online cheating.** Supported games are offline single-player titles only.
-- **Evidence over claims.** Every change records its real CI results; anything not verified is labelled as such.
+- **Local storage.** No telemetry or cloud account. Nexus access is optional. Framework release checks and downloads contact GitHub on request.
+- **File changes.** Deployment uses previews, a transaction journal and backups. Keep your own copies of saves and mods.
+- **Code mods.** Frameworks require a recognized layout, a folder check and explicit consent. A game can load executable code from a mod. Review the source before approving it.
+- **Archive limits.** The low-integrity extraction worker has process and memory limits but can still read user-accessible files and use the network. Defender is the supported scanner. See the [security audit](docs/stabilization/SECURITY_AUDIT.md).
+- **Offline play only.** No online cheating or anti-cheat bypasses.
 
 ## Project status
 
-For contributors, start with the [documentation index](docs/README.md) and [adapter and compatibility rules](docs/ARCHITECTURE.md#adapter-and-compatibility-rules).
+**Stable release on hold.** Production signing, final hardware checks, consumer Windows validation and independent review remain open. The app has no automatic updates. Nexus registration is pending and provider tests use simulated responses.
 
-The original feature phases 00–19 are recorded in the [phase roadmap](docs/CODEX_PHASES.md) and [progress ledger](docs/history/PROGRESS.md). Start with the [current status](docs/stabilization/CURRENT_STATUS.md) for separate build, CI, owner-PC and release evidence. The [release checklist](docs/stabilization/RELEASE_CHECKLIST.md) tracks remaining stabilization gates; the current stable release decision is HOLD.
+[Build and test evidence](docs/stabilization/CURRENT_STATUS.md) · [Release checklist](docs/stabilization/RELEASE_CHECKLIST.md) · [Changelog](CHANGELOG.md)
+
+## Build from source
+
+Windows x64 contributors need the [.NET 10 SDK version pinned here](global.json). See [development setup](CONTRIBUTING.md#set-up) for the complete build and test commands.
+
+<details>
+<summary>Repository layout and development builds</summary>
 
 ## Repository layout
 
@@ -163,19 +124,17 @@ The original feature phases 00–19 are recorded in the [phase roadmap](docs/COD
 
 The [architecture guide](docs/ARCHITECTURE.md) covers project boundaries and recipes for extending the app.
 
+Newer commits can be tested through [GitHub Actions](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml). Sign in, open a successful run for the commit you want, and download the **ObsidianMM** artifact while it is available. These artifacts are CI test builds.
+
+</details>
+
 ## Documentation
 
-- [Documentation index](docs/README.md)
-- [User guide](docs/guides/USER_GUIDE.md) and [game compatibility](docs/GAME_COMPATIBILITY.md)
-- [Architecture](docs/ARCHITECTURE.md), [design system](docs/DESIGN_SYSTEM.md), and [threat model](docs/THREAT_MODEL.md)
-- [Release policy](docs/RELEASE.md) and [release checklist](docs/stabilization/RELEASE_CHECKLIST.md)
+[Documentation index](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Threat model](docs/THREAT_MODEL.md) · [Release policy](docs/RELEASE.md)
 
 ## Contributing and security
 
-- **Help:** see [SUPPORT.md](SUPPORT.md).
-- **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Coding agents follow [AGENTS.md](AGENTS.md); how agents and the owner work together is in [docs/development/](docs/development/AGENT_WORKFLOW.md).
-- **Bugs and ideas:** open an issue with the bug report or feature request form.
-- **Security problems:** report them privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
+[Get support](SUPPORT.md) · [Contribute](CONTRIBUTING.md) · [Report a vulnerability privately](SECURITY.md#reporting-a-vulnerability) · [Agent instructions](AGENTS.md)
 
 ## License
 

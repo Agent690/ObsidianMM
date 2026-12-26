@@ -2,15 +2,17 @@
 
 ## Reporting a vulnerability
 
-Please report security problems **privately**: use the [private vulnerability report form](https://github.com/Agent690/ObsidianMM/security/advisories/new). If that option isn't available, contact the maintainer privately through GitHub. Do not open a public issue.
+**[Open a private vulnerability report](https://github.com/Agent690/ObsidianMM/security/advisories/new)**
 
-A useful report includes:
+If private reporting is unavailable, contact the maintainer privately through GitHub. Keep vulnerability details out of public issues. For ordinary setup or installation questions, use [Support](SUPPORT.md).
 
-- what an attacker can do, and what they need first (for example, a crafted archive or link, or local access);
-- steps to reproduce, with a small synthetic example if possible;
-- the commit or build you tested.
+| Include | Leave out |
+|---|---|
+| Build or commit, Windows version and affected operation | API keys, credentials and personal paths |
+| Impact and conditions needed to reproduce it | Real saves, private logs and personal identifiers |
+| Reproduction steps using a small synthetic fixture | Live game files and personal archives |
 
-Leave out real credentials, API keys, personal paths and save files; describe them instead.
+[Supported versions](#supported-versions) · [Scope](#scope) · [Current status](#current-status) · [Security design](#security-design)
 
 ## Supported versions
 
