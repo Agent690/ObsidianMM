@@ -258,9 +258,11 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
         var newer = await Install(Ue4ss("4.0"));
         var other = Area(Check().For(newer), CompatibilityArea.Versions);
 
+        // A03a: 3.0 is disabled, so it is history, not the version in use now (the old wording said "is the ... version").
         Assert.Equal(CompatibilityLevel.Warning, other.Level);
-        Assert.Equal("UE4SS-3.0 is the UE4SS version confirmed on this game build. This one isn't confirmed yet.", other.Text);
-        Assert.Equal("Check it in game, or go back to a confirmed version.", other.Fix);
+        Assert.Equal("version-history", other.Id);
+        Assert.Equal("UE4SS-3.0 was confirmed on this game build and is disabled now. This one isn't confirmed yet.", other.Text);
+        Assert.Equal("Check it in game and choose \"It works in game\", or switch back to the disabled version on My Mods.", other.Fix);
     }
 
     [Fact]
@@ -276,7 +278,8 @@ public sealed class CompatibilityCheckerTests : DeploymentFixture
 
         Assert.NotNull(check);
         Assert.Equal(CompatibilityLevel.Warning, check.Level);
-        Assert.Equal("UE4SS-3.0 is the UE4SS version confirmed on this game build. This one isn't confirmed yet.", check.Text);
+        // A03a: 3.0 is disabled, so it is named as disabled history, not as the version in use now.
+        Assert.Equal("UE4SS-3.0 was confirmed on this game build and is disabled now. This one isn't confirmed yet.", check.Text);
         Assert.Null(plain);
     }
 

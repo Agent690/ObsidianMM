@@ -11,13 +11,17 @@ using ObsidianMM.Desktop.Controls;
 namespace ObsidianMM.Desktop.ViewModels;
 
 /// <summary>Version, pin, compatibility and update details for one row (Phase 14).</summary>
+/// <param name="ShownBuild">The game build the row was built for (A03a): an owner note is recorded only while it is still current.</param>
+/// <param name="ShownInstallationId">The installation the row was built for (A03a).</param>
 public sealed record InstalledRowInfo(
     string? CompatibilityText,
     bool CanMarkWorks,
     UpdateCheckResult? Update,
     long? SwitchFromVersionId,
     LinkedVersion? Linked,
-    ModCompatibility? Compatibility = null);
+    ModCompatibility? Compatibility = null,
+    string? ShownBuild = null,
+    long? ShownInstallationId = null);
 
 /// <summary>One compatibility check as a line on screen: a status pill, what was found and what to do.</summary>
 public sealed class CompatibilityLine(CompatibilityCheck check)

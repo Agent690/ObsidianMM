@@ -55,7 +55,8 @@ public sealed class MyModsViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(activeGame);
         Context = new MyModsContext(activeGame, log);
         Context.BusyChanged += (_, _) => OnBusyChanged();
-        Verification = new VerificationPanelViewModel(Context, verification, RefreshInstalled);
+        Verification = new VerificationPanelViewModel(Context, verification, RefreshInstalled,
+            updates is null ? null : updates.ObserveBuild);
         Check = new ArchiveCheckViewModel(Context, stager, picker, classificationQuery, conflicts, DiscardInstallPreview);
         Install = new InstallPreviewViewModel(Context, installer, installSettings, Verification, CheckedArchive, RefreshInstalled, compatibility);
         Installed = new InstalledModsViewModel(Context, lifecycle, updates, browser, Verification, listViews, compatibility, installSettings);

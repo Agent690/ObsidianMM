@@ -1487,3 +1487,16 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Hosted CI, third adapter and real-game acceptance | Not run; separate gates |
 
 Verified local implementation `810d38f`. Independent Codex static review found no production blockers; direct reviewer workspace access unavailable, so root ran the local verification. No change to deployment/scan authority, capability claims or release HOLD.
+
+## A03a - freshness regression gate (local, 26 December 2026)
+
+| Gate | Result |
+| --- | --- |
+| Current/historical evidence, latest row/source, A-B-A, unknown fingerprint and installation isolation | PASS - real SQLite disposable fixtures |
+| Read-only reporting, framework suggestions and disabled historical evidence, Doctor unknown/review | PASS |
+| Explicit check/pre-launch observation, stale owner commands, fallback badges | PASS - inert fixtures and fake shell only |
+| Focused A03a | 80 passed, 0 failed |
+| Release fixture suite | 2,006 passed, 0 failed; two live registry tests excluded |
+| Format / startup / screenshot path and strict layout | PASS (0/372, exit 0, 261 unchanged PNG names) |
+
+Tested code: 1f23455230f8c783cf96fccebd505562af503e79. Hosted CI, signed release and physical/real-game qualification are not implied by local fixture results. See HANDOVER.md for red/green and review dispositions.

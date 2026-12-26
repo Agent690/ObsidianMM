@@ -138,7 +138,10 @@ public sealed class ModDoctor(
         if (compatibility is not null && enabled.Count > 0)
         {
             var records = compatibility.ListLatest(game.InstallationId).ToDictionary(r => r.ModVersionId);
-            var stale = enabled.Where(m => records.TryGetValue(m.ModVersionId, out var r) && r.Invalidated).Select(m => m.Name).ToList();
+            // Same rule as the compatibility check: only the latest note counts, judged against the build in use now.
+            var build = verification?.CurrentFingerprint;
+            var stale = enabled.Where(m => CompatibilityEvidence.Classify(records.GetValueOrDefault(m.ModVersionId), build) == CompatibilityStanding.Earlier)
+                .Select(m => m.Name).ToList();
             if (stale.Count > 0)
             {
                 findings.Add(new DoctorFinding("compatibility-stale", FindingSeverity.Warning, "Mods were confirmed only on an earlier game build",
@@ -146,7 +149,10 @@ public sealed class ModDoctor(
                     Evidence(stale), FindingAction.OpenMyMods, "Start the game, check them, and press \"It works in game\" on My Mods."));
             }
 
-            var unconfirmed = enabled.Count(m => !records.ContainsKey(m.ModVersionId));
+            // Not confirmed: no note, a note that doesn't count (not the owner's, invalidated, without a build), a request
+            // for review, or no known build. Confirmed, broken and earlier have their own findings.
+            var unconfirmed = enabled.Count(m => CompatibilityEvidence.Classify(records.GetValueOrDefault(m.ModVersionId), build)
+                is CompatibilityStanding.None or CompatibilityStanding.Review or CompatibilityStanding.BuildNotKnown);
             if (unconfirmed > 0)
             {
                 findings.Add(new DoctorFinding("compatibility-unknown", FindingSeverity.Info,
@@ -172,11 +178,12 @@ public sealed class ModDoctor(
                     Evidence(marked.Select(m => m.Name)), FindingAction.OpenMyMods, "Disable them on My Mods, or look for versions made for this game build."));
             }
 
-            var versions = Flagged("version-other");
+            // The check text names each confirmed version and says whether it is enabled or disabled now.
+            var versions = Flagged("version-other").Concat(Flagged("version-history")).ToList();
             if (versions.Count > 0)
             {
                 findings.Add(new DoctorFinding("framework-version", FindingSeverity.Warning, "A framework version that isn't confirmed on this game build is enabled",
-                    "Another version of this framework is the one confirmed on this game build. A framework that doesn't match the game build is a common cause of crashes at start.",
+                    "Another version of this framework was confirmed on this game build, but not this one. A framework that doesn't match the game build is a common cause of crashes at start.",
                     Evidence(versions.Select(m => $"{m.Name}: {m.Check.Text}")), FindingAction.OpenMyMods,
                     "Check it in game and choose \"It works in game\", or go back to the confirmed version."));
             }

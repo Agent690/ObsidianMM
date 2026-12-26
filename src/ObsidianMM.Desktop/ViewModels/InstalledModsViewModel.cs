@@ -219,6 +219,7 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     private async Task CheckCompatibilityAsync()
     {
+        _verification.RefreshVerification();
         var game = CurrentGame();
         var installation = _context.ActiveGame.ActiveInstallation;
         if (_compatibility is null || game is null || installation is null)
@@ -230,6 +231,11 @@ public sealed class InstalledModsViewModel : ObservableObject
         try
         {
             var report = await Task.Run(() => _compatibility.Check(game, installation, verification, includeFiles: true)).ConfigureAwait(true);
+            if (_context.ActiveGame.ActiveInstallation != installation)
+            {
+                return;
+            }
+
             CompatibilitySummary = "Checked at " + report.CheckedUtc.ToLocalTime().ToString("t", CultureInfo.CurrentCulture) + ": " + report.SummaryText;
             _fullReport = report;
             RefreshInstalled();
@@ -1088,25 +1094,26 @@ public sealed class InstalledModsViewModel : ObservableObject
             string? compatText = null;
             if (mod.Enabled)
             {
-                compatText = compatibility.TryGetValue(mod.ModVersionId, out var record) && !record.Invalidated
-                    ? record.State switch
-                    {
-                        CompatibilityState.Tested => "You confirmed it works on this game build.",
-                        CompatibilityState.Incompatible => "Marked as not working on this game build.",
-                        _ => "Needs review on this game build.",
-                    }
-                    : compatibility.ContainsKey(mod.ModVersionId)
-                        ? "Confirmed on an earlier game build only. Check it again after the update."
-                        : "Not yet confirmed on this game build.";
+                // The same rule as the compatibility check: only the latest note counts, on the build in use now.
+                compatText = CompatibilityEvidence.Classify(compatibility.GetValueOrDefault(mod.ModVersionId), currentBuild) switch
+                {
+                    CompatibilityStanding.Confirmed => "You confirmed it works on this game build.",
+                    CompatibilityStanding.Broken => "Marked as not working on this game build.",
+                    CompatibilityStanding.Review => "Needs review on this game build.",
+                    CompatibilityStanding.Earlier => "Confirmed on an earlier game build only. Check it again after the update.",
+                    _ => "Not yet confirmed on this game build.",
+                };
             }
 
             infos[mod.ModVersionId] = new InstalledRowInfo(
                 compatText,
-                mod.Enabled && canChange && currentBuild is not null,
+                mod.Enabled && canChange && CompatibilityEvidence.IsKnownBuild(currentBuild),
                 _updateResults.GetValueOrDefault(mod.ModVersionId),
                 !mod.Enabled && enabledSibling is not null ? enabledSibling.ModVersionId : null,
                 linked.GetValueOrDefault(mod.ModVersionId),
-                _report?.For(mod.ModVersionId));
+                _report?.For(mod.ModVersionId),
+                currentBuild,
+                installationId);
         }
 
         return infos;
@@ -1124,28 +1131,60 @@ public sealed class InstalledModsViewModel : ObservableObject
 
     internal void MarkWorks(InstalledModRow row)
     {
-        var installation = _context.ActiveGame.ActiveInstallation;
-        if (_updates is null || installation is null || !row.CanMarkWorks)
+        if (_updates is not null && CurrentBuildFor(row) is { } target)
         {
-            return;
+            _updates.RecordWorks(row.Mod.ModVersionId, target.InstallationId, target.Build);
+            LifecycleStatus = "Recorded: " + row.Name + " works on this game build.";
+            RefreshInstalled();
         }
-
-        _updates.RecordWorks(row.Mod.ModVersionId, installation.Id, _verification.Status?.CurrentFingerprint);
-        LifecycleStatus = "Recorded: " + row.Name + " works on this game build.";
-        RefreshInstalled();
     }
 
     internal void MarkBroken(InstalledModRow row)
     {
+        if (_updates is not null && CurrentBuildFor(row) is { } target)
+        {
+            _updates.RecordBroken(row.Mod.ModVersionId, target.InstallationId, target.Build);
+            LifecycleStatus = "Recorded: " + row.Name + " doesn't work on this game build.";
+            RefreshInstalled();
+        }
+    }
+
+    /// <summary>
+    /// A03a: an owner note counts for the build and installation that are current when it is recorded. The game build is
+    /// read again now; the note is recorded only if it is known and is still the build and installation the row was shown
+    /// for. Otherwise nothing is recorded, the list is reloaded for what is current, and the status says so.
+    /// </summary>
+    private (long InstallationId, string Build)? CurrentBuildFor(InstalledModRow row)
+    {
         var installation = _context.ActiveGame.ActiveInstallation;
         if (_updates is null || installation is null || !row.CanMarkWorks)
         {
-            return;
+            return null;
         }
 
-        _updates.RecordBroken(row.Mod.ModVersionId, installation.Id, _verification.Status?.CurrentFingerprint);
-        LifecycleStatus = "Recorded: " + row.Name + " doesn't work on this game build.";
+        _verification.RefreshVerification();
+        var fresh = _verification.Status;
+        var game = CurrentGame();
+        var currentRegistration = game is not null && _lifecycle is not null
+            && _lifecycle.ListInstalled(game).Any(m => m.ModVersionId == row.Mod.ModVersionId && m.Enabled);
+        if (_context.ActiveGame.ActiveInstallation == installation && currentRegistration
+            && row.Info.ShownInstallationId == installation.Id
+            && fresh is { AllowsChanges: true, CurrentFingerprint: { } build }
+            && CompatibilityEvidence.IsKnownBuild(build)
+            && string.Equals(build, row.Info.ShownBuild, StringComparison.Ordinal))
+        {
+            return (installation.Id, build);
+        }
+
+        LifecycleStatus = row.Info.ShownInstallationId != installation.Id
+            ? "Nothing was recorded for " + row.Name + ": the game in use changed. The list now shows the current game."
+            : !currentRegistration
+                ? "Nothing was recorded for " + row.Name + ": this mod is no longer enabled or registered."
+                : fresh?.CurrentFingerprint is { } now && CompatibilityEvidence.IsKnownBuild(now)
+                ? "Nothing was recorded for " + row.Name + ": the game build changed since the list was shown. Check it in game on this build, then choose again."
+                : "Nothing was recorded for " + row.Name + ": the current game build couldn't be read.";
         RefreshInstalled();
+        return null;
     }
 
     internal Task SwitchToAsync(InstalledModRow row)

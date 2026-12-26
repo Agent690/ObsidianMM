@@ -48,13 +48,13 @@ public sealed class CompatibilityChecker(
         var files = mods.GetInstalledFiles(game.InstallationId);
         var roles = installed.ToDictionary(m => m.ModVersionId, m => DeployRoots.Role(game.Profile, files.GetValueOrDefault(m.ModVersionId, []).Select(f => f.TargetRelativePath)));
         var build = verification?.CurrentFingerprint;
-        var records = compatibility?.ListLatest(game.InstallationId).ToDictionary(r => r.ModVersionId) ?? new Dictionary<long, CompatibilityRecord>();
-        IReadOnlyList<ConfirmedVersion> confirmed = build is null || compatibility is null ? [] : compatibility.ListForBuild(game.InstallationId, build);
+        var (records, confirmed) = Evidence(game.InstallationId, build);
         var declared = relations?.List(game.InstallationId) ?? [];
         var broken = includeFiles
             ? lifecycle.CheckIntegrity(game).Where(c => c.Health != FileHealth.Ok).GroupBy(c => c.ModVersionId).ToDictionary(g => g.Key, g => g.ToList())
             : null;
         var frameworkOf = new Dictionary<long, string?>();
+        var enabled = installed.Where(m => m.Enabled).Select(m => m.ModVersionId).ToHashSet();
 
         var list = new List<ModCompatibility>();
         foreach (var mod in installed)
@@ -68,7 +68,7 @@ public sealed class CompatibilityChecker(
 
             if (roles[mod.ModVersionId].Provides is { } framework)
             {
-                checks.Add(VersionCheck(game, framework, mod.ModVersionId, build, confirmed, frameworkOf));
+                checks.Add(VersionCheck(game, framework, mod.ModVersionId, build, confirmed, enabled, frameworkOf));
             }
 
             list.Add(new ModCompatibility(mod.ModVersionId, mod.Name, checks));
@@ -88,39 +88,55 @@ public sealed class CompatibilityChecker(
         }
 
         var build = verification?.CurrentFingerprint;
-        IReadOnlyList<ConfirmedVersion> confirmed = build is null || compatibility is null ? [] : compatibility.ListForBuild(game.InstallationId, build);
-        return VersionCheck(game, framework, null, build, confirmed, []);
+        var (_, confirmed) = Evidence(game.InstallationId, build);
+        HashSet<long> enabled = confirmed.Count > 0
+            ? mods.ListInstalled(game.InstallationId).Where(m => m.Enabled).Select(m => m.ModVersionId).ToHashSet()
+            : [];
+        return VersionCheck(game, framework, null, build, confirmed, enabled, []);
     }
 
-    private static CompatibilityCheck BuildCheck(InstalledMod mod, string? build, Dictionary<long, CompatibilityRecord> records)
+    /// <summary>
+    /// The latest note per version, and the versions whose latest note confirms them on <paramref name="build"/>. A version
+    /// whose latest note is newer than its last note on this build, invalidated, or not the owner's is not confirmed:
+    /// there is no fallback to an older note. Reads only.
+    /// </summary>
+    private (Dictionary<long, CompatibilityRecord> Latest, IReadOnlyList<ConfirmedVersion> Confirmed) Evidence(long installationId, string? build)
     {
-        if (build is null)
+        if (compatibility is null)
         {
-            return new("build-not-known", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown,
-                "The game build isn't known until the verification check runs.", VerifyFix);
+            return (new Dictionary<long, CompatibilityRecord>(), []);
         }
 
-        if (!records.TryGetValue(mod.ModVersionId, out var record))
+        var latest = compatibility.ListLatest(installationId).ToDictionary(r => r.ModVersionId);
+        if (!CompatibilityEvidence.IsKnownBuild(build))
         {
-            return new("build-unknown", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Not confirmed on this game build yet.", ConfirmFix);
+            return (latest, []);
         }
 
-        if (!string.Equals(record.GameBuild, build, StringComparison.Ordinal))
-        {
-            return record.State == CompatibilityState.Tested
-                ? new("build-earlier", CompatibilityArea.GameBuild, CompatibilityLevel.Warning,
-                    "Confirmed only on an earlier game build. The game has been updated since.", "Check it in game, then choose \"It works in game\" again.")
-                : new("build-unknown", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Not confirmed on this game build yet.", ConfirmFix);
-        }
-
-        return record.State switch
-        {
-            CompatibilityState.Tested => new("build-confirmed", CompatibilityArea.GameBuild, CompatibilityLevel.Ok, "You confirmed it works on this game build."),
-            CompatibilityState.Incompatible => new("build-broken", CompatibilityArea.GameBuild, CompatibilityLevel.Warning,
-                "You marked it as not working on this game build.", "Disable it, or look for a version made for this game build."),
-            _ => new("build-review", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Needs review on this game build.", ConfirmFix),
-        };
+        // ListForBuild supplies names; the latest note decides. When the latest note is a valid owner "works" on this
+        // build it is also the newest note on this build, so both describe the same row.
+        var confirmed = compatibility.ListForBuild(installationId, build)
+            .Where(c => c.State == CompatibilityState.Tested
+                && CompatibilityEvidence.Classify(latest.GetValueOrDefault(c.ModVersionId), build) == CompatibilityStanding.Confirmed)
+            .ToList();
+        return (latest, confirmed);
     }
+
+    private static CompatibilityCheck BuildCheck(InstalledMod mod, string? build, Dictionary<long, CompatibilityRecord> records) =>
+        CompatibilityEvidence.Classify(records.GetValueOrDefault(mod.ModVersionId), build) switch
+        {
+            CompatibilityStanding.BuildNotKnown => new("build-not-known", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown,
+                "The game build isn't known until the verification check runs.", VerifyFix),
+            CompatibilityStanding.Earlier => new("build-earlier", CompatibilityArea.GameBuild, CompatibilityLevel.Warning,
+                "Confirmed only on an earlier game build. The game has been updated since.", "Check it in game, then choose \"It works in game\" again."),
+            CompatibilityStanding.Confirmed when !mod.Enabled => new("build-disabled-history", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown,
+                "You confirmed it works on this game build, but this version is disabled now."),
+            CompatibilityStanding.Confirmed => new("build-confirmed", CompatibilityArea.GameBuild, CompatibilityLevel.Ok, "You confirmed it works on this game build."),
+            CompatibilityStanding.Broken => new("build-broken", CompatibilityArea.GameBuild, CompatibilityLevel.Warning,
+                "You marked it as not working on this game build.", "Disable it, or look for a version made for this game build."),
+            CompatibilityStanding.Review => new("build-review", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Needs review on this game build.", ConfirmFix),
+            _ => new("build-unknown", CompatibilityArea.GameBuild, CompatibilityLevel.Unknown, "Not confirmed on this game build yet.", ConfirmFix),
+        };
 
     private static List<CompatibilityCheck> RequirementChecks(
         LifecycleGame game, InstalledMod mod, List<InstalledMod> installed, Dictionary<long, FrameworkRole> roles, IReadOnlyList<ModRelation> declared)
@@ -199,9 +215,10 @@ public sealed class CompatibilityChecker(
     }
 
     private CompatibilityCheck VersionCheck(
-        LifecycleGame game, FrameworkProfile framework, long? thisVersion, string? build, IReadOnlyList<ConfirmedVersion> confirmed, Dictionary<long, string?> frameworkOf)
+        LifecycleGame game, FrameworkProfile framework, long? thisVersion, string? build, IReadOnlyList<ConfirmedVersion> confirmed,
+        IReadOnlySet<long> enabled, Dictionary<long, string?> frameworkOf)
     {
-        if (build is null)
+        if (!CompatibilityEvidence.IsKnownBuild(build))
         {
             return new("version-not-known", CompatibilityArea.Versions, CompatibilityLevel.Unknown,
                 $"{framework.DisplayName} versions can't be compared until the verification check runs.", VerifyFix);
@@ -210,22 +227,45 @@ public sealed class CompatibilityChecker(
         var good = confirmed.Where(c => c.State == CompatibilityState.Tested && FrameworkOf(game, c.ModVersionId, frameworkOf) == framework.Id).ToList();
         if (thisVersion is { } id && good.Any(c => c.ModVersionId == id))
         {
-            return new("version-confirmed", CompatibilityArea.Versions, CompatibilityLevel.Ok, $"This {framework.DisplayName} version is confirmed on this game build.");
+            return enabled.Contains(id)
+                ? new("version-confirmed", CompatibilityArea.Versions, CompatibilityLevel.Ok, $"This {framework.DisplayName} version is confirmed on this game build.")
+                : new("version-disabled-history", CompatibilityArea.Versions, CompatibilityLevel.Unknown, $"This {framework.DisplayName} version was confirmed on this game build and is disabled now.");
         }
 
-        if (good.Count > 0)
+        // A confirmation belongs to the version that was checked. Only an enabled one is described as in use; a disabled
+        // one is history, said as such, and never presented as the version in use now.
+        var others = good.Where(c => c.ModVersionId != thisVersion).ToList();
+        var enabledNames = Names(others.Where(c => enabled.Contains(c.ModVersionId)));
+        var disabledNames = Names(others.Where(c => !enabled.Contains(c.ModVersionId)));
+        if (enabledNames.Count > 0)
         {
-            var names = string.Join(" and ", good.Select(c => c.DisplayName).Distinct(StringComparer.Ordinal));
-            var verb = good.Count == 1 ? "is the" : "are the";
-            var noun = good.Count == 1 ? "version" : "versions";
-            return new("version-other", CompatibilityArea.Versions, CompatibilityLevel.Warning,
-                $"{names} {verb} {framework.DisplayName} {noun} confirmed on this game build. This one isn't confirmed yet.",
-                "Check it in game, or go back to a confirmed version.");
+            var verb = enabledNames.Count == 1 ? "is the" : "are the";
+            var noun = enabledNames.Count == 1 ? "version" : "versions";
+            var text = $"{Join(enabledNames)} {verb} {framework.DisplayName} {noun} confirmed on this game build. This one isn't confirmed yet.";
+            if (disabledNames.Count > 0)
+            {
+                text += $" {Join(disabledNames)} {(disabledNames.Count == 1 ? "was" : "were")} also confirmed on this game build and {(disabledNames.Count == 1 ? "is" : "are")} disabled now.";
+            }
+
+            return new("version-other", CompatibilityArea.Versions, CompatibilityLevel.Warning, text, "Check it in game, or go back to a confirmed version.");
+        }
+
+        if (disabledNames.Count > 0)
+        {
+            var was = disabledNames.Count == 1 ? "was" : "were";
+            var isNow = disabledNames.Count == 1 ? "is" : "are";
+            return new("version-history", CompatibilityArea.Versions, CompatibilityLevel.Warning,
+                $"{Join(disabledNames)} {was} confirmed on this game build and {isNow} disabled now. This one isn't confirmed yet.",
+                "Check it in game and choose \"It works in game\", or switch back to the disabled version on My Mods.");
         }
 
         return new("version-none", CompatibilityArea.Versions, CompatibilityLevel.Unknown,
             $"No {framework.DisplayName} version is confirmed on this game build yet.", ConfirmFix);
     }
+
+    private static List<string> Names(IEnumerable<ConfirmedVersion> versions) => versions.Select(c => c.DisplayName).Distinct(StringComparer.Ordinal).ToList();
+
+    private static string Join(List<string> names) => string.Join(" and ", names);
 
     // Which framework a version provides, from its recorded files (a disabled version keeps them).
     private string? FrameworkOf(LifecycleGame game, long modVersionId, Dictionary<long, string?> cache)

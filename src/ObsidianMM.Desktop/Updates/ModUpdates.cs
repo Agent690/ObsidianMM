@@ -14,7 +14,14 @@ public interface IModUpdates
 
     void SetPinned(long modVersionId, bool pinned);
 
+    /// <summary>The latest note per version. A read: nothing is stored or invalidated.</summary>
     IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild);
+
+    /// <summary>
+    /// A known game build was just observed for this installation (a verification refresh). Notes made on other builds stop
+    /// counting. A null, empty or blank build is not an observation and changes nothing.
+    /// </summary>
+    void ObserveBuild(long installationId, string? currentBuild);
 
     void RecordWorks(long modVersionId, long installationId, string? currentBuild);
 
@@ -44,18 +51,24 @@ public sealed class ModUpdates(
 
     public void SetPinned(long modVersionId, bool pinned) => links.SetPinned(modVersionId, pinned);
 
-    public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild)
+    // A read: nothing changes here. Older builds stop counting through CompatibilityEvidence; notes are invalidated
+    // only where a build is actually observed (verification refresh).
+    public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild) =>
+        compatibility.ListLatest(installationId);
+
+    public void ObserveBuild(long installationId, string? currentBuild)
     {
-        // Notes made on another game build no longer count.
-        compatibility.InvalidateOtherBuilds(installationId, currentBuild);
-        return compatibility.ListLatest(installationId);
+        if (CompatibilityEvidence.IsKnownBuild(currentBuild))
+        {
+            compatibility.InvalidateOtherBuilds(installationId, currentBuild);
+        }
     }
 
     public void RecordWorks(long modVersionId, long installationId, string? currentBuild) =>
-        compatibility.Record(modVersionId, installationId, currentBuild, CompatibilityState.Tested, "owner");
+        compatibility.Record(modVersionId, installationId, currentBuild, CompatibilityState.Tested, CompatibilityEvidence.OwnerSource);
 
     public void RecordBroken(long modVersionId, long installationId, string? currentBuild) =>
-        compatibility.Record(modVersionId, installationId, currentBuild, CompatibilityState.Incompatible, "owner");
+        compatibility.Record(modVersionId, installationId, currentBuild, CompatibilityState.Incompatible, CompatibilityEvidence.OwnerSource);
 
     public Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken) =>
         checker.CheckAsync(installationId, cancellationToken);

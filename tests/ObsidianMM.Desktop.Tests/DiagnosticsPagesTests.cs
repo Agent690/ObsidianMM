@@ -6,8 +6,10 @@ using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
 using ObsidianMM.Core.Installation;
 using ObsidianMM.Core.Storage;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 using ObsidianMM.Desktop.Navigation;
+using ObsidianMM.Desktop.Updates;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
 using ObsidianMM.Games.Classification;
@@ -141,7 +143,7 @@ public sealed class DiagnosticsPagesTests : IDisposable
     private sealed record Setup(DiagnosticsViewModel Vm, FakeDoctor Doctor, FakeShell Shell, FakeSaves Saves, FakeStorage Storage, MyModsViewModel MyMods,
         TestActiveGame Active, FakeProbe Probe);
 
-    private Setup Create(string? savePath = null, Func<long, RecoveryReport>? recover = null)
+    private Setup Create(string? savePath = null, Func<long, RecoveryReport>? recover = null, IGameVerification? verification = null, IModUpdates? updates = null)
     {
         var root = Path.Combine(_dir, "Game");
         foreach (var directory in GameProfiles.BlackMythWukong.RequiredDirectories)
@@ -158,7 +160,8 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
         var active = new TestActiveGame(Game with { RootPath = root });
         var lifecycle = new LifecycleFlowTests.FakeLifecycle([new InstalledMod(1, 1, "Alpha", new string('a', 64), "Alpha.zip", true, 1)]);
-        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active, null, null, null, lifecycle);
+        var myMods = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active, null, null, null, lifecycle,
+            verification: verification, updates: updates);
         var doctor = new FakeDoctor();
         var shell = new FakeShell();
         var saves = new FakeSaves();
@@ -184,6 +187,74 @@ public sealed class DiagnosticsPagesTests : IDisposable
         Assert.Contains("Recovery could not be retried", s.Vm.StartupText, StringComparison.Ordinal);
         Assert.Contains("backups were kept", s.Vm.StartupText, StringComparison.Ordinal);
         Assert.True(s.Vm.RetryRecoveryCommand.CanExecute(null));
+    }
+
+    // A03a: Diagnostics and the pre-launch check read the game build themselves. They never judge compatibility against the
+    // build My Mods happened to read last, and every known build they read is observed, so notes from other builds stop counting.
+    [Fact]
+    public async Task A03a_checks_and_pre_launch_use_the_current_build_through_A_B_A_without_a_My_Mods_refresh()
+    {
+        var verification = new CompatibilityViewTests.SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new CompatibilityViewTests.RecordingUpdates();
+        var s = Create(verification: verification, updates: updates);
+
+        verification.Fingerprint = "fp-B"; // The game was updated while My Mods still shows build A.
+        await s.Vm.RunChecksAsync();
+
+        Assert.Equal("fp-B", s.Doctor.LastVerification?.CurrentFingerprint);
+        Assert.Equal((3L, "fp-B"), updates.Observed[^1]);
+
+        verification.Fingerprint = "fp-A"; // And rolled back before launching.
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, s.Doctor.Checks);
+        Assert.Equal("fp-A", s.Doctor.LastVerification?.CurrentFingerprint);
+        Assert.Equal((3L, "fp-A"), updates.Observed[^1]);
+        Assert.Contains((3L, "fp-B"), updates.Observed);
+    }
+
+    [Fact]
+    public async Task A03a_final_prelaunch_fingerprint_change_is_observed_even_when_launch_is_refused()
+    {
+        var verification = new CompatibilityViewTests.SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new CompatibilityViewTests.RecordingUpdates();
+        var s = Create(verification: verification, updates: updates);
+        var installation = s.Active.ActiveInstallation!;
+        var profile = GameProfiles.BlackMythWukong;
+        var path = Path.Combine(installation.RootPath, profile.RequiredFiles[0].Replace('\\', Path.DirectorySeparatorChar));
+        var before = GameVerificationService.Fingerprint(profile, installation.RootPath, installation.BuildId);
+        s.Doctor.BeforeExamine = () =>
+        {
+            File.AppendAllText(path, "changed inert fixture");
+            return Task.CompletedTask;
+        };
+        await s.Vm.LaunchCommand.ExecuteAsync(null);
+        var after = GameVerificationService.Fingerprint(profile, installation.RootPath, installation.BuildId);
+        Assert.NotNull(after);
+        Assert.NotEqual(before, after);
+        Assert.Equal(0, s.Shell.Launches);
+        Assert.Contains("build changed", s.Vm.LaunchStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains((installation.Id, after), updates.Observed);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("   ", false)]
+    [InlineData("fp-A", true)]
+    public async Task A03a_checks_never_reuse_an_earlier_build_when_the_current_one_is_unknown_or_unreadable(string? fingerprint, bool fail)
+    {
+        var verification = new CompatibilityViewTests.SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new CompatibilityViewTests.RecordingUpdates();
+        var s = Create(verification: verification, updates: updates);
+        var observedBefore = updates.Observed.Count;
+
+        verification.Fingerprint = fingerprint;
+        verification.Fail = fail;
+        await s.Vm.RunChecksAsync();
+
+        Assert.Equal(1, s.Doctor.Checks);
+        Assert.False(CompatibilityEvidence.IsKnownBuild(s.Doctor.LastVerification?.CurrentFingerprint));
+        Assert.Equal(observedBefore, updates.Observed.Count);
     }
 
     private static DoctorFinding Finding(FindingSeverity severity, string title, FindingAction action = FindingAction.None) =>
@@ -582,9 +653,13 @@ public sealed class DiagnosticsPagesTests : IDisposable
 
         public int Checks { get; private set; }
 
+        /// <summary>The verification status the last check was given.</summary>
+        public VerificationStatus? LastVerification { get; private set; }
+
         public async Task<DoctorReport> ExamineAsync(LifecycleGame game, KnownInstallation installation, VerificationStatus? verification, CancellationToken cancellationToken)
         {
             Checks++;
+            LastVerification = verification;
             if (BeforeExamine is not null)
             {
                 await BeforeExamine();

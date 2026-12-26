@@ -367,6 +367,9 @@ public sealed class DiagnosticsViewModel : ObservableObject
         ClearReport(CheckingSummary);
         try
         {
+            // A03a: read the game build now instead of reusing the one My Mods read last. A known build is observed there;
+            // an unknown or unreadable one leaves no status, so nothing is judged against an earlier build.
+            _myMods.Verification.RefreshVerification();
             var report = await _doctor.ExamineAsync(game, installation, _myMods.Installed.CurrentVerification, CancellationToken.None).ConfigureAwait(true);
             if (!IsCurrentInstallation(installation, revision))
             {
@@ -475,6 +478,7 @@ public sealed class DiagnosticsViewModel : ObservableObject
             }
 
             var fingerprint = LaunchFingerprint(installation, profile);
+            _myMods.Verification.ObserveKnownBuild(installation, fingerprint);
             var report = await ExamineInstallationAsync(installation, revision).ConfigureAwait(true);
             if (report is null || !IsCurrentInstallation(installation, revision))
             {
@@ -532,8 +536,10 @@ public sealed class DiagnosticsViewModel : ObservableObject
                 return;
             }
 
-            if (!string.Equals(fingerprint, LaunchFingerprint(installation, profile), StringComparison.Ordinal))
+            var finalFingerprint = LaunchFingerprint(installation, profile);
+            if (!string.Equals(fingerprint, finalFingerprint, StringComparison.Ordinal))
             {
+                _myMods.Verification.ObserveKnownBuild(installation, finalFingerprint);
                 StopLaunch("Not launched. The game build changed while checks were running. Recheck it on the Games page.");
                 return;
             }

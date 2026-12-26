@@ -232,6 +232,168 @@ public class CompatibilityViewTests
         Assert.Equal("Recorded: Cloak doesn't work on this game build.", vm.Installed.LifecycleStatus);
     }
 
+    // A03a: an owner note is evidence for the build and installation that are current when it is recorded. A row built for an
+    // older build or another installation must not record anything, and must not claim it did.
+
+    private static (MyModsViewModel Vm, TestActiveGame Active) Marking(SwitchableVerification verification, RecordingUpdates updates)
+    {
+        var active = new TestActiveGame(Game);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), active,
+            null, null, null, new LifecycleFlowTests.FakeLifecycle([Mod(1, "Cloak")]), verification, updates, compatibility: new FakeChecker(Report()));
+        vm.Verification.RefreshVerification();
+        vm.Installed.RefreshInstalled();
+        return (vm, active);
+    }
+
+    private static void Mark(InstalledModRow row, bool works)
+    {
+        if (works)
+        {
+            row.WorksCommand.Execute(null);
+        }
+        else
+        {
+            row.BrokenCommand.Execute(null);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A03a_a_row_shown_for_an_earlier_build_records_nothing_after_the_build_changed(bool works)
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-1" };
+        var updates = new RecordingUpdates();
+        var (vm, _) = Marking(verification, updates);
+        var stale = vm.Installed.InstalledMods[0];
+        Assert.True(stale.CanMarkWorks);
+
+        verification.Fingerprint = "fp-2"; // The game was updated; the page has not refreshed yet.
+        Mark(stale, works);
+
+        Assert.Empty(updates.Recorded);
+        Assert.DoesNotContain("Recorded:", vm.Installed.LifecycleStatus, StringComparison.Ordinal);
+
+        // Once the page shows the new build, the owner can record on it.
+        vm.Verification.RefreshVerification();
+        vm.Installed.RefreshInstalled();
+        Mark(vm.Installed.InstalledMods[0], works);
+
+        Assert.Equal((1L, 3L, "fp-2", works), Assert.Single(updates.Recorded));
+        Assert.StartsWith("Recorded: Cloak ", vm.Installed.LifecycleStatus, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true, null, false)]
+    [InlineData(false, null, false)]
+    [InlineData(true, "   ", false)]
+    [InlineData(false, "", false)]
+    [InlineData(true, "fp-1", true)]
+    [InlineData(false, "fp-1", true)]
+    public void A03a_a_row_records_nothing_when_the_current_build_is_unknown_or_unreadable(bool works, string? fingerprint, bool fail)
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-1" };
+        var updates = new RecordingUpdates();
+        var (vm, _) = Marking(verification, updates);
+        var stale = vm.Installed.InstalledMods[0];
+        Assert.True(stale.CanMarkWorks);
+
+        verification.Fingerprint = fingerprint;
+        verification.Fail = fail;
+        Mark(stale, works);
+
+        Assert.Empty(updates.Recorded);
+        Assert.DoesNotContain("Recorded:", vm.Installed.LifecycleStatus, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A03a_a_row_from_another_installation_records_nothing(bool works)
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-1" };
+        var updates = new RecordingUpdates();
+        var (vm, active) = Marking(verification, updates);
+        var old = vm.Installed.InstalledMods[0];
+
+        active.Switch(Game with { Id = 4, RootPath = @"C:\Games\Other" });
+        Mark(old, works);
+
+        Assert.Empty(updates.Recorded);
+        Assert.DoesNotContain("Recorded:", vm.Installed.LifecycleStatus, StringComparison.Ordinal);
+
+        Mark(vm.Installed.InstalledMods[0], works);
+
+        Assert.Equal((1L, 4L, "fp-1", works), Assert.Single(updates.Recorded));
+    }
+
+    [Fact]
+    public void A03a_a_verification_refresh_observes_each_known_build_it_reads()
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new RecordingUpdates();
+        var (vm, _) = Marking(verification, updates);
+
+        verification.Fingerprint = "fp-B";
+        vm.Verification.RefreshVerification();
+        verification.Fingerprint = "   ";
+        vm.Verification.RefreshVerification();
+        verification.Fingerprint = "fp-A";
+        vm.Verification.RefreshVerification();
+
+        Assert.DoesNotContain(updates.Observed, o => !CompatibilityEvidence.IsKnownBuild(o.Build));
+        Assert.Equal(((long)3, "fp-A"), updates.Observed[^1]);
+        Assert.Contains(((long)3, "fp-B"), updates.Observed);
+    }
+
+    [Fact]
+    public async Task A03a_explicit_compatibility_check_observes_fresh_build()
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new RecordingUpdates();
+        var (vm, _) = Marking(verification, updates);
+        verification.Fingerprint = "fp-B";
+        await vm.Installed.CheckCompatibilityCommand.ExecuteAsync(null);
+        Assert.Equal((3L, "fp-B"), updates.Observed[^1]);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void A03a_stale_row_for_disabled_or_removed_registration_cannot_record(bool works, bool disabled)
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new RecordingUpdates();
+        var lifecycle = new LifecycleFlowTests.FakeLifecycle([Mod(1, "Cloak")]);
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
+            null, null, null, lifecycle, verification, updates, compatibility: new FakeChecker(Report()));
+        var stale = vm.Installed.InstalledMods[0];
+        Assert.True(stale.CanMarkWorks);
+        lifecycle.ReplaceInstalledForTest(disabled ? [Mod(1, "Cloak", false)] : []);
+        Mark(stale, works);
+        Assert.Empty(updates.Recorded);
+        Assert.DoesNotContain("Recorded:", vm.Installed.LifecycleStatus, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("fp-A", "owner", false, "You confirmed it works on this game build.")]
+    [InlineData("fp-A", "owner", true, "Confirmed on an earlier game build only. Check it again after the update.")]
+    [InlineData("fp-B", "owner", false, "Confirmed on an earlier game build only. Check it again after the update.")]
+    [InlineData("fp-A", "imported", false, "Needs review on this game build.")]
+    public void A03a_fallback_badge_uses_latest_evidence_freshness(string recordedBuild, string source, bool invalidated, string expected)
+    {
+        var verification = new SwitchableVerification { Fingerprint = "fp-A" };
+        var updates = new RecordingUpdates
+        {
+            Records = [new CompatibilityRecord(1, recordedBuild, CompatibilityState.Tested, source, DateTimeOffset.UnixEpoch, invalidated)],
+        };
+        var vm = new MyModsViewModel(new FakeStager(), new FakeFilePicker(), new ArchiveClassificationQuery(new UnrealPackageClassifier(), GameProfiles.All), new TestActiveGame(Game),
+            null, null, null, new LifecycleFlowTests.FakeLifecycle([Mod(1, "Cloak")]), verification, updates);
+        Assert.Equal(expected, vm.Installed.InstalledMods[0].CompatibilityText);
+    }
+
     private static async Task<(MyModsViewModel Vm, FakeChecker Checker)> Checked(CompatibilityCheck? forNew)
     {
         var staged = new StagingResult("s", @"C:\staging\s", ArchiveFormat.Zip,
@@ -288,6 +450,77 @@ public class CompatibilityViewTests
         }
     }
 
+    /// <summary>A verified game whose build can change between reads, or whose build cannot be read at all.</summary>
+    internal sealed class SwitchableVerification : IGameVerification
+    {
+        public string? Fingerprint { get; set; } = "fp-1";
+
+        public bool Fail { get; set; }
+
+        public int Reads { get; private set; }
+
+        public VerificationStatus GetStatus(KnownInstallation installation)
+        {
+            Reads++;
+            if (Fail)
+            {
+                throw new InvalidOperationException("The game build could not be read.");
+            }
+
+            var recorded = CompatibilityEvidence.IsKnownBuild(Fingerprint) ? Fingerprint! : "fp-1";
+            var record = new GameVerificationRecord(1, installation.Id, GameProfiles.BlackMythWukong.AdapterId, recorded, "1", DateTimeOffset.UtcNow, @"C:\backup", null);
+            var status = GameVerificationRules.Evaluate(GameProfiles.BlackMythWukong, record, recorded);
+            return status with { CurrentFingerprint = Fingerprint };
+        }
+
+        public VerificationPreview Preview(KnownInstallation installation) => new([], []);
+
+        public Task<VerificationReport> RunAsync(KnownInstallation installation, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public void ConfirmLoad(KnownInstallation installation)
+        {
+        }
+
+        public void Revoke(KnownInstallation installation)
+        {
+        }
+    }
+
+    /// <summary>Records every owner note and every observed build; stores nothing.</summary>
+    internal sealed class RecordingUpdates : IModUpdates
+    {
+        public List<(long ModVersionId, long InstallationId, string? Build, bool Works)> Recorded { get; } = [];
+
+        public List<(long InstallationId, string? Build)> Observed { get; } = [];
+
+        public bool AutomaticChecks { get; set; }
+
+        public DateTimeOffset? LastCheckedUtc => null;
+
+        public IReadOnlyList<LinkedVersion> Linked(long installationId) => [];
+
+        public void SetPinned(long modVersionId, bool pinned)
+        {
+        }
+
+        public IReadOnlyList<CompatibilityRecord> Records { get; init; } = [];
+
+        public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild) => Records;
+
+        public void ObserveBuild(long installationId, string? currentBuild) => Observed.Add((installationId, currentBuild));
+
+        public void RecordWorks(long modVersionId, long installationId, string? currentBuild) => Recorded.Add((modVersionId, installationId, currentBuild, true));
+
+        public void RecordBroken(long modVersionId, long installationId, string? currentBuild) => Recorded.Add((modVersionId, installationId, currentBuild, false));
+
+        public Task<IReadOnlyList<UpdateCheckResult>> CheckAsync(long installationId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<UpdateCheckResult>>([]);
+
+        public EnqueueResult GetUpdate(UpdateCheckResult result) => new(EnqueueOutcome.Refused, null, "No.");
+
+        public Uri FilesPage(LinkedVersion version) => new("https://www.nexusmods.com/");
+    }
+
     private sealed class FakeUpdates : IModUpdates
     {
         public (long ModVersionId, long InstallationId, string? Build)? Broken { get; private set; }
@@ -302,7 +535,13 @@ public class CompatibilityViewTests
         {
         }
 
-        public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild) => [];
+        public IReadOnlyList<CompatibilityRecord> Records { get; init; } = [];
+
+        public IReadOnlyList<CompatibilityRecord> Compatibility(long installationId, string? currentBuild) => Records;
+
+        public List<(long InstallationId, string? Build)> Observed { get; } = [];
+
+        public void ObserveBuild(long installationId, string? currentBuild) => Observed.Add((installationId, currentBuild));
 
         public void RecordWorks(long modVersionId, long installationId, string? currentBuild)
         {

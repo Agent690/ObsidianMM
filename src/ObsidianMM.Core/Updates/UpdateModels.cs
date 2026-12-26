@@ -86,10 +86,17 @@ public interface ICompatibilityStore
     /// <summary>The newest record per version for an installation.</summary>
     IReadOnlyList<CompatibilityRecord> ListLatest(long installationId);
 
-    /// <summary>Marks records made on another game build as no longer valid. Returns how many changed.</summary>
+    /// <summary>
+    /// Marks records made on another game build as no longer valid. Returns how many changed. Called only when a known
+    /// build has been observed (a verification refresh); a null, empty or blank build changes nothing and returns 0.
+    /// </summary>
     int InvalidateOtherBuilds(long installationId, string? currentBuild);
 
-    /// <summary>The newest evidence per mod version recorded on <paramref name="gameBuild"/>. Uninstalling a version removes its evidence.</summary>
+    /// <summary>
+    /// The newest evidence per mod version recorded on <paramref name="gameBuild"/> (history, with names). It may be older
+    /// than the version's latest note; live checks combine it with <see cref="ListLatest"/> through <see cref="CompatibilityEvidence"/>.
+    /// Uninstalling a version removes its evidence.
+    /// </summary>
     IReadOnlyList<ConfirmedVersion> ListForBuild(long installationId, string gameBuild);
 }
 

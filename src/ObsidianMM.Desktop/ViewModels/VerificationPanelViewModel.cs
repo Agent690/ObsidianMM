@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ObsidianMM.Core.Diagnostics;
 using ObsidianMM.Core.Games;
+using ObsidianMM.Core.Updates;
 using ObsidianMM.Deployment;
 using ObsidianMM.Games;
 
@@ -19,17 +20,23 @@ public sealed class VerificationPanelViewModel : ObservableObject
     private readonly MyModsContext _context;
     private readonly IGameVerification? _verification;
     private readonly Action _installedChanged;
+    private readonly Action<long, string>? _buildObserved;
     private VerificationStatus? _verificationStatus;
     private VerificationPreview? _verificationPreview;
     private bool _verificationApproved;
     private string _verificationResult = string.Empty;
 
     /// <param name="installedChanged">Called after a check, so the installed-mods list shows what is allowed now.</param>
-    internal VerificationPanelViewModel(MyModsContext context, IGameVerification? verification, Action installedChanged)
+    /// <param name="buildObserved">
+    /// Called with the installation and its fingerprint whenever a known game build was read. Compatibility notes from
+    /// other builds stop counting there, and only there.
+    /// </param>
+    internal VerificationPanelViewModel(MyModsContext context, IGameVerification? verification, Action installedChanged, Action<long, string>? buildObserved = null)
     {
         _context = context;
         _verification = verification;
         _installedChanged = installedChanged;
+        _buildObserved = buildObserved;
         PreviewVerificationCommand = new RelayCommand(PreviewVerification, () => VerificationAvailable && !_context.IsBusy);
         RunVerificationCommand = new AsyncRelayCommand(RunVerificationAsync,
             () => _verificationPreview is { CanRun: true } && VerificationApproved && !_context.IsBusy);
@@ -123,6 +130,15 @@ public sealed class VerificationPanelViewModel : ObservableObject
             ?? throw new InvalidOperationException($"This build of ObsidianMM does not support the game \"{installation.AdapterId}\".");
     }
 
+    // Explicit observations use the same installation and nonblank fingerprint guard, including the pre-launch check.
+    internal void ObserveKnownBuild(KnownInstallation installation, string? build)
+    {
+        if (_context.ActiveGame.ActiveInstallation == installation && CompatibilityEvidence.IsKnownBuild(build))
+        {
+            _buildObserved?.Invoke(installation.Id, build);
+        }
+    }
+
     public void RefreshVerification()
     {
         var installation = _context.ActiveGame.ActiveInstallation;
@@ -132,6 +148,7 @@ public sealed class VerificationPanelViewModel : ObservableObject
             try
             {
                 _verificationStatus = _verification.GetStatus(installation);
+                ObserveKnownBuild(installation, _verificationStatus.CurrentFingerprint);
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
