@@ -1473,3 +1473,17 @@ The counts are test methods, with theory cases in brackets. "Gap" lists what is 
 | Packaging and installer | CI scripts: zip, setup, MSI, signing self-test, manifest (S07 section) | Upgrade between two real released versions (simulated only, S07); real certificate (MISS-003) |
 | Performance | `--measure` in CI, with 10,000 synthetic installed mods (S09) | Reference hardware (owner) |
 | Real-world | — | Owner smoke tests on Windows 10/11 → S10 |
+
+## VNext A02a adapter registry local gate
+
+| Coverage | Result |
+|---|---|
+| Ordered immutable bundled descriptors, two IDs, schema version and capabilities | Fixture PASS |
+| Wukong/Stellar Blade canonical classifier equivalence; verified effective profile clone | Fixture PASS |
+| Unknown/case-mismatched or altered profile: no files, variants, requirements or installability; path-free reason | Fixture PASS |
+| Real app registrations: A01 archive query and install service use the same singleton | Fixture PASS |
+| Pinned Release build, all isolated fixture tests and formatting | 0 warnings/errors; 1,926 pass, 0 fail (two live registry cases excluded); 0/369 format changes |
+| Throwaway UI/startup evidence | Self-check exit 0; 261 PNGs, same names; strict wide/compact layout PASS |
+| Hosted CI, third adapter and real-game acceptance | Not run; separate gates |
+
+Verified local implementation `810d38f`. Independent Codex static review found no production blockers; direct reviewer workspace access unavailable, so root ran the local verification. No change to deployment/scan authority, capability claims or release HOLD.

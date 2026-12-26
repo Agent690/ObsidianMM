@@ -286,10 +286,10 @@ Sources: [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md), DECISIONS D-002;
 
 1. Collect evidence: store ids, executable, project folder, mod folder, save locations and the Nexus domain. Record the sources in `docs/GAME_COMPATIBILITY.md`.
 2. Add `src/ObsidianMM.Games/Profiles/<Game>Profile.cs` with a static `Profile` (and frameworks, if any have been reviewed), using `StellarBladeProfile.cs` as the model. Keep `IsVerified = false`.
-3. List it in `GameProfiles.All` and, if useful, add a shortcut property next to the existing ones.
+3. Add one reviewed descriptor in `GameProfiles.Adapters` with the supported schema version, exact classifier kind and evidence-backed descriptive capabilities. `GameProfiles.All` is derived from these descriptors; preserve profile identity and order.
 4. `GameProfilesTests` now checks it automatically: unique ids, no overlap with other games, and paths inside its own project folder.
 5. Add fixture tests modelled on `StellarBladeTests`: detection, validation, classification, the verification check and the full lifecycle on a temporary copy of the layout. Also add `docs/guides/SMOKE_TEST_<GAME>.md` for the owner.
-6. If the game's mods are not Unreal `~mods` PAKs, add a classifier for it under `Games/Classification`. Today a single `UnrealPackageClassifier` serves every game, so this also means choosing the classifier by profile in `ModServices`. Do not stretch the Unreal rules to fit.
+6. If the game needs a different package classifier, implement and test it under `Games/Classification`, add an explicit classifier kind and route it in `BundledPackageClassifier`. Unknown IDs, altered profiles, unsupported schema versions and unknown classifier kinds fail closed; only the canonical registered profile (or an otherwise-identical verification-flag clone) may route. Capabilities describe existing support; they grant no permission to deploy. Do not stretch the Unreal rules to fit.
 
 ### Adding a page
 

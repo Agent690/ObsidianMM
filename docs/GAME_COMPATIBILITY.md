@@ -5,7 +5,7 @@ The owner reported a working Black Myth: Wukong mod on Steam build `21393610` on
 ## Rules for every adapter
 
 - **Adapters are compiled in and reviewed.** Each is a `GameProfile` in `src/ObsidianMM.Games/Profiles/`, listed in
-  `GameProfiles.All` and checked by `GameProfilesTests`. How to add one: [ARCHITECTURE.md](ARCHITECTURE.md), "Adding a game".
+  `GameProfiles.Adapters` with schema version, explicit classifier kind, and descriptive capability flags; `GameProfiles.All` derives from this registry and is checked by `GameProfilesTests`. The registry currently contains only Black Myth: Wukong and Stellar Blade. Unknown or altered profiles are refused by the bundled classifier; capability flags never authorize file writes. How to add one: [ARCHITECTURE.md](ARCHITECTURE.md), "Adding a game".
 - **Each adapter records:** store and build, executable, roots, package types, framework versions, protected paths,
   launch and ordering capabilities, fixture and owner-approved smoke evidence.
 - **Compatibility states** are tested, incompatible, review required or unknown, each with its evidence source and date.

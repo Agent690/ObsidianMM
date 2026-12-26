@@ -43,7 +43,7 @@ internal static class ModServices
             GameProfiles.Find,
             environment.LocalAppData,
             sp.GetRequiredService<IAppLog>()));
-        services.AddSingleton<IPackageClassifier, UnrealPackageClassifier>();
+        services.AddSingleton<IPackageClassifier, BundledPackageClassifier>();
         services.AddSingleton(sp => new ArchiveClassificationQuery(sp.GetRequiredService<IPackageClassifier>(), GameProfiles.All));
         services.AddSingleton(sp => new ConflictScanner(sp.GetRequiredService<IDeploymentStore>()));
         services.AddSingleton<IModRepository>(sp => new SqliteModRepository(sp.GetRequiredService<ObsidianDatabase>()));
