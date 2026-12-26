@@ -5,6 +5,7 @@ using ObsidianMM.Core.Text;
 using ObsidianMM.Desktop.Navigation;
 using ObsidianMM.Desktop.ViewModels;
 using ObsidianMM.Games;
+using ObsidianMM.Games.Classification;
 
 namespace ObsidianMM.Desktop.Tests;
 
@@ -184,6 +185,110 @@ public class MyModsViewModelTests
         Assert.Equal("Fits Black Myth: Wukong, Stellar Blade. Choose the game on the Games page to see exactly where its files would go.", vm.Check.StatusText);
         Assert.Empty(vm.Check.Targets);
         Assert.DoesNotContain("Recognised for", vm.Check.StatusText, StringComparison.Ordinal);
+    }
+
+    private const string FitsAllGames = "Fits Black Myth: Wukong, Stellar Blade. Choose the game on the Games page to see exactly where its files would go.";
+
+    private static StagingResult SinglePak() => new("id", @"C:\staging\id", ArchiveFormat.Zip,
+        [new StagedFile("Suit_P.pak", 10, new string('b', 64), FileTypePolicy.Classify("Suit_P.pak"))], [], ScanReport.NotChecked("test"));
+
+    [Theory]
+    [InlineData("not-a-known-adapter")]
+    [InlineData("")]
+    public async Task An_unknown_active_adapter_falls_back_to_the_every_game_report_with_no_targets(string adapterId)
+    {
+        var unknown = new KnownInstallation(5, adapterId, @"C:\Games\Unknown", DetectionSource.Manual, "u1");
+        var stager = new FakeStager { OnStage = _ => SinglePak() };
+        var check = IsolatedCheck(stager, new TestActiveGame(unknown));
+
+        await check.CheckAsync(@"C:\Cool.zip");
+
+        Assert.Equal(ClassificationStatus.Ready, check.ClassificationStatus);
+        Assert.Equal(FitsAllGames, check.StatusText);
+        Assert.Empty(check.Targets);
+        Assert.Single(stager.Discarded);
+    }
+
+    [Fact]
+    public async Task An_adapter_id_that_differs_only_by_case_is_not_matched_and_falls_back()
+    {
+        var mismatched = new KnownInstallation(5, GameProfiles.BlackMythWukong.AdapterId.ToUpperInvariant(), @"C:\Games\Wukong", DetectionSource.Manual, "b1");
+        var stager = new FakeStager { OnStage = _ => SinglePak() };
+        var check = IsolatedCheck(stager, new TestActiveGame(mismatched));
+
+        await check.CheckAsync(@"C:\Cool.zip");
+
+        Assert.Equal(ClassificationStatus.Ready, check.ClassificationStatus);
+        Assert.Equal(FitsAllGames, check.StatusText);
+        Assert.Empty(check.Targets);
+        Assert.Single(stager.Discarded);
+    }
+
+    // Coverage boundary: a full MyModsViewModel does not support an installation whose adapter is unknown, empty or
+    // case-mismatched. Constructing it, or switching to one, throws in InstalledModsViewModel.RefreshInstalled via
+    // VerificationPanelViewModel.ResolveProfile. These characterization tests therefore build the internal
+    // ArchiveCheckViewModel alone (Desktop exposes internals to the test assembly) and only characterize its fallback.
+    private static ArchiveCheckViewModel IsolatedCheck(FakeStager stager, TestActiveGame active) =>
+        new(new MyModsContext(active, null), stager, new FakeFilePicker(), new UnrealPackageClassifier(), null, () => { });
+
+    [Fact]
+    public async Task Reclassifying_an_isolated_check_for_an_unknown_adapter_falls_back_without_staging_again()
+    {
+        var wukong = new KnownInstallation(1, GameProfiles.BlackMythWukong.AdapterId, @"C:\Games\Wukong", DetectionSource.Manual, "b1");
+        var active = new TestActiveGame(wukong);
+        var stager = new FakeStager { OnStage = _ => SinglePak() };
+        var check = IsolatedCheck(stager, active);
+
+        await check.CheckAsync(@"C:\Downloads\Suit.zip");
+        Assert.Equal("Recognised for Black Myth: Wukong.", check.StatusText);
+
+        active.Switch(new KnownInstallation(6, "not-a-known-adapter", @"C:\Games\Unknown", DetectionSource.Manual, "u1"));
+        check.ReclassifyForActiveGame();
+
+        Assert.Equal(FitsAllGames, check.StatusText);
+        Assert.Empty(check.Targets);
+        Assert.Equal(ClassificationStatus.Ready, check.ClassificationStatus);
+        Assert.Equal("Suit.zip", check.ReportTitle);
+        Assert.Equal(@"C:\Downloads\Suit.zip", Assert.Single(stager.Staged));
+        Assert.Single(stager.Discarded);
+    }
+
+    [Fact]
+    public async Task Switching_game_after_a_check_reclassifies_the_same_metadata_without_staging_again()
+    {
+        var wukong = new KnownInstallation(1, GameProfiles.BlackMythWukong.AdapterId, @"C:\Games\Wukong", DetectionSource.Manual, "b1");
+        var stellar = new KnownInstallation(9, GameProfiles.StellarBlade.AdapterId, @"C:\Games\StellarBlade", DetectionSource.Manual, "sb");
+        var active = new TestActiveGame(wukong);
+        var stager = new FakeStager { OnStage = _ => SinglePak() };
+        var vm = TestShell.CreateMyMods(stager, activeGame: active);
+
+        await vm.Check.CheckAsync(@"C:\Downloads\Suit.zip");
+        Assert.Equal("Recognised for Black Myth: Wukong.", vm.Check.StatusText);
+        Assert.Equal(@"→ b1\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Check.Targets));
+
+        active.Switch(stellar);
+
+        Assert.Equal("Recognised for Stellar Blade.", vm.Check.StatusText);
+        Assert.Equal(@"→ SB\Content\Paks\~mods\Suit_P.pak", Assert.Single(vm.Check.Targets));
+        Assert.DoesNotContain(vm.Check.Targets, t => t.Contains("b1", StringComparison.Ordinal));
+        Assert.Equal(ClassificationStatus.Ready, vm.Check.ClassificationStatus);
+        Assert.Equal("Suit.zip", vm.Check.ReportTitle);
+        Assert.Equal(@"C:\Downloads\Suit.zip", vm.Check.CheckedPath);
+
+        active.Switch(null);
+
+        Assert.Equal(FitsAllGames, vm.Check.StatusText);
+        Assert.Empty(vm.Check.Targets);
+        Assert.Equal(ClassificationStatus.Ready, vm.Check.ClassificationStatus);
+
+        // Unknown-adapter reclassification is covered by the isolated ArchiveCheckViewModel test above: the full page
+        // throws for an unsupported adapter, so it is deliberately not exercised here.
+        Assert.Equal(@"C:\Downloads\Suit.zip", Assert.Single(stager.Staged)); // never staged again
+        Assert.Single(stager.Discarded); // the one temporary copy was discarded exactly once
+        Assert.False(vm.Install.InstallAvailable);
+        Assert.False(vm.Install.CanPreviewInstall);
+        Assert.False(vm.Installed.HasPending);
+        Assert.False(vm.Installed.HasResults);
     }
 
     [Fact]
