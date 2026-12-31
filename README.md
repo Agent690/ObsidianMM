@@ -12,7 +12,7 @@ Preview file changes, switch profiles and back up saves on your PC.
 ![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**[Install for Windows](#install-the-windows-pre-alpha)** · [Supported games](#requirements-and-limitations) · [Screenshots](#screenshots) · [User guide](docs/guides/USER_GUIDE.md) · [Get help](SUPPORT.md)
+**[Install for Windows](#install-the-windows-pre-alpha)** | [Quick start](docs/guides/QUICK_START.md) | [User handbook](docs/guides/README.md) | [Features](docs/FEATURES.md) | [Get help](SUPPORT.md)
 
 </div>
 
@@ -53,11 +53,11 @@ Choose a package from [pre-alpha build 1](https://github.com/Agent690/ObsidianMM
 2. In **My Mods**, run **Game verification**. Installation stays in preview until the check passes for this build.
 3. Choose **Check a mod archive…** and select a ZIP, 7z or RAR file. Review the proposed paths and conflicts before approving **Safe Install**.
 
-[Installation walkthrough](docs/guides/USER_GUIDE.md#4-check-and-install-a-mod) · [Troubleshooting](docs/guides/USER_GUIDE.md#13-if-something-goes-wrong)
+[Installation walkthrough](docs/guides/USER_GUIDE.md#4-check-and-install-a-mod) | [Practical use cases](docs/guides/USE_CASES.md) | [Troubleshooting](docs/guides/TROUBLESHOOTING.md)
 
 ## Screenshots
 
-These examples use synthetic test data. Select an image to open it at full size.
+These public-source screenshots use synthetic test data; the older downloadable build may look different. Select an image to open it at full size.
 
 <table>
 <tr>
@@ -122,7 +122,7 @@ Windows x64 contributors need the [.NET 10 SDK version pinned here](global.json)
 | [`tools/`](tools/) | Developer setup, documentation checks, and release tooling |
 | [`.github/`](.github/) | GitHub Actions, contribution templates, and repository automation |
 
-The [architecture guide](docs/ARCHITECTURE.md) covers project boundaries and recipes for extending the app.
+The [architecture guide](docs/ARCHITECTURE.md) covers project boundaries and recipes for extending the app. For developers: [source modules](src/README.md), [test suites](tests/README.md), and [scaling and extension checklist](docs/development/SCALING_GUIDE.md).
 
 Newer commits can be tested through [GitHub Actions](https://github.com/Agent690/ObsidianMM/actions/workflows/ci.yml). Sign in, open a successful run for the commit you want, and download the **ObsidianMM** artifact while it is available. These artifacts are CI test builds.
 
@@ -130,7 +130,7 @@ Newer commits can be tested through [GitHub Actions](https://github.com/Agent690
 
 ## Documentation
 
-[Documentation index](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Threat model](docs/THREAT_MODEL.md) · [Release policy](docs/RELEASE.md)
+[Documentation index](docs/README.md) | [User handbook](docs/guides/README.md) | [Feature availability](docs/FEATURES.md) | [Repository maintenance](docs/development/REPOSITORY_MAINTENANCE.md) | [Architecture](docs/ARCHITECTURE.md) | [Design system](docs/DESIGN_SYSTEM.md) | [Threat model](docs/THREAT_MODEL.md) | [Release policy](docs/RELEASE.md)
 
 ## Contributing and security
 

@@ -8,11 +8,7 @@ it changes no repository setting. Repository settings are changed only by the ow
 - **`main` is the only long-lived branch.** Nothing is committed to it directly.
 - **One branch per change:** `stabilization/sNN-<name>` for a stabilization phase, `fix/<name>`, `docs/<name>` or
   `chore/<name>` otherwise.
-- **Branch protection is available but off.** The repository became public on 2026-12-02, so branch protection and
-  rulesets can now be used; `main` reported `protected: false` the same day. Turning it on (for example: require the
-  three CI checks, no force-push, no deletion) is the owner's decision. Until then, the rules below are kept by
-  agreement, and the owner
-  is the only one who merges.
+- **Branch protection:** GitHub reported `main` as protected on 2026-12-31; detailed rule settings were not accessible to the integration. Verify them separately before relying on required checks, review or deletion controls. The owner alone changes repository settings and merges.
 
 ## Branch hygiene
 
