@@ -1,6 +1,6 @@
 # ObsidianMM user guide
 
-How to use ObsidianMM, page by page. Button names are written as they appear in the app.
+How to use ObsidianMM, page by page. Labels reflect the public source tree; the older unsigned downloadable pre-alpha build 1 may differ. Start with the [user handbook](README.md), [quick start](QUICK_START.md), [use cases](USE_CASES.md) or [features](../FEATURES.md).
 
 > **Pre-alpha.** Back up your mods and saves separately before testing. The owner reported working mods on one Wukong build. The [full Wukong checklist](SMOKE_TEST_WUKONG.md) remains open. Stellar Blade has synthetic coverage only.
 
@@ -83,12 +83,12 @@ Under **Installed mods** on **My Mods**:
   you can see are changed.
 - **Search:** with ten or more installed mods, a search box appears. It finds mods by name, version or archive file
   name, and the list shows up to 200 at a time.
-- **Every change shows its plan first.** Nothing happens until you click **Apply**. If a change to several mods stops
+- **Review the offered plan.** Explicit safe-install actions require approval; optional automatic installation follows separate scoped settings. If a change to several mods stops
   part-way (the game started, or one failed), the result says how many changed and what Undo will restore.
 - **Undo:** the button names the last change it can undo ("Undo …"). **Vanilla Mode** disables all managed mods at once;
   **Leave Vanilla Mode** switches back.
 - **Check files** compares the installed files with their recorded content; **Repair all** puts changed or missing files
-  back, after showing you the plan. Files ObsidianMM didn't install are never touched.
+  back, after showing you the plan. Only eligible managed files should be changed; stop if ownership or drift evidence is unclear.
 
 ## 6. Frameworks
 
@@ -104,27 +104,26 @@ this code; the game does.
 
 On **Profiles**, each profile remembers which installed mods are enabled.
 
-- **New profile** starts as a copy of the current setup. **Switch to this profile** shows a preview on My Mods first,
+- **New profile** starts as a copy of the current setup. **Preview switch** shows a plan on My Mods first,
   and the switch can be undone.
-- **New test profile** is for trying things out; **Go back** returns to where you came from. It is not a sandbox.
-- **It all works in game: mark as Last Known Good** saves the current setup; **Restore Last Known Good** goes back to it
+- **New test profile** is for trying things out; **Preview return** shows the plan for the remembered profile. It is not a sandbox.
+- **It all works in game: mark as Last Known Good** saves the current setup; **Preview Last Known Good restore** prepares a matching setup
   with a preview.
 - **Mod relationships:** record that a mod **needs** or **conflicts with** another. Needed mods are enabled first; mods
   that conflict are never enabled together.
-- **Export** saves a profile's list of mods and versions (not the mods themselves) to share or keep.
+- **Export** saves a manifest of mods, versions, archive hashes, Nexus IDs and relationships, not mod archives. **Import a profile.** matches already available mods, reports missing ones and creates a new profile; it does not download, install or switch automatically. Review the manifest before sharing.
 
 ## 8. Nexus Mods and downloads
 
-ObsidianMM uses the network only for what you do with Nexus Mods.
+Nexus Mods requests and optional framework release checks/downloads use the network. Local archive management does not require a Nexus account.
 
 On **Nexus Mods**:
 
-1. Paste your personal API key (Nexus Mods → Account settings → API Keys) and click **Connect**. It is checked with
-   Nexus Mods and stored encrypted for your Windows user. **Disconnect** removes it.
+1. For private testing, paste your personal API key from Nexus Mods account settings and choose **Check and save key**. Windows encrypts the saved key for your user. **Check saved key** verifies it; **Remove saved key** removes it. Do not share the key or include it in support reports.
 2. Turn on **Open "Mod Manager Download" links with ObsidianMM**, then click **Mod Manager Download** on a mod's Files tab,
    or paste the `nxm://` link and click **Add to queue**. Turning the option off restores the previous per-user handler if it still points to ObsidianMM.
 
-On **Downloads**, the queue runs one download at a time and never downloads the same file twice. An interrupted download
+On **Downloads**, the queue runs one download at a time and is designed to deduplicate queued downloads. An interrupted download
 can resume if the server confirms that the partial file matches. ObsidianMM asks Nexus Mods to verify finished downloads. A mismatch blocks import. If Nexus Mods cannot be reached, the download is marked unverified. Click **Check in My Mods** to check and install it as in section 4.
 
 **Watched folders** (optional): **Add folder…** for the folder your browser saves to. When a `.zip`, `.7z` or `.rar`
@@ -155,16 +154,14 @@ Steam Cloud, the preview reminds you that Steam may replace a restored save.
 
 ## 12. Settings
 
-**Appearance:** choose one of seven themes and the glow, or turn on **Reduced effects** for slower PCs or remote
-desktop. Click **Apply** to keep the change, or **Reset to defaults**.
+**Appearance:** newer public source builds offer theme selection, text/layout sizing, compact spacing, glow in advanced settings and reduced effects. Click **Apply** or **Reset to defaults**. The older installer may have fewer controls.
 
 ## 13. If something goes wrong
 
-- **ObsidianMM closed or the PC lost power during a change:** at the next start it finishes or undoes the change from
-  its journal before anything else, and says what it did.
+- **ObsidianMM closed or the PC lost power during a change:** at the next startup the app attempts to finish or undo eligible interrupted changes. Read the recovery status, preserve journals and backups, and stop if the outcome is uncertain.
 - **It can't tell whether an interrupted change is safe to undo:** changes to that game are locked, and Diagnostics
   explains what to review. Nothing is guessed.
 - **A mod breaks the game:** disable or uninstall it, use Undo or Vanilla Mode, or restore Last Known Good.
 - **Uninstalling ObsidianMM** removes the program and keeps `%LOCALAPPDATA%\ObsidianMM`. Disable or uninstall your mods
   in the app first if you want the game folder back to how it was.
-- **Getting help:** [SUPPORT.md](../../SUPPORT.md).
+- **Getting help:** [Troubleshooting](TROUBLESHOOTING.md) and [SUPPORT.md](../../SUPPORT.md).

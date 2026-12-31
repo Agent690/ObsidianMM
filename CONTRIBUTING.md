@@ -11,6 +11,8 @@
 | Documentation | Run `pwsh -File tools/dev/test-doc-links.ps1` and check images and heading links separately. |
 | Code or tests | Read the [architecture](docs/ARCHITECTURE.md) and [development blueprint](docs/DEVELOPMENT_BLUEPRINT.md). Use temporary fixtures only. |
 
+Before a feature, use the [source module map](src/README.md), [test suite map](tests/README.md) and [scaling checklist](docs/development/SCALING_GUIDE.md) to keep scope and dependencies clear.
+
 Coding agents follow [AGENTS.md](AGENTS.md) and the [agent workflow](docs/development/AGENT_WORKFLOW.md).
 
 ## Set up
@@ -73,3 +75,7 @@ App data lives in `%LOCALAPPDATA%\ObsidianMM` (`State`, `Library` and `appearanc
 ## Licensing
 
 Contributions are licensed under [GPL-3.0-or-later](LICENSE). Record the source and license of anything you reuse.
+
+## User-facing documentation
+
+Use the [repository maintenance guide](docs/development/REPOSITORY_MAINTENANCE.md), [features](docs/FEATURES.md) and [user handbook](docs/guides/README.md). Verify source claims and disclose older release limitations; keep unverified features and private work out of public documentation. Run the link checker before submitting updates.

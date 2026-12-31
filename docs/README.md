@@ -8,7 +8,12 @@
 
 | Document | Purpose |
 |---|---|
-| [User guide](guides/USER_GUIDE.md) | Install the app, add a game, and manage mods and saves |
+| [User handbook](guides/README.md) | Start here: quick start, use cases and troubleshooting |
+| [Quick start](guides/QUICK_START.md) | Safely preview a first archive |
+| [Use cases](guides/USE_CASES.md) | Practical mod and profile management, backups and recovery |
+| [Features and availability](FEATURES.md) | Public-source behavior, released-build limits and evidence |
+| [Troubleshooting](guides/TROUBLESHOOTING.md) | Diagnose issues and preserve recovery evidence |
+| [User guide](guides/USER_GUIDE.md) | Page-by-page instructions |
 | [Current status](stabilization/CURRENT_STATUS.md) | Latest verified main, test and installed builds; open release gates |
 | [Release checklist](stabilization/RELEASE_CHECKLIST.md) | Current release gates and evidence required for sign-off |
 | [Architecture](ARCHITECTURE.md) | How the code is organised, ten diagrams drawn from the code, and recipes for adding a game, page, setting, migration or provider |
@@ -51,6 +56,10 @@
 | [Contribution guide](../CONTRIBUTING.md) | Set up a development environment and open a pull request |
 | [Tools index](../tools/README.md) | Local development and release scripts |
 | [GitHub workflow](development/GITHUB_WORKFLOW.md) | Branches, pull requests, required checks, commits, dependencies, releases and rollback |
+| [Source module map](../src/README.md) | Where implementation belongs and permitted dependencies |
+| [Test suite map](../tests/README.md) | Which tests and evidence to use |
+| [Scaling and extension checklist](development/SCALING_GUIDE.md) | Add features and games without unnecessary coupling |
+| [Repository maintenance](development/REPOSITORY_MAINTENANCE.md) | Folder roles, documentation lifecycle and change controls |
 | [Working with coding agents](development/AGENT_WORKFLOW.md) | Roles (D-002), rules that keep agents apart, the handover template |
 | [Documentation plan](history/DOCUMENTATION_PLAN.md) | The 2026-12-02 inventory, findings and migration map behind this layout |
 
